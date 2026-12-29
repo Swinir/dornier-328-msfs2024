@@ -19,12 +19,26 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | mean geometric chord | 1.907 m (6.3 ft) | estimate | estimate: wing area 40.00 m2 / wingspan 20.976 m |  |
 | mac length | 2.037 m (6.7 ft) | type certificate | `easa-tcds` | Mean aerodynamic chord; 80.20 in. The FAA data sheet agrees. |
 | mac leading edge station | 9.378 m (30.8 ft) | type certificate | `faa-tcds` | Where 0 % of the mean aerodynamic chord lies, aft of the datum (station 9378 mm, 369.213 in). |
+| nose station | 1.5 m (4.9 ft) | manufacturer | `aom-2` | The tip of the nose lies this far aft of the datum. Section 02-01-00, page 4, as all of this source's sizes. |
 | datum ahead of frame 23 | 9.535 m (31.3 ft) | type certificate | `faa-tcds` | The reference datum is 375.39 in ahead of fuselage frame 23, on the aircraft's centre line. |
 | datum below fuselage centreline | 2.5 m (8.2 ft) | type certificate | `faa-tcds` | 98.425 in. |
 | airfoil | Do A-5 | secondary | `airfoils` |  |
 | wing planform | High wing, nearly straight, of high aspect ratio; the profile family of the Dornier 228 wing, enlarged. | secondary | `flight-1995` |  |
 | wing taper ratio outer | 0.6 ratio | secondary | `scribd-ata06` | One source only, and not read first-hand: a search summary of the 328-300 manual lists taper 1.00 and 0.60, read here as a constant-chord inner wing and an outer wing tapering to 0.60. The 328-300 has the same wing. |
-| horizontal tail span | 6.7 m (22 ft) | secondary | `scribd-ata06` | One source only: the abstract of the 328-300 manual. The same tail is assumed for the 328-110. |
+| horizontal tail span | 6.7 m (22 ft) | manufacturer | `aom-2` | 6.7 m according to `scribd-ata06`. |
+| horizontal tail area | 9.03 m2 (97.2 ft2) | manufacturer | `aom-2` |  |
+| horizontal tail root chord | 1.81 m (5.9 ft) | manufacturer | `aom-2` |  |
+| horizontal tail tip chord | 0.905 m (3 ft) | manufacturer | `aom-2` |  |
+| horizontal tail height | 6.511 m (21.4 ft) | manufacturer | `aom-2` | Above the ground; about, it depends on the load. |
+| vertical tail area | 11.06 m2 (119 ft2) | manufacturer | `aom-2` | Without the dorsal fin. |
+| vertical tail root chord | 3.449 m (11.3 ft) | manufacturer | `aom-2` |  |
+| vertical tail tip chord | 1.702 m (5.6 ft) | manufacturer | `aom-2` |  |
+| vertical tail aspect ratio | 1.69 ratio | manufacturer | `aom-2` |  |
+| dorsal fin area | 2.09 m2 (22.5 ft2) | manufacturer | `aom-2` |  |
+| engine axes distance | 7.112 m (23.3 ft) | manufacturer | `aom-2` | Between the two propellers' axes. |
+| propeller to fuselage | 0.685 m (2.2 ft) | manufacturer | `aom-2` |  |
+| propeller ground clearance | 1.05 m (3.4 ft) | manufacturer | `aom-2` | About, it depends on the load. |
+| spinner behind nose | 5 m (16.4 ft) | estimate | estimate: the spinner's tip, solved from photos by tools/fit_airframe.py: data/airframe-shape.json |  |
 | fin details | The -110 standard added a dorsal extension ahead of the fin and ventral strakes; two vortex generators sit near the top front of the fin. | secondary | `flight-1995` |  |
 | passenger door height | 1.7 m (5.6 ft) | type certificate | `easa-tcds` | One door; it is also a Type II emergency exit. |
 | passenger door width | 0.7 m (2.3 ft) | type certificate | `easa-tcds` |  |
@@ -325,9 +339,10 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | main tyre width | 0.196 m (0.6 ft) | type certificate | `easa-tcds` | Nominal: 7.7 in. |
 | nose tyre diameter | 0.495 m (1.6 ft) | type certificate | `easa-tcds` | Nominal: tyre 19.5 x 6.75-8, 10 ply rating, 8 in rim, tubeless. |
 | nose tyre width | 0.171 m (0.6 ft) | type certificate | `easa-tcds` | Nominal: 6.75 in. |
-| wheelbase | 7.62 m (25 ft) | secondary | `faa-acdb` | 25.0 ft, rounded to 0.1 ft. One source only. |
+| wheelbase | 7.413 m (24.3 ft) | manufacturer | `aom-2` | The FAA database's figure is rounded. 7.62 m according to `faa-acdb`. |
 | main gear width outer | 4.54 m (14.9 ft) | secondary | `faa-acdb` | 14.9 ft, between the outer edges of the main tyres. One source only. |
-| track | 4 m (13.1 ft) | secondary | `flight-1995` | About, as the flight test gives it. |
+| track | 3.22 m (10.6 ft) | manufacturer | `aom-2` | Between the middles of the two main legs' wheel pairs. The flight test's is an about. 4 m according to `flight-1995`. |
+| main wheels behind nose | 9.25 m (30.3 ft) | estimate | estimate: solved from side views of parked aircraft; the nose wheels, measured by themselves, agree to 0.03 m |  |
 | cockpit to main gear | 7.62 m (25 ft) | secondary | `faa-acdb` | 25 ft. One source only. |
 | wingtip turning radius | 15 m (49.2 ft) | secondary | `flight-1995` | 14.78 m according to `airport-technology`. |
 | min pavement width 180 turn | 14.5 m (47.6 ft) | secondary | `flight-1995` |  |
@@ -569,15 +584,14 @@ Links only: nothing is copied from them.
 - `dlr`: [DLR, research aircraft UpLift, Dornier 328-100 D-CUPL (read 2026-12-29)](https://www.dlr.de/en/research-and-transfer/research-infrastructure/research-aircraft-fleet/uplift-dornier-328-100)
 - `jet-cards`: [Dornier 328JET pilot study flashcards, flashcardmachine.com (read 2026-12-29)](https://www.flashcardmachine.com/dornier-328j-studyflashcards.html)
 - `scribd-ata06`: [Dornier 328-300 training manual, ATA 06 Dimensions and areas: public abstract on Scribd only, the pages need a login and were not read](https://www.scribd.com/document/53486525/06)
+- `aom-2`: [Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)](https://www.scribd.com/document/629194030)
 - `ch-aviation`: [ch-aviation, Scotland's Loganair ends Do328 operations (2019)](https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations)
 - `airlinegeeks`: [AirlineGeeks, Dornier Disappearing: The Remaining J328 Operators, 12 December 2019](https://airlinegeeks.com/2019/12/12/dornier-disappearing-the-remaining-j328-operators/)
 
 ## Not found
 
 - Wing root chord, tip chord, sweep, dihedral and incidence, and a first-hand taper ratio: to be estimated from the span, the area and the three-view drawings.
-- Horizontal tail area, vertical tail area and fin height: to be scaled from the three-view drawings.
-- Fuselage outer width and height, propeller ground clearance and the engines' distance from the centre line: to be scaled from the three-view drawings.
-- An exact wheel track and wheelbase (about 4 m and a rounded 7.62 m are known): the model uses those two.
+- Fuselage outer width and height: measured from photos, data/airframe-shape.json.
 - Door positions by frame or station: to be taken from photos and the side view.
 - A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.
 - The propeller's type certificate data sheet (FAA P34NE): feather and full reverse blade angles and the pitch range will be estimates from similar six-blade propellers.
