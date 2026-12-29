@@ -3,7 +3,7 @@ import struct
 
 from .mesh import Mesh, join
 
-WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 CODES = {5126: "f", 5123: "H", 5125: "I", 5121: "B"}
 
 

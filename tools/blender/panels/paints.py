@@ -1,0 +1,20 @@
+"""Which material of blender/materials.py each surface of the panels uses, and the photo that shows its colour."""
+BLUE = "PANEL_BLUE"             # photos 031 and 036
+SIDES = "TRIM_TURQUOISE"        # photo 031, the pedestal's sides; photo 036, the top of the glareshield
+DARK = "PANEL_DARK"
+KNOB = "PLASTIC_BLACK"
+GREY = "PLASTIC_GREY"
+LEVER = "LEVER_GREY"            # photo 031, the grips of the power and condition levers and of the brake
+WHITE = "PLASTIC_WHITE"
+YELLOW = "LINE_YELLOW"          # photo 036, covers and the standby horizon's aeroplane; photo 031, the brake lever
+RED = "RED"
+ORANGE = "ORANGE"               # photo 036, the autopilot's arrows; photo 031, the borders of the step warnings
+LINE_RED = "LINE_RED"           # photo 036, the lines round ECU, ENGINE-PROP and FEATHER
+GREEN = "LINE_GREEN"            # photo 036, the fuel lines; photo 031, the ground idle marks
+LIGHT_BLUE = "LINE_BLUE"        # photo 031, the take-off, taxi and flight idle marks; photo 036, the cold arcs
+COPPER = "COPPER"               # photo 031, the outboard air outlets
+METAL = "STEEL"
+BRUSH = "RUBBER"
+PAD = "GLARESHIELD"
+LEGEND = "ANNUNCIATOR"
+GLASS = "SCREEN_GLASS"

@@ -1,0 +1,124 @@
+"""The two control wheels: a wide U moulded in one piece round a big hub, taller and thicker at the outer horn, which
+carries the switches.
+
+Drawn from photo 035 (328-300 I-AIRX, same wheel) and 031 (328-110 CC-ACG), front view, scaled by the 178 mm wide
+screens behind them: about 350 mm wide and 212 mm high. The depth is an estimate from the same photos.
+Local axes: x to the right, y forward (away from the pilot), z up, with the turning axis along y through the origin.
+Shapes are drawn for the captain's wheel, whose outer horn is on the left; the other one is its mirror.
+"""
+import numpy as np
+from mathutils import Matrix, Vector
+
+from blender import decals, kit
+from blender.cockpit import soft
+from blender.cockpit.names import BLUE
+from blender.cockpit.rings import inset
+from blender.cockpit.shapes import Solid, frame, place
+
+DROP = 0.062  # from the turning axis down to the lowest edge of the wheel: estimate
+# Middle line of the bar with its radius in the wheel's plane: x, height above the lowest edge, radius (photo 035).
+OUTER = ((-0.124, 0.180, 0.026), (-0.133, 0.152, 0.027), (-0.150, 0.126, 0.020), (-0.159, 0.096, 0.0175),
+         (-0.159, 0.068, 0.0190), (-0.146, 0.042, 0.0205), (-0.116, 0.025, 0.0210), (-0.072, 0.0215, 0.0225),
+         (0.0, 0.0215, 0.0235))
+INNER = ((0.128, 0.170, 0.0195), (0.137, 0.144, 0.0195), (0.152, 0.117, 0.0165), (0.160, 0.092, 0.0165),
+         (0.158, 0.062, 0.0185), (0.141, 0.037, 0.0200), (0.110, 0.025, 0.0210), (0.072, 0.0215, 0.0225),
+         (0.0, 0.0215, 0.0235))
+PAD = ((0.0, 0.112), (0.014, 0.108), (0.024, 0.092), (0.032, 0.064), (0.036, 0.044), (0.031, 0.036), (0.0, 0.033),
+       (-0.031, 0.036), (-0.036, 0.044), (-0.032, 0.064), (-0.024, 0.092), (-0.014, 0.108))
+FACE = -0.036  # the pilot's side of the hub
+
+
+def bar(line):
+    """One arm of the wheel, bent a little towards the pilot at its horn, thicker front to back than across."""
+    points = [(x, -0.012 - 0.10 * max(0.0, z - 0.09), z - DROP, r) for x, z, r in line]
+    path = soft.smooth_path(points, 5)
+    return soft.rope(path[:, :3], path[:, 3], flat=1.12)
+
+
+def body():
+    """The wheel as one flowing shape."""
+    one, other = bar(OUTER), bar(INNER)
+
+    def hub(p):
+        """A bell seen from the front, 118 mm high, that runs forward and gets a little smaller."""
+        z = p[:, 2] + DROP
+        shrink = 1 - 0.5 * np.clip(p[:, 1] - 0.03, 0, 1)
+        half = np.interp(z, (0.0, 0.03, 0.05, 0.075, 0.10), (0.046, 0.052, 0.047, 0.042, 0.040)) * shrink
+        top = np.hypot(p[:, 0], np.maximum(z - 0.076 * shrink, 0)) - half
+        flat = np.maximum(top, 0.010 - z)
+        ends = np.maximum(FACE - p[:, 1], p[:, 1] - 0.095)
+        edge = np.maximum(np.stack([flat, ends], 1) + 0.012, 0)
+        return np.linalg.norm(edge, axis=1) + np.minimum(np.maximum(flat, ends) + 0.012, 0) - 0.012
+    whole = soft.join(lambda p: np.minimum(one(p), other(p)), hub, 0.026)
+    # the outer horn has a flat face for the switches, the inner one three hollows for the fingers
+    face = soft.pill((0.12, 0.05, 0.12), (-0.128, -0.0705, 0.168 - DROP), 0.004)
+    whole = soft.cut(whole, face, 0.010)
+    whole = soft.cut(whole, soft.ball((0.119, -0.016, 0.128 - DROP), 0.0135), 0.012)
+    return whole
+
+
+def pad(solid):
+    """The three-sided pad in the middle of the hub, a millimetre proud, with a dark gap round it."""
+    ring = [tuple(point) for point in soft.smooth_path([(*point, 0) for point in PAD], 4)[:, :2]][::-1]
+    face = frame((0, FACE, -DROP), (0, -1, 0))
+    solid.plate(inset(ring, -0.0010), 0.004, "PLASTIC_BLACK", face @ place((0, 0, 0.0002)))
+    solid.plate(ring, 0.004, BLUE, face @ place((0, 0, 0.0012)), bevel=0.0009)
+
+
+def switches(solid):
+    """The outer horn's trim switch in its black plate, the lit disconnect button and the ribbed one below it."""
+    at = Vector((-0.127, -0.0462, 0.182 - DROP))
+    face = frame(at, (0, -1, 0), (-0.26, 0, 1))
+    plate = [(-0.0155, -0.019), (0.0155, -0.019), (0.019, -0.012), (0.019, 0.012), (0.0155, 0.019),
+             (-0.0155, 0.019), (-0.019, 0.012), (-0.019, -0.012)]
+    solid.plate(plate, 0.004, "PLASTIC_BLACK", face @ place((0, 0, 0.0025)), bevel=0.0012)
+    for x in (-0.0072, 0.0072):
+        for z, tilt in ((-0.0062, 14), (0.0062, -14)):
+            solid.box((0.0128, 0.0122, 0.007), "PLASTIC_BLACK", face @ place((x, z, 0.0045), x=tilt), 0.0014)
+    for z in (-0.0155, 0.0155):
+        solid.lathe([(0, 0.0042), (0.0022, 0.004), (0.0026, 0.0025)][::-1], "STEEL", face @ place((0, z, 0)), 10)
+    button = frame(at + Vector((0.0265, 0.0012, -0.019)), (0, -1, 0))
+    solid.lathe([(0.0068, 0), (0.0068, 0.003), (0.0055, 0.0036), (0.0052, 0.0022)], "PLASTIC_BLACK", button, 18)
+    solid.lathe([(0.0050, 0.001), (0.0046, 0.0046), (0.0, 0.0050)], "RED", button, 14)
+    ribbed = frame(at + Vector((0.0185, 0.0012, -0.036)), (0, -1, 0))
+    solid.lathe([(0.0082, 0), (0.0082, 0.0024), (0.0074, 0.003), (0.0, 0.003)], "PLASTIC_BLACK", ribbed, 20)
+    for x in (-0.0045, -0.0015, 0.0015, 0.0045):
+        solid.box((0.0014, 0.0125, 0.0016), "PLASTIC_BLACK", ribbed @ place((x, 0, 0.0035)), 0.0004, 1)
+    # the push-to-talk trigger behind the horn (its place from the crew manual's text, its shape an estimate)
+    solid.box((0.013, 0.012, 0.024), "PLASTIC_BLACK", place((-0.128, 0.0165, 0.166 - DROP)), 0.003)
+    tip = frame((0.130, -0.0405, 0.172 - DROP), (0, -1, 0.1))
+    solid.lathe([(0.0088, -0.002), (0.0088, 0.0015), (0.0070, 0.0022), (0.0062, 0.0006), (0.0, 0.0006)],
+                BLUE, tip, 18)
+
+
+def build(into, side, parent, at):
+    """One wheel hanging on its column. `side` is -1 for the captain and 1 for the first officer."""
+    mirror = Matrix.Diagonal((-side, 1, 1, 1))
+    points, faces = soft.skin(body(), (-0.19, -0.075, -DROP - 0.01), (0.19, 0.11, 0.165), 0.0046)
+    tag = "L" if side < 0 else "R"
+    wheel = Solid().add(points, faces, BLUE, mirror)
+    made = wheel.thing("COCKPIT_YOKE_%s" % tag, into, parent, at, sharp=60)
+    keep = made.modifiers.new("fewer", "DECIMATE")
+    keep.ratio = 0.33
+    small = Solid()
+    switches(small)
+    pad(small)
+    for i, point in enumerate(small.points):
+        small.points[i] = mirror @ point
+    small.faces = [face[::-1] for face in small.faces] if side > 0 else small.faces
+    small.thing("COCKPIT_YOKE_SWITCHES_%s" % tag, into, made)
+    kit.moves(made, "CTL_YOKE_ROLL", [(0, {"turn": ((0, 1, 0), -85)}), (50, {}), (100, {"turn": ((0, 1, 0), 85)})])
+    labels(into, made, side, tag)
+    return made
+
+
+def labels(into, made, side, tag):
+    """The small white names round the switches, as far as photo 035 shows them, and the maker's script on the pad."""
+    base = made.matrix_world.translation
+    skin = decals.surface(made)
+    for name, text, x, z in (("PTT", "PTT", 0.155, 0.150), ("AP", "AP", 0.098, 0.178), ("DN", "DN", 0.133, 0.208)):
+        spot = base + Vector((side * x, -0.0465, z - DROP))
+        decals.label("COCKPIT_YOKE_%s_%s" % (name, tag), text, 0.0028, spot, (0, -1, 0), (0, 0, 1), skin, into,
+                     "DECAL_COCKPIT", (0.9, 0.9, 0.88), parent=made)
+    decals.label("COCKPIT_YOKE_TYPE_%s" % tag, "Dornier 328", 0.0062, base + Vector((0, FACE - 0.0013, 0.066 - DROP)),
+                 (0, -1, 0), (-0.45, 0, 1), None, into, "DECAL_COCKPIT", (0.75, 0.78, 0.85), parent=made)

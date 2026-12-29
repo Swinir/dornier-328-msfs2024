@@ -6,6 +6,9 @@ _PublishingGroupInt/
 PackagesMetadata/
 *.fsarchive
 
+# The project with the real model in it (tools/model/install.py)
+/build/
+
 # Python
 __pycache__/
 *.pyc

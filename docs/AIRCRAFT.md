@@ -235,7 +235,9 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | np min governing | 80.7 percent | secondary | `flight-1995` | Condition levers at their lowest governing position: 1,050 rpm. The NTSB report says about 80 %. |
 | blade angle flight idle | 15.5 deg | secondary | `bfu-dctob` |  |
 | blade angle beta annunciation | 12.5 deg | secondary | `bfu-dctob` | Below this the EICAS shows BETA. |
-| blade angle ground idle | -5.1 deg | secondary | `bfu-dctob` | Feather and full reverse angles were not found. |
+| blade angle ground idle | -5.1 deg | secondary | `bfu-dctob` |  |
+| blade angle feather | 77 deg | manufacturer | `hartzell-159` | Within 0.5, at the 54 in station, as the reverse angle. |
+| blade angle reverse | -15.1 deg | manufacturer | `hartzell-159` |  |
 | control unit | A Hartzell propeller control unit, moved by the power and condition levers, changes the blade pitch with engine oil. | secondary | `aerossurance-5ndox` |  |
 
 ## Limits
@@ -342,7 +344,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | wheelbase | 7.413 m (24.3 ft) | manufacturer | `aom-2` | The FAA database's figure is rounded. 7.62 m according to `faa-acdb`. |
 | main gear width outer | 4.54 m (14.9 ft) | secondary | `faa-acdb` | 14.9 ft, between the outer edges of the main tyres. One source only. |
 | track | 3.22 m (10.6 ft) | manufacturer | `aom-2` | Between the middles of the two main legs' wheel pairs. The flight test's is an about. 4 m according to `flight-1995`. |
-| main wheels behind nose | 9.25 m (30.3 ft) | estimate | estimate: solved from side views of parked aircraft; the nose wheels, measured by themselves, agree to 0.03 m |  |
+| main wheels behind nose | 9.275 m (30.4 ft) | estimate | estimate: solved from side views of parked aircraft; the nose wheels, measured by themselves, agree to 0.03 m |  |
 | cockpit to main gear | 7.62 m (25 ft) | secondary | `faa-acdb` | 25 ft. One source only. |
 | wingtip turning radius | 15 m (49.2 ft) | secondary | `flight-1995` | 14.78 m according to `airport-technology`. |
 | min pavement width 180 turn | 14.5 m (47.6 ft) | secondary | `flight-1995` |  |
@@ -585,6 +587,7 @@ Links only: nothing is copied from them.
 - `jet-cards`: [Dornier 328JET pilot study flashcards, flashcardmachine.com (read 2026-12-29)](https://www.flashcardmachine.com/dornier-328j-studyflashcards.html)
 - `scribd-ata06`: [Dornier 328-300 training manual, ATA 06 Dimensions and areas: public abstract on Scribd only, the pages need a login and were not read](https://www.scribd.com/document/53486525/06)
 - `aom-2`: [Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)](https://www.scribd.com/document/629194030)
+- `hartzell-159`: [Hartzell propeller application guide 159, entry of the HD-E6C-3B on the Dornier 328-110 (read 2026-12-29)](https://hartzellprop.com/MANUALS/159-0000-A.pdf)
 - `ch-aviation`: [ch-aviation, Scotland's Loganair ends Do328 operations (2019)](https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations)
 - `airlinegeeks`: [AirlineGeeks, Dornier Disappearing: The Remaining J328 Operators, 12 December 2019](https://airlinegeeks.com/2019/12/12/dornier-disappearing-the-remaining-j328-operators/)
 
@@ -594,7 +597,6 @@ Links only: nothing is copied from them.
 - Fuselage outer width and height: measured from photos, data/airframe-shape.json.
 - Door positions by frame or station: to be taken from photos and the side view.
 - A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.
-- The propeller's type certificate data sheet (FAA P34NE): feather and full reverse blade angles and the pitch range will be estimates from similar six-blade propellers.
 - The reduction gearbox ratio, the power turbine speed and the specific fuel consumption of the PW119B itself: the ratio is estimated at 15.4 and the fuel flow is fitted to the flight test's figures.
 - The logic and arming conditions of the autofeather, and tables of take-off torque: an estimate after other PW100 installations will be needed.
 - The engine start sequence in detail (starter cut-out speed, time limits, duty cycle): only the flight test's description is known.

@@ -27,7 +27,11 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/check_tables.py` | What the checks ask for, as tables. One more thing to check is one more row. |
 | `tools/make_model.py` | Writes the 3D model, its textures and three pictures of it; `--check` says whether they are up to date. See [How a model is made](#how-a-model-is-made). |
 | `tools/placeholder.py` | The placeholder aircraft: its shape, its texture and its rudder's animation. |
-| `tools/model/` | What a model is made with: `mesh.py` and `shapes.py` (surfaces), `gltf.py` (the writer), `reader.py` and `rules.py` (reading back and checking), `png.py` and `views.py` (pictures), `simfiles.py` (the sim's side files). |
+| `tools/model/` | What a model is made with: `mesh.py` and `shapes.py` (surfaces), `gltf.py` (the writer), `reader.py` and `rules.py` (reading back and checking), `png.py` and `views.py` (pictures), `simfiles.py` (the sim's side files). For the real aircraft: `document.py` (the writer for big models), `modular.py` (levels of detail, the parts' XML, the files that join them), `behaviours.py`, `controls.py` and `control_list.py` (what moves, lights up and can be clicked), `model_files.py` and `model_keys.py` (the checks). |
+| `data/model-behaviours.json` | What drives each animation and lamp of the model in the sim: one row each. |
+| `data/cockpit-controls.json` | The cockpit's controls, and which variable and event of the sim stand behind them. |
+| `tools/blender/build_aircraft.py` | Builds all parts in Blender and exports them. See [From Blender to the sim](#from-blender-to-the-sim). |
+| `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py` and `textures.py` (materials and their pictures), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
 | `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`. |
@@ -188,6 +192,41 @@ middle of the fuselage's tube is y = 0 and the wing's quarter chord is z = 0.
 
 The tests check the format's rules and the shape. They cannot tell whether the sim accepts the files or how it
 shows them: that is the first build, issue #7.
+
+## From Blender to the sim
+
+The real aircraft is modelled by scripts in Blender, one per part (`tools/blender/<part>/build.py`). This builds all of
+them and writes the sim's files:
+
+```
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraft.py -- [parts] [--out FOLDER] [--install]
+```
+
+Without `--out` the files go to `.local/parts/export/aircraft/`, laid out as the aircraft's folder in `project/`. With
+`--install` they then take the placeholder's place in a fresh copy of the project, `build/project/`
+(`tools/model/install.py` does the same alone). Open `build/project/Do328.xml` in the sim to build the package with the
+real model. Git ignores that folder: the pictures are far bigger than all the rest of the repository, and the scripts
+make them again. `project/` keeps the placeholder. Only the model's own files are replaced: glTF files, pictures, their
+XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes, by the lines that name the propellers.
+
+- **One model per part.** The sim picks a level of detail by its number of vertices, so a heavy aircraft in one file
+  would show its best level only when it fills the screen. Each part (body, wing, tail, nacelle, propeller, gear,
+  cockpit, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
+  `attached_objects.cfg` hangs them on an empty base model.
+- **Levels of detail.** `levels.py` leaves out small objects and decals and thins the rest; `far.py` makes the last
+  level, a few smooth lumps of at most 100 triangles. `modular.py` works out from the vertices at which height on
+  screen a level may show.
+- **Propellers** become one skinned mesh a side with a bone for each blade. **Gear legs** get one animation: up to down
+  in the first half, hanging to pressed in the second. **Tyres** stay still and their texture slides.
+- **Drawn on the finished scene.** Livery, lettering, the panes' vertex colours and the baked shade of gear and cockpit
+  room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
+  coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the
+  build runs for those that are missing or older than its scripts.
+- **Behaviour code** is written from the two tables in `data/`. A control that the sim knows nothing of keeps its state
+  in a variable `L:DO328_<NAME>`.
+- **Checks.** `python tools/model/model_files.py <folder> [texture folder]` lists what does not agree between glTF,
+  XML and textures. It knows the documentation, not the sim: `check` in the table and `CHECK` in `looks.py` mark what
+  a person has to look at in the sim.
 
 ## How the real shape is measured
 

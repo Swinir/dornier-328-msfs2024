@@ -25,6 +25,8 @@ INNER_WING = 0.35  # of the half span has a constant chord
 TAIL_TRAILS = (0.375, 1.6)  # m, how far ahead of the tail's end the trailing edges of tailplane and fin start
 GYRATION = {"roll": 0.24, "pitch": 0.36, "yaw": 0.42}  # radii of gyration over half the span, length, their mean
 CREW = 85  # kg
+# door: side (-1 left), m from the nose to its middle, m from the centre line down to its sill; as in the 3D model
+DOORS = {"entrance": (-1, 4.008, 0.783), "cargo": (-1, 14.310, 0.728), "service": (1, 12.558, 0.818)}
 TRAVEL = {"nose": 0.4, "main": 0.5}  # ft that a leg gives under the aircraft at rest
 
 MODEL = ("the model's origin is taken at %d %% MAC on the fuselage centre line; the model of #6 must agree"
@@ -36,6 +38,7 @@ MOI = ("radii of gyration %(roll).2f x half span (roll), %(pitch).2f x half leng
        "(yaw), about Roskam's figures for twin turboprops" % GYRATION)
 TAIL = "its trailing edge at the root taken from photos, %.2f m ahead of the tail's end"
 ENGINE = "propeller's plane %.2f m behind the spinner's tip, which is placed from photos" % SPINNER
+DOOR = "placed from photos, as the door of the 3D model"
 SPRING = "; legs taken to give %(nose).1f ft (nose) and %(main).1f ft (main) at rest" % TRAVEL
 TANK = "fuel taken to lie at 40 % MAC and 30 % of the half span, in the wing"
 
@@ -73,6 +76,13 @@ def root_chord(g):
 
 def main_wheels(g):
     return nose(g) + g("gear.main_wheels_behind_nose")
+
+
+def door(name, axis):
+    """How a door's place is worked out: the middle of its sill, on the skin of a round fuselage."""
+    side, back, down = DOORS[name]
+    return {"z": lambda g: -(nose(g) + back) * M, "y": lambda g: (centre(g) - down) * M,
+            "x": lambda g: side * math.sqrt((top(g) - centre(g)) ** 2 - down ** 2) * M}[axis]
 
 
 def fin_span(g):
@@ -176,3 +186,4 @@ VALUES = {
                  "the SDK's default formula, 0.7 x blades x (radius in ft) cubed"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),
 }
+VALUES.update({"%s_%s" % (name, axis): (door(name, axis), DOOR) for name in DOORS for axis in "zxy"})

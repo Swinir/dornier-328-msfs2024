@@ -109,6 +109,10 @@
       "title": "Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)",
       "url": "https://www.scribd.com/document/629194030"
     },
+    "hartzell-159": {
+      "title": "Hartzell propeller application guide 159, entry of the HD-E6C-3B on the Dornier 328-110 (read 2026-12-29)",
+      "url": "https://hartzellprop.com/MANUALS/159-0000-A.pdf"
+    },
     "ch-aviation": {
       "title": "ch-aviation, Scotland's Loganair ends Do328 operations (2019)",
       "url": "https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations"
@@ -811,8 +815,14 @@
       "note": "Below this the EICAS shows BETA."
     },
     "propeller.blade_angle_ground_idle": {
-      "value": -5.1, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary",
-      "note": "Feather and full reverse angles were not found."
+      "value": -5.1, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary"
+    },
+    "propeller.blade_angle_feather": {
+      "value": 77.0, "unit": "deg", "source": "hartzell-159", "confidence": "manufacturer",
+      "note": "Within 0.5, at the 54 in station, as the reverse angle."
+    },
+    "propeller.blade_angle_reverse": {
+      "value": -15.1, "unit": "deg", "source": "hartzell-159", "confidence": "manufacturer"
     },
     "propeller.control_unit": {
       "value": "A Hartzell propeller control unit, moved by the power and condition levers, changes the blade pitch with engine oil.",
@@ -1160,7 +1170,7 @@
       "note": "Between the middles of the two main legs' wheel pairs. The flight test's is an about."
     },
     "gear.main_wheels_behind_nose": {
-      "value": 9.25, "unit": "m", "source": "photos", "confidence": "estimate",
+      "value": 9.275, "unit": "m", "source": "photos", "confidence": "estimate",
       "how": "solved from side views of parked aircraft; the nose wheels, measured by themselves, agree to 0.03 m"
     },
     "gear.cockpit_to_main_gear": {
@@ -1890,7 +1900,6 @@
     "Fuselage outer width and height: measured from photos, data/airframe-shape.json.",
     "Door positions by frame or station: to be taken from photos and the side view.",
     "A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.",
-    "The propeller's type certificate data sheet (FAA P34NE): feather and full reverse blade angles and the pitch range will be estimates from similar six-blade propellers.",
     "The reduction gearbox ratio, the power turbine speed and the specific fuel consumption of the PW119B itself: the ratio is estimated at 15.4 and the fuel flow is fitted to the flight test's figures.",
     "The logic and arming conditions of the autofeather, and tables of take-off torque: an estimate after other PW100 installations will be needed.",
     "The engine start sequence in detail (starter cut-out speed, time limits, duty cycle): only the flight test's description is known.",
