@@ -27,3 +27,6 @@ Thumbs.db
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
+
+# What the Blender scripts leave while they build, and local tools and photos.
+/.local/
