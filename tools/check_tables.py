@@ -102,4 +102,5 @@ DATA_SHEET = [
 # Files a tool writes: (module in tools/, arguments with which it exits 0 when its file is up to date).
 GENERATED = [
     ("make_aircraft_doc", ["--check"]),
+    ("make_model", ["--check"]),
 ]
