@@ -1,0 +1,105 @@
+"""What tools/checks.py asks of the aircraft project. To check one more thing, add a row to a table here.
+
+The complete-check tables hold only what the simulator's documentation calls mandatory; each row ends with the
+page that says so, and a failure shows it. A file "of the aircraft" is given from the root of a modular
+aircraft's folders (config/aircraft.cfg): the simulator merges common, the attachments and the preset, so a file
+or a key may be in any of the three. Names of sections and keys may hold * (FLTSIM.* is every [FLTSIM.N]).
+"""
+R = "https://docs.flightsimulator.com/msfs2024/retail/"
+CFG = R + "content-configuration/cfg-files/"
+FORMAT = CFG + "cfg-files-general-information/"
+STRUCTURE = R + "content-configuration/modular-simobjects/modular-simobject-project-structure/"
+
+# The names issue #4 chose. The folder must be SimObjects/Airplanes/<name>: in any other the package builds
+# without an error and the aircraft never shows
+# (R + samples-tutorials/tutorials/aircraft-checklist/building-an-aircraft-package/, "Troubleshooting").
+PROJECT_FILE = "Do328.xml"
+PACKAGE = "swinir-aircraft-do328"
+AIRCRAFT = "PackageSources/SimObjects/Airplanes/Do328-110"
+
+# Folders at the top of the project that the simulator's package tool writes. Nothing in them is checked.
+BUILT = ("Packages", "PackagesMetadata", "_PackageInt")
+
+# Every .cfg needs [VERSION] with major at least 1 (FORMAT), but for these: their own pages list no such section,
+# and the SDK's sample aircraft has none in them.
+NO_VERSION = ("model.cfg", "panel.cfg", "texture.cfg")
+
+# Files of the project: (path under the project, page).
+PROJECT_FILES = [
+    (PROJECT_FILE, R + "sdk-tools/package-tool/components-and-concepts/"),
+    ("PackageDefinitions/%s.xml" % PACKAGE, R + "sdk-tools/package-tool/package-tool-xml-properties/"),
+    # "This image is obligatory". The page does not give its name: it is the one in the SDK's sample aircraft.
+    ("PackageDefinitions/%s/ContentInfo/Thumbnail.jpg" % PACKAGE,
+     R + "devmode/editors/project-editor/the-project-inspector/"),
+]
+
+# Files of the aircraft that must be in common, in an attachment or in each preset: (file, page).
+MERGED_FILES = [
+    ("config/aircraft.cfg", CFG + "aircraft.cfg/"),
+    ("config/ai.cfg", CFG + "ai.cfg/"),
+    ("config/cockpit.cfg", CFG + "cockpit.cfg/"),
+    ("config/engines.cfg", CFG + "engines.cfg/"),
+    ("config/systems.cfg", CFG + "systems.cfg/"),
+    ("model/model.cfg", R + "content-configuration/models/model.cfg/"),
+    ("panel/panel.cfg", CFG + "panel.cfg/"),  # without it the aircraft is "passive" and not in the hangar
+]
+
+# Files that must be in each preset, or in common for all presets: (file, page).
+PRESET_FILES = [
+    ("thumbnail/thumbnail.png", STRUCTURE),
+    ("thumbnail/thumbnail_button.png", STRUCTURE),
+    ("thumbnail/thumbnail_side.png", STRUCTURE),
+]
+
+PROPELLER = (  # "mandatory ... this applies to all aircraft": CFG + engines.cfg/#note-mandatory
+    "beta_feather", "beta_max", "beta_min", "defeathering_accumulators_available", "fixed_pitch_beta",
+    "gear_reduction_ratio", "low_speed_theory_limit", "min_gov_rpm", "min_rpm_for_feather", "power_absorbed_cf",
+    "prop_auto_feathering_available", "prop_feathering_available", "prop_tc", "propeller_blades",
+    "propeller_diameter", "propeller_moi", "propeller_type")
+
+# Sections that must be there, with the keys their page marks "Required: Yes": (file of the aircraft, section,
+# keys, page). A key written a|b is either of the two.
+SECTIONS = [
+    ("config/aircraft.cfg", "GENERAL", (
+        "atc_type", "atc_model", "Category", "object_class", "icao_type_designator", "icao_manufacturer",
+        "icao_model", "icao_engine_type", "icao_engine_count", "icao_wtc"), CFG + "aircraft.cfg/#general"),
+    ("config/aircraft.cfg", "FLTSIM.*", ("title", "targeted_specializations", "ui_certified_ceiling"),
+     CFG + "aircraft.cfg/#fltsimn"),
+    ("config/engines.cfg", "GENERALENGINEDATA", (
+        "engine_type", "fuel_flow_scalar", "min_throttle_limit", "max_contrail_temperature", "Engine.*"),
+     CFG + "engines.cfg/#generalenginedata"),
+    ("config/engines.cfg", "PROPELLER", PROPELLER, CFG + "engines.cfg/#note-mandatory"),
+    ("model/model.cfg", "models", ("exterior|normal",), R + "content-configuration/models/model.cfg/#models"),
+]
+
+# Keys that must be in a section wherever the section is: (file of the aircraft, section, keys, page).
+KEYS_WHEN_THERE = [
+    ("config/attached_objects.cfg", "SIM_ATTACHMENT.*", ("attach_to_model", "alias"),
+     CFG + "attached_objects.cfg/#sim_attachmentn"),
+    ("config/attached_objects.cfg", "MERGE_MODEL.*", ("merge_file", "merge_to_model"),
+     CFG + "attached_objects.cfg/#merge_modeln"),
+]
+
+# The same value in several places: (what it is, [(files, section, key, how)]). files is a glob under the project.
+# how is "value" (the key's value) or "count" (how many key.N there are). The first place that is there is the
+# one the others are held to; a place that is not there is left out.
+SAME = [
+    ("the number of engines", [
+        (AIRCRAFT + "/**/config/aircraft.cfg", "GENERAL", "icao_engine_count", "value"),
+        (AIRCRAFT + "/**/config/engines.cfg", "GENERALENGINEDATA", "Engine", "count"),
+    ]),
+]
+
+# Values that the data sheet (data/do328-110.json) holds: (files, section, key, data sheet name, unit of the
+# key, tolerance in that unit). unit None is the data sheet's own unit. A file or key that is not there is left
+# out: whether it must be there is the business of the tables above.
+DATA_SHEET = [
+    (AIRCRAFT + "/**/config/aircraft.cfg", "GENERAL", "icao_engine_count", "powerplant.engines", None, 0),
+    # The data sheet's ceiling is rounded to 10 m, which is 33 ft: half of that either way.
+    (AIRCRAFT + "/**/config/aircraft.cfg", "FLTSIM.*", "ui_certified_ceiling", "performance.service_ceiling", "ft", 17),
+]
+
+# Files a tool writes: (module in tools/, arguments with which it exits 0 when its file is up to date).
+GENERATED = [
+    ("make_aircraft_doc", ["--check"]),
+]
