@@ -29,9 +29,18 @@ def number(value):
     return ("%.4f" % value).rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
 
 
+def cell(text):
+    """Text that cannot break a table: no cell divider and no line break."""
+    return str(text).replace("|", "/").replace("\n", " ")
+
+
+def link(text, url):
+    return "[%s](%s)" % (text, "<%s>" % url if "(" in url else url)
+
+
 def row(name, entry, sources):
     value, unit = entry["value"], entry["unit"]
-    shown = "%s %s" % (number(value), unit)
+    shown = number(value) if unit in ("text", "name") else "%s %s" % (number(value), unit)
     if unit in SHOWN_AS and isinstance(value, (int, float)):
         other = SHOWN_AS[unit]
         shown += " (%s %s)" % (number(round(datasheet.convert(value, unit, other), 1)), other)
@@ -43,7 +52,16 @@ def row(name, entry, sources):
     for other in entry.get("also", []):
         notes.append("%s %s according to `%s`." % (number(other["value"]), unit, other["source"]))
     cells = [name.split(".", 1)[1].replace("_", " "), shown, entry["confidence"], where, " ".join(notes)]
-    return "| " + " | ".join(cell.replace("\n", " ") for cell in cells) + " |"
+    return "| " + " | ".join(cell(text) for text in cells) + " |"
+
+
+def operators(sheet):
+    """The operators as a table, one row each."""
+    rows = [[one["name"], one["country"], one["years"], one.get("note", ""),
+             "`%s`" % one["source"] if one.get("source") else ""] for one in sheet["operators"]]
+    return ("## Operators\n\nOf the turboprop, past and present. A year is one in which a source shows the "
+            "operator flying it.\n\n| Operator | Country | Years | Notes | Source |\n|---|---|---|---|---|\n%s\n"
+            % "\n".join("| " + " | ".join(cell(text) for text in cells) + " |" for cells in rows))
 
 
 def page(sheet):
@@ -54,7 +72,12 @@ def page(sheet):
     for group, rows in groups.items():
         parts.append("## %s\n\n| What | Value | Confidence | Source | Notes |\n|---|---|---|---|---|\n%s\n"
                      % (group.replace("_", " ").capitalize(), "\n".join(rows)))
-    listed = ["- `%s`: %s" % (key, "[%s](%s)" % (source["title"], source["url"]) if source.get("url")
+    if sheet.get("operators"):
+        parts.append(operators(sheet))
+    if sheet.get("references"):
+        parts.append("## Drawings and photos\n\nLinks only: nothing is copied from them.\n\n%s\n"
+                     % "\n".join("- " + link(one["what"], one["url"]) for one in sheet["references"]))
+    listed = ["- `%s`: %s" % (key, link(source["title"], source["url"]) if source.get("url")
                               else source["title"]) for key, source in sheet["sources"].items()]
     parts.append("## Sources\n\n%s\n" % "\n".join(listed))
     if sheet.get("missing"):

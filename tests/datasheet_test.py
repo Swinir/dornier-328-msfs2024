@@ -32,6 +32,14 @@ class Shape(unittest.TestCase):
         self.assertIn("group.item", " ".join(datasheet.problems(
             {"sources": GOOD["sources"], "values": {"wingspan": GOOD["values"]["geometry.wingspan"]}})))
 
+    def test_operators_and_references_are_complete(self):
+        sheet = datasheet.load()
+        for operator in sheet["operators"]:
+            self.assertEqual(sorted(operator), ["country", "name", "note", "source", "years"])
+            self.assertIn(operator["source"], sheet["sources"])
+        for reference in sheet["references"]:
+            self.assertTrue(reference["what"] and reference["url"].startswith("https://"), reference)
+
 
 class Reading(unittest.TestCase):
     def test_units_convert(self):
@@ -57,6 +65,20 @@ class Page(unittest.TestCase):
         self.assertIn("20 m (65.6 ft)", row)
         self.assertIn("21 m according to `book`.", row)
         self.assertIn("| `book` |", row)
+
+    def test_text_has_no_unit_and_cannot_break_the_table(self):
+        entry = dict(GOOD["values"]["geometry.wingspan"], value="High | wing", unit="text", note="a | b")
+        row = make_aircraft_doc.row("geometry.wing", entry, GOOD["sources"])
+        self.assertIn("| High / wing | secondary |", row)
+        self.assertIn("| a / b |", row)
+        self.assertEqual(row.count("|"), 6)
+
+    def test_operators_and_references_are_listed(self):
+        sheet = dict(GOOD, references=[{"what": "A drawing", "url": "https://example.org/a_(b).svg"}], operators=[
+            {"name": "An airline", "country": "Chile", "years": "1999", "note": "Two | three.", "source": "book"}])
+        text = make_aircraft_doc.page(sheet)
+        self.assertIn("| An airline | Chile | 1999 | Two / three. | `book` |", text)
+        self.assertIn("- [A drawing](<https://example.org/a_(b).svg>)", text)
 
 
 if __name__ == "__main__":
