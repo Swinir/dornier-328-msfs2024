@@ -1,0 +1,669 @@
+{
+	"asset": {
+		"version": "2.0",
+		"generator": "Swinir/MSFS-Plane tools/model/gltf.py",
+		"extensions": {
+			"ASOBO_normal_map_convention": {
+				"tangent_space_convention": "DirectX"
+			}
+		}
+	},
+	"extensionsUsed": [
+		"ASOBO_normal_map_convention",
+		"ASOBO_unique_id"
+	],
+	"scene": 0,
+	"scenes": [
+		{
+			"nodes": [
+				0
+			]
+		}
+	],
+	"nodes": [
+		{
+			"children": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8
+			],
+			"name": "AIRCRAFT",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "AIRCRAFT"
+				}
+			}
+		},
+		{
+			"mesh": 0,
+			"name": "FUSELAGE",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "FUSELAGE"
+				}
+			}
+		},
+		{
+			"mesh": 1,
+			"name": "WING",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "WING"
+				}
+			}
+		},
+		{
+			"mesh": 2,
+			"name": "NACELLE_L",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "NACELLE_L"
+				}
+			}
+		},
+		{
+			"mesh": 3,
+			"name": "NACELLE_R",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "NACELLE_R"
+				}
+			}
+		},
+		{
+			"mesh": 4,
+			"name": "FIN",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "FIN"
+				}
+			}
+		},
+		{
+			"mesh": 5,
+			"name": "TAILPLANE",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "TAILPLANE"
+				}
+			}
+		},
+		{
+			"mesh": 6,
+			"name": "GEAR",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "GEAR"
+				}
+			}
+		},
+		{
+			"children": [
+				9
+			],
+			"translation": [
+				0.0,
+				1.5162,
+				-10.079081
+			],
+			"rotation": [
+				0.0,
+				0.0,
+				0.0,
+				1.0
+			],
+			"name": "RUDDER_PIVOT",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "RUDDER_PIVOT"
+				}
+			}
+		},
+		{
+			"mesh": 7,
+			"name": "RUDDER",
+			"extensions": {
+				"ASOBO_unique_id": {
+					"id": "RUDDER"
+				}
+			}
+		}
+	],
+	"meshes": [
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 1,
+						"NORMAL": 2,
+						"TEXCOORD_0": 3
+					},
+					"indices": 0,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "FUSELAGE"
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 5,
+						"NORMAL": 6,
+						"TEXCOORD_0": 7
+					},
+					"indices": 4,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "WING"
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 9,
+						"NORMAL": 10,
+						"TEXCOORD_0": 11
+					},
+					"indices": 8,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "NACELLE_L"
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 13,
+						"NORMAL": 14,
+						"TEXCOORD_0": 15
+					},
+					"indices": 12,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "NACELLE_R"
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 17,
+						"NORMAL": 18,
+						"TEXCOORD_0": 19
+					},
+					"indices": 16,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "FIN"
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 21,
+						"NORMAL": 22,
+						"TEXCOORD_0": 23
+					},
+					"indices": 20,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "TAILPLANE"
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 25,
+						"NORMAL": 26,
+						"TEXCOORD_0": 27
+					},
+					"indices": 24,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "GEAR"
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 29,
+						"NORMAL": 30,
+						"TEXCOORD_0": 31
+					},
+					"indices": 28,
+					"mode": 4,
+					"material": 0
+				}
+			],
+			"name": "RUDDER"
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5123,
+			"count": 180,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 44,
+			"max": [
+				1.050454020500183,
+				1.2129600048065186,
+				9.363200187683105
+			],
+			"min": [
+				-1.050454020500183,
+				-1.2129600048065186,
+				-11.916799545288086
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 528,
+			"componentType": 5126,
+			"count": 44,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 44,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 0,
+			"byteOffset": 360,
+			"componentType": 5123,
+			"count": 120,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 1056,
+			"componentType": 5126,
+			"count": 42,
+			"max": [
+				10.489999771118164,
+				1.3683120012283325,
+				0.5510339736938477
+			],
+			"min": [
+				-10.489999771118164,
+				1.0576080083847046,
+				-1.6531020402908325
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 1560,
+			"componentType": 5126,
+			"count": 42,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"byteOffset": 352,
+			"componentType": 5126,
+			"count": 42,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 0,
+			"byteOffset": 600,
+			"componentType": 5123,
+			"count": 48,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 2064,
+			"componentType": 5126,
+			"count": 16,
+			"max": [
+				3.932960033416748,
+				1.2929600477218628,
+				2.9000000953674316
+			],
+			"min": [
+				3.0929598808288574,
+				0.37296000123023987,
+				-2.200000047683716
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 2256,
+			"componentType": 5126,
+			"count": 16,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"byteOffset": 688,
+			"componentType": 5126,
+			"count": 16,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 0,
+			"byteOffset": 696,
+			"componentType": 5123,
+			"count": 48,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 2448,
+			"componentType": 5126,
+			"count": 16,
+			"max": [
+				-3.0929598808288574,
+				1.2929600477218628,
+				2.9000000953674316
+			],
+			"min": [
+				-3.932960033416748,
+				0.37296000123023987,
+				-2.200000047683716
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 2640,
+			"componentType": 5126,
+			"count": 16,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"byteOffset": 816,
+			"componentType": 5126,
+			"count": 16,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 0,
+			"byteOffset": 792,
+			"componentType": 5123,
+			"count": 120,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 2832,
+			"componentType": 5126,
+			"count": 64,
+			"max": [
+				0.1603669971227646,
+				5.220640182495117,
+				-7.660799980163574
+			],
+			"min": [
+				-0.1603669971227646,
+				0.3638879954814911,
+				-11.298221588134766
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 3600,
+			"componentType": 5126,
+			"count": 64,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"byteOffset": 944,
+			"componentType": 5126,
+			"count": 64,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 0,
+			"byteOffset": 1032,
+			"componentType": 5123,
+			"count": 72,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 4368,
+			"componentType": 5126,
+			"count": 32,
+			"max": [
+				3.356800079345703,
+				5.327040195465088,
+				-9.256799697875977
+			],
+			"min": [
+				-3.356800079345703,
+				5.139557838439941,
+				-11.38479995727539
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 4752,
+			"componentType": 5126,
+			"count": 32,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"byteOffset": 1456,
+			"componentType": 5126,
+			"count": 32,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 0,
+			"byteOffset": 1176,
+			"componentType": 5123,
+			"count": 72,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 5136,
+			"componentType": 5126,
+			"count": 30,
+			"max": [
+				1.2310160398483276,
+				-0.5129600167274475,
+				7.046800136566162
+			],
+			"min": [
+				-1.2310160398483276,
+				-1.9129600524902344,
+				-1.7267999649047852
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 5496,
+			"componentType": 5126,
+			"count": 30,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"byteOffset": 1712,
+			"componentType": 5126,
+			"count": 30,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 0,
+			"byteOffset": 1320,
+			"componentType": 5123,
+			"count": 72,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 5856,
+			"componentType": 5126,
+			"count": 36,
+			"max": [
+				0.11702600121498108,
+				3.704440116882324,
+				0.0
+			],
+			"min": [
+				-0.11702600121498108,
+				0.0,
+				-1.624919056892395
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"byteOffset": 6288,
+			"componentType": 5126,
+			"count": 36,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"byteOffset": 1952,
+			"componentType": 5126,
+			"count": 36,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5126,
+			"count": 3,
+			"max": [
+				0.06666667014360428
+			],
+			"min": [
+				0.0
+			],
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 4,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC4"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteLength": 1464
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 1464,
+			"byteLength": 6720,
+			"byteStride": 12
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 8184,
+			"byteLength": 2240,
+			"byteStride": 8
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 10424,
+			"byteLength": 12
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 10436,
+			"byteLength": 48
+		}
+	],
+	"buffers": [
+		{
+			"uri": "Do328_LOD01.bin",
+			"byteLength": 10484
+		}
+	],
+	"materials": [
+		{
+			"pbrMetallicRoughness": {
+				"baseColorTexture": {
+					"index": 0
+				},
+				"metallicRoughnessTexture": {
+					"index": 1
+				}
+			},
+			"occlusionTexture": {
+				"index": 1
+			},
+			"name": "Placeholder"
+		}
+	],
+	"textures": [
+		{
+			"source": 0,
+			"name": "Do328_Placeholder_albd"
+		},
+		{
+			"source": 1,
+			"name": "Do328_Placeholder_comp"
+		}
+	],
+	"images": [
+		{
+			"uri": "../texture/Do328_Placeholder_albd.png"
+		},
+		{
+			"uri": "../texture/Do328_Placeholder_comp.png"
+		}
+	],
+	"animations": [
+		{
+			"channels": [
+				{
+					"sampler": 0,
+					"target": {
+						"node": 8,
+						"path": "rotation"
+					}
+				}
+			],
+			"samplers": [
+				{
+					"input": 32,
+					"interpolation": "LINEAR",
+					"output": 33
+				}
+			],
+			"name": "rudder_percent_key"
+		}
+	]
+}

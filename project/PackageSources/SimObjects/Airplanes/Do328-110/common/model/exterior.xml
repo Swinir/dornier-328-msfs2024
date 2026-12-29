@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModelInfo>
+	<!-- Written by tools/make_model.py. Do not edit by hand. -->
+	<LODS>
+		<LOD minSize="20" ModelFile="Do328_LOD00.gltf"/>
+		<LOD ModelFile="Do328_LOD01.gltf"/>
+	</LODS>
+	<CompileBehaviors version="2">
+		<Include ModelBehaviorFile="ASOBO_EX1\Index.xml"/>
+		<Include ModelBehaviorFile="ASOBO_EX1\DefaultConfig.xml"/>
+		<Include ModelBehaviorFile="ASOBO_EX1\ExteriorDefs.xml"/>
+		<Component ID="CONFIG">
+			<Parameters Type="Override">
+				<UseParametersFn Name="ASOBO_Configure_Global_Parameters"/>
+			</Parameters>
+		</Component>
+		<Component ID="HANDLING">
+			<UseTemplate Name="ASOBO_ET_HANDLING_Rudder_Template">
+				<ANIM_NAME>rudder_percent_key</ANIM_NAME>
+			</UseTemplate>
+		</Component>
+	</CompileBehaviors>
+</ModelInfo>
