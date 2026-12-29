@@ -1,0 +1,1864 @@
+{
+  "aircraft": "Dornier 328-110",
+  "sources": {
+    "easa-tcds": {
+      "title": "EASA Type-Certificate Data Sheet EASA.A.096, Dornier 328 Series, Issue 09, 1 March 2023",
+      "url": "https://www.easa.europa.eu/en/downloads/7337/en"
+    },
+    "faa-tcds": {
+      "title": "FAA Type Certificate Data Sheet A45NM, Dornier 328-100, Revision 9, 10 February 2022 (copy hosted by Deutsche Aircraft)",
+      "url": "https://assets.website-files.com/6100188f47c8fa044a609d7a/635144421e83f167ce7dfe85_TCDS%20FAA%20A45NM_Do328-100_Rev%209_2022-02-10.pdf"
+    },
+    "easa-engine-tcds": {
+      "title": "EASA Type-Certificate Data Sheet IM.E.041, PW100 series engines, Issue 07, 20 December 2023",
+      "url": "https://www.easa.europa.eu/en/downloads/7725/en"
+    },
+    "flight-1995": {
+      "title": "H. Hopkins, A better pace-setter, Flight International flight test of the 328-110 with Dornier's chief test pilot, November 1995",
+      "url": "https://www.flightglobal.com/a-better-pace-setter/12038.article"
+    },
+    "bfu-dctob": {
+      "title": "BFU investigation report 1X001-08, Dornier 328-100 D-CTOB, Mannheim 2008 (in German), quoting the flight manual and the flight recorder",
+      "url": "https://www.baaa-acro.com/sites/default/files/2021-06/D-CTOB.pdf"
+    },
+    "aaib-gbwir": {
+      "title": "AAIB Bulletin 2/2006, Dornier 328-100 G-BWIR",
+      "url": "https://assets.publishing.service.gov.uk/media/5422f348e5274a1317000473/Dornier_328-100__G-BWIR_2-06.pdf"
+    },
+    "aaib-tfcsb": {
+      "title": "AAIB Bulletin 1/2008, Dornier 328-100 TF-CSB (copy hosted by the Icelandic investigation board)",
+      "url": "https://www.rnsa.is/media/1411/m-04106_aig-21_tf-csb__lokaskyrsla_aaib_uk.pdf"
+    },
+    "ntsb-n335ph": {
+      "title": "NTSB final report SEA95FA170, Dornier 328-100 N335PH, August 1995",
+      "url": "https://asn.flightsafety.org/reports/1995/19950803_D328_N335PH.pdf"
+    },
+    "sust-dcsue": {
+      "title": "Swiss Transportation Safety Investigation Board, report on Dornier 328-100 D-CSUE (2024)",
+      "url": "https://www.sust.admin.ch/inhalte/AV-berichte/D-CSUE_SB_e.pdf"
+    },
+    "aerossurance-5ndox": {
+      "title": "Aerossurance, summary of the investigation of the runway excursion of Dornier 328-100 5N-DOX (January 2019)",
+      "url": "https://aerossurance.com/air-accidents-incidents/dornier-328-100-crossed-apron-during-runway-excursion/"
+    },
+    "deutsche-aircraft-csi": {
+      "title": "Deutsche Aircraft, Customer Service Information CSI-328TP-2009-02, Engine Control Box Product Improvement",
+      "url": "https://cdn.prod.website-files.com/6100188f47c8fa044a609d7a/6401aff6b6c95fce7a6c2ba0_CSI-328TP-2009-02%20Engine%20Control%20Box%20Product%20Improvement.pdf"
+    },
+    "deutsche-aircraft": {
+      "title": "Deutsche Aircraft, D328 turboprop product page (read 2026-12-29)",
+      "url": "https://www.deutscheaircraft.com/products/d328-turboprop"
+    },
+    "support-sheet": {
+      "title": "328 Support Services GmbH, Dornier 328-100TP fact sheet (2013), as quoted by Wikipedia (DE), Dornier 328",
+      "url": "https://de.wikipedia.org/wiki/Dornier_328"
+    },
+    "honeywell": {
+      "title": "Honeywell Aerospace, Primus 2000 product page (read 2026-12-29)",
+      "url": "https://aerospace.honeywell.com/en/learn/products/cockpit-systems-and-displays/primus-2000"
+    },
+    "janes": {
+      "title": "Jane's All the World's Aircraft 1999-2000, pp. 145-146, as quoted by Wikipedia (EN), Dornier 328",
+      "url": "https://en.wikipedia.org/wiki/Dornier_328"
+    },
+    "wikipedia-en": {
+      "title": "Wikipedia (EN), Dornier 328: operators and fleet (read 2026-12-29)",
+      "url": "https://en.wikipedia.org/wiki/Dornier_328"
+    },
+    "wikipedia-pw100": {
+      "title": "Wikipedia (EN), Pratt & Whitney Canada PW100 (read 2026-12-29)",
+      "url": "https://en.wikipedia.org/wiki/Pratt_%26_Whitney_Canada_PW100"
+    },
+    "airfoils": {
+      "title": "D. Lednicer, The Incomplete Guide to Airfoil Usage",
+      "url": "https://m-selig.ae.illinois.edu/ads/aircraft.html"
+    },
+    "airport-technology": {
+      "title": "Airport Technology, Fairchild Dornier 328 project page (read 2026-12-29)",
+      "url": "https://www.airport-technology.com/projects/fairchild-dornier-328/"
+    },
+    "jetav": {
+      "title": "JetAv, Fairchild Dornier Do 328-120 description (read 2026-12-29)",
+      "url": "https://jetav.com/fairchild-dornier-do-328-120/"
+    },
+    "faa-acdb": {
+      "title": "FAA Aircraft Characteristics Database, for airport design (read 2026-12-29)",
+      "url": "https://www.faa.gov/airports/engineering/aircraft_char_database/aircraft_data"
+    },
+    "skybrary": {
+      "title": "SKYbrary, aircraft page D328 (read 2026-12-29)",
+      "url": "https://skybrary.aero/aircraft/d328"
+    },
+    "flugzeuginfo": {
+      "title": "flugzeuginfo.net, Dornier 328 data page (read 2026-12-29)",
+      "url": "https://www.flugzeuginfo.net/acdata_php/acdata_do328_en.php"
+    },
+    "dlr": {
+      "title": "DLR, research aircraft UpLift, Dornier 328-100 D-CUPL (read 2026-12-29)",
+      "url": "https://www.dlr.de/en/research-and-transfer/research-infrastructure/research-aircraft-fleet/uplift-dornier-328-100"
+    },
+    "jet-cards": {
+      "title": "Dornier 328JET pilot study flashcards, flashcardmachine.com (read 2026-12-29)",
+      "url": "https://www.flashcardmachine.com/dornier-328j-studyflashcards.html"
+    },
+    "scribd-ata06": {
+      "title": "Dornier 328-300 training manual, ATA 06 Dimensions and areas: public abstract on Scribd only, the pages need a login and were not read",
+      "url": "https://www.scribd.com/document/53486525/06"
+    },
+    "ch-aviation": {
+      "title": "ch-aviation, Scotland's Loganair ends Do328 operations (2019)",
+      "url": "https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations"
+    },
+    "airlinegeeks": {
+      "title": "AirlineGeeks, Dornier Disappearing: The Remaining J328 Operators, 12 December 2019",
+      "url": "https://airlinegeeks.com/2019/12/12/dornier-disappearing-the-remaining-j328-operators/"
+    }
+  },
+  "values": {
+    "geometry.length": {
+      "value": 21.284, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 21.28, "source": "janes"}, {"value": 21.23, "source": "support-sheet"}, {"value": 21.11, "source": "skybrary"}],
+      "note": "The model uses the type certificate figure; the others are rounded or measured differently."
+    },
+    "geometry.wingspan": {
+      "value": 20.976, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 20.98, "source": "janes"}]
+    },
+    "geometry.height": {
+      "value": 7.234, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 7.24, "source": "janes"}, {"value": 7.05, "source": "support-sheet"}, {"value": 7.07, "source": "faa-acdb"}],
+      "note": "The model uses the type certificate figure. The FAA database figure is the tail height at operating empty weight."
+    },
+    "geometry.wing_area": {
+      "value": 40.0, "unit": "m2", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Total wing area."
+    },
+    "geometry.aspect_ratio": {
+      "value": 11.0, "unit": "ratio", "source": "janes", "confidence": "secondary",
+      "note": "Agrees with the type certificate: 20.976 m squared / 40.00 m2."
+    },
+    "geometry.mean_geometric_chord": {
+      "value": 1.907, "unit": "m", "source": "easa-tcds", "confidence": "estimate",
+      "how": "wing area 40.00 m2 / wingspan 20.976 m"
+    },
+    "geometry.mac_length": {
+      "value": 2.037, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Mean aerodynamic chord; 80.20 in. The FAA data sheet agrees."
+    },
+    "geometry.mac_leading_edge_station": {
+      "value": 9.378, "unit": "m", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Where 0 % of the mean aerodynamic chord lies, aft of the datum (station 9378 mm, 369.213 in)."
+    },
+    "geometry.datum_ahead_of_frame_23": {
+      "value": 9.535, "unit": "m", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "The reference datum is 375.39 in ahead of fuselage frame 23, on the aircraft's centre line."
+    },
+    "geometry.datum_below_fuselage_centreline": {
+      "value": 2.5, "unit": "m", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "98.425 in."
+    },
+    "geometry.airfoil": {"value": "Do A-5", "unit": "name", "source": "airfoils", "confidence": "secondary"},
+    "geometry.wing_planform": {
+      "value": "High wing, nearly straight, of high aspect ratio; the profile family of the Dornier 228 wing, enlarged.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "geometry.wing_taper_ratio_outer": {
+      "value": 0.6, "unit": "ratio", "source": "scribd-ata06", "confidence": "secondary",
+      "note": "One source only, and not read first-hand: a search summary of the 328-300 manual lists taper 1.00 and 0.60, read here as a constant-chord inner wing and an outer wing tapering to 0.60. The 328-300 has the same wing."
+    },
+    "geometry.horizontal_tail_span": {
+      "value": 6.7, "unit": "m", "source": "scribd-ata06", "confidence": "secondary",
+      "note": "One source only: the abstract of the 328-300 manual. The same tail is assumed for the 328-110."
+    },
+    "geometry.fin_details": {
+      "value": "The -110 standard added a dorsal extension ahead of the fin and ventral strakes; two vortex generators sit near the top front of the fin.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "geometry.passenger_door_height": {
+      "value": 1.7, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "One door; it is also a Type II emergency exit."
+    },
+    "geometry.passenger_door_width": {
+      "value": 0.7, "unit": "m", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "geometry.service_door_height": {
+      "value": 1.25, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "One door."
+    },
+    "geometry.service_door_width": {
+      "value": 0.508, "unit": "m", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "geometry.emergency_exit_height": {
+      "value": 0.916, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Type III exits."
+    },
+    "geometry.emergency_exit_width": {
+      "value": 0.508, "unit": "m", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "geometry.emergency_exits_type_iii": {
+      "value": 2, "unit": "count", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "geometry.cockpit_hatch_length": {
+      "value": 0.494, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Emergency exit in the cockpit roof, 0.494 m by 0.522 m; which side runs fore and aft was not noted."
+    },
+    "geometry.cockpit_hatch_width": {
+      "value": 0.522, "unit": "m", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "geometry.door_positions": {
+      "value": "Passenger door with built-in stairs forward on the left; service door at the rear of the cabin; outside baggage door at the rear; two plug-type cabin exits; a hatch in the cockpit roof.",
+      "unit": "text", "source": "jetav", "confidence": "secondary",
+      "note": "Frame positions were not found; left or right is to be checked on photos."
+    },
+    "geometry.main_gear_fairings": {
+      "value": "Fairings on the fuselage sides hold the main gear and, behind large doors, the batteries and the oxygen.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "geometry.tail_cone": {
+      "value": "Titanium when an APU is fitted, composite when not.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "geometry.structure_materials": {
+      "value": "About three quarters aluminium; composites for the rear pressure bulkhead, tail cone, empennage, top fuselage fairing, main gear fairings and most of the nacelles.",
+      "unit": "text", "source": "jetav", "confidence": "secondary",
+      "note": "Described for the 328-120."
+    },
+    "cabin.seats": {
+      "value": 32, "unit": "count", "source": "support-sheet", "confidence": "manufacturer",
+      "note": "30 to 33 seats, three abreast."
+    },
+    "cabin.max_seats": {"value": 33, "unit": "count", "source": "easa-tcds", "confidence": "type certificate"},
+    "cabin.layout": {
+      "value": "Three abreast, two seats and one; overhead bins on the right side only.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "cabin.seat_pitch": {
+      "value": 0.787, "unit": "m", "source": "airport-technology", "confidence": "secondary",
+      "note": "31 in, with 30 to 32 seats."
+    },
+    "cabin.length": {
+      "value": 10.34, "unit": "m", "source": "airport-technology", "confidence": "secondary",
+      "also": [{"value": 10.33, "source": "jetav"}]
+    },
+    "cabin.max_width": {
+      "value": 2.18, "unit": "m", "source": "airport-technology", "confidence": "secondary",
+      "also": [{"value": 2.19, "source": "jetav"}]
+    },
+    "cabin.floor_width": {
+      "value": 1.8, "unit": "m", "source": "jetav", "confidence": "secondary",
+      "note": "One source only."
+    },
+    "cabin.height": {
+      "value": 1.88, "unit": "m", "source": "airport-technology", "confidence": "secondary",
+      "also": [{"value": 1.89, "source": "flight-1995"}],
+      "note": "In the aisle."
+    },
+    "cabin.aisle_width_min": {"value": 0.43, "unit": "m", "source": "flight-1995", "confidence": "secondary"},
+    "cabin.aisle_width_body_level": {"value": 0.46, "unit": "m", "source": "flight-1995", "confidence": "secondary"},
+    "cabin.volume": {
+      "value": 33.5, "unit": "m3", "source": "airport-technology", "confidence": "secondary",
+      "note": "One source only."
+    },
+    "cabin.baggage_volume": {
+      "value": 6.49, "unit": "m3", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 6.39, "source": "airport-technology"}, {"value": 6.29, "source": "jetav"}],
+      "note": "Rear compartment, Class D, also reached from the cabin in flight."
+    },
+    "cabin.overhead_bin_volume": {
+      "value": 0.98, "unit": "m3", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "cabin.overhead_bin_max_load": {
+      "value": 157, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "weights.max_ramp": {
+      "value": 14070, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Mod 10, 20 and 30."
+    },
+    "weights.max_takeoff": {
+      "value": 13990, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 13990, "source": "janes"}],
+      "note": "Mod 10, 20 and 30. The original 328-100 (Mod 00) had 13,640 kg."
+    },
+    "weights.max_landing": {"value": 13230, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate"},
+    "weights.max_zero_fuel": {
+      "value": 12610, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Mod 10, 20 and 30."
+    },
+    "weights.min_flight": {
+      "value": 9400, "unit": "kg", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Mod 10 and 20."
+    },
+    "weights.empty": {
+      "value": 8920, "unit": "kg", "source": "janes", "confidence": "secondary",
+      "also": [{"value": 8810, "source": "flugzeuginfo"}],
+      "note": "The flugzeuginfo figure is given for the 328-120."
+    },
+    "weights.operating_empty": {
+      "value": 9160, "unit": "kg", "source": "support-sheet", "confidence": "estimate",
+      "how": "max zero fuel weight 12,610 kg - max payload 3,450 kg of the support company's sheet",
+      "note": "No operating empty weight was found in a public source."
+    },
+    "weights.max_payload": {
+      "value": 3450, "unit": "kg", "source": "support-sheet", "confidence": "manufacturer",
+      "also": [{"value": 3000, "source": "dlr"}],
+      "note": "The model uses this one: it fits the max zero fuel weight. Airport Technology gives 2,538 kg and 7,800 lb, which do not agree with each other. DLR's figure is for its research aircraft."
+    },
+    "weights.baggage_max": {
+      "value": 750, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Rear baggage compartment."
+    },
+    "weights.baggage_forward_max": {
+      "value": 400, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Forward part of the rear baggage compartment."
+    },
+    "weights.baggage_aft_max": {
+      "value": 350, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Aft part of the rear baggage compartment."
+    },
+    "weights.baggage_floor_loading_max": {
+      "value": 366, "unit": "kg/m2", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "75 lb/ft2."
+    },
+    "weights.wing_loading_mtow": {
+      "value": 349.8, "unit": "kg/m2", "source": "easa-tcds", "confidence": "estimate",
+      "how": "max take-off weight 13,990 kg / wing area 40.00 m2"
+    },
+    "weights.power_loading_mtow": {
+      "value": 4.3, "unit": "kg/kW", "source": "easa-tcds", "confidence": "estimate",
+      "how": "max take-off weight 13,990 kg / (2 x 1,625 kW)",
+      "note": "7.07 lb/shp."
+    },
+    "fuel.usable": {
+      "value": 3416, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Filled by gravity or by manual pressure refuelling. The model uses this as full tanks."
+    },
+    "fuel.usable_auto_pressure_refuel": {
+      "value": 3311.3, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 3310, "source": "flight-1995"}],
+      "note": "Filled by automatic pressure refuelling."
+    },
+    "fuel.density": {
+      "value": 0.796, "unit": "kg/L", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "The density the type certificate uses, at ISA."
+    },
+    "fuel.usable_volume": {
+      "value": 4291, "unit": "L", "source": "easa-tcds", "confidence": "estimate",
+      "how": "usable fuel 3,416 kg / density 0.796 kg/L",
+      "also": [{"value": 4268, "source": "janes"}]
+    },
+    "fuel.usable_volume_auto_pressure_refuel": {
+      "value": 4160, "unit": "L", "source": "easa-tcds", "confidence": "estimate",
+      "how": "usable fuel 3,311.3 kg / density 0.796 kg/L"
+    },
+    "fuel.tank_inner_wing": {
+      "value": 990, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Each wing."
+    },
+    "fuel.tank_outer_wing": {
+      "value": 633, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Each wing."
+    },
+    "fuel.tank_feeder": {
+      "value": 85, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Each wing."
+    },
+    "fuel.tanks_per_wing_total": {
+      "value": 1708, "unit": "kg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Inner, outer and feeder tank of one wing together."
+    },
+    "fuel.approved_fuels": {
+      "value": "Jet A, Jet A-1 and Jet B.", "unit": "text", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "The data sheet also lists a Jet A-2."
+    },
+    "fuel.refuelling": {
+      "value": "Single-point pressure refuelling under the right wing with a preselected load, or by gravity through ports on the wing.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "fuel.refuel_time": {
+      "value": 10, "unit": "min", "source": "jetav", "confidence": "secondary",
+      "note": "Less than this."
+    },
+    "fuel.quantity_logic": {
+      "value": "In flight the remaining fuel is worked out from the fuel flow; a manual entry can stand in for a failed tank sensor.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "cg.forward_limit_flight_light": {
+      "value": 14.0, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Up to 11,000 kg. Mod 10 and 20. Straight lines between the points."
+    },
+    "cg.forward_limit_flight_light_weight": {
+      "value": 11000, "unit": "kg", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Up to this weight the forward limit in flight is constant."
+    },
+    "cg.forward_limit_flight_at_mzfw": {
+      "value": 16.9, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 12,610 kg."
+    },
+    "cg.forward_limit_flight_at_mlw": {
+      "value": 17.9, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 13,230 kg."
+    },
+    "cg.forward_limit_flight_at_mtow": {
+      "value": 18.9, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 13,990 kg."
+    },
+    "cg.forward_limit_takeoff_landing_light": {
+      "value": 16.0, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Up to 10,712 kg. Mod 10 and 20. Straight lines between the points."
+    },
+    "cg.forward_limit_takeoff_landing_light_weight": {
+      "value": 10712, "unit": "kg", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Up to this weight the forward limit for take-off and landing is constant."
+    },
+    "cg.forward_limit_takeoff_landing_at_mzfw": {
+      "value": 20.2, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 12,610 kg."
+    },
+    "cg.forward_limit_takeoff_landing_at_mlw": {
+      "value": 21.3, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 13,230 kg."
+    },
+    "cg.forward_limit_takeoff_landing_at_mtow": {
+      "value": 22.5, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 13,990 kg."
+    },
+    "cg.forward_limit_takeoff_landing_at_max_ramp": {
+      "value": 22.7, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 14,070 kg."
+    },
+    "cg.aft_limit_takeoff_landing": {
+      "value": 40.0, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "cg.aft_limit_flight": {
+      "value": 44.0, "unit": "percent MAC", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "cg.percent_mac_to_arm": {
+      "value": "Arm aft of the datum = geometry.mac_leading_edge_station + percent / 100 x geometry.mac_length.",
+      "unit": "text", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.count": {"value": 2, "unit": "count", "source": "easa-tcds", "confidence": "type certificate"},
+    "engine.model": {
+      "value": "Pratt & Whitney Canada PW119B",
+      "unit": "name", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Mod 00 and Mod 10. The 328-120 and -130 have the PW119C."
+    },
+    "engine.layout": {
+      "value": "Three shafts: a low and a high pressure centrifugal compressor, each on its own turbine, and a free two-stage power turbine that drives the propeller through a reduction gearbox. Electronic engine control with a hydro-mechanical backup.",
+      "unit": "text", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.takeoff_power": {
+      "value": 1625, "unit": "kW", "source": "easa-engine-tcds", "confidence": "type certificate",
+      "also": [{"value": 1625, "source": "janes"}, {"value": 1400, "source": "support-sheet"}],
+      "note": "Maximum take-off rating, 2,180 shp at sea level, static: 100 % torque at 100 % Np. The model uses this. The support company's lower figure is close to the normal take-off rating."
+    },
+    "engine.takeoff_power_flat_rated_to": {
+      "value": 31, "unit": "degC", "source": "easa-engine-tcds", "confidence": "type certificate",
+      "note": "Outside air temperature up to which take-off power is available."
+    },
+    "engine.takeoff_time_limit": {
+      "value": 5, "unit": "min", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.takeoff_time_limit_one_engine": {
+      "value": 10, "unit": "min", "source": "easa-engine-tcds", "confidence": "type certificate",
+      "note": "With one engine inoperative."
+    },
+    "engine.normal_takeoff_power": {
+      "value": 1380, "unit": "kW", "source": "easa-engine-tcds", "confidence": "type certificate",
+      "note": "1,851 shp."
+    },
+    "engine.normal_takeoff_power_flat_rated_to": {
+      "value": 48, "unit": "degC", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.max_continuous_power": {
+      "value": 1380, "unit": "kW", "source": "easa-engine-tcds", "confidence": "type certificate",
+      "note": "1,851 shp. Wikipedia's 1,941 equivalent shp for the PW119B seems to be this rating with the jet thrust added."
+    },
+    "engine.max_continuous_power_flat_rated_to": {
+      "value": 48, "unit": "degC", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.length": {"value": 2.046, "unit": "m", "source": "easa-engine-tcds", "confidence": "type certificate"},
+    "engine.width": {"value": 0.635, "unit": "m", "source": "easa-engine-tcds", "confidence": "type certificate"},
+    "engine.dry_mass": {"value": 411.4, "unit": "kg", "source": "easa-engine-tcds", "confidence": "type certificate"},
+    "engine.oil_tank_capacity": {
+      "value": 17.7, "unit": "L", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Each engine; the oil system also serves the propeller."
+    },
+    "engine.oil_usable": {
+      "value": 2.84, "unit": "L", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Between the marks of the sight glass."
+    },
+    "engine.oil_system_total": {
+      "value": 21.0, "unit": "L", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Each engine."
+    },
+    "engine.torque_max_takeoff": {
+      "value": 100, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 100 % Np, for 5 min. Mod 10 and 20."
+    },
+    "engine.itt_max_takeoff": {"value": 800, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate"},
+    "engine.itt_max_continuous": {
+      "value": 800, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.torque_max_continuous_at_100_np": {
+      "value": 85, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.torque_max_continuous_at_85_np": {
+      "value": 100, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "At 85 % Np or less."
+    },
+    "engine.nh_max": {
+      "value": 102.7, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Take-off and max continuous."
+    },
+    "engine.nl_max": {
+      "value": 104.4, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Take-off and max continuous."
+    },
+    "engine.np_max": {
+      "value": 102.5, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Take-off and max continuous."
+    },
+    "engine.oil_pressure_min": {
+      "value": 379.2, "unit": "kPa", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "55 psid, take-off and max continuous."
+    },
+    "engine.oil_pressure_max": {
+      "value": 448.2, "unit": "kPa", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "65 psid, take-off and max continuous."
+    },
+    "engine.oil_temp_min": {
+      "value": 0, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Take-off and max continuous."
+    },
+    "engine.oil_temp_max": {"value": 115, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate"},
+    "engine.oil_temp_max_20_min": {
+      "value": 125, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "For 20 min at most."
+    },
+    "engine.oil_temp_min_icing": {
+      "value": 45, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "In icing, because engine oil de-ices the intake strut."
+    },
+    "engine.oil_temp_min_start": {
+      "value": -54, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Also the lower limit at ground idle."
+    },
+    "engine.nh_min_ground_idle": {
+      "value": 64, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.oil_pressure_min_ground_idle": {
+      "value": 275.8, "unit": "kPa", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "40 psid, up to 75 % NH only."
+    },
+    "engine.itt_max_start": {"value": 950, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate"},
+    "engine.itt_start_above_850_time_limit": {
+      "value": 5, "unit": "s", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "ITT may be between 850 and 950 degC for this long during a start."
+    },
+    "engine.oil_pressure_max_start": {
+      "value": 1379.0, "unit": "kPa", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "200 psid."
+    },
+    "engine.transient_time_limit": {
+      "value": 20, "unit": "s", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "For the transient limits below."
+    },
+    "engine.torque_max_transient": {
+      "value": 120, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.itt_max_transient": {"value": 850, "unit": "degC", "source": "faa-tcds", "confidence": "type certificate"},
+    "engine.nh_max_transient": {
+      "value": 104.2, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.nl_max_transient": {
+      "value": 105.9, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.np_max_transient": {
+      "value": 110, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Also allowed after a propeller or governor fault, with torque held to engine.torque_max_with_propeller_fault."
+    },
+    "engine.torque_max_with_propeller_fault": {
+      "value": 75, "unit": "percent", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "engine.oil_pressure_min_transient": {
+      "value": 275.8, "unit": "kPa", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "40 psid."
+    },
+    "engine.oil_pressure_max_transient": {
+      "value": 689.5, "unit": "kPa", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "100 psid."
+    },
+    "engine.output_shaft_speed_max": {
+      "value": 1339, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.output_shaft_speed_max_transient": {
+      "value": 1430, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.hp_spool_speed_max": {
+      "value": 34200, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.hp_spool_speed_max_transient": {
+      "value": 34700, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.lp_spool_speed_max": {
+      "value": 28900, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.lp_spool_speed_max_transient": {
+      "value": 29340, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.output_torque_max": {
+      "value": 12324, "unit": "Nm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.output_torque_max_transient": {
+      "value": 14331, "unit": "Nm", "source": "easa-engine-tcds", "confidence": "type certificate"
+    },
+    "engine.torque_100_percent": {
+      "value": 11937, "unit": "Nm", "source": "easa-engine-tcds", "confidence": "estimate",
+      "how": "1,625 kW / (1,300 rpm x 2 pi / 60)",
+      "note": "Cross-check: the transient limit 14,331 Nm / 120 % = 11,943 Nm."
+    },
+    "engine.nh_100_percent": {
+      "value": 33300, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "estimate",
+      "how": "HP spool limit 34,200 rpm / 102.7 %"
+    },
+    "engine.nl_100_percent": {
+      "value": 27680, "unit": "rpm", "source": "easa-engine-tcds", "confidence": "estimate",
+      "how": "LP spool limit 28,900 rpm / 104.4 %"
+    },
+    "engine.gearbox_ratio": {
+      "value": 15.4, "unit": "ratio", "source": "wikipedia-pw100", "confidence": "estimate",
+      "how": "The PW100 family's gearboxes are between 15.4 and 17.16 to 1; an engine turning its propeller at 1,300 rpm would be at the 15.4 end if the power turbine runs at 20,000 rpm. Not in the type certificate."
+    },
+    "engine.sfc_takeoff": {
+      "value": 0.303, "unit": "kg/kWh", "source": "wikipedia-pw100", "confidence": "secondary",
+      "note": "One source only: 0.498 lb/shp/h at sea level for the PW118 class. No figure for the PW119B was found."
+    },
+    "engine.torque_ground_idle": {
+      "value": 5, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
+      "note": "After start."
+    },
+    "engine.np_ground_idle": {
+      "value": 66, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
+      "note": "After start."
+    },
+    "engine.itt_ground_idle": {
+      "value": 465, "unit": "degC", "source": "flight-1995", "confidence": "secondary",
+      "note": "After start."
+    },
+    "engine.nh_ground_idle": {
+      "value": 75, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
+      "note": "After start."
+    },
+    "engine.fuel_flow_ground_idle": {
+      "value": 120, "unit": "kg/h", "source": "flight-1995", "confidence": "secondary",
+      "note": "Each engine."
+    },
+    "engine.torque_flight_idle": {
+      "value": 20, "unit": "percent", "source": "aerossurance-5ndox", "confidence": "secondary",
+      "note": "About this, on final."
+    },
+    "engine.torque_ground_idle_selected_max": {
+      "value": 10, "unit": "percent", "source": "aerossurance-5ndox", "confidence": "secondary",
+      "note": "Torque falls below this after ground idle is selected on landing."
+    },
+    "engine.start_fuel_on_nh": {
+      "value": 10, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
+      "note": "About: where the condition lever is moved to open the fuel."
+    },
+    "engine.starter_cutout_time": {
+      "value": 15, "unit": "s", "source": "flight-1995", "confidence": "secondary",
+      "note": "About, after the start is begun."
+    },
+    "engine.itt_peak_start_typical": {
+      "value": 640, "unit": "degC", "source": "flight-1995", "confidence": "secondary",
+      "note": "Seen on one start."
+    },
+    "engine.start": {
+      "value": "Electric starter-generators, with the start switches on the overhead panel. Normally from one battery; from both, with the DC bus tie closed, when cold. After light-up the condition lever goes on to un-feather.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "engine.slam_acceleration_time": {
+      "value": 6, "unit": "s", "source": "flight-1995", "confidence": "secondary",
+      "note": "Flight idle to full power."
+    },
+    "engine.torque_climb_25000ft": {
+      "value": 66, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
+      "note": "The torque bug at 25,000 ft."
+    },
+    "engine.nh_climb": {"value": 96, "unit": "percent", "source": "flight-1995", "confidence": "secondary"},
+    "engine.itt_climb": {"value": 700, "unit": "degC", "source": "flight-1995", "confidence": "secondary"},
+    "engine.fuel_flow_climb_12500ft": {
+      "value": 380, "unit": "kg/h", "source": "flight-1995", "confidence": "secondary",
+      "note": "Each engine."
+    },
+    "engine.fuel_flow_climb_30000ft": {
+      "value": 225, "unit": "kg/h", "source": "flight-1995", "confidence": "secondary",
+      "note": "Each engine."
+    },
+    "engine.fuel_flow_cruise_20000ft": {
+      "value": 320, "unit": "kg/h", "source": "flight-1995", "confidence": "secondary",
+      "note": "Each engine, as written in the article, at 237 kt indicated and 85.5 % torque, about 11 t."
+    },
+    "engine.torque_cruise_20000ft": {
+      "value": 85.5, "unit": "percent", "source": "flight-1995", "confidence": "secondary"
+    },
+    "engine.fuel_flow_cruise_31000ft": {
+      "value": 230, "unit": "kg/h", "source": "flight-1995", "confidence": "secondary",
+      "note": "Each engine, at 190 kt indicated, ISA, about 11 t."
+    },
+    "engine.autofeather": {
+      "value": "Fitted. It must be armed for take-off; if not, the take-off configuration warning sounds.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary",
+      "note": "The logic that triggers it was not found."
+    },
+    "engine.power_uptrim": {
+      "value": "None.", "unit": "text", "source": "easa-engine-tcds", "confidence": "estimate",
+      "how": "The engine data sheet's list of models with an automatic power increase leaves out the PW119B and PW119C, and the aircraft data sheet gives one take-off rating of 100 % torque."
+    },
+    "engine.eec_failure": {
+      "value": "If the electronic control fails, the hydro-mechanical control takes over with a preset fuel schedule.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "propeller.model": {
+      "value": "Hartzell HD-E6C-3B", "unit": "name", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Blade E13890( )K. Mod 10, 20 and 30."
+    },
+    "propeller.blades": {
+      "value": 6, "unit": "count", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 6, "source": "janes"}]
+    },
+    "propeller.blade_material": {
+      "value": "Composite, carbon fibre.", "unit": "text", "source": "airport-technology", "confidence": "secondary"
+    },
+    "propeller.diameter": {
+      "value": 3.6, "unit": "m", "source": "faa-tcds", "confidence": "type certificate",
+      "also": [{"value": 3.6, "source": "janes"}],
+      "note": "Mod 10 and 20. The Mod 00 propeller (HD-E6C-3A) had 3.5 m. The flight test's 760 mm larger than before is taken as a misprint."
+    },
+    "propeller.rpm_100_percent": {
+      "value": 1300, "unit": "rpm", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "The propeller's maximum speed; the flight test's 1,100 rpm as 84.6 % confirms it is 100 % Np."
+    },
+    "propeller.max_power": {
+      "value": 1677.8, "unit": "kW", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "2,250 shp, max continuous."
+    },
+    "propeller.np_max_feathered": {
+      "value": 26.9, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "On the ground."
+    },
+    "propeller.np_avoid_band_1_low": {
+      "value": 26.9, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "On the ground, no steady running inside the two bands when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind."
+    },
+    "propeller.np_avoid_band_1_high": {
+      "value": 46.2, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "propeller.np_avoid_band_2_low": {
+      "value": 57.7, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "propeller.np_avoid_band_2_high": {
+      "value": 71.2, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "propeller.np_avoid_band_wind": {
+      "value": 25, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "propeller.np_min_governing": {
+      "value": 80.7, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
+      "note": "Condition levers at their lowest governing position: 1,050 rpm. The NTSB report says about 80 %."
+    },
+    "propeller.blade_angle_flight_idle": {
+      "value": 15.5, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary"
+    },
+    "propeller.blade_angle_beta_annunciation": {
+      "value": 12.5, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "Below this the EICAS shows BETA."
+    },
+    "propeller.blade_angle_ground_idle": {
+      "value": -5.1, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "Feather and full reverse angles were not found."
+    },
+    "propeller.control_unit": {
+      "value": "A Hartzell propeller control unit, moved by the power and condition levers, changes the blade pitch with engine oil.",
+      "unit": "text", "source": "aerossurance-5ndox", "confidence": "secondary"
+    },
+    "limits.vmo": {
+      "value": 270, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Indicated, from sea level to 20,000 ft."
+    },
+    "limits.vmo_altitude_max": {
+      "value": 6096.0, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "20,000 ft: above it the Mach limit applies."
+    },
+    "limits.mmo": {
+      "value": 0.59, "unit": "mach", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "From 20,000 ft to 31,000 ft."
+    },
+    "limits.vd": {
+      "value": 324, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Design dive speed, up to 16,800 ft."
+    },
+    "limits.vd_altitude_max": {
+      "value": 5120.64, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "16,800 ft."
+    },
+    "limits.md": {
+      "value": 0.66, "unit": "mach", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Design dive Mach number, above 16,800 ft."
+    },
+    "limits.va": {
+      "value": 180, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Manoeuvring speed, Mod 10 and 20. Mod 00: 170 kt."
+    },
+    "limits.vfe_flaps_12": {"value": 200, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate"},
+    "limits.vfe_flaps_20": {"value": 180, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate"},
+    "limits.vfe_flaps_32": {"value": 160, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate"},
+    "limits.vlo": {
+      "value": 200, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Landing gear operation."
+    },
+    "limits.vle": {
+      "value": 200, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Landing gear extended."
+    },
+    "limits.vra_below_15000ft": {
+      "value": 185, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Rough air speed."
+    },
+    "limits.vra_15000_to_22000ft": {
+      "value": 200, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Rough air speed."
+    },
+    "limits.mra_above_22000ft": {
+      "value": 0.46, "unit": "mach", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Rough air Mach number, 22,000 ft to 31,000 ft."
+    },
+    "limits.tyre_speed_max": {
+      "value": 165, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Ground speed; 190 mph."
+    },
+    "limits.wiper_speed_max": {"value": 166, "unit": "kt", "source": "faa-tcds", "confidence": "type certificate"},
+    "limits.max_operating_altitude": {
+      "value": 9448.8, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "31,000 ft. The flight test calls it an optional ceiling on the -110; older summaries give 25,000 ft as standard."
+    },
+    "limits.all_weather": {
+      "value": "Approaches down to Category II.",
+      "unit": "text", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "limits.steep_approach": {
+      "value": "Certified for steep approaches.",
+      "unit": "text", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Shown on a 6 deg approach in the flight test."
+    },
+    "limits.runway_surface": {
+      "value": "The manufacturer advertises operation from grass and gravel; no certified limit was found.",
+      "unit": "text", "source": "deutsche-aircraft", "confidence": "manufacturer"
+    },
+    "limits.touchdown_pitch_max": {
+      "value": 9, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "The tail strikes at this attitude."
+    },
+    "limits.takeoff_landing_altitude_max": {
+      "value": 2438.4, "unit": "m", "source": "jet-cards", "confidence": "secondary",
+      "note": "8,000 ft pressure altitude. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.gear_flap_altitude_max": {
+      "value": 5486.4, "unit": "m", "source": "jet-cards", "confidence": "secondary",
+      "note": "18,000 ft, for gear operation and flaps extended. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.tailwind_max": {
+      "value": 10, "unit": "kt", "source": "jet-cards", "confidence": "secondary",
+      "note": "Take-off and landing. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.crosswind_demonstrated": {
+      "value": 24, "unit": "kt", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.runway_slope_max": {
+      "value": 2, "unit": "percent", "source": "jet-cards", "confidence": "secondary",
+      "note": "Up or down. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.load_factor_max_flaps_up": {
+      "value": 2.7, "unit": "g", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.load_factor_min_flaps_up": {
+      "value": -1.0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.load_factor_max_flaps_extended": {
+      "value": 2.0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "limits.load_factor_min_flaps_extended": {
+      "value": 0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "performance.max_cruise_speed": {
+      "value": 335, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "also": [{"value": 334.8, "source": "janes"}, {"value": 331, "source": "airport-technology"}, {"value": 348, "source": "dlr"}],
+      "note": "True airspeed at 20,000 ft and 95 % of max take-off weight, Dornier's figure for production aircraft. The model uses this; Jane's 620 km/h is the same."
+    },
+    "performance.max_cruise_speed_altitude": {
+      "value": 6096.0, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "20,000 ft."
+    },
+    "performance.typical_cruise_speed": {
+      "value": 310, "unit": "kt", "source": "skybrary", "confidence": "secondary",
+      "note": "True airspeed. One source only."
+    },
+    "performance.typical_cruise_mach": {
+      "value": 0.54, "unit": "mach", "source": "skybrary", "confidence": "secondary",
+      "note": "One source only."
+    },
+    "performance.cruise_20000ft_ias": {
+      "value": 237, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Measured at about 11 t and 85.5 % torque."
+    },
+    "performance.cruise_20000ft_mach": {
+      "value": 0.52, "unit": "mach", "source": "flight-1995", "confidence": "secondary"
+    },
+    "performance.cruise_20000ft_tas": {"value": 322, "unit": "kt", "source": "flight-1995", "confidence": "secondary"},
+    "performance.cruise_31000ft_ias": {
+      "value": 190, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Measured at about 11 t, ISA."
+    },
+    "performance.cruise_31000ft_mach": {
+      "value": 0.53, "unit": "mach", "source": "flight-1995", "confidence": "secondary"
+    },
+    "performance.cruise_31000ft_tas": {"value": 307, "unit": "kt", "source": "flight-1995", "confidence": "secondary"},
+    "performance.cruise_pitch": {
+      "value": 2.5, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "Nose up."
+    },
+    "performance.service_ceiling": {
+      "value": 9448.8, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "also": [{"value": 9450, "source": "support-sheet"}, {"value": 9492, "source": "janes"}],
+      "note": "The max operating altitude, 31,000 ft."
+    },
+    "performance.range": {
+      "value": 1852, "unit": "km", "source": "janes", "confidence": "secondary",
+      "also": [{"value": 1310, "source": "support-sheet"}],
+      "note": "Jane's: at 9,450 m with reserves for a 100 nm diversion and a 45 min hold. The support sheet's figure is with 32 passengers. The manufacturer's page says typically 800 nm."
+    },
+    "performance.endurance": {
+      "value": 6, "unit": "h", "source": "dlr", "confidence": "secondary",
+      "note": "Up to this, for the research aircraft. One source only."
+    },
+    "performance.stall_speed_clean_mtow": {
+      "value": 113, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "At max take-off weight."
+    },
+    "performance.stall_speed_flaps_32_mtow": {
+      "value": 91, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "At max take-off weight. Agrees with Vref 109 kt at 13,200 kg / 1.23 = about 89 kt."
+    },
+    "performance.stall_speed_drop_at_11000kg": {
+      "value": 10, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "About this much lower at 11,000 kg."
+    },
+    "performance.vmca": {
+      "value": 105, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "With the propeller feathered."
+    },
+    "performance.v1_test_flight": {
+      "value": 112, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Flaps 12, ramp weight 11,710 kg."
+    },
+    "performance.vr_test_flight": {
+      "value": 117, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Flaps 12, ramp weight 11,710 kg."
+    },
+    "performance.v2_test_flight": {
+      "value": 119, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Flaps 12, ramp weight 11,710 kg."
+    },
+    "performance.v2_mtow": {
+      "value": 133, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Flaps 12, at max take-off weight."
+    },
+    "performance.test_flight_ramp_weight": {
+      "value": 11710, "unit": "kg", "source": "flight-1995", "confidence": "secondary",
+      "note": "The weight of the flight test's figures."
+    },
+    "performance.test_flight_fuel": {"value": 2040, "unit": "kg", "source": "flight-1995", "confidence": "secondary"},
+    "performance.test_flight_cg": {
+      "value": 25.5, "unit": "percent MAC", "source": "flight-1995", "confidence": "secondary"
+    },
+    "performance.vref_flaps_32_11000kg": {
+      "value": 101, "unit": "kt", "source": "flight-1995", "confidence": "secondary"
+    },
+    "performance.vref_flaps_32_13200kg": {
+      "value": 109, "unit": "kt", "source": "bfu-dctob", "confidence": "secondary",
+      "also": [{"value": 110, "source": "faa-acdb"}],
+      "note": "From the flight manual's graph, as the report quotes it; the operator's card said 110 kt."
+    },
+    "performance.vref_steep_approach": {
+      "value": 109, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "For all landing weights."
+    },
+    "performance.approach_speed_flaps_20": {
+      "value": 121, "unit": "kt", "source": "aaib-tfcsb", "confidence": "secondary",
+      "note": "One landing; the weight is not stated."
+    },
+    "performance.takeoff_distance_mtow": {
+      "value": 1090, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "also": [{"value": 1088, "source": "airport-technology"}],
+      "note": "At max take-off weight, ISA, sea level."
+    },
+    "performance.takeoff_distance_test_flight": {
+      "value": 870, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "About, at 11.7 t."
+    },
+    "performance.landing_field_length_mlw": {
+      "value": 1166, "unit": "m", "source": "airport-technology", "confidence": "secondary",
+      "note": "One source only."
+    },
+    "performance.landing_distance_13200kg": {
+      "value": 650, "unit": "m", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "About, from 50 ft: flaps 32, 306 ft elevation, no wind, dry, ground idle, ground spoilers and full braking."
+    },
+    "performance.landing_distance_required_factor": {
+      "value": 1.43, "unit": "ratio", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "Required distance = actual distance x this."
+    },
+    "performance.ground_spoiler_landing_gain": {
+      "value": 150, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "About: how much the ground spoilers shorten the landing."
+    },
+    "performance.rate_of_climb_sea_level_mtow": {
+      "value": 10.4648, "unit": "m/s", "source": "flugzeuginfo", "confidence": "secondary",
+      "also": [{"value": 10.16, "source": "skybrary"}],
+      "note": "2,060 ft/min at max take-off weight. SKYbrary: 2,000 ft/min up to 5,000 ft."
+    },
+    "performance.rate_of_climb_15000ft": {
+      "value": 8.89, "unit": "m/s", "source": "flight-1995", "confidence": "secondary",
+      "note": "1,750 ft/min, after a take-off at about 11.7 t."
+    },
+    "performance.rate_of_climb_22000ft": {
+      "value": 7.874, "unit": "m/s", "source": "flight-1995", "confidence": "secondary",
+      "note": "1,550 ft/min, same flight."
+    },
+    "performance.rate_of_climb_31000ft": {
+      "value": 5.08, "unit": "m/s", "source": "flight-1995", "confidence": "secondary",
+      "note": "More than 1,000 ft/min nearing 31,000 ft, same flight."
+    },
+    "performance.time_to_31000ft": {
+      "value": 24, "unit": "min", "source": "flight-1995", "confidence": "secondary",
+      "note": "From take-off at about 11.7 t."
+    },
+    "performance.climb_pitch_normal_min": {
+      "value": 5, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "At 200 kt."
+    },
+    "performance.climb_pitch_normal_max": {
+      "value": 6, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "At 200 kt."
+    },
+    "performance.climb_pitch_performance_min": {
+      "value": 7, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "In the performance climb."
+    },
+    "performance.climb_pitch_performance_max": {
+      "value": 8, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "In the performance climb."
+    },
+    "performance.single_engine_climb_speed_min": {
+      "value": 122, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Clean, at light weight."
+    },
+    "performance.single_engine_climb_speed_max": {
+      "value": 137, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Clean, at heavy weight."
+    },
+    "performance.roll_reversal_30_deg_time": {
+      "value": 4, "unit": "s", "source": "flight-1995", "confidence": "secondary",
+      "note": "From 30 deg of bank to 30 deg the other way, at 200 kt."
+    },
+    "performance.roll_to_60_deg_time": {
+      "value": 5, "unit": "s", "source": "flight-1995", "confidence": "secondary",
+      "note": "At Mach 0.60."
+    },
+    "performance.emergency_descent": {
+      "value": "No air brakes and no need for the gear: the propellers at flight idle give the drag.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "performance.noise": {
+      "value": 76.9, "unit": "EPNdB", "source": "jetav", "confidence": "secondary",
+      "note": "For the 328-120; the source does not say at which measuring point. One source only."
+    },
+    "gear.type": {
+      "value": "Retractable, nose wheel type, two wheels on each leg; the main legs fold into fairings on the fuselage sides.",
+      "unit": "text", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "gear.wheels_per_leg": {"value": 2, "unit": "count", "source": "easa-tcds", "confidence": "type certificate"},
+    "gear.main_tyre_diameter": {
+      "value": 0.61, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Nominal: tyre 24 x 7.7, 14 ply rating, 10 in rim, tubeless."
+    },
+    "gear.main_tyre_width": {
+      "value": 0.196, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Nominal: 7.7 in."
+    },
+    "gear.nose_tyre_diameter": {
+      "value": 0.495, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Nominal: tyre 19.5 x 6.75-8, 10 ply rating, 8 in rim, tubeless."
+    },
+    "gear.nose_tyre_width": {
+      "value": 0.171, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Nominal: 6.75 in."
+    },
+    "gear.wheelbase": {
+      "value": 7.62, "unit": "m", "source": "faa-acdb", "confidence": "secondary",
+      "note": "25.0 ft, rounded to 0.1 ft. One source only."
+    },
+    "gear.main_gear_width_outer": {
+      "value": 4.54, "unit": "m", "source": "faa-acdb", "confidence": "secondary",
+      "note": "14.9 ft, between the outer edges of the main tyres. One source only."
+    },
+    "gear.track": {
+      "value": 4.0, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "About, as the flight test gives it."
+    },
+    "gear.cockpit_to_main_gear": {
+      "value": 7.62, "unit": "m", "source": "faa-acdb", "confidence": "secondary",
+      "note": "25 ft. One source only."
+    },
+    "gear.wingtip_turning_radius": {
+      "value": 15, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "also": [{"value": 14.78, "source": "airport-technology"}]
+    },
+    "gear.min_pavement_width_180_turn": {
+      "value": 14.5, "unit": "m", "source": "flight-1995", "confidence": "secondary"
+    },
+    "gear.nose_steering_pedals": {
+      "value": 10, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
+      "note": "Each way, through the rudder pedals."
+    },
+    "gear.nose_steering_tiller": {
+      "value": 60, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
+      "note": "Each way, through the tiller."
+    },
+    "gear.nose_steering_towing": {
+      "value": 100, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
+      "note": "Each way, when towed with the steering arm connected."
+    },
+    "gear.nose_steering_enable_delay": {
+      "value": 0.5, "unit": "s", "source": "aaib-gbwir", "confidence": "secondary",
+      "note": "After the nose leg takes weight."
+    },
+    "gear.nose_steering": {
+      "value": "Hydraulic. The tiller, on the left side console, is pushed forward and down to engage. It works only with the condition levers at HIGH TAXI or further back and is cut off with them at MAX. Steering is off with the gear up or after a fault, which the EICAS reports.",
+      "unit": "text", "source": "aaib-gbwir", "confidence": "secondary"
+    },
+    "gear.standby_extension": {
+      "value": "Free fall, released with a telescopic lever under a cover at the rear of the centre pedestal.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "gear.antiskid_min_speed": {
+      "value": 30, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Anti-skid works above this."
+    },
+    "gear.brake_overheat_warning": {
+      "value": 135, "unit": "degC", "source": "flight-1995", "confidence": "secondary",
+      "note": "The EICAS warns above this. The source says 135 deg without the scale; Celsius is assumed."
+    },
+    "gear.parking_brake": {
+      "value": "The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled.",
+      "unit": "text", "source": "bfu-dctob", "confidence": "secondary"
+    },
+    "controls.aileron_up": {"value": 30, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
+    "controls.aileron_down": {"value": 25, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
+    "controls.elevator_up": {"value": 30, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
+    "controls.elevator_down": {"value": 25, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
+    "controls.rudder_right": {
+      "value": 24, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Mod 10 and 20. Mod 00: 18 deg."
+    },
+    "controls.rudder_left": {
+      "value": 20, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Mod 10 and 20. Mod 00: 16 deg."
+    },
+    "controls.stabiliser": {
+      "value": "Fixed, on top of the fin; pitch trim is on the elevator.",
+      "unit": "text", "source": "faa-tcds", "confidence": "type certificate"
+    },
+    "controls.flaps_position_1": {
+      "value": 12, "unit": "deg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Take-off and approach."
+    },
+    "controls.flaps_position_2": {
+      "value": 20, "unit": "deg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Landing and approach climb."
+    },
+    "controls.flaps_position_3": {
+      "value": 32, "unit": "deg", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "Landing. From Mod 10 on."
+    },
+    "controls.flaps": {
+      "value": "Hydraulic trailing-edge flaps. The aircraft balloons as they go to 12 deg; the nose drops about 3 deg at 20 deg and 3 deg more at 32 deg.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "controls.pitch_and_yaw": {
+      "value": "Direct mechanical linkages without power, from the columns to the elevators and from the pedals to the rudder; a spring tab helps the rudder at low speed.",
+      "unit": "text", "source": "aaib-gbwir", "confidence": "secondary"
+    },
+    "controls.roll": {
+      "value": "The columns move the ailerons directly; hydraulic roll spoilers, outboard on the wing, help once an aileron is far enough up.",
+      "unit": "text", "source": "aaib-gbwir", "confidence": "secondary"
+    },
+    "controls.roll_spoiler_aileron_threshold": {
+      "value": 4, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "A roll spoiler opens once its aileron is more than this up."
+    },
+    "controls.tabs": {
+      "value": "Ailerons and rudder have servo tabs.", "unit": "text", "source": "jetav", "confidence": "secondary",
+      "note": "Described for the 328-120."
+    },
+    "controls.rudder_limiter_speed": {
+      "value": 160, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Above this a limiter cuts the largest rudder deflection."
+    },
+    "controls.trim": {
+      "value": "Pitch trim with a double rocker switch on the control wheel; electric rudder trim with two coaxial knobs on the centre console.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "controls.stall_protection": {
+      "value": "A stick shaker with a bell-like sound, then a stick pusher. The autopilot disconnects at the shaker.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "controls.ground_spoilers": {
+      "value": "An option on the -110: the inboard pairs of spoilers on each wing open fully when the power levers pass ground idle towards reverse.",
+      "unit": "text", "source": "bfu-dctob", "confidence": "secondary"
+    },
+    "controls.power_levers": {
+      "value": "From maximum to flight idle the lever sets torque while the propeller speed is governed. At the flight idle stop a latch on each lever must be lifted to go further back; there the lever sets the blade angle directly. A resistance marks ground idle, with reverse behind it. Latches lifted too early jam the levers above flight idle.",
+      "unit": "text", "source": "bfu-dctob", "confidence": "secondary"
+    },
+    "controls.power_lever_angle_approach": {
+      "value": 40, "unit": "deg", "source": "ntsb-n335ph", "confidence": "secondary",
+      "note": "About."
+    },
+    "controls.power_lever_angle_flight_idle": {
+      "value": 35, "unit": "deg", "source": "ntsb-n335ph", "confidence": "secondary"
+    },
+    "controls.power_lever_angle_ground_idle": {
+      "value": 20, "unit": "deg", "source": "ntsb-n335ph", "confidence": "secondary"
+    },
+    "controls.power_lever_angle_reverse_start": {
+      "value": 16, "unit": "deg", "source": "ntsb-n335ph", "confidence": "secondary",
+      "note": "About."
+    },
+    "controls.power_lever_angle_full_reverse": {
+      "value": 0, "unit": "deg", "source": "ntsb-n335ph", "confidence": "secondary"
+    },
+    "controls.power_lever_latch_alert": {
+      "value": "A sound warns when the latches are lifted before the flight idle stop, or below flight idle in the air.",
+      "unit": "text", "source": "deutsche-aircraft-csi", "confidence": "manufacturer",
+      "note": "Added by service bulletin SB 328-76-486, required by EASA AD 2009-0196."
+    },
+    "controls.condition_levers": {
+      "value": "MAX gives 100 % Np, for take-off and the landing roll. The lowest governing position gives about 80 % Np, for cruise and approach, with the climb setting between. A HIGH TAXI position lies ahead of the idle detents. Behind them are the feather and fuel shut-off positions used at start.",
+      "unit": "text", "source": "ntsb-n335ph", "confidence": "secondary"
+    },
+    "systems.dc_voltage": {"value": 28, "unit": "V", "source": "flight-1995", "confidence": "secondary"},
+    "systems.electrical": {
+      "value": "DC from the two engine starter-generators and, if fitted, the APU generator; inverters make the AC.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "systems.dc_generator_current": {
+      "value": 400, "unit": "A", "source": "jet-cards", "confidence": "secondary",
+      "note": "Each of two. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. DLR quotes 400 A at 28 V for the cabin supply of its 328-100."
+    },
+    "systems.apu_generator_current": {
+      "value": 400, "unit": "A", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.ac_alternator_voltage": {
+      "value": 115, "unit": "V", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.ac_alternator_rating": {
+      "value": 30, "unit": "kVA", "source": "jet-cards", "confidence": "secondary",
+      "note": "Each of two. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.ac_alternator_current": {
+      "value": 90, "unit": "A", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.deice_alternators": {
+      "value": "Separate alternators of varying frequency feed the electric de-icing, with the propeller heater mats.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "systems.batteries": {
+      "value": 2, "unit": "count", "source": "flight-1995", "confidence": "secondary",
+      "note": "In the main gear fairings. Type and capacity were not found."
+    },
+    "systems.battery_endurance_ifr": {
+      "value": 30, "unit": "min", "source": "flight-1995", "confidence": "secondary",
+      "note": "After the loss of all generators, once about two dozen marked circuit breakers are pulled."
+    },
+    "systems.battery_endurance_vfr": {
+      "value": 30, "unit": "min", "source": "flight-1995", "confidence": "secondary",
+      "note": "A further 30 min after the IFR time."
+    },
+    "systems.hydraulics": {
+      "value": "Electric pumps alone power the normal hydraulics.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary",
+      "note": "The system pressure was not found."
+    },
+    "systems.hydraulic_systems": {
+      "value": 2, "unit": "count", "source": "jet-cards", "confidence": "secondary",
+      "note": "Called A and B. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.hydraulic_fluid": {
+      "value": "MIL-H-5606", "unit": "name", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.hydraulic_consumers": {
+      "value": "Flaps, roll spoilers, ground spoilers where fitted and nose-wheel steering.",
+      "unit": "text", "source": "aaib-gbwir", "confidence": "secondary",
+      "note": "The landing gear and the wheel brakes are presumed hydraulic too; no source says so."
+    },
+    "systems.pressurisation_max_differential": {
+      "value": 46.5, "unit": "kPa", "source": "flight-1995", "confidence": "secondary",
+      "note": "0.465 bar, 6.75 psi."
+    },
+    "systems.cabin_altitude_at_ceiling": {
+      "value": 2438.4, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "8,000 ft in the cabin at 31,000 ft."
+    },
+    "systems.air_conditioning": {
+      "value": "Bleed air from the engines or from the APU feeds the air conditioning.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "systems.ice_protection_airframe": {
+      "value": "Pneumatic boots on the leading edges of the wings and the tail and on the engine air inlets; on the -110 the junction of fin top and stabiliser is de-iced too.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "systems.ice_protection_electric": {
+      "value": "Electric heat for the propeller blades and for the elevator and rudder horns.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "systems.ice_protection_engine": {
+      "value": "Engine oil de-ices the intake strut.",
+      "unit": "text", "source": "faa-tcds", "confidence": "type certificate",
+      "note": "Hence engine.oil_temp_min_icing."
+    },
+    "systems.stall_warning_shift_horn_heat": {
+      "value": 10, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "With horn heat on, the stall warning comes this much earlier."
+    },
+    "systems.icing_temperature_max": {
+      "value": 9, "unit": "degC", "source": "jet-cards", "confidence": "secondary",
+      "note": "Icing conditions: this or colder, with visible moisture. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.boots_min_temperature": {
+      "value": -40, "unit": "degC", "source": "jet-cards", "confidence": "secondary",
+      "note": "The boots are not used below this. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.oxygen": {
+      "value": "Stored in the main gear fairings.", "unit": "text", "source": "flight-1995", "confidence": "secondary",
+      "note": "Capacities were not found."
+    },
+    "systems.apu_model": {
+      "value": "AlliedSignal (Garrett) 36-150DD",
+      "unit": "name", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "systems.apu": {
+      "value": "An option, in the tail cone; it can supply bleed air and electricity in flight.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "systems.apu_start_altitude_max": {
+      "value": 6096.0, "unit": "m", "source": "jet-cards", "confidence": "secondary",
+      "note": "20,000 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.apu_operating_altitude_max": {
+      "value": 9144.0, "unit": "m", "source": "jet-cards", "confidence": "secondary",
+      "note": "30,000 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.proximity_sensors": {
+      "value": "Two sensor subsystems, A and B, share the door switches, the weight-on-wheels and gear position sensors, the ground spoiler sensors and the hydraulic low-quantity sensors.",
+      "unit": "text", "source": "jet-cards", "confidence": "secondary",
+      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "systems.takeoff_configuration_warning": {
+      "value": "A pulsing horn and a red light; the EICAS names the cause, such as autofeather not armed or condition levers not at MAX.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "systems.noise_treatment": {
+      "value": "Tuned engine mounts, mass dampers on the frames near the propeller plane, damping patches on skin panels and insulation, tuned to the propeller speeds of climb and cruise.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.suite": {
+      "value": "Honeywell Primus 2000", "unit": "name", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.displays": {"value": 5, "unit": "count", "source": "flight-1995", "confidence": "secondary"},
+    "avionics.display_width": {
+      "value": 0.2, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "8 in; the screens are 8 in by 7 in."
+    },
+    "avionics.display_height": {
+      "value": 0.165, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "7 in."
+    },
+    "avionics.display_arrangement": {
+      "value": "Five identical colour CRT displays in one row: PFD, MFD, EICAS in the centre, MFD, PFD.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.soft_keys_per_display": {
+      "value": 6, "unit": "count", "source": "flight-1995", "confidence": "secondary",
+      "note": "Along the bottom of each MFD and of the EICAS; the PFDs have none."
+    },
+    "avionics.computers": {
+      "value": "Two integrated avionics computers (IC-800), each able to drive all five displays; the first also holds the FMS and the flight guidance computer.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.sensors": {
+      "value": "Two air data computers, two attitude and heading reference systems, two radio altimeters, one DME, a Mode S transponder and a Primus 650 colour weather radar. TCAS and GPWS were options.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.radios": {
+      "value": "Two Primus II integrated radios, tuned through two radio management units (RMU).",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.rmu_stored_frequencies": {
+      "value": 12, "unit": "count", "source": "flight-1995", "confidence": "secondary",
+      "note": "Com frequencies in each RMU, and as many nav frequencies."
+    },
+    "avionics.fms": {
+      "value": "Honeywell FMZ-2000 with lateral and vertical navigation; its control unit is on the centre pedestal ahead of the power levers. GPS was an option.",
+      "unit": "text", "source": "sust-dcsue", "confidence": "secondary"
+    },
+    "avionics.pfd": {
+      "value": "Attitude with flight director; speed tape with a trend vector and a red low-speed bar that moves with the flap setting; altitude tape with a trend bar; vertical speed; radio altitude and minimums; V-speed bugs.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.pfd_speed_trend_time": {"value": 10, "unit": "s", "source": "flight-1995", "confidence": "secondary"},
+    "avionics.pfd_altitude_trend_time": {"value": 6, "unit": "s", "source": "flight-1995", "confidence": "secondary"},
+    "avionics.pfd_vertical_speed_scale_max": {
+      "value": 15.24, "unit": "m/s", "source": "flight-1995", "confidence": "secondary",
+      "note": "3,000 ft/min; digits beyond."
+    },
+    "avionics.pfd_declutter_bank": {
+      "value": 65, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "The PFD drops detail beyond this bank."
+    },
+    "avionics.pfd_declutter_pitch_up": {
+      "value": 30, "unit": "deg", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.pfd_declutter_pitch_down": {
+      "value": 20, "unit": "deg", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.mfd": {
+      "value": "A route map above a vertical profile; a weather radar overlay set on each side by itself; a preview of the VOR or ILS course; system pages, among them flight control positions, engine systems and doors.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.mfd_vertical_constraints_max": {
+      "value": 5, "unit": "count", "source": "flight-1995", "confidence": "secondary",
+      "note": "Shown on the vertical profile."
+    },
+    "avionics.radar_tilt_max": {
+      "value": 15, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
+      "note": "Up or down."
+    },
+    "avionics.eicas": {
+      "value": "The centre display, with the engine gauges and the crew alerts. For each engine: torque with a computed torque bug, Np with bugs and a small boxed B for beta, ITT, NH and fuel flow. The value of NL is on the engine systems page.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary",
+      "note": "No document confirms the order and place of the gauges: read them off the cockpit photos."
+    },
+    "avionics.crew_alerting": {
+      "value": "Red warnings above the EICAS display, with a triple chime; amber cautions, with a single chime, and blue status messages at the top right of the EICAS.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.v_speed_entry": {
+      "value": "The take-off speeds are set with the soft keys of the EICAS.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.propeller_sync_cue": {
+      "value": "The Np bugs are white, blue when synchronisation is armed and green when both propellers are inside the climb or cruise range.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.guidance_panel": {
+      "value": "In the centre of the glareshield, with plain push-buttons, between the two pilots' display controllers. The go-around buttons are on the power levers.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary",
+      "note": "The names of the mode buttons were not found. Lateral and vertical navigation modes and an altitude preselect knob are confirmed by the Swiss report."
+    },
+    "avionics.autopilot": {
+      "value": "Digital autopilot and flight director with yaw damper, inside the avionics computers.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.autopilot_min_height_ils": {
+      "value": 30.48, "unit": "m", "source": "jet-cards", "confidence": "secondary",
+      "note": "100 ft above ground on a coupled ILS. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "avionics.autopilot_min_height_non_precision": {
+      "value": 60.96, "unit": "m", "source": "jet-cards", "confidence": "secondary",
+      "note": "200 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "avionics.autopilot_min_height_other": {
+      "value": 152.4, "unit": "m", "source": "jet-cards", "confidence": "secondary",
+      "note": "500 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    },
+    "avionics.standby_instruments": {
+      "value": "A standby attitude indicator above a combined airspeed indicator and altimeter, left of the EICAS and above the left RMU.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.rmu_reversion": {
+      "value": "The left RMU can show a navigation display and the right one the engine indications with a few caution captions, for use after the loss of all main displays.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.overhead_panel": {
+      "value": "A compact systems panel with the engine start switches; the main circuit breaker panel is behind it.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary",
+      "note": "Its sections were not found: take them from photos."
+    },
+    "avionics.centre_pedestal": {
+      "value": "From the front: FMS control unit, power levers with latches and go-around buttons, condition levers, rudder trim knobs; the parking brake lever on the right; the standby gear lever under a cover at the rear.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.side_consoles": {
+      "value": "The nose-wheel tiller is on the left console only.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "avionics.windscreen_panels": {"value": 4, "unit": "count", "source": "flight-1995", "confidence": "secondary"},
+    "avionics.upgrades": {
+      "value": "In service some aircraft got LCD displays (DU-875), Primus Elite, a newer FMS and ADS-B Out, so a cockpit of today can differ from photos of the 1990s.",
+      "unit": "text", "source": "honeywell", "confidence": "manufacturer"
+    },
+    "operations.variant": {
+      "value": "The type certificate knows one model, the 328-100, in the standards Mod 00, 10, 20 and 30. The 328-110 is Mod 10; the 328-120 is Mod 20 and the 328-130 Mod 30.",
+      "unit": "text", "source": "flight-1995", "confidence": "secondary"
+    },
+    "operations.min_flight_crew": {
+      "value": 2, "unit": "count", "source": "easa-tcds", "confidence": "type certificate"
+    },
+    "operations.flaps_takeoff": {"value": 12, "unit": "deg", "source": "easa-tcds", "confidence": "type certificate"},
+    "operations.flaps_landing": {
+      "value": 32, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "20 deg is also a landing setting."
+    },
+    "operations.takeoff_torque_example": {
+      "value": 95.4, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
+      "note": "The computed torque bug on the day of the flight test."
+    },
+    "operations.propeller_rpm_takeoff": {
+      "value": 1300, "unit": "rpm", "source": "flight-1995", "confidence": "secondary",
+      "note": "Condition levers at MAX, 100 % Np; also for the landing roll."
+    },
+    "operations.propeller_rpm_climb": {
+      "value": 1100, "unit": "rpm", "source": "flight-1995", "confidence": "secondary",
+      "note": "84.6 % Np. 100 % torque at this speed is just the max continuous power."
+    },
+    "operations.propeller_rpm_cruise": {
+      "value": 1050, "unit": "rpm", "source": "flight-1995", "confidence": "secondary",
+      "note": "80.7 % Np."
+    },
+    "operations.propeller_np_approach": {
+      "value": 80, "unit": "percent", "source": "ntsb-n335ph", "confidence": "secondary",
+      "note": "About: the condition levers stay at their lowest governing position."
+    },
+    "operations.climb_power_height": {
+      "value": 121.92, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "400 ft radio height: the torque bugs fall to the climb value, and the propellers are then set to climb speed."
+    },
+    "operations.flap_retraction_speed": {
+      "value": 140, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "After take-off."
+    },
+    "operations.climb_speed": {
+      "value": 200, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Normal climb, indicated."
+    },
+    "operations.climb_mach": {
+      "value": 0.4, "unit": "mach", "source": "flight-1995", "confidence": "secondary",
+      "note": "Normal climb above 15,000 ft."
+    },
+    "operations.climb_mach_altitude": {
+      "value": 4572.0, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "15,000 ft."
+    },
+    "operations.performance_climb_speed": {
+      "value": 155, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
+      "note": "Indicated."
+    },
+    "operations.performance_climb_mach": {
+      "value": 0.38, "unit": "mach", "source": "flight-1995", "confidence": "secondary",
+      "note": "Above 25,000 ft."
+    },
+    "operations.performance_climb_mach_altitude": {
+      "value": 7620.0, "unit": "m", "source": "flight-1995", "confidence": "secondary",
+      "note": "25,000 ft."
+    },
+    "operations.descent_speed_below_fl100": {
+      "value": 250, "unit": "kt", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "A speed restriction named by a captain in the report."
+    },
+    "operations.gear_down_height": {
+      "value": 609.6, "unit": "m", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "2,000 ft radio height: one operator's rule."
+    },
+    "operations.approach_torque_min": {
+      "value": 20, "unit": "percent", "source": "flight-1995", "confidence": "secondary"
+    },
+    "operations.approach_torque_max": {
+      "value": 25, "unit": "percent", "source": "flight-1995", "confidence": "secondary"
+    },
+    "operations.approach_torque_one_engine_min": {
+      "value": 35, "unit": "percent", "source": "flight-1995", "confidence": "secondary"
+    },
+    "operations.approach_torque_one_engine_max": {
+      "value": 40, "unit": "percent", "source": "flight-1995", "confidence": "secondary"
+    },
+    "operations.approach_speed_additive_max": {
+      "value": 15, "unit": "kt", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "One operator: half the crosswind component plus the gust, up to this."
+    },
+    "operations.stabilised_speed_margin_max": {
+      "value": 20, "unit": "kt", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "One operator: stabilised between Vref and Vref plus this plus the wind correction."
+    },
+    "operations.stabilised_sink_rate_max": {
+      "value": 5.08, "unit": "m/s", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "1,000 ft/min: one operator's rule."
+    },
+    "operations.reverse_min_speed": {
+      "value": 60, "unit": "kt", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "Reverse is not used below this."
+    },
+    "operations.condition_levers_back_speed": {
+      "value": 60, "unit": "kt", "source": "ntsb-n335ph", "confidence": "secondary",
+      "note": "About: on the landing roll the condition levers come back from MAX, which gives the tiller back."
+    },
+    "operations.example_takeoff_weight": {
+      "value": 13931, "unit": "kg", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "An airline flight from Berlin to Mannheim."
+    },
+    "operations.example_fuel": {
+      "value": 2200, "unit": "kg", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "On board at take-off, same flight."
+    },
+    "operations.example_trip_fuel": {
+      "value": 747, "unit": "kg", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "Trip and taxi, same flight."
+    },
+    "operations.example_landing_weight": {
+      "value": 13214, "unit": "kg", "source": "bfu-dctob", "confidence": "secondary",
+      "note": "Planned, same flight."
+    },
+    "operations.fleet_built": {
+      "value": 107, "unit": "count", "source": "flugzeuginfo", "confidence": "secondary",
+      "also": [{"value": 217, "source": "airlinegeeks"}],
+      "note": "Turboprops. AirlineGeeks' 217 is probably the whole family with the jets; neither figure is confirmed."
+    },
+    "operations.fleet_in_service_2019": {
+      "value": 58, "unit": "count", "source": "wikipedia-en", "confidence": "secondary",
+      "note": "Turboprops, August 2019."
+    },
+    "operations.fleet_stored_2019": {
+      "value": 19, "unit": "count", "source": "wikipedia-en", "confidence": "secondary",
+      "note": "Turboprops, August 2019."
+    }
+  },
+  "operators": [
+    {
+      "name": "Air Engiadina",
+      "country": "Switzerland",
+      "years": "1993",
+      "note": "First operator: into service on 13 October 1993.",
+      "source": "airport-technology"
+    },
+    {
+      "name": "Horizon Air",
+      "country": "USA",
+      "years": "1995",
+      "note": "Ordered 35 in May 1991; flying the type in August 1995.",
+      "source": "ntsb-n335ph"
+    },
+    {"name": "Air Wisconsin", "country": "USA", "years": "not given", "note": "", "source": "wikipedia-en"},
+    {"name": "Lone Star Airlines", "country": "USA", "years": "not given", "note": "", "source": "wikipedia-en"},
+    {"name": "Mountain Air Express", "country": "USA", "years": "not given", "note": "", "source": "wikipedia-en"},
+    {
+      "name": "PSA Airlines",
+      "country": "USA",
+      "years": "not given",
+      "note": "As US Airways Express.",
+      "source": "wikipedia-en"
+    },
+    {"name": "Atlantic Coast", "country": "USA", "years": "not given", "note": "", "source": "wikipedia-en"},
+    {
+      "name": "Loganair and its predecessors",
+      "country": "United Kingdom",
+      "years": "about 1995 to 2019",
+      "note": "The Suckling and ScotAirways line; 24 years, ended 17 April 2019; five aircraft in all.",
+      "source": "ch-aviation"
+    },
+    {
+      "name": "City Star Airlines",
+      "country": "Iceland and United Kingdom",
+      "years": "2006",
+      "note": "",
+      "source": "aaib-tfcsb"
+    },
+    {
+      "name": "Minerva Airlines",
+      "country": "Italy",
+      "years": "1999",
+      "note": "Flying for Alitalia; a 328-110.",
+      "source": "wikipedia-en"
+    },
+    {"name": "Cirrus Airlines", "country": "Germany", "years": "2008", "note": "", "source": "bfu-dctob"},
+    {"name": "Welcome Air", "country": "Austria", "years": "2006", "note": "A 328-110.", "source": "flugzeuginfo"},
+    {
+      "name": "Sun-Air of Scandinavia",
+      "country": "Denmark",
+      "years": "2019",
+      "note": "12 aircraft, turboprops and jets together, in August 2019.",
+      "source": "wikipedia-en"
+    },
+    {
+      "name": "Private Wings",
+      "country": "Germany",
+      "years": "2018 to 2024",
+      "note": "9 or 10 aircraft in 2018 and 2019; still flying in 2024.",
+      "source": "sust-dcsue"
+    },
+    {
+      "name": "Rhein-Neckar Air / MHS Aviation",
+      "country": "Germany",
+      "years": "2018 to 2019",
+      "note": "3 aircraft; MHS took two that had flown for Loganair.",
+      "source": "wikipedia-en"
+    },
+    {
+      "name": "Eagle Air",
+      "country": "Iceland",
+      "years": "2018",
+      "note": "One aircraft, received in 2018.",
+      "source": "airlinegeeks"
+    },
+    {
+      "name": "Central Mountain Air",
+      "country": "Canada",
+      "years": "2018 to 2019",
+      "note": "3 aircraft.",
+      "source": "wikipedia-en"
+    },
+    {
+      "name": "Dornier Aviation Nigeria",
+      "country": "Nigeria",
+      "years": "2019",
+      "note": "4 aircraft.",
+      "source": "wikipedia-en"
+    },
+    {"name": "Xpress Air", "country": "Indonesia", "years": "2019", "note": "6 turboprops.", "source": "airlinegeeks"},
+    {
+      "name": "SEAir International",
+      "country": "Philippines",
+      "years": "2018 to 2019",
+      "note": "Once South East Asian Airlines; 2 aircraft.",
+      "source": "wikipedia-en"
+    },
+    {"name": "Medavia", "country": "Malta", "years": "not given", "note": "One aircraft.", "source": "wikipedia-en"},
+    {
+      "name": "Avex Air Transport",
+      "country": "South Africa",
+      "years": "not given",
+      "note": "One aircraft.",
+      "source": "wikipedia-en"
+    },
+    {"name": "Paspaley Aviation", "country": "Australia", "years": "not given", "note": "", "source": "wikipedia-en"},
+    {
+      "name": "People's",
+      "country": "Austria and Switzerland",
+      "years": "2026",
+      "note": "Announced in October 2026.",
+      "source": "wikipedia-en"
+    },
+    {
+      "name": "AeroRescue",
+      "country": "Australia",
+      "years": "from 2006",
+      "note": "Search and rescue for the maritime safety authority: five aircraft, taken into use from April 2006 to February 2007, later replaced.",
+      "source": "wikipedia-en"
+    },
+    {
+      "name": "US Air Force, Special Operations Command",
+      "country": "USA",
+      "years": "not given",
+      "note": "As the C-146A Wolfhound: 20 aircraft that had flown for airlines.",
+      "source": "wikipedia-en"
+    },
+    {
+      "name": "Botswana Defence Force Air Wing",
+      "country": "Botswana",
+      "years": "not given",
+      "note": "One aircraft.",
+      "source": "wikipedia-en"
+    },
+    {
+      "name": "DLR",
+      "country": "Germany",
+      "years": "current in 2026",
+      "note": "Research aircraft D-CUPL, called UpLift.",
+      "source": "dlr"
+    }
+  ],
+  "references": [
+    {
+      "what": "Side view line drawing of the 328 and the 328JET (SVG, Wikimedia Commons)",
+      "url": "https://commons.wikimedia.org/wiki/File:Dornier_Do_328_and_Fairchild_Dornier_328JET_profile_line_drawing.svg"
+    },
+    {
+      "what": "Photos from all sides, by registration and variant (Wikimedia Commons category)",
+      "url": "https://commons.wikimedia.org/wiki/Category:Dornier_328"
+    },
+    {
+      "what": "Three-view drawing on the-blueprints.com (small preview without an account)",
+      "url": "https://the-blueprints.com/blueprints/modernplanes/dornier-modern/73581/view/dornier_328"
+    },
+    {
+      "what": "Three-view drawing on the-blueprints.com, second sheet (small preview without an account)",
+      "url": "https://the-blueprints.com/blueprints/modernplanes/dornier-modern/49796/view/dornier_328"
+    },
+    {
+      "what": "328-300 training manual, ATA 06 Dimensions and areas: stations, wing and tail dimensions of the same airframe (Scribd, needs a login, not read)",
+      "url": "https://www.scribd.com/document/53486525/06"
+    },
+    {
+      "what": "The manufacturer's page of the turboprop, with photos and a form to ask for its data sheet",
+      "url": "https://www.deutscheaircraft.com/products/d328-turboprop"
+    },
+    {
+      "what": "Cockpit photo of a turboprop in flight, looking forward (Wikimedia Commons)",
+      "url": "https://commons.wikimedia.org/wiki/File:Aerocardal_(9318864545).jpg"
+    },
+    {
+      "what": "Cockpit photo of the turboprop CC-ACG (Wikimedia Commons)",
+      "url": "https://commons.wikimedia.org/wiki/File:CC-ACG_Dornier_Do.328_Aerocardal_(8185491122).jpg"
+    },
+    {
+      "what": "Cockpit photos (Wikimedia Commons category; some show the 328JET, with the same displays but other engine levers and engine pages)",
+      "url": "https://commons.wikimedia.org/wiki/Category:Cockpits_of_Dornier_328"
+    }
+  ],
+  "missing": [
+    "Wing root chord, tip chord, sweep, dihedral and incidence, and a first-hand taper ratio: to be estimated from the span, the area and the three-view drawings.",
+    "Horizontal tail area, vertical tail area and fin height: to be scaled from the three-view drawings.",
+    "Fuselage outer width and height, propeller ground clearance and the engines' distance from the centre line: to be scaled from the three-view drawings.",
+    "An exact wheel track and wheelbase (about 4 m and a rounded 7.62 m are known): the model uses those two.",
+    "Door positions by frame or station: to be taken from photos and the side view.",
+    "A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.",
+    "The propeller's type certificate data sheet (FAA P34NE): feather and full reverse blade angles and the pitch range will be estimates from similar six-blade propellers.",
+    "The reduction gearbox ratio, the power turbine speed and the specific fuel consumption of the PW119B itself: the ratio is estimated at 15.4 and the fuel flow is fitted to the flight test's figures.",
+    "The logic and arming conditions of the autofeather, and tables of take-off torque: an estimate after other PW100 installations will be needed.",
+    "The engine start sequence in detail (starter cut-out speed, time limits, duty cycle): only the flight test's description is known.",
+    "Long-range cruise speed and fuel flow tables, single-engine rate of climb and ceiling, take-off speeds by weight and landing distance tables: to be worked out from the few measured points.",
+    "Max tailwind, max demonstrated crosswind and runway slope for the turboprop: the 328JET's figures stand in.",
+    "Hydraulic pressure, number of pumps and accumulators; battery type and capacity; the layout of the electrical buses; oxygen capacities; the fire protection of engines, APU and cargo: estimates after similar aircraft will be needed.",
+    "The order and place of the EICAS gauges, the names of the guidance panel's buttons, the keys of the display controllers and the RMUs and the sections of the overhead panel: to be read off the cockpit photos.",
+    "A complete normal checklist or operating manual for the turboprop.",
+    "The manufacturer's data sheet of the 328-100 (behind a contact form on the manufacturer's page) and the 1991 Flight International description: the owner can ask the manufacturer for the first."
+  ]
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AssetPackage Version="0.1.0">
+	<ItemSettings>
+		<ContentType>AIRCRAFT</ContentType>
+		<Title>Dornier 328-110</Title>
+		<Manufacturer>Dornier</Manufacturer>
+		<Creator>Swinir</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>true</VisibleInStore>
+		<CanBeReferenced>true</CanBeReferenced>
+	</Flags>
+	<PackageOrderHint>CUSTOM_SIMOBJECTS</PackageOrderHint>
+	<AssetGroups>
+		<AssetGroup Name="Do328-110">
+			<Type Version="1">ModularSimObject</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\SimObjects\Airplanes\Do328-110\</AssetDir>
+			<OutputDir>SimObjects\Airplanes\Do328-110\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+	<AssetGroup Name="ContentInfo">
+		<Type Version="0">ContentInfo</Type>
+		<Flags>
+			<FSXCompatibility>false</FSXCompatibility>
+		</Flags>
+		<AssetDir>PackageDefinitions\swinir-aircraft-do328\ContentInfo\</AssetDir>
+		<OutputDir>ContentInfo\swinir-aircraft-do328\</OutputDir>
+	</AssetGroup>
+</AssetPackage>

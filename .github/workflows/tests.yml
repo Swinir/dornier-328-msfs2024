@@ -1,0 +1,19 @@
+name: tests
+
+# Every push to main runs all test suites. review.yml runs them for pull requests into main, so a push to a
+# pull request's branch runs them once, not twice.
+on:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests
+        run: bash tests/ci.sh
