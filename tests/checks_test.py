@@ -67,7 +67,7 @@ ui_certified_ceiling = 31000 ; ft
 }
 SHEET = {"sources": {}, "values": {
     "geometry.wingspan": {"value": 20.0, "unit": "m", "source": "book", "confidence": "secondary"},
-    "powerplant.engines": {"value": 2, "unit": "count", "source": "book", "confidence": "secondary"}}}
+    "engine.count": {"value": 2, "unit": "count", "source": "book", "confidence": "secondary"}}}
 ENGINES = [("the number of engines", [
     (AIRCRAFT_CFG, "GENERAL", "icao_engine_count", "value"),
     (tables.AIRCRAFT + "/**/config/engines.cfg", "GENERALENGINEDATA", "Engine", "count")])]
@@ -272,7 +272,7 @@ class Consistent(Fixture):
 
 class TrueToTheAircraft(Fixture):
     SPAN = [(COMMON + "config/flight_model.cfg", "AIRPLANE_GEOMETRY", "wing_span", "geometry.wingspan", "ft", 0.01)]
-    COUNT = [(tables.AIRCRAFT + "/**/aircraft.cfg", "GENERAL", "icao_engine_count", "powerplant.engines", None, 0)]
+    COUNT = [(tables.AIRCRAFT + "/**/aircraft.cfg", "GENERAL", "icao_engine_count", "engine.count", None, 0)]
 
     def span(self, value):
         text = VERSION + "[AIRPLANE_GEOMETRY]\nwing_span = %s ; ft\n" % value
@@ -296,7 +296,7 @@ class TrueToTheAircraft(Fixture):
         text = GOOD[AIRCRAFT_CFG].replace("icao_engine_count = 2", "icao_engine_count = 4")
         found = checks.true_to_aircraft(self.build({AIRCRAFT_CFG: text}), self.COUNT, SHEET)
         self.one(found, "project/%s:14: [GENERAL] icao_engine_count: found 4, wanted 2 "
-                 "(powerplant.engines in the data sheet: 2 count)" % AIRCRAFT_CFG)
+                 "(engine.count in the data sheet: 2 count)" % AIRCRAFT_CFG)
 
     def test_a_file_or_key_that_is_not_there_is_left_out(self):
         self.assertEqual(checks.true_to_aircraft(self.build(), self.SPAN, SHEET), [])
@@ -309,8 +309,8 @@ class TrueToTheAircraft(Fixture):
     def test_the_real_table_catches_a_wrong_ceiling(self):
         text = GOOD[AIRCRAFT_CFG].replace("31000", "25000")
         found = checks.true_to_aircraft(self.build({AIRCRAFT_CFG: text}))
-        self.one(found, "[FLTSIM.0] ui_certified_ceiling: found 25000, wanted 31003.937 ft",
-                 "performance.service_ceiling")
+        self.one(found, "[FLTSIM.0] ui_certified_ceiling: found 25000, wanted 31000 ft",
+                 "limits.max_operating_altitude")
 
     def test_every_row_of_the_real_table_names_what_the_data_sheet_holds(self):
         for _, _, key, entry, unit, tolerance in tables.DATA_SHEET:
@@ -353,7 +353,7 @@ class All(Fixture):
         changed = {AIRCRAFT_CFG: GOOD[AIRCRAFT_CFG].replace("icao_engine_count = 2", "icao_engine_count = 3\ntitle")}
         found = checks.run(self.build(changed, [COMMON + "config/ai.cfg"]))
         for part in ("is not a [section], a key = value or a comment", "ai.cfg: found no such file",
-                     "Engine.N: found 2, wanted 3", "icao_engine_count: found 3, wanted 2 (powerplant.engines"):
+                     "Engine.N: found 2, wanted 3", "icao_engine_count: found 3, wanted 2 (engine.count"):
             self.assertEqual(len([problem for problem in found if part in problem]), 1, (part, found))
         self.assertEqual(len(found), 4, found)
 

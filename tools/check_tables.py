@@ -94,9 +94,9 @@ SAME = [
 # key, tolerance in that unit). unit None is the data sheet's own unit. A file or key that is not there is left
 # out: whether it must be there is the business of the tables above.
 DATA_SHEET = [
-    (AIRCRAFT + "/**/config/aircraft.cfg", "GENERAL", "icao_engine_count", "powerplant.engines", None, 0),
+    (AIRCRAFT + "/**/config/aircraft.cfg", "GENERAL", "icao_engine_count", "engine.count", None, 0),
     # The data sheet's ceiling is rounded to 10 m, which is 33 ft: half of that either way.
-    (AIRCRAFT + "/**/config/aircraft.cfg", "FLTSIM.*", "ui_certified_ceiling", "performance.service_ceiling", "ft", 17),
+    (AIRCRAFT + "/**/config/aircraft.cfg", "FLTSIM.*", "ui_certified_ceiling", "limits.max_operating_altitude", "ft", 1),
 ]
 
 # Files a tool writes: (module in tools/, arguments with which it exits 0 when its file is up to date).
