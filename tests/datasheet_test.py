@@ -1,0 +1,63 @@
+"""The data sheet (data/do328-110.json) is well formed, its reader converts units, and docs/AIRCRAFT.md is what
+tools/make_aircraft_doc.py writes from it now."""
+import pathlib
+import sys
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import datasheet  # noqa: E402
+import make_aircraft_doc  # noqa: E402
+
+GOOD = {"sources": {"book": {"title": "A book", "url": "https://example.org"}},
+        "values": {"geometry.wingspan": {"value": 20.0, "unit": "m", "source": "book", "confidence": "secondary"}}}
+
+
+class Shape(unittest.TestCase):
+    def test_the_data_sheet_is_well_formed(self):
+        self.assertEqual(datasheet.problems(datasheet.load()), [])
+
+    def test_a_good_sheet_has_no_problems(self):
+        self.assertEqual(datasheet.problems(GOOD), [])
+
+    def test_each_fault_is_named(self):
+        def broken(**changes):
+            entry = dict(GOOD["values"]["geometry.wingspan"], **changes)
+            return " ".join(datasheet.problems({"sources": GOOD["sources"], "values": {"geometry.wingspan": entry}}))
+        self.assertIn("not listed", broken(source="nowhere"))
+        self.assertIn("confidence must be", broken(confidence="sure"))
+        self.assertIn("does not say how", broken(confidence="estimate"))
+        self.assertEqual(broken(confidence="estimate", how="scaled from a drawing"), "")
+        self.assertIn("'also' entry", broken(also=[{"value": 1}]))
+        self.assertIn("group.item", " ".join(datasheet.problems(
+            {"sources": GOOD["sources"], "values": {"wingspan": GOOD["values"]["geometry.wingspan"]}})))
+
+
+class Reading(unittest.TestCase):
+    def test_units_convert(self):
+        self.assertAlmostEqual(datasheet.get("geometry.wingspan", "ft", GOOD), 65.6168, places=3)
+        self.assertEqual(datasheet.get("geometry.wingspan", sheet=GOOD), 20.0)
+        self.assertAlmostEqual(datasheet.convert(1000, "kg", "lb"), 2204.62, places=2)
+        self.assertAlmostEqual(datasheet.convert(620, "km/h", "kt"), 334.77, places=2)
+
+    def test_what_is_not_there_is_an_error(self):
+        with self.assertRaises(KeyError):
+            datasheet.get("geometry.tail", sheet=GOOD)
+        with self.assertRaises(ValueError):
+            datasheet.get("geometry.wingspan", "kg", GOOD)
+
+
+class Page(unittest.TestCase):
+    def test_the_page_is_up_to_date(self):
+        self.assertEqual(make_aircraft_doc.main(["--check"]), 0, "run python tools/make_aircraft_doc.py")
+
+    def test_a_row_shows_both_units_and_the_other_sources(self):
+        entry = dict(GOOD["values"]["geometry.wingspan"], also=[{"value": 21.0, "source": "book"}])
+        row = make_aircraft_doc.row("geometry.wingspan", entry, GOOD["sources"])
+        self.assertIn("20 m (65.6 ft)", row)
+        self.assertIn("21 m according to `book`.", row)
+        self.assertIn("| `book` |", row)
+
+
+if __name__ == "__main__":
+    unittest.main()

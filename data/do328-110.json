@@ -1,0 +1,65 @@
+{
+  "aircraft": "Dornier 328-110",
+  "sources": {
+    "janes": {
+      "title": "Jane's All the World's Aircraft 1999-2000, pp. 145-146, as quoted by Wikipedia (EN), Dornier 328",
+      "url": "https://en.wikipedia.org/wiki/Dornier_328"
+    },
+    "support-sheet": {
+      "title": "328 Support Services GmbH, Dornier 328-100TP fact sheet (2013), as quoted by Wikipedia (DE), Dornier 328",
+      "url": "https://de.wikipedia.org/wiki/Dornier_328"
+    },
+    "airfoils": {
+      "title": "D. Lednicer, The Incomplete Guide to Airfoil Usage",
+      "url": "https://m-selig.ae.illinois.edu/ads/aircraft.html"
+    }
+  },
+  "values": {
+    "geometry.length": {
+      "value": 21.28, "unit": "m", "source": "janes", "confidence": "secondary",
+      "also": [{"value": 21.23, "source": "support-sheet"}]
+    },
+    "geometry.wingspan": {"value": 20.98, "unit": "m", "source": "janes", "confidence": "secondary"},
+    "geometry.height": {
+      "value": 7.24, "unit": "m", "source": "janes", "confidence": "secondary",
+      "also": [{"value": 7.05, "source": "support-sheet"}]
+    },
+    "geometry.wing_area": {"value": 40.0, "unit": "m2", "source": "janes", "confidence": "secondary"},
+    "geometry.aspect_ratio": {"value": 11.0, "unit": "ratio", "source": "janes", "confidence": "secondary"},
+    "geometry.airfoil": {"value": "Do A-5", "unit": "name", "source": "airfoils", "confidence": "secondary"},
+    "weights.empty": {"value": 8920, "unit": "kg", "source": "janes", "confidence": "secondary"},
+    "weights.max_takeoff": {"value": 13990, "unit": "kg", "source": "janes", "confidence": "secondary"},
+    "weights.max_payload": {"value": 3450, "unit": "kg", "source": "support-sheet", "confidence": "manufacturer"},
+    "weights.fuel_capacity": {"value": 4268, "unit": "L", "source": "janes", "confidence": "secondary"},
+    "cabin.seats": {
+      "value": 32, "unit": "count", "source": "support-sheet", "confidence": "manufacturer",
+      "note": "30 to 33 seats, three abreast."
+    },
+    "powerplant.engines": {"value": 2, "unit": "count", "source": "janes", "confidence": "secondary"},
+    "powerplant.engine_model": {
+      "value": "Pratt & Whitney Canada PW119B", "unit": "name", "source": "janes", "confidence": "secondary"
+    },
+    "powerplant.takeoff_power": {
+      "value": 1625, "unit": "kW", "source": "janes", "confidence": "secondary",
+      "also": [{"value": 1400, "source": "support-sheet"}],
+      "note": "The two figures are probably different ratings of the same engine."
+    },
+    "propeller.model": {"value": "Hartzell HD-E6C-3B", "unit": "name", "source": "janes", "confidence": "secondary"},
+    "propeller.blades": {"value": 6, "unit": "count", "source": "janes", "confidence": "secondary"},
+    "propeller.diameter": {"value": 3.6, "unit": "m", "source": "janes", "confidence": "secondary"},
+    "performance.max_cruise_speed": {
+      "value": 620, "unit": "km/h", "source": "janes", "confidence": "secondary",
+      "note": "True airspeed at 6,100 m."
+    },
+    "performance.service_ceiling": {
+      "value": 9450, "unit": "m", "source": "support-sheet", "confidence": "manufacturer",
+      "also": [{"value": 9492, "source": "janes"}]
+    },
+    "performance.range": {
+      "value": 1852, "unit": "km", "source": "janes", "confidence": "secondary",
+      "also": [{"value": 1310, "source": "support-sheet"}],
+      "note": "Jane's: at 9,450 m with reserves for a 100 nm diversion and a 45 min hold. The support sheet's figure is with 32 passengers."
+    }
+  },
+  "missing": []
+}
