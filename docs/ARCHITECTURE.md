@@ -19,6 +19,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/package/` | The templates of the config files. |
 | `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
 | `tools/check_traps.py` | The check for what the sim takes without a word and then does not show. |
+| `tools/check_names.py` | The checks on named parts (tanks, pumps, buses) and on left mirroring right. |
 | `tools/check_files.py` | The two checks on the files as they stand: each one parses, and what is mandatory is there. |
 | `tools/check_tables.py` | What the checks ask for, as tables. One more thing to check is one more row. |
 | `tools/make_model.py` | Writes the 3D model, its textures and three pictures of it; `--check` says whether they are up to date. See [How a model is made](#how-a-model-is-made). |
@@ -118,6 +119,8 @@ with its files. It reads them only: it cannot say that the simulator accepts the
 | Well formed | Every `.cfg`, `.xml`, `.json` and `.loc` parses. No section or key is there twice. A `.cfg` has `[VERSION]` with `major` 1 or more. |
 | Complete | The files, sections and keys that the SDK documentation calls mandatory are there. |
 | Traps | The package takes and puts the aircraft in `SimObjects/Airplanes/Do328-110`, and nothing is left from the 2020 sim (`[VARIATION]` or `[LOADING]` in `aircraft.cfg`, a `sound.cfg`). The sim reports none of these. |
+| Names | Each tank, pump, line and bus has a name of its own, and a name that another part refers to is there. |
+| Mirrored | A seat, wheel, tank or engine on one side has its other half at the same place on the other side. |
 | Consistent | What is written in several places, such as the number of engines, is the same in all of them. |
 | True to the aircraft | A value that the data sheet holds equals it in the key's unit, within a tolerance. |
 | Generated files | Each file a tool writes is what the tool writes now. |

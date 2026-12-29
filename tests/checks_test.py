@@ -11,6 +11,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import check_names  # noqa: E402
 import check_tables as tables  # noqa: E402
 import checks  # noqa: E402
 import datasheet  # noqa: E402
@@ -293,6 +294,50 @@ class Traps(Fixture):
     def test_a_missing_or_broken_definition_is_left_to_the_other_checks(self):
         self.assertEqual(checks.traps(self.build(remove=[self.PACKAGE, tables.PROJECT_FILE])), [])
         self.assertEqual(checks.traps(self.build({self.PACKAGE: "<AssetPackage>"})), [])
+
+
+class Named(Fixture):
+    """Tanks, pumps and lines, joined by their names."""
+    MODEL = COMMON + "config/flight_model.cfg"
+    FUEL = VERSION + """[FUEL_SYSTEM]
+Tank.1 = Name:LeftWing #Capacity:500 #Position:-3,-10,2
+Tank.2 = Name:RightWing #Capacity:500 #Position:-3,10,2
+Line.1 = Name:Cross #Source:LeftWing #Destination:rightwing
+"""
+
+    def fuel(self, old="", new=""):
+        return self.build({self.MODEL: self.FUEL.replace(old, new)})
+
+    def test_good_parts_pass(self):
+        self.assertEqual(checks.names(self.fuel()), [])
+        self.assertEqual(checks.mirrored(self.fuel()), [])
+
+    def test_a_name_twice(self):
+        found = checks.names(self.fuel("Name:Cross", "Name:LeftWing"))
+        self.one(found, "project/%s:8: [FUEL_SYSTEM] Line.1: the name LeftWing is already on line 6" % self.MODEL)
+
+    def test_a_name_that_is_not_there(self):
+        self.one(checks.names(self.fuel("Source:LeftWing", "Source:LeftWnig")),
+                 "[FUEL_SYSTEM] Line.1: Source: found LeftWnig, wanted the name of a part")
+
+    def test_each_name_of_a_list_is_looked_for(self):
+        text = VERSION + "[ELECTRICAL]\nbus.1 = Name:Main\nline.1 = Name:Wire #Connection:Main,Lamp\n"
+        self.one(checks.names(self.build({COMMON + "config/systems.cfg": text})), "Connection: found Lamp")
+
+    def test_a_tank_that_is_not_mirrored(self):
+        for old, new in (("-3,10,2", "-3,11,2"), ("-3,10,2", "-4,10,2"), ("-3,10,2", "-3,-10,2")):
+            self.assertEqual(len(checks.mirrored(self.fuel(old, new))), 2, new)  # neither has its other half
+
+    def test_an_engine_that_is_not_mirrored(self):
+        text = GOOD[ENGINES_CFG].replace("Engine.1 = 5.1, 11.4", "Engine.1 = 5.1, 11.5")
+        found = checks.mirrored(self.build({ENGINES_CFG: text}))
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("Engine.0: Engine.0 is at 5.1, -11.4, 3, wanted another at 5.1, 11.4, 3", found[0])
+
+    def test_the_real_project_has_parts_to_check(self):
+        seen = [place[2] for place in check_names.places(checks.PROJECT)]
+        for key in ("station_load.0", "point.1", "Tank.1", "Engine.0"):
+            self.assertIn(key, seen)
 
 
 class Consistent(Fixture):

@@ -8,6 +8,8 @@ The checks read the files. They cannot say that the simulator accepts them.
     well_formed(project)        every .cfg, .xml and .json parses, nothing is there twice     (check_files.py)
     complete(project)           the mandatory files, sections and keys are there              (check_files.py)
     traps(project)              nothing the simulator ignores or that hides the aircraft      (check_traps.py)
+    names(project)              each tank, pump and bus has its own name, and names join up  (check_names.py)
+    mirrored(project)           what is on the left is on the right too                      (check_names.py)
     consistent(project)         what is written in several places is the same in all
     true_to_aircraft(project)   what the data sheet holds equals it
     generated_current()         what a tool writes is what it writes now
@@ -23,6 +25,7 @@ import cfg  # noqa: E402
 import check_tables as tables  # noqa: E402
 import datasheet  # noqa: E402
 from check_files import complete, problem, sections, short, well_formed  # noqa: E402
+from check_names import mirrored, names  # noqa: E402
 from check_traps import traps  # noqa: E402
 
 PROJECT = TOOLS.parent / "project"
@@ -82,7 +85,7 @@ def generated_current(project=None, generated=tables.GENERATED, tools=TOOLS):
     return found
 
 
-CHECKS = (well_formed, complete, traps, consistent, true_to_aircraft, generated_current)
+CHECKS = (well_formed, complete, traps, names, mirrored, consistent, true_to_aircraft, generated_current)
 
 
 def run(project=PROJECT):

@@ -102,6 +102,18 @@ SAME = [
     ]),
 ]
 
+# In a named part (Name:LeftPump #Source:LeftWing), the fields that hold the names of other parts of the section.
+REFERENCES = ("Source", "Destination", "DestinationLine", "Connection", "SupplierCfg", "ConsumerCfg")
+
+# What must be on both sides of the aircraft: (files of the aircraft, section, key of key.N, the field of a named
+# part that holds the position or None for the whole value, how many numbers come before z, x, y).
+PLACES = [
+    ("/**/config/flight_model.cfg", "WEIGHT_AND_BALANCE", "station_load", None, 1),
+    ("/**/config/flight_model.cfg", "CONTACT_POINTS", "point", "Properties", 1),
+    ("/**/config/flight_model.cfg", "FUEL_SYSTEM", "Tank", "Position", 0),
+    ("/**/config/engines.cfg", "GENERALENGINEDATA", "Engine", None, 0),
+]
+
 # Values that the data sheet (data/do328-110.json) holds: (files, section, key, data sheet name, unit of the
 # key, tolerance in that unit). unit None is the data sheet's own unit. A file or key that is not there is left
 # out: whether it must be there is the business of the tables above.
