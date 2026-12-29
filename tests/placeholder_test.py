@@ -186,7 +186,9 @@ class Files(unittest.TestCase):
         self.assertTrue(all(name.startswith((make_model.MODEL + "/", make_model.TEXTURE + "/")) for name in project))
         self.assertEqual(make_model.MODEL, "project/PackageSources/SimObjects/Airplanes/Do328-110/common/model")
         self.assertEqual(sorted(name for name in FILES if name.startswith("docs/")),
-                         ["docs/media/placeholder_front.png", "docs/media/placeholder_side.png",
+                         ["docs/media/airframe_front.png", "docs/media/airframe_side.png",
+                          "docs/media/airframe_top.png", "docs/media/placeholder_front.png",
+                          "docs/media/placeholder_side.png",
                           "docs/media/placeholder_top.png"])
 
     def test_text_files_end_lines_with_lf(self):

@@ -11,6 +11,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `docs/AIRCRAFT.md` | The real aircraft's numbers as tables. Written by `tools/make_aircraft_doc.py`; never edited by hand. |
 | `data/do328-110.json` | The real aircraft's numbers, each with its source and confidence. The one place they are typed. |
 | `tools/datasheet.py` | Reads the data sheet and converts units: `get("geometry.wingspan", "ft")`. |
+| `data/airframe-shape.json` | The real aircraft's outside shape, measured from photos. See [How the real shape is measured](#how-the-real-shape-is-measured). |
+| `tools/fit_airframe.py` | Says how well that shape agrees with the photos; `--write` fits it again. |
+| `tools/airframe/` | The measured shape at work: `body.py` (the curves and the body's surface), `photo.py` (where a point shows in a photo), `least.py` (least squares). |
 | `tools/make_aircraft_doc.py` | Writes `docs/AIRCRAFT.md` from the data sheet; `--check` says whether it is up to date. |
 | `tools/cfg.py` | Reads the simulator's `.cfg` files: sections, keys, lists, tables and numbered entries, with their lines. |
 | `tools/checks.py` | Checks the aircraft project's files without the simulator: `python tools/checks.py` lists what is wrong. |
@@ -27,7 +30,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/model/` | What a model is made with: `mesh.py` and `shapes.py` (surfaces), `gltf.py` (the writer), `reader.py` and `rules.py` (reading back and checking), `png.py` and `views.py` (pictures), `simfiles.py` (the sim's side files). |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
-| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` are written by `tools/make_model.py`. |
+| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`. |
 | `tests/ci.sh` | Runs every test suite. The Claude hooks ask for it before a commit. |
 | `tests/*_test.py` | The `python` suite: one `unittest` file per thing it checks. |
 | `.claude/` | The Claude Code hooks that hold a session to `CONTRIBUTING.md`. |
@@ -144,7 +147,7 @@ kind of check is a function that takes the project folder and returns sentences,
 A script writes the 3D model; no modelling program is used. `python tools/make_model.py` writes every file
 below, and `python tools/make_model.py --check` (run by `tests/placeholder_test.py`) fails when one is out of
 date. Today the model is a placeholder: a rough shape with the real length, span and height from the data
-sheet. The real airframe is issue #25.
+sheet. The real airframe is issue #25; its body is measured (see the next part) but not in the model yet.
 
 ![The placeholder from the side](media/placeholder_side.png)
 ![The placeholder from above](media/placeholder_top.png)
@@ -185,3 +188,29 @@ middle of the fuselage's tube is y = 0 and the wing's quarter chord is z = 0.
 
 The tests check the format's rules and the shape. They cannot tell whether the sim accepts the files or how it
 shows them: that is the first build, issue #7.
+
+## How the real shape is measured
+
+No plan of the outside is free to use, so `data/airframe-shape.json` holds a shape measured from photos on
+Wikimedia Commons. The photos are not in the repository; the file has the page of each one.
+
+![The measured body from the side](media/airframe_side.png)
+![The measured body from above](media/airframe_top.png)
+![The measured body from the front](media/airframe_front.png)
+
+- **Points** are places that are easy to find on every aircraft: cabin windows, corners of the windscreen, wing
+  tip, wheels. Each has (metres left of the middle plane, above the row of windows, behind the nose).
+- **Marks** are where those points were seen in each photo, in pixels, read by eye.
+- **Cameras** are solved, not known: `python tools/fit_airframe.py --write` moves the cameras and the points
+  together until every point shows at its mark. Three sizes are held, under `known`: the certified length and
+  half span, and the width at the windows (from the cabin section the manufacturer printed).
+- **Outlines** are up to 90 places a photo on the edge between the body and what is behind it. They were found
+  outside the repository, as the strongest edge near the body's outline.
+- **Curves** describe the body: its top, bottom and half width, how square its section is, and the same for the
+  fairings over the wing and round the main landing gear. The same tool moves their knots until the body's
+  outline runs through the outlines of all photos. Where no photo shows the skin (under the wing's root, behind
+  the wheels) they are a smooth guess. Where the wing's fairing ends was read from the manufacturer's printed
+  plan, because the start of the fin hides it in the photos.
+
+To add a photo, add its page, size and marks with a rough camera, then run the tool. `tests/airframe_test.py`
+checks that marks, outlines and sizes agree with the file. It cannot tell what no photo shows.

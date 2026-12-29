@@ -1,9 +1,10 @@
-"""Writes the aircraft's 3D model, its textures and three pictures of it. Usage: python tools/make_model.py [--check]
+"""Writes the aircraft's 3D model, its textures and pictures of it. Usage: python tools/make_model.py [--check]
 
 The model is the placeholder of tools/placeholder.py, made with the helpers in tools/model/. It writes, and owns:
   <aircraft>/common/model/    model.cfg, exterior.xml, Do328_LOD00.gltf + .bin (near), Do328_LOD01.gltf + .bin (far)
   <aircraft>/common/texture/  the two textures and their .png.xml side files
   docs/media/placeholder_side.png, _top.png, _front.png: the near model as its own files describe it
+  docs/media/airframe_side.png, _top.png, _front.png: the real body so far (tools/airframe/), not in the model yet
 where <aircraft> is project/PackageSources/SimObjects/Airplanes/Do328-110. Never edit these files by hand.
 
 --check writes nothing and exits 1 when a file is out of date or missing, or when one of the two folders holds
@@ -14,7 +15,8 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import placeholder  # noqa: E402
-from model import gltf, png, reader, rules, simfiles, views  # noqa: E402
+from airframe import body  # noqa: E402
+from model import gltf, mesh, png, reader, rules, simfiles, views  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AIRCRAFT = "project/PackageSources/SimObjects/Airplanes/Do328-110"
@@ -38,6 +40,10 @@ def files():
             triangles = reader.triangles(document, data)
             for view in views.VIEWS:
                 found[MEDIA + "/placeholder_%s.png" % view] = views.picture(triangles, view).png()
+    skin = mesh.both_sides(body.Body().skin(along=160, around=64))
+    faces = [[skin.positions[corner] for corner in face] for face in skin.triangles]
+    for view in views.VIEWS:
+        found[MEDIA + "/airframe_%s.png" % view] = views.picture(faces, view, scale=48).png()
     lods = [(name + ".gltf", size) for _, name, size in LODS]
     found[MODEL + "/exterior.xml"] = simfiles.model_xml(lods, [RUDDER]).encode("utf-8")
     found[MODEL + "/model.cfg"] = simfiles.model_cfg("exterior.xml").encode("utf-8")
