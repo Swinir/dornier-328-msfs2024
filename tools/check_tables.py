@@ -10,9 +10,10 @@ CFG = R + "content-configuration/cfg-files/"
 FORMAT = CFG + "cfg-files-general-information/"
 STRUCTURE = R + "content-configuration/modular-simobjects/modular-simobject-project-structure/"
 
+BUILDING = R + "samples-tutorials/tutorials/aircraft-checklist/building-an-aircraft-package/"
+
 # The names issue #4 chose. The folder must be SimObjects/Airplanes/<name>: in any other the package builds
-# without an error and the aircraft never shows
-# (R + samples-tutorials/tutorials/aircraft-checklist/building-an-aircraft-package/, "Troubleshooting").
+# without an error and the aircraft never shows (BUILDING, "Troubleshooting").
 PROJECT_FILE = "Do328.xml"
 PACKAGE = "swinir-aircraft-do328"
 AIRCRAFT = "PackageSources/SimObjects/Airplanes/Do328-110"
@@ -80,6 +81,17 @@ KEYS_WHEN_THERE = [
      CFG + "attached_objects.cfg/#merge_modeln"),
 ]
 
+# Habits from the 2020 simulator that this one does not read: (file name, section, page).
+WRONG_SECTIONS = [
+    ("aircraft.cfg", "VARIATION", CFG + "panel.cfg/"),  # it is a section of panel.cfg
+    ("aircraft.cfg", "LOADING", CFG + "cfg-files-obsolete-parameters/"),
+]
+
+# Files that this simulator does not read any more: (file name, what takes its place, page).
+WRONG_FILES = [
+    ("sound.cfg", "a sound.xml takes its place", R + "content-configuration/sounds/sounds/"),
+]
+
 # The same value in several places: (what it is, [(files, section, key, how)]). files is a glob under the project.
 # how is "value" (the key's value) or "count" (how many key.N there are). The first place that is there is the
 # one the others are held to; a place that is not there is left out.
@@ -95,12 +107,29 @@ SAME = [
 # out: whether it must be there is the business of the tables above.
 DATA_SHEET = [
     (AIRCRAFT + "/**/config/aircraft.cfg", "GENERAL", "icao_engine_count", "engine.count", None, 0),
-    # The data sheet's ceiling is rounded to 10 m, which is 33 ft: half of that either way.
-    (AIRCRAFT + "/**/config/aircraft.cfg", "FLTSIM.*", "ui_certified_ceiling", "limits.max_operating_altitude", "ft", 1),
-]
+    (AIRCRAFT + "/**/config/aircraft.cfg", "FLTSIM.*", "ui_certified_ceiling", "limits.max_operating_altitude",
+     "ft", 1),
+] + [(AIRCRAFT + "/**/config/flight_model.cfg",) + row for row in [
+    ("WEIGHT_AND_BALANCE", "max_takeoff_weight", "weights.max_takeoff", "lb", 1),
+    ("WEIGHT_AND_BALANCE", "max_landing_weight", "weights.max_landing", "lb", 1),
+    ("WEIGHT_AND_BALANCE", "max_zero_fuel_weight", "weights.max_zero_fuel", "lb", 1),
+    ("WEIGHT_AND_BALANCE", "empty_weight", "weights.empty", "lb", 1),
+    ("AIRPLANE_GEOMETRY", "wing_area", "geometry.wing_area", "ft2", 0.1),
+    ("AIRPLANE_GEOMETRY", "wing_span", "geometry.wingspan", "ft", 0.01),
+    ("AIRPLANE_GEOMETRY", "fuselage_length", "geometry.length", "ft", 0.01),
+    ("REFERENCE SPEEDS", "max_indicated_speed", "limits.vmo", "kt", 0),
+    ("REFERENCE SPEEDS", "max_mach", "limits.mmo", None, 0),
+    ("REFERENCE SPEEDS", "full_flaps_stall_speed", "performance.stall_speed_flaps_32_mtow", "kt", 0),
+    ("REFERENCE SPEEDS", "flaps_up_stall_speed", "performance.stall_speed_clean_mtow", "kt", 0),
+]] + [(AIRCRAFT + "/**/config/engines.cfg",) + row for row in [
+    ("TURBOPROP_ENGINE", "rated_shaft_hp", "engine.takeoff_power", "hp", 1),
+    ("PROPELLER", "propeller_diameter", "propeller.diameter", "ft", 0.01),
+    ("PROPELLER", "propeller_blades", "propeller.blades", None, 0),
+]]
 
 # Files a tool writes: (module in tools/, arguments with which it exits 0 when its file is up to date).
 GENERATED = [
     ("make_aircraft_doc", ["--check"]),
     ("make_model", ["--check"]),
+    ("make_package", ["--check"]),
 ]

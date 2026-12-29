@@ -14,8 +14,6 @@ class Package(unittest.TestCase):
     def test_the_checks_look_at_the_project_folder_of_this_repository(self):
         self.assertEqual(checks.PROJECT, ROOT / "project")
 
-    @unittest.skipUnless((checks.PROJECT / "Do328.xml").is_file(),
-                         "the project holds the model only: issue #4 adds the aircraft project")
     def test_the_project_has_no_problems(self):
         found = checks.run()
         self.assertEqual(found, [], "\n" + "\n".join(found))

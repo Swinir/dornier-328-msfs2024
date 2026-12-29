@@ -14,6 +14,11 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/make_aircraft_doc.py` | Writes `docs/AIRCRAFT.md` from the data sheet; `--check` says whether it is up to date. |
 | `tools/cfg.py` | Reads the simulator's `.cfg` files: sections, keys, lists, tables and numbered entries, with their lines. |
 | `tools/checks.py` | Checks the aircraft project's files without the simulator: `python tools/checks.py` lists what is wrong. |
+| `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
+| `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
+| `tools/package/` | The templates of the config files. |
+| `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
+| `tools/check_traps.py` | The check for what the sim takes without a word and then does not show. |
 | `tools/check_files.py` | The two checks on the files as they stand: each one parses, and what is mandatory is there. |
 | `tools/check_tables.py` | What the checks ask for, as tables. One more thing to check is one more row. |
 | `tools/make_model.py` | Writes the 3D model, its textures and three pictures of it; `--check` says whether they are up to date. See [How a model is made](#how-a-model-is-made). |
@@ -31,8 +36,60 @@ This describes the files as they are now. When a pull request adds or moves file
 
 ## The aircraft package
 
-There is none yet. Its layout is decided in the issues of milestone `1. Foundations` and is described here once
-it exists.
+`project/` is the project the sim's Project Editor opens. It is a native Microsoft Flight Simulator 2024 aircraft in
+the modular layout: the sim merges `common/` with a preset. Nobody has built it in the sim yet: that is issue #7.
+
+```
+project/
+  Do328.xml                               the project file: names the package
+  PackageDefinitions/
+    swinir-aircraft-do328.xml             the package: what is built, and into which folders
+    swinir-aircraft-do328/ContentInfo/    Thumbnail.jpg, the package's picture (a placeholder, not made by a tool)
+  PackageSources/SimObjects/Airplanes/Do328-110/
+    common/config/                        what every preset shares:
+      aircraft.cfg                          the type's name, designator and ceiling
+      flight_model.cfg                      weights, wheels, fuel tanks, geometry, aerodynamics, flaps, speeds
+      engines.cfg                           the two turboprops and their propellers
+      systems.cfg                           electricity and the least of the other systems
+      ai.cfg, cockpit.cfg                   mandatory, nearly empty
+    common/panel/panel.cfg                empty, but without it the sim hides the aircraft
+    common/model/, common/texture/        the 3D model: see "How a model is made"
+    presets/swinir/passenger/             the one preset: title, seats, thumbnails (placeholders), empty panel and sound
+```
+
+It has no cockpit, instruments, sound or autopilot yet, and carries no passengers or baggage. It has one tank and
+one pump for each engine, manual flaps in place of hydraulic ones, and no reverse. Each has its own issue.
+
+### Where the numbers come from
+
+The `.cfg` files and the preset's `.xml` files are **written by `python tools/make_package.py`; never edit them by
+hand**. For each there is a template of the same path in `tools/package/`:
+
+- `{weights.max_takeoff lb .0f}` in a template is filled in from the data sheet, in that unit and with those decimals.
+- `{=main_z .2f}` is a value worked out in `tools/package_values.py`, which holds the formulas and names every guess
+  once, with how it was made.
+- A number typed in a template is a setting of the sim, or an estimate whose comment says `estimate:`.
+
+The written line's comment names the data sheet entries in `[brackets]`. So to correct a number: change the data
+sheet (with its source), the guess in `tools/package_values.py` or the template, run the tool, and commit both.
+Positions are in feet from the type certificate's datum; `tests/make_package_test.py` checks that the wheels, nose
+and tail are where the 3D model has them.
+
+### Building it
+
+This needs Microsoft Flight Simulator 2024 on Windows with Developer Mode on. The steps are the SDK's
+([the Project Editor](https://docs.flightsimulator.com/msfs2024/retail/devmode/editors/project-editor/the-project-editor/),
+[building an aircraft package](https://docs.flightsimulator.com/msfs2024/retail/samples-tutorials/tutorials/aircraft-checklist/building-an-aircraft-package/)):
+
+1. Stay in the main menu, not in a flight: only then does the aircraft appear in the hangar after the build.
+2. In the Developer Mode menu, open the project `project/Do328.xml`.
+3. In the Project Editor, press **Build All In Project**. Errors are in the Console.
+4. The built package is in `project/Packages/swinir-aircraft-do328/`. The build also adds it to the running sim, but
+   only until the sim closes.
+5. To keep it, copy that folder into `Community2024` (not `Community`, which is for the 2020 sim). Developer Mode opens
+   it: **Tools > Virtual File System > Packages Folders > Open Community 2024 Folder**.
+
+What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is ignored by git.
 
 ## Tests
 
@@ -53,13 +110,14 @@ config file wants. `tests/datasheet_test.py` checks the file's shape and that `d
 
 ## Checks for the config files
 
-`tools/checks.py` reads the aircraft project (the folder `project/`, once it exists) and lists what is wrong
+`tools/checks.py` reads the aircraft project (the folder `project/`) and lists what is wrong
 with its files. It reads them only: it cannot say that the simulator accepts them.
 
 | Check | What it asks |
 |---|---|
 | Well formed | Every `.cfg`, `.xml`, `.json` and `.loc` parses. No section or key is there twice. A `.cfg` has `[VERSION]` with `major` 1 or more. |
 | Complete | The files, sections and keys that the SDK documentation calls mandatory are there. |
+| Traps | The package takes and puts the aircraft in `SimObjects/Airplanes/Do328-110`, and nothing is left from the 2020 sim (`[VARIATION]` or `[LOADING]` in `aircraft.cfg`, a `sound.cfg`). The sim reports none of these. |
 | Consistent | What is written in several places, such as the number of engines, is the same in all of them. |
 | True to the aircraft | A value that the data sheet holds equals it in the key's unit, within a tolerance. |
 | Generated files | Each file a tool writes is what the tool writes now. |
@@ -70,7 +128,7 @@ A problem names the file, the line, the section, the key, the value found and th
 The simulator merges a modular aircraft from `common`, the attachments and a preset. So a mandatory file or key
 may be in any of the three, and is looked for once for each preset.
 
-`tests/package_test.py` runs every check on the real project and is skipped while there is none.
+`tests/package_test.py` runs every check on the real project.
 `tests/checks_test.py` builds a small good project and breaks it once for each kind of fault.
 
 To check one more thing, add a row to a table in `tools/check_tables.py` and a broken project for it in

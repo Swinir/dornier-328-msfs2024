@@ -5,7 +5,9 @@ When this project started, in December 2026, no add-on of the 328 had been relea
 
 ## Where it stands
 
-Nothing flies yet. The repository holds the way of working; the aircraft is built issue by issue, in the order
+Nobody has flown it yet. There is an aircraft package with a first-guess flight model and a placeholder shape; its
+first build in the sim is [issue #7](https://github.com/Swinir/MSFS-Plane/issues/7), and
+[how to build it](docs/ARCHITECTURE.md#building-it) is written down. The aircraft is built issue by issue, in the order
 of the [milestones](https://github.com/Swinir/MSFS-Plane/milestones):
 
 1. **Foundations:** the real aircraft's numbers, a package the SDK builds, checks for its files.

@@ -1,0 +1,107 @@
+"""tools/make_package.py fills the config files' templates from the data sheet, and says where a number is from.
+
+The last class holds the written files to the model: both must put the aircraft in the same place."""
+import contextlib
+import io
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import cfg  # noqa: E402
+import datasheet  # noqa: E402
+import make_package  # noqa: E402
+from model import reader  # noqa: E402
+
+FT = 0.3048
+SHEET = {"sources": {}, "values": {
+    "weights.empty": {"value": 1000, "unit": "kg", "source": "book", "confidence": "secondary"},
+    "engine.count": {"value": 2, "unit": "count", "source": "book", "confidence": "secondary"},
+    "engine.ratio": {"value": 15.4, "unit": "ratio", "source": "book", "confidence": "estimate", "how": "a guess"}}}
+VALUES = {"half": (0.5, ["weights.empty"], None), "guess": (3.0, [], "a guess")}
+
+
+class Fill(unittest.TestCase):
+    def fill(self, line):
+        return make_package.fill(line, SHEET, VALUES)
+
+    def test_a_value_in_the_unit_and_with_the_decimals_asked_for(self):
+        self.assertEqual(self.fill("empty_weight = {weights.empty lb .0f} ; lb"),
+                         "empty_weight = 2205 ; lb [weights.empty]")
+
+    def test_a_value_in_its_own_unit(self):
+        self.assertEqual(self.fill("engines = {engine.count}"), "engines = 2 ; [engine.count]")
+
+    def test_an_estimate_of_the_data_sheet_says_so(self):
+        self.assertEqual(self.fill("ratio = {engine.ratio}"), "ratio = 15.4 ; [engine.ratio (an estimate)]")
+
+    def test_a_value_worked_out(self):
+        self.assertEqual(self.fill("x = {=half .2f}"), "x = 0.50 ; [weights.empty]")
+
+    def test_an_estimate_says_how_it_was_made(self):
+        self.assertEqual(self.fill("x = {=guess .1f} ; ft"), "x = 3.0 ; ft, estimate: a guess")
+
+    def test_a_line_without_a_number_to_fill_in_stays(self):
+        self.assertEqual(self.fill('title = "Dornier" ; a name'), 'title = "Dornier" ; a name')
+
+    def test_what_cannot_be_filled_in_is_an_error(self):
+        for line in ("x = {=nothing}", "x = {weights.nothing}", "x = {weights.empty kg 0}", "x = {"):
+            with self.assertRaises((KeyError, ValueError), msg=line):
+                self.fill(line)
+
+
+class Files(unittest.TestCase):
+    def test_every_guess_of_the_values_says_that_it_is_one(self):
+        for name, (value, used, how) in make_package.worked_out(datasheet.load()).items():
+            self.assertTrue(used or how, name + " neither comes from the data sheet nor says how it was made")
+
+    def test_every_file_names_the_tool_that_wrote_it(self):
+        for name, text in make_package.files().items():
+            self.assertIn("Written by tools/make_package.py from tools/package/" + name, text)
+
+    def test_check_says_what_is_out_of_date_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+            aircraft = pathlib.Path(temp)
+            self.assertEqual(make_package.main(["--check"], aircraft), 1)
+            self.assertEqual(list(aircraft.iterdir()), [])
+            self.assertEqual(make_package.main([], aircraft), 0)
+            self.assertEqual(make_package.main(["--check"], aircraft), 0)
+            (aircraft / "common/config/engines.cfg").write_text("changed by hand", encoding="utf-8")
+            self.assertEqual(make_package.main(["--check"], aircraft), 1)
+        self.assertIn("common/config/engines.cfg: out of date", said.getvalue())
+
+
+class TheModelAgrees(unittest.TestCase):
+    """The flight model and the 3D model put the nose, the tail and the ground in the same places, within 2 cm."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = make_package.AIRCRAFT / "common"
+        cls.flight = cfg.read(folder / "config/flight_model.cfg", "flight_model.cfg")
+        document = json.loads((folder / "model/Do328_LOD00.gltf").read_text(encoding="utf-8"))
+        corners = [corner for triangle in reader.triangles(document, (folder / "model/Do328_LOD00.bin").read_bytes())
+                   for corner in triangle]
+        cls.low, cls.high = ([side(corner[axis] for corner in corners) for axis in range(3)] for side in (min, max))
+        cls.datum = cls.flight.numbers("WEIGHT_AND_BALANCE", "reference_datum_position")
+
+    def point(self, number):
+        """(z, x, y) in metres from the model's origin of a contact point, and its travel at rest."""
+        text = self.flight.hashmap("CONTACT_POINTS", "point.%d" % number)["Properties"]
+        numbers = [float(part) for part in text.split(",")]
+        return [(numbers[1 + axis] + self.datum[axis]) * FT for axis in range(3)], numbers[8] * FT
+
+    def test_the_nose_and_the_tail(self):
+        self.assertAlmostEqual(self.point(3)[0][0], self.high[2], delta=0.02)
+        self.assertAlmostEqual(self.point(4)[0][0], self.low[2], delta=0.02)
+
+    def test_the_wheels_stand_on_the_ground_when_the_legs_have_given(self):
+        for number in range(3):
+            place, travel = self.point(number)
+            self.assertAlmostEqual(place[2] + travel, self.low[1], delta=0.02)
+
+
+if __name__ == "__main__":
+    unittest.main()

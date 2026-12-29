@@ -25,10 +25,22 @@ PROPELLER = ("beta_feather beta_max beta_min defeathering_accumulators_available
              "gear_reduction_ratio low_speed_theory_limit min_gov_rpm min_rpm_for_feather power_absorbed_cf "
              "prop_auto_feathering_available prop_feathering_available prop_tc propeller_blades "
              "propeller_diameter propeller_moi propeller_type").split()
+REAL = {"propeller_blades": 6, "propeller_diameter": 11.81}  # what the data sheet holds them to
 GOOD = {
     tables.PROJECT_FILE: '<?xml version="1.0" encoding="utf-8"?>\n<Project Version="2" Name="Do328">\n'
-                         "\t<Packages>\n\t\t<Package>%s.xml</Package>\n\t</Packages>\n</Project>\n" % DEFINITIONS,
-    DEFINITIONS + ".xml": '<?xml version="1.0" encoding="utf-8"?>\n<AssetPackage Version="0.1.0"/>\n',
+                         "\t<Packages>\n\t\t<Package>%s.xml</Package>\n\t</Packages>\n</Project>\n"
+                         % DEFINITIONS.replace("/", "\\"),
+    DEFINITIONS + ".xml": """<?xml version="1.0" encoding="utf-8"?>
+<AssetPackage Version="0.1.0">
+	<AssetGroups>
+		<AssetGroup Name="Do328-110">
+			<Type Version="1">ModularSimObject</Type>
+			<AssetDir>PackageSources\\SimObjects\\Airplanes\\Do328-110\\</AssetDir>
+			<OutputDir>SimObjects\\Airplanes\\Do328-110\\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+</AssetPackage>
+""",
     DEFINITIONS + "/ContentInfo/Thumbnail.jpg": "",
     AIRCRAFT_CFG: VERSION + """[GENERAL]
 atc_type = "Dornier"
@@ -51,7 +63,7 @@ ui_certified_ceiling = 31000 ; ft
     ENGINES_CFG: VERSION + "[GENERALENGINEDATA]\nengine_type = 5\nfuel_flow_scalar = 1\nmin_throttle_limit = -0.25\n"
                            "max_contrail_temperature = -39.7\nEngine.0 = 5.1, -11.4, 3.0\n"
                            "Engine.1 = 5.1, 11.4, 3.0\n\n[PROPELLER]\n"
-                           + "".join("%s = 0\n" % key for key in PROPELLER),
+                           + "".join("%s = %s\n" % (key, REAL.get(key, 0)) for key in PROPELLER),
     COMMON + "config/systems.cfg": VERSION,
     COMMON + "model/model.cfg": "[models]\nexterior = exterior.xml\n",
     COMMON + "model/exterior.xml": '<ModelInfo>\n\t<LODS>\n\t\t<LOD ModelFile="shape.gltf"/>\n\t</LODS>\n'
@@ -238,6 +250,49 @@ class Complete(Fixture):
         self.assertEqual(len(found), 2, found)
         self.assertIn("project/%s/common: found no such folder" % tables.AIRCRAFT, found[0])
         self.assertIn("project/%s/presets: found no preset" % tables.AIRCRAFT, found[1])
+
+
+class Traps(Fixture):
+    """What the simulator takes without a word and then does not show, or leaves out."""
+    PACKAGE = DEFINITIONS + ".xml"
+
+    def test_a_good_project_passes(self):
+        self.assertEqual(checks.traps(self.build()), [])
+
+    def test_the_aircraft_is_built_into_another_folder(self):
+        text = GOOD[self.PACKAGE].replace("<OutputDir>SimObjects\\Airplanes", "<OutputDir>SimObjects\\Aircraft")
+        self.one(checks.traps(self.build({self.PACKAGE: text})), "project/%s: OutputDir" % self.PACKAGE,
+                 "found SimObjects\\Aircraft\\Do328-110\\, wanted SimObjects\\Airplanes\\Do328-110\\", "never shows")
+
+    def test_the_aircraft_is_taken_from_another_folder(self):
+        text = GOOD[self.PACKAGE].replace("<AssetDir>PackageSources\\", "<AssetDir>")
+        self.one(checks.traps(self.build({self.PACKAGE: text})), "AssetDir", "found SimObjects\\Airplanes")
+
+    def test_a_package_without_the_aircraft(self):
+        text = GOOD[self.PACKAGE].replace("ModularSimObject", "SimObject")
+        self.one(checks.traps(self.build({self.PACKAGE: text})), "found no asset group of the type ModularSimObject")
+
+    def test_a_project_that_does_not_name_the_package(self):
+        text = GOOD[tables.PROJECT_FILE].replace(tables.PACKAGE, "another")
+        self.one(checks.traps(self.build({tables.PROJECT_FILE: text})), "project/" + tables.PROJECT_FILE,
+                 "wanted PackageDefinitions\\%s.xml" % tables.PACKAGE)
+
+    def test_sections_of_the_2020_simulator(self):
+        for section in ("VARIATION", "LOADING"):
+            found = checks.traps(self.build({AIRCRAFT_CFG: GOOD[AIRCRAFT_CFG] + "[%s]\nkey = 1\n" % section}))
+            self.one(found, "project/%s:20: [%s]: found this section, wanted none" % (AIRCRAFT_CFG, section), "https://")
+
+    def test_a_variation_is_right_in_panel_cfg(self):
+        text = GOOD[COMMON + "panel/panel.cfg"] + "[VARIATION]\noverride_base_container = 1\n"
+        self.assertEqual(checks.traps(self.build({COMMON + "panel/panel.cfg": text})), [])
+
+    def test_the_old_sound_file(self):
+        found = checks.traps(self.build({PRESET + "sound/sound.cfg": VERSION}))
+        self.one(found, "project/%ssound/sound.cfg: found this file, wanted none" % PRESET, "sound.xml")
+
+    def test_a_missing_or_broken_definition_is_left_to_the_other_checks(self):
+        self.assertEqual(checks.traps(self.build(remove=[self.PACKAGE, tables.PROJECT_FILE])), [])
+        self.assertEqual(checks.traps(self.build({self.PACKAGE: "<AssetPackage>"})), [])
 
 
 class Consistent(Fixture):
