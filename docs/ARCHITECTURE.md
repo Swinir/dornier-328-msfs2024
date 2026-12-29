@@ -36,7 +36,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
-| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`. |
+| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`; `aircraft_*.png` are drawn by hand in Blender from the scene that `build_aircraft.py` leaves. |
 | `tests/ci.sh` | Runs every test suite. The Claude hooks ask for it before a commit. |
 | `tests/*_test.py` | The `python` suite: one `unittest` file per thing it checks. |
 | `.claude/` | The Claude Code hooks that hold a session to `CONTRIBUTING.md`. |
@@ -197,6 +197,12 @@ The tests check the format's rules and the shape. They cannot tell whether the s
 shows them: that is the first build, issue #7.
 
 ## From Blender to the sim
+
+![The aircraft with its doors open](media/aircraft_doors.png)
+![The aircraft with its wheels up](media/aircraft_flight.png)
+![The cockpit](media/aircraft_cockpit.png)
+
+The pictures are from Blender, with the textures that the sim gets.
 
 The real aircraft is modelled by scripts in Blender, one per part (`tools/blender/<part>/build.py`). This builds all of
 them and writes the sim's files:
