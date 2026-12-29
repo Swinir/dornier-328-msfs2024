@@ -1,0 +1,25 @@
+# What the MSFS package tool writes
+/Packages/
+/PackageInt/
+/_PackageInt/
+/_PublishingGroupInt/
+*.fsarchive
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp
+
+# Local debug output
+.superpowers/
+
+# Claude Code: only the project's hooks are shared
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
