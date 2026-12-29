@@ -12,17 +12,22 @@ of the [milestones](https://github.com/Swinir/MSFS-Plane/milestones):
 
 1. **Foundations:** the real aircraft's numbers, a package the SDK builds, checks for its files.
 2. **It flies:** flight model, engines and propellers, checked against the published performance.
-3. **Systems:** electrics, fuel, autopilot, lights and the rest.
-4. **Cockpit and avionics:** the five screens of the Honeywell Primus 2000 cockpit.
+3. **Systems:** our own simulation of electrics, hydraulics, fuel, air, engine control and their failures.
+4. **Cockpit and avionics:** the five screens of the Honeywell Primus 2000 cockpit, flight management, every switch.
 5. **Exterior model:** the airframe, its animations and its textures.
 6. **Liveries, sound and release.**
 
 ## What it will be
 
-- A flyable 328-110 for the Community folder: exterior, cockpit, cabin, a few liveries.
+The aim is study level: fly it from cold and dark to shutdown with the real checklist, and have every switch, light
+and failure behave as in the real aircraft. [Issue #33](https://github.com/Swinir/MSFS-Plane/issues/33) says what
+that means here, and in which order it is built.
+
+- A 328-110 for the Community folder: exterior, cockpit, cabin, a few liveries.
 - Performance close to the published figures: about 335 kt cruise, 31,000 ft ceiling, short runways.
-- Working engines, propellers, fuel, electrics, autopilot and flight displays.
-- Not at first: failures, a custom flight management computer, or the depth of an airline training device.
+- Systems simulated by their physics, each part able to fail.
+- Flight displays, autopilot and flight management as the crew knows them.
+- Not a certified training device. Never use anything here for real flying.
 
 ## Working on it
 
