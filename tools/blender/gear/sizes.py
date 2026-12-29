@@ -56,20 +56,21 @@ NOSE_RIM = {"bead": 0.1016, "flange": 0.124, "flange at": 0.066}
 NOSE_SPACING = 0.342
 NOSE_RAKE = 4.0                            # top aft; the photos give 3 to 6
 NOSE_HANGING, NOSE_PRESSED = -0.220, 0.050           # strut travel from parked; pressed is an estimate
-NOSE_TRUNNION = (-0.035, 0.793)            # ahead, along
+NOSE_TRUNNION = (0.008, 0.793)             # ahead (operating manual 14-01-00 page 3), along
 NOSE_TRUNNION_HALF = 0.368
 STEER = {"along": 0.390, "ahead": -0.045, "half": 0.281}
 TORQUE_TOP, TORQUE_LOW = (-0.112, 0.249), (-0.070, 0.052)
 TORQUE_LINKS = (0.205, 0.235)              # from the knee behind the tyre in 005 and 013
 # Drag strut, downlock strut and jack: measured in the side view of the operating manual (14-01-00 page 3), its scale
-# from the tyre, and moved by up to 0.02 so that the strut folds fully and its knee clears the leg on the way.
-DRAG_LOW, DRAG_TOP = (0.104, 0.528), (0.548, 1.064)
-DRAG_KNEE_SHARE = 0.290                    # of the way up; 0.279 in the drawing
-DRAG_TOP_HALF = 0.334
-DRAG_LUG = (0.078, 0.820)                  # of the downlock strut, on the leg close to the trunnion
-NOSE_LEVER = (0.016, 0.909)                # of the jack, on the trunnion
-NOSE_JACK_TOP = (0.463, 1.028)             # its front pin, on the drag strut's upper half
-NOSE_JACK_SIDE = -0.235                    # outboard; on which side it lies is an estimate
+# from the tyre, in the leg's own axes, as it is drawn leaning 10 degrees. The lower pin and the knee are moved by
+# 0.005 so that the knee clears the leg as the strut folds.
+DRAG_LOW, DRAG_TOP = (0.107, 0.501), (0.597, 1.003)
+DRAG_KNEE_SHARE = 0.285                    # of the way up
+DRAG_TOP_HALF = 0.334                      # outer ends of its tube, solved from the photos to 0.014
+DRAG_LUG = (0.089, 0.819)                  # of the downlock strut, on the leg close to the trunnion
+NOSE_LEVER = (0.071, 0.903)                # of the jack, on the trunnion
+NOSE_JACK_TOP = (0.507, 0.976)             # its front pin, on the drag strut's upper half
+NOSE_JACK_SIDE = -0.205                    # left, by the lever in a photo from behind, which gives 0.20 to 0.23
 LAMP = {"half": 0.198, "ahead": 0.02, "along": 0.455, "radius": 0.057}
 NOSE_DOOR_HALF = 0.385                     # hinge from the middle; from the width that gives the 0.36 m height of 005
 NOSE_DOOR_ENDS = (-0.620, -1.570, -2.300)  # front end, joint between the pairs, rear end

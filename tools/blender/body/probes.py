@@ -11,6 +11,8 @@ AHEAD = Vector((0.0, 1.0, 0.0))
 VANES = (1.055, -1.93, -0.26)                              # angle of attack, both sides
 PITOTS = ((-1.085, -1.865, -0.525), (-0.935, -1.665, -0.905), (0.950, -1.680, -0.880))  # two left, one right
 TEMPERATURE = (-0.430, -1.200, -0.060)                      # a black T, left only (005, 010, 042, 043)
+STATICS = ((2.980, -1.050), (4.600, -1.240))               # both sides: three aircraft left, one right
+POWER = (2.525, -0.825)                                    # the lid of the external power socket, left only: 005
 PORTS = ((-1, 4.65, -0.530), (-1, 10.945, -0.480), (1, 12.025, -0.555))  # round flush sockets
 VENTS = ((9.61, -0.94), (9.63, -1.02), (9.75, -0.96), (9.99, -1.01), (10.01, -1.09))  # 005, on the left fairing
 DOTS = ((3.07, -0.32), (11.33, -0.41), (11.40, -0.41), (11.34, -0.545), (11.41, -0.545))  # tiny dark heads, both sides
@@ -56,18 +58,34 @@ def _temperature(into):
 
 
 def _statics(side, into):
-    """The static plate: a flush painted plate with three small holes (005, 010, 015 and G-BWIR; right side assumed)."""
+    """Two static plates on each side, each with two dark holes and two tiny dots ahead of them (005, 013, 015 and the
+    right side of D-CSNC). The plates' own edges are not seen: their size is a guess."""
     letter = "L" if side < 0 else "R"
-    corners = [(-0.160, -0.052), (0.160, -0.052), (0.160, 0.052), (-0.160, 0.052)]
-    outline = ports.patch(2.495, -0.825, side, openings.fine(openings.rounded(corners, 0.02, 3), 0.09))
-    sheets.raised("BODY_STATIC_PLATE_" + letter, outline, 0.0018, "PAINT_BODY", into)
-    holes = Pieces()
-    for along in (-0.085, 0.0, 0.085):
-        foot, out = sheets.spot(ports.patch(2.495, -0.825, side, [(along, 0.0)])[0], -0.0018)
-        holes.turned([(0.012, -0.001), (0.012, 0.0012), (0.006, 0.0012), (0.005, 0.0004), (0.0, 0.0004)], foot, out,
-                     "BARE_METAL", 12)
-        holes.turned([(0.005, 0.0006), (0.0, 0.0007)], foot, out, "BLACK", 8)
-    holes.made("BODY_STATIC_HOLES_" + letter, into, detail=2)
+    corners = [(-0.058, -0.030), (0.058, -0.030), (0.058, 0.030), (-0.058, 0.030)]
+    outline = openings.fine(openings.rounded(corners, 0.012, 3), 0.08)
+    for number, (back, z) in enumerate(STATICS, 1):
+        name = "%d_%s" % (number, letter)
+        sheets.raised("BODY_STATIC_PLATE_" + name, ports.patch(back, z, side, outline), 0.0004, "PAINT_BODY", into)
+        holes = Pieces()
+        for along, up, wide, lift in ((-0.040, 0.0, 0.0075, 0.0004), (0.040, 0.0, 0.0075, 0.0004),
+                                      (-0.075, 0.009, 0.004, 0.0), (-0.081, -0.012, 0.004, 0.0)):
+            foot, out = sheets.spot(ports.patch(back, z, side, [(along, up)])[0], -lift)
+            holes.turned([(wide, 0.0), (wide * 0.8, 0.0005), (0.0, 0.0003)], foot, out, "BLACK", 8)
+        holes.made("BODY_STATIC_HOLES_" + name, into, detail=2)
+
+
+def _power(into):
+    """What holds the closed lid of the external power socket: four round fasteners and two hinges (005, C-146A). Its
+    joint is in seams.PANELS, its text in marks."""
+    back, z = POWER
+    fittings = Pieces()
+    for along, up in ((-0.066, 0.007), (-0.069, -0.024), (0.068, 0.007), (0.064, -0.021)):
+        foot, out = sheets.spot(ports.patch(back, z, -1, [(along, up)])[0])
+        fittings.turned([(0.012, -0.001), (0.012, 0.0012), (0.0105, 0.0016), (0.0, 0.0014)], foot, out, "STEEL", 14)
+    for along in (-0.077, 0.057):
+        foot, out = sheets.spot(ports.patch(back, z, -1, [(along, -0.058)])[0])
+        fittings.box(foot, (0.012, 0.050, 0.006), "PAINT_WHITE", frame(AHEAD, out))
+    fittings.made("BODY_POWER_LID_FITTINGS", into, detail=1)
 
 
 def _small(into):
@@ -78,6 +96,10 @@ def _small(into):
         parts.turned([(0.032, -0.002), (0.032, 0.0015), (0.030, 0.003), (0.020, 0.003), (0.019, 0.001), (0.0, 0.001)],
                      foot, out, "BARE_METAL", 24)
         parts.turned([(0.012, 0.0012), (0.011, 0.0035), (0.0, 0.004)], foot, out, "STEEL", 12)
+        for turn in range(8):  # eight screws round it: 6675060
+            angle = turn * math.pi / 4
+            foot, out = sheets.spot(ports.patch(back, z, side, [(0.046 * math.cos(angle), 0.046 * math.sin(angle))])[0])
+            tiny.turned([(0.004, -0.001), (0.0035, 0.0008), (0.0, 0.0010)], foot, out, "STEEL", 6)
     for back, z in VENTS:
         foot, out = surface.onto(surface.place(*surface.at_height(back, z, -1)))
         parts.turned([(0.023, -0.003), (0.023, 0.003), (0.020, 0.004), (0.018, 0.003), (0.018, 0.0012), (0.0, 0.0012)],
@@ -105,4 +127,5 @@ def build(into):
     for number, place in enumerate(PITOTS, 1):
         _pitot(number, place, into)
     _temperature(into)
+    _power(into)
     _small(into)

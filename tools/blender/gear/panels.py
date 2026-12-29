@@ -32,9 +32,9 @@ def inward(grid, i, j):
     return into if np.dot(into, np.array([0.0, 0.0, -0.4]) - row[j] * [1, 0, 1]) > 0 else -into
 
 
-def panel(part, grid, thick=THICK, slant=0.0):
-    """A solid panel from a patch, in the aircraft's paint outside and white inside. `slant` cuts the hinge edge back on
-    the inside, so that it does not catch the skin when the door starts to turn."""
+def panel(part, grid, thick=THICK, slant=0.0, inside="PAINT_WHITE"):
+    """A solid panel from a patch, in the aircraft's paint outside. `slant` cuts the hinge edge back on the inside, so
+    that it does not catch the skin when the door starts to turn."""
     rows, columns = len(grid), len(grid[0])
     outer = [point for row in grid for point in row]
     inner = [grid[i][j] + inward(grid, i, j) * thick for i in range(rows) for j in range(columns)]
@@ -55,7 +55,7 @@ def panel(part, grid, thick=THICK, slant=0.0):
     start = len(part.slots)
     part.use("PAINT_BODY").add(outer + inner, faces)
     painted = part.slot
-    part.use("PAINT_WHITE")
+    part.use(inside)
     for i in range(start + len(cells), len(part.slots)):
         part.slots[i] = part.slot
     part.slots[start:start + len(cells)] = [painted] * len(cells)
@@ -72,15 +72,18 @@ def rib(part, line, across, high=0.020, wide=0.024, base=THICK):
     part.loft(rings)
 
 
-def opened(part, closed_pin, open_pin, degrees, axis="outboard"):
-    """Turns a part that was made closed about its pin in its plane, and puts the pin where it is when open. Keeps the
-    closed places for the livery. Small parts go along."""
+def moved(points, closed_pin, open_pin, degrees):
+    """Points of a closed door where they lie when it is open: turned about its pin, which goes to its open place."""
     c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
-    first, second = (0, 2) if axis == "outboard" else (1, 2)
+    points = np.array(points, float).reshape(-1, 3)
+    x, z = points[:, 0] - closed_pin[0], points[:, 2] - closed_pin[1]
+    points[:, 0], points[:, 2] = open_pin[0] + c * x - s * z, open_pin[1] + s * x + c * z
+    return points
+
+
+def opened(part, closed_pin, open_pin, degrees):
+    """Opens a part that was made closed. Keeps the closed places for the livery. Small parts go along."""
     part.livery = [tuple(point) for point in part.points]
     for one in (part, *part.small):
-        moved = np.array(one.points, float).reshape(-1, 3)
-        x, y = moved[:, first] - closed_pin[0], moved[:, second] - closed_pin[1]
-        moved[:, first], moved[:, second] = open_pin[0] + c * x - s * y, open_pin[1] + s * x + c * y
-        one.points = list(moved)
+        one.points = list(moved(one.points, closed_pin, open_pin, degrees))
     return part

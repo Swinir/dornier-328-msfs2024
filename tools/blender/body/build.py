@@ -16,7 +16,7 @@ def build():
     into = kit.collection("body")
     holes = skin.holes()
     skin.build(into, list(holes.values()))
-    cabin.build(into, [outline for name, outline in holes.items() if name.startswith(("DOOR", "WINDOW"))])
+    cabin.build(into, holes)
     ports.build(into, holes)
     wheels.build(into, holes)
     windows.build(into)

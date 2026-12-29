@@ -8,9 +8,10 @@ from blender.nacelle import cowl, shape
 from blender.nacelle.solid import livery
 
 ROUND = 40
-INSET, WALL = 0.010, 0.006                 # the pipe's gap to the skin, its thickness: estimates
-OUT_LOW, OUT_TOP = 0.130, 0.110            # how far the pipe stands out: photo 005, 0.10 to 0.15
-COLLAR, STEP = 0.5, 0.004                  # its outer half is a wider ring, by this much: photo 005
+INSET, WALL = 0.010, 0.006                 # the pipe's gap to the skin inside the barrel, its thickness: estimates
+OUT_LOW, OUT_TOP = 0.125, 0.110            # how far the pipe stands out: photo 2315835, 0.11 to 0.12
+BAND, FLUSH, END = 0.5, 0.002, 0.014       # its first half is a band flush with the skin, then a smaller end: ditto
+GAP = 0.004                                # the dark joint between skin and band: estimate
 BORE = ((3.30, 0.030), (2.95, 0.060), (2.60, 0.085))   # behind the propeller, how much narrower: estimate
 OVER = -0.03                               # the height over which the fairing is closed
 SIDE = 2.40                                # the part of the barrel's roof: directions from its top, radians
@@ -37,12 +38,13 @@ def pipe(solid):
     turns = -np.arange(ROUND) * math.tau / ROUND
     aft = at_cut(turns)
     out = OUT_LOW + (OUT_TOP - OUT_LOW) * (1 + np.cos(turns)) / 2
-    ring = INSET - STEP
-    outside = [barrel(aft - 0.12, turns, INSET), barrel(aft, turns, INSET), barrel(aft, turns, INSET, out * COLLAR),
-               barrel(aft, turns, ring, out * COLLAR + 0.004), barrel(aft, turns, ring, out - 0.004),
-               barrel(aft, turns, ring + 0.0015, out)]
-    inside = [barrel(aft, turns, ring + WALL, out), barrel(aft, turns, ring + WALL + 0.002, out - 0.006),
-              barrel(aft, turns, INSET + WALL, -0.02)]
+    outside = [barrel(aft - 0.12, turns, INSET), barrel(aft, turns, INSET, GAP),
+               barrel(aft, turns, FLUSH + 0.0015, GAP), barrel(aft, turns, FLUSH, GAP + 0.0015),
+               barrel(aft, turns, FLUSH, out * BAND - 0.002), barrel(aft, turns, FLUSH + 0.002, out * BAND),
+               barrel(aft, turns, END, out * BAND), barrel(aft, turns, END, out - 0.003),
+               barrel(aft, turns, END + 0.0015, out)]
+    inside = [barrel(aft, turns, END + WALL, out), barrel(aft, turns, END + WALL + 0.002, out - 0.006),
+              barrel(aft, turns, END + WALL, -0.02)]
     inside += [barrel(np.full(ROUND, back), turns, INSET + narrow) for back, narrow in BORE]
     rows = solid.loops(outside + inside, cowl.HOT)
     solid.face(rows[-1][::-1], cowl.DARK)

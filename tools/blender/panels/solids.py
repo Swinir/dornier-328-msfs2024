@@ -95,6 +95,17 @@ def loft(rings, paint, cap=True, floor=False):
     return solid
 
 
+def extruded(line, colours, half):
+    """A profile of (y, z) points drawn out from x = -half to half: an open sheet with a paint for each piece, seen
+    from above."""
+    size, solid = len(line), Solid([(side, y, z) for side in (-half, half) for y, z in line])
+    for i in range(size - 1):
+        solid.faces.append((i, i + size, i + 1 + size, i + 1) if line[-1][0] > line[0][0]
+                           else (i + 1, i + 1 + size, i + size, i))
+        solid.paints.append(colours[i])
+    return solid
+
+
 def level(outline, z):
     """An outline as a ring of points at one height."""
     return [(x, y, z) for x, y in outline]

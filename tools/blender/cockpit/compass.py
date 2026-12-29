@@ -55,15 +55,16 @@ def card(into):
 
 def post(into):
     """The yellowed correction card in its frame and the two balls of the eye reference indicator on their
-    plate (operating manual 02-03-00: on the post below the compass)."""
-    here, out = wall.near((0.0, -1.755, 0.372))
+    plate (operating manual 02-03-00: on the post below the compass). The balls stand above the card in the photo of a
+    1999 aircraft."""
+    here, out = wall.near((0.0, -1.690, 0.322))
     up, solid = (0, -0.8, 0.6), Solid()
     at = frame(here, out, up)
     solid.box((0.052, 0.088, 0.003), "BARE_METAL", at @ place((0, 0, 0.001)), 0.001, 1)
-    solid.box((0.046, 0.080, 0.001), "PLASTIC_WHITE", at @ place((0, 0, 0.003)), 0)
+    solid.box((0.046, 0.080, 0.001), "TRIM_LIGHT", at @ place((0, 0, 0.003)), 0)
     text(into, "CORRECTION", "COMPASS\nFOR  STEER\nN\n30\n60\nE\n120\n150", 0.0052, at @ place((0, 0, 0.0036)), "plain",
          DARK)
-    here, out = wall.near((0.0, -1.700, 0.330))
+    here, out = wall.near((0.0, -1.755, 0.372))
     at = frame(here, out, up)
     solid.box((0.058, 0.018, 0.003), LINING, at @ place((0, 0, 0.0015)), 0.0012, 1)
     for x, name in ((-0.016, BALL_LEFT), (0.016, BALL_RIGHT)):

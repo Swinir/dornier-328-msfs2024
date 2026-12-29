@@ -7,15 +7,18 @@ Y = np.array([0.0, 1.0, 0.0])
 MARGIN = 0.012               # between a well's lower edge and the skin's outside
 
 
-def facing(part, faces_points, towards):
-    """Sheets of three or four corners that look towards a place. Corners that fall together count once."""
+def facing(part, faces_points, towards=None):
+    """Sheets of three or four corners that look towards a place, or the way their corners go round. Corners that fall
+    together count once."""
     for corners in faces_points:
         corners = [np.asarray(corner, float) for corner in corners]
         corners = [one for i, one in enumerate(corners) if np.linalg.norm(one - corners[i - 1]) > 1e-5]
         if len(corners) < 3:
             continue
         normal = np.cross(corners[2] - corners[0], corners[-1] - corners[1])
-        look = np.dot(normal, np.asarray(towards) - sum(corners) / len(corners)) > 0
+        if np.linalg.norm(normal) < 1e-7:
+            continue
+        look = towards is None or np.dot(normal, np.asarray(towards) - sum(corners) / len(corners)) > 0
         order = tuple(range(len(corners)))
         part.walls.update(range(len(part.points), len(part.points) + len(corners)))
         part.sheet(corners, [order if look else order[::-1]])

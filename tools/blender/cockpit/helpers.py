@@ -4,6 +4,7 @@ import numpy as np
 from mathutils import Vector
 
 from blender.cockpit import wall
+from blender.cockpit.floor import CROSS_BOX
 from blender.cockpit.lining import PANES, fill, flat, outline
 from blender.cockpit.places import CEILING_DOOR, DOORWAY, FLOOR, SIDES
 from blender.cockpit.shapes import Solid, place
@@ -38,7 +39,7 @@ def slab(solid, half, toward, thick):
 
 
 def panels(into):
-    """Main panel, glareshield, pedestal and overhead in one object."""
+    """Main panel, glareshield, pedestal, overhead and the side breaker panels in one object."""
     solid = Solid()
     slab(solid, PANEL, (0, 1, 0), 0.090)
     slab(solid, OVERHEAD, (0, 0, 1), 0.025)
@@ -47,6 +48,8 @@ def panels(into):
     solid.loft([[(x, y, z) for y, z in line] for x, *line in sections], "BLACK")
     solid.loft([[(-half, y, FLOOR), (-half, y, top), (half, y, top), (half, y, FLOOR)] for y, half, top in PEDESTAL],
                "BLACK")
+    for side in SIDES:
+        solid.box((0.028, 0.380, 0.420), "BLACK", place((side * 1.049, -2.750, -0.300), y=2 * side), 0)
     helper(solid, "PANEL_COLLISION", into)
 
 
@@ -93,7 +96,7 @@ def occluder(into):
     """The shell: round the lining, under the floor, before the feet wall and behind the racks."""
     solid = Solid()
     backs = np.linspace(wall.FRONT - 0.010, wall.REAR + 0.040, 8)
-    low = FLOOR - 0.060
+    low = FLOOR - 0.010
     right = [flat((back, wall.at_height(back, low, 1))) for back in backs]
     ring = [(x, -y) for x, y in right]
     ring += [tuple(p) for p in np.linspace(ring[-1], right[-1], 16)[1:-1]] + right[::-1]
@@ -106,16 +109,20 @@ def occluder(into):
     layers(solid, spots, faces, "BLACK", lambda back, around: wall.depth(back, around) - OUTSIDE - 0.008,
            lambda back, around: wall.depth(back, around) - OUTSIDE)
     wide = [abs(wall.point(back, y / wall.ROUND_METRES).x) + OUTSIDE for back, (_, y) in zip(backs, right)]
-    under = [(half, -back, low) for back, half in zip(backs, wide)]
-    under += [(-x, y, z) for x, y, z in under[::-1]]
-    solid.loft([under, [(x, y, z - 0.008) for x, y, z in under]], "BLACK")
-    for back in (wall.FRONT - 0.004, wall.REAR + 0.034):
-        ends(solid, back, low)
+    # its floor and its front end keep out of the nose gear's well
+    y0, y1, half = -1.205, -2.090, CROSS_BOX[0] + 0.004
+    right = [(half, y1), (half, y0)] + [(float(np.interp(-y, backs, wide)), y) for y in np.linspace(y0, y1, 5)]
+    rear = [(one, -back) for back, one in zip(backs, wide) if -back < y1 - 0.02]
+    rear = [(float(np.interp(-y1, backs, wide)), y1)] + rear
+    for ring in (right, [(-x, y) for x, y in right[::-1]], rear + [(-x, y) for x, y in rear[::-1]]):
+        solid.loft([[(x, y, z) for x, y in ring] for z in (low, low - 0.002)], "BLACK")
+    ends(solid, wall.FRONT - 0.004, -0.715)
+    ends(solid, wall.REAR + 0.034, low)
     helper(solid, "COCKPIT_OCCLUDER", into)
 
 
 def ends(solid, back, low):
-    """The plate across the shell at one end; the rear one leaves the doorway open and has a box behind it."""
+    """The plate across the shell at one end; the rear one leaves the doorway open."""
     y, rear = -back, back > 2
     rows = [(abs(wall.point(back, a).x) + OUTSIDE, max(low, wall.point(back, a).z - 0.010))
             for a in np.linspace(0.03, wall.at_height(back, low, 1), 9)]
@@ -129,10 +136,6 @@ def ends(solid, back, low):
         ring = [(side * a, z) for a, z in ring]
         loops = [[(a, y + shift, z) for a, z in ring] for shift in (0.006, 0.0)]
         solid.loft(loops if side > 0 else loops[::-1], "BLACK")
-        solid.box((0.006, 0.84, head - low), "BLACK", place((side * x, y - 0.420, (head + low) / 2)), 0)
-    solid.box((2 * x, 0.84, 0.006), "BLACK", place((0, y - 0.420, head)), 0)
-    solid.box((2 * x, 0.84, 0.006), "BLACK", place((0, y - 0.420, low)), 0)
-    solid.box((2 * x, 0.006, head - low), "BLACK", place((0, y - 0.840, (head + low) / 2)), 0)
     arch = [(a, z) for a, z in rows if a < x] + [(x, float(np.interp(x, *zip(*rows)))), (x, head)]
     ring = [(-a, z) for a, z in arch[::-1]] + arch
     solid.loft([[(a, y + shift, z) for a, z in ring] for shift in (0.006, 0.0)], "BLACK")

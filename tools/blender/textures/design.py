@@ -5,6 +5,8 @@ A colour is a function of the place on the aircraft, so body, fin and rudder mat
 """
 import numpy as np
 
+from blender.nacelle import shape
+from blender.propeller import build as propeller
 from blender.textures import noise
 from blender.textures.tile import mix
 
@@ -57,6 +59,8 @@ def paint(atlas):
     tip = aside - 9.62 - 0.19 * (9.0 - atlas.back)              # the wing tips, cut on a slant
     swept = field(rgb, below(atlas, EDGE), line, line * 0.8)
     engine = field(rgb, below(atlas, ENGINE), 0.020, 0.016)
+    ring = atlas.back + propeller.middle(1)[1] < shape.RINGS[0]    # the front ring stays white: photo 8634859
+    engine = np.where(ring[..., None], rgb, engine)
     tips = field(rgb, tip, 0.045, 0.035)
     for start, painted in ((("BODY", "TAIL_FIN", "TAIL_RUDDER"), swept), (("NACELLE",), engine), (("WING",), tips)):
         rgb = np.where(atlas.belongs(lambda name, start=start: name.startswith(start))[..., None], painted, rgb)

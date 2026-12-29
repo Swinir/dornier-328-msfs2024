@@ -1,7 +1,7 @@
 """The lettering and the coloured marks on the lever drum (photo 031, turboprop; AOM 2, PDF page 326)."""
 from blender.panels import arcs, paints
 from blender.panels.board import make
-from blender.panels.levers import FLAPS
+from blender.panels.levers import FLAPS, cheek
 
 
 def stripes(centre, narrow, wide, start, end, count):
@@ -54,7 +54,7 @@ def build(into):
                                                                                      0.0030)
         words += [("MAX", 0.105 + way * 0.0185, 3.0, 0.0030), ("PARK", 0.105 + way * 0.0200, 6.1, 0.0030)]
     for number, angle in FLAPS.items():
-        words += [(number, 0.0827, angle, 0.0034, 0.004), (number, 0.1433, angle, 0.0034, 0.004)]
+        words += [(number, x, angle, 0.0034, cheek(angle) + 0.0002) for x in (0.0827, 0.1433)]
     words.append(("FLAPS", 0.113, 37.0, 0.0045, -0.038))
     for i, (text, x, degrees, height, *above) in enumerate(words):
         arcs.text("PANELS_DRUM_TEXT_%02d" % (i + 1), text, x, degrees, height, into, above=above[0] if above else 0.0)

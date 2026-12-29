@@ -45,7 +45,8 @@ def console(solid, at, side, into, tag):
     for way in (-1, 1):
         solid.box((0.004, 0.062, 0.030), "PLASTIC_GREY", here @ place((way * 0.071, 0, 0.016), y=way * 12), 0.0015, 1)
     goggles(solid, at @ place((0, -0.110, 0.002)))
-    text(into, "OXYGEN_" + tag, "OXYGEN MASK   TO STOW", 0.0055, at @ place((0, 0.0905, 0.0012)), "plain", PALE)
+    y = 0.0905 if side > 0 else -0.1720      # the tiller's base stands before the captain's
+    text(into, "OXYGEN_" + tag, "OXYGEN MASK   TO STOW", 0.0055, at @ place((0, y, 0.0012)), "plain", PALE)
 
 
 def observer(solid, at, into):

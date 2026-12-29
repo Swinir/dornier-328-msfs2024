@@ -9,13 +9,13 @@ from blender.body.shapes import Pieces
 
 # name: (metres behind the nose, height, side, length, height of the hole, tilt in degrees: front end up)
 OVALS = {
-    "LANDING_L": (7.20, -1.160, -1, 0.50, 0.165, 2.0),  # 005, 080, 090
-    "LANDING_R": (7.20, -1.160, 1, 0.50, 0.165, 2.0),
+    "LANDING_L": (7.21, -1.170, -1, 0.49, 0.178, 5.0),  # laid over 005; also 080, 090
+    "LANDING_R": (7.21, -1.170, 1, 0.49, 0.178, 5.0),
     "INSPECT_L": (3.20, -0.260, -1, 0.090, 0.090, 0.0), "INSPECT_R": (3.20, -0.260, 1, 0.090, 0.090, 0.0),  # 010, 009
-    "TAIL_ROUND": (18.55, -0.060, 1, 0.170, 0.130, -25.0),  # 009, 080
+    "TAIL_ROUND": (18.70, -0.040, 1, 0.150, 0.150, 0.0),  # 080; round and its size by eye from 8634856
     "OUTLET_L": (10.55, -1.410, -1, 0.200, 0.100, 0.0),  # 005: a grille low behind the gear doors
 }
-SLOTS = {"TAIL_SLOT": (18.93, 0.120, 1, 0.115, 0.215)}  # 009, 080: rounded rectangle, length and height
+SLOTS = {"TAIL_SLOT": (19.05, 0.115, 1, 0.115, 0.250)}  # 080, 8634856: rounded rectangle, length and height
 # name: (front end, height of its middle, side, length, width)
 INLETS = {"NACA_L": (6.62, 0.840, -1, 0.42, 0.155), "NACA_R": (6.62, 0.840, 1, 0.42, 0.155),  # 010, 015
           "NACA_SMALL_L": (4.62, 0.900, -1, 0.26, 0.075), "NACA_SMALL_R": (4.62, 0.900, 1, 0.26, 0.075)}  # 005, 010
@@ -27,15 +27,21 @@ def metres(back, v):
     """How long one unit of the flat net's second number is on the skin here."""
     around = surface.signed(v)
     side = math.copysign(1.0, around)
-    low, high = max(abs(around) - 0.01, 0.0), min(abs(around) + 0.01, 1.0)
+    low, high = max(abs(around) - 0.002, 0.0), min(abs(around) + 0.002, 1.0)
     return (surface.place(back, side * high) - surface.place(back, side * low)).length / (high - low)
 
 
 def patch(back, z, side, points):
-    """Flat places from points in metres on the skin: (rearwards, upwards) from a middle at a height."""
-    _, v = sheets.at(back, z, side)
-    unit = metres(back, v) * -side
-    return [(back + along, v + up / unit) for along, up in points]
+    """Flat places from points in metres on the skin: (rearwards, upwards) from a middle at a height. They are reached
+    in short steps, as the net's second number runs at another speed under the body than on its side."""
+    made = []
+    for along, up in points:
+        _, v = sheets.at(back, z, side)
+        steps = math.ceil(abs(up) / 0.02)
+        for _ in range(steps):
+            v -= up / steps / metres(back, v) * side
+        made.append((back + along, v))
+    return made
 
 
 def oval(back, z, side, long, high, tilt=0.0, steps=32):
@@ -67,15 +73,15 @@ def outlines():
 def _hole(name, outline, deep, walls, floor, into):
     """A pocket: a small bevel, straight walls and a floor."""
     profile = [(0, 0, 0), (0.0015, 0.002, 80), (0.0015, 0.010, 90), (0.0015, deep, 90)]
-    sheets.rim("BODY_%s_WALL" % name, outline, profile, ["PAINT_WHITE", walls], into, slots=[0, 0, 1])
+    sheets.rim("BODY_%s_WALL" % name, outline, profile, ["PAINT_BODY", walls], into, slots=[0, 0, 1])
     sheets.lay("BODY_%s_FLOOR" % name, sheets.panel(outline, step=0.15), floor, into, deep)
 
 
 def _landing(name, outline, into):
     """Two lamps side by side behind one clear cover (photos 005 and 090 show one oval glass)."""
-    back, z, side, long, high, _ = OVALS[name]
+    back, z, side, long, high, tilt = OVALS[name]
     _hole(name, outline, 0.110, "PAINT_GREY", "PAINT_GREY", into)
-    inner = oval(back, z, side, long - 0.012, high - 0.012, 2.0)
+    inner = oval(back, z, side, long - 0.012, high - 0.012, tilt)
     sheets.lay("BODY_%s_GLASS" % name, sheets.panel(inner, step=0.12), "LAMP_GLASS", into, 0.002)
     sheets.rim("BODY_%s_SEAL" % name, outline, [(0.0010, 0.0020, 0), (0.0075, 0.0025, 0)], "RUBBER", into)
     lamps = Pieces()

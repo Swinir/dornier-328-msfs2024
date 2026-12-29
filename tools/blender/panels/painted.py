@@ -23,9 +23,9 @@ def arc(near, wide, first, last, paint, count=9):
 
 def crescent(board, u, v, kind, radius):
     """The arc round a knob that grows from its low to its high end; `warm` runs from blue to red."""
-    near, thin, thick = radius * 1.12 + 0.0022, 0.0004, 0.0034
+    near = radius * 1.12 + (0.0004 if kind == "white" else 0.0022)
     if kind == "white":
-        board.fix(arc(near, (thin, thick), -135, 135, paints.WHITE, 18), u, v)
+        board.fix(arc(near, (0.0004, 0.0026), -135, 135, paints.WHITE, 18), u, v)
     else:
         board.fix(arc(near, 0.0032, -135, 0, paints.LIGHT_BLUE), u, v)
         board.fix(arc(near, 0.0032, 0, 135, paints.RED), u, v)

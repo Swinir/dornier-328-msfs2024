@@ -4,10 +4,10 @@ Places in millimetres on places.AFT from photo 035 laid flat; words and kinds of
 operating manual (AOM volume 2, PDF pages 95, 322 and 324), which has four blank plates.
 """
 from blender import kit
-from blender.panels import fasteners, paints, switches
-from blender.panels.board import LIT, Board, make, write_down
+from blender.panels import fasteners, guards, paints, switches
+from blender.panels.board import Board, make, write_down
 from blender.panels.kinds import lay_out
-from blender.panels.legends import downwards
+from blender.panels.legends import WHITE, downwards
 from blender.panels.places import AFT, AFT_LENGTH, COVER_REAR
 from blender.panels.solids import block, bar, level, loft, rect, ring
 
@@ -24,11 +24,13 @@ ROUND = {"radius": 3.8, "high": 5, "paint": paints.GREY}
 TABLE = [
     ("RUDDER_TRIM", "dial", -121, 120, {"shape": "trim", "says": "rudder trim, LH / RH"}),
     ("RUDDER_TRIM_OFF", "button", -120, 81, {"wide": 17.0, "says": "RUD OFF",
-                                             "legends": [("OFF", LIT, 0, 2.6, {"boxed": True})]}),
+                                             "legends": [("OFF", WHITE, 0, 2.6, {"boxed": True})]}),
     ("AILERON_TRIM_RESET", "button", -74.5, 155, {
-        **RESET, "says": "STBY AIL, PRESS TO RESET", "legends": [("STBY", LIT, 3.2, 2.6), ("AIL", LIT, -3.2, 2.6)]}),
+        **RESET, "says": "STBY AIL, PRESS TO RESET",
+        "legends": [("STBY", WHITE, 3.2, 2.6), ("AIL", WHITE, -3.2, 2.6, {"joined": True})]}),
     ("ELEVATOR_TRIM_RESET", "button", -74.5, 87, {
-        **RESET, "says": "STBY ELEV, PRESS TO RESET", "legends": [("STBY", LIT, 3.2, 2.6), ("ELEV", LIT, -3.2, 2.6)]}),
+        **RESET, "says": "STBY ELEV, PRESS TO RESET",
+        "legends": [("STBY", WHITE, 3.2, 2.6), ("ELEV", WHITE, -3.2, 2.6, {"joined": True})]}),
     ("REFUEL_TREND", "toggle", -120, 54, {"places": ["EXCEED", "OFF", "TREND"], "rest": "OFF", "oval": False,
                                           "words": [(0, -11), None, (0, 10.5)], "says": "TREND / EXCEED"}),
     ("REFUEL_INT_FDR", "push", -99, 54, {**ROUND, "says": "INT/FDR", "label": "INT/FDR", "at": (0, -11), **SMALL}),
@@ -36,11 +38,11 @@ TABLE = [
                                        "label": "REFUEL QTY", "at": (0, 10.2), "words": [(-10, -5), None, (-10, 5)],
                                        "fine": 3.0, **SMALL}),
     ("RUDDER_LIMIT", "button", -28, 53, {"wide": 17.0, "says": "RUD LIMIT", "page": "324, 355", "legends": [
-        ("UN-", LIT, 2.0, 2.6), ("LIMIT", LIT, -2.0, 2.6)]}),
+        ("UN-", WHITE, 2.0, 2.6), ("LIMIT", WHITE, -2.0, 2.6, {"joined": True})]}),
     ("STICK_PUSHER", "button", 113, 78, {"wide": 17.0, "says": "PUSHER", "label": "PUSHER", "at": (0, 13.0), **SMALL,
-                                         "legends": [("OFF", LIT, 0, 2.6, {"boxed": True})]}),
-    ("TEST_BACKUP", "lamp", 60, 88, {"radius": 3.0, "paint": "LAMP_GLASS", "label": "BACK UP", "at": (13, 0), **SMALL}),
-    ("TEST_EMG", "lamp", 60, 75, {"radius": 3.0, "paint": "LAMP_GLASS", "label": "EMG", "at": (10, 0), **SMALL}),
+                                         "legends": [("OFF", WHITE, 0, 2.6, {"boxed": True})]}),
+    ("TEST_BACKUP", "lamp", 60, 88, {"radius": 3.0, "label": "BACK UP", "at": (13, 0), **SMALL}),
+    ("TEST_EMG", "lamp", 60, 75, {"radius": 3.0, "label": "EMG", "at": (10, 0), **SMALL}),
     ("ELT", "rocker", 34, 70, {"places": ["ARM", "ON"], "words": [(-16, -4), (-16, 4)], "label": "ELT", "at": (0, -15),
                                "size": 2.6, "says": "ELT", "page": "324, 779"})]
 TABLE += [("TEST_" + name, "push", u, 57, {**ROUND, "says": "TEST " + label, "label": label, "at": (0, -9.5),
@@ -75,7 +77,7 @@ def lettering(front):
             ("TRIM", -141, 122, 0.0032, 90), ("RUD", -120, 97, 0.0028, 0), ("LH", -129, 172, 0.0024, 0),
             ("AIL", -113, 173.5, 0.0024, 0), ("RH", -98, 172, 0.0024, 0), ("PRESS\nTO\nRESET", -74.5, 121, 0.0024, 0),
             ("ELEV", -40, 73, 0.0028, 0), ("DN", -24, 77.5, 0.0024, 0), ("UP", -24, 72, 0.0024, 0),
-            ("STBY TRIM", -9.5, 124, 0.0034, 90), ("TEST", 93, 43.4, 0.0022, 0), 
+            ("STBY TRIM", -9.5, 124, 0.0034, 90), ("TEST", 93, 43.4, 0.0022, 0),
             (downwards("RUDLIMIT"), -14.5, 53, 0.0019, 0), ("LH", -53, 171, 0.0024, 0),
             ("AIL", -37, 173.0, 0.0024, 0), ("RH", -21, 171, 0.0024, 0)):
         front.text(words, u * MM, v * MM, height, upright=turn)
@@ -100,14 +102,16 @@ def split_trim(front, name, u, v, across, says, places):
 
 
 def trims(front):
-    """The aileron trim, and the standby trims of ailerons and elevators. The aircraft of photos 031 and 035 have lids
-    over the standby ones, the one of the operating manual has none."""
+    """The aileron trim, and the standby trims of ailerons and elevators, each behind an upright shield. All photos show
+    both shields, always upright; the operating manual draws none. Nothing proves that they fold: they stand still."""
     front.fix(switches.rocker_base(0.0250, 0.0280), -0.113, 0.157)
     split_trim(front, "AILERON_TRIM", -113, 157, True, "AIL trim", {"LH": 0, "neutral": 50, "RH": 100})
     front.fix(switches.rocker_base(0.0250, 0.0280), -0.037, 0.153)
     split_trim(front, "STBY_AILERON_TRIM", -37, 153, True, "STBY TRIM AIL", {"LH": 0, "neutral": 50, "RH": 100})
     front.fix(switches.rocker_base(0.0250, 0.0230), -0.037, 0.105)
     split_trim(front, "STBY_ELEVATOR_TRIM", -37, 105, False, "STBY TRIM ELEV", {"UP": 0, "neutral": 50, "DN": 100})
+    for name, v, cheeks in (("STBY_AILERON_TRIM_GUARD", 168.0, 0.0), ("STBY_TRIM_GUARD", 121.5, 0.0290)):
+        front.thing("PANELS_" + name, guards.trim_shield(cheeks=cheeks), -0.037, v * MM)
     front.fix(ring(rect(0.0400, 0.0530, 0.0030), rect(0.0392, 0.0522, 0.0026), 0.0, 0.0002, paints.WHITE), -0.037,
               0.107)
 

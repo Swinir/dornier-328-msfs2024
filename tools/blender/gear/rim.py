@@ -81,7 +81,8 @@ def main_rim(name, middle, face, arm):
     for i in range(3):
         bolts.bolt(spoke(middle, 0.0315, FULL * i / 3 + 0.4) + axis * 0.0898, axis, 0.0035)
     valve = spoke(middle, 0.098, FULL * 0.2)
-    bolts.use("CADMIUM").bar(valve + axis * 0.034, valve + axis * 0.060, 0.0055)
+    bolts.use("CADMIUM").bar(valve + axis * 0.034, valve + axis * 0.050, 0.0045)
+    bolts.use("LINE_YELLOW").bar(valve + axis * 0.049, valve + axis * 0.062, 0.0060)
     return part
 
 

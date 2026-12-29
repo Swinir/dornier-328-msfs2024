@@ -8,6 +8,8 @@ from blender.body import grid, openings, ports, probes, rows, seams, sheets
 DARK_RED = (0.36, 0.02, 0.02)  # 010, 013, 015
 GREY = (0.16, 0.17, 0.18)      # 005
 UP = (0.0, 0.0, 1.0)
+LEGS = ((-0.010, 0.028), (0.023, 0.028), (0.021, 0.008), (0.010, 0.005), (0.018, -0.028), (0.008, -0.028),
+        (-0.001, 0.000), (-0.022, -0.029), (-0.032, -0.022), (-0.010, 0.008))  # 005, allowing for the skin's slope
 
 
 def text(name, words, height, back, z, side, into, colour=DARK_RED, parent=None):
@@ -98,6 +100,28 @@ def _cut_here(into):
              (0.75, 0.42, 0.01))  # yellow as on D-CMHB, to be read on dark paint too; red on most others
 
 
+def _statics(side, letter, into):
+    """The words above the static plates in two lines (013, 015, D-CSNC; 005 has them in one line). The sign like two
+    legs stands under the front plate and under the four heads behind the exit (6675060)."""
+    for number, (back, z) in enumerate(probes.STATICS, 1):
+        name = "STATIC_%d_%s" % (number, letter)
+        text(name, "STATIC\nPORTS", 0.009, back - 0.030, z + 0.055, side, into, GREY)
+        for system, along, high in (("1", -0.013, 0.019), ("2", -0.028, -0.021)):  # seen on 005; which is which: guess
+            text(name + "_S" + system, "S " + system, 0.008, back + along, z + high, side, into, GREY)
+    back, z = probes.STATICS[0]
+    paint("LEGS_" + letter, back - 0.025, z - 0.115, side, [LEGS], into, "BLACK")
+    paint("LEGS_REAR_" + letter, 11.350 if side < 0 else 11.305, -0.660, side, [LEGS], into, "PAINT_GREY")
+
+
+def _power(into):
+    """On the lid of the external power socket: its voltage and the sign for earth (005)."""
+    back, z = probes.POWER
+    text("POWER", "28 V DC", 0.011, back, z + 0.027, -1, into, GREY)
+    bars = ((0.004, 0.011, -0.004), (0.050, -0.002, -0.008), (0.034, -0.015, -0.021), (0.016, -0.025, -0.030))
+    shapes = [[(-wide / 2, low), (wide / 2, low), (wide / 2, high), (-wide / 2, high)] for wide, high, low in bars]
+    paint("POWER_EARTH", back, z, -1, shapes, into, "BLACK")
+
+
 def _hatch(into, skin):
     """The red line round the roof hatch (005, 008, 009, 013, 015)."""
     ground = rows.Ground([skin])
@@ -112,9 +136,10 @@ def build(into):
     _bands(things, into)
     _cut_here(into)
     _hatch(into, things["BODY_SKIN_FRONT"])
+    _power(into)
     for side, letter in ((-1, "L"), (1, "R")):
         text("TYPE_" + letter, "Dornier 328", 0.052, 3.180, -0.120, side, into, GREY)  # 005, 010, 001, 009
-        text("STATIC_" + letter, "STATIC\nPORTS", 0.014, 2.440, -0.735, side, into, GREY)  # right side of D-CSNC
+        _statics(side, letter, into)
         text("AOA_" + letter, "AOA %sH" % letter, 0.017, 1.945, -0.345, side, into, GREY)  # left: two photos
         text("RADOME_" + letter, "DO NOT PAINT", 0.012, 0.330, -0.850, side, into, GREY)  # right side of D-CSNC
     # Numbers: T3 (left, upper) and T2 (right) are seen, T1 is the one that is left over.

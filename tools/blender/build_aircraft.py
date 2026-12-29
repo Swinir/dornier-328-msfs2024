@@ -70,11 +70,12 @@ def draw_textures(folder):
     """Draws all textures; those of the finished scene last. It also paints the panes' vertex colours, moves the labels'
     texture coordinates to their sheet and gives the shaded parts a second set. Returns the steps that failed
     and why."""
-    from blender.textures import bake, glass, labels, livery, pictures
+    from blender.textures import bake, edges, glass, labels, livery, pictures
     pictures.folder = folder
     everything = [thing for name in PARTS.values() for thing in parts.things_of(name) if thing.type == "MESH"]
     for thing in everything:
         thing.hide_render = thing.hide_render or bool(scene.helper(thing.name))  # must not cast a shade
+    edges.polish(everything)
     panes = [one for one in everything if any(slot.name in PANE_ALPHA for slot in one.material_slots)]
     steps = {"sheets": lambda: draw_sheets(folder), "panes": lambda: glass.shade_panes(panes),
              "livery": livery.make, "labels": labels.make}
@@ -95,16 +96,16 @@ def draw_textures(folder):
 
 
 def take_controls(keep):
-    """The names of the controls that all parts' scripts have listed. With `keep` the lists are also copied into
-    data/cockpit-controls.json."""
-    lists = [LOCAL / name / "controls.json" for name in PARTS]
-    found = [control for file in lists if file.is_file() for control in json.loads(file.read_text(encoding="utf-8"))]
+    """The names of the controls that all parts' scripts have listed and that move: the lists are JSON in the parts'
+    collections, so that the saved scene has them too. With `keep` they are copied into data/cockpit-controls.json."""
+    lists = [bpy.data.collections[name].get("controls", "[]") for name in PARTS if name in bpy.data.collections]
+    found = [control for one in lists for control in json.loads(one)]
     if found and keep:
         table = controls.load()
         table["controls"] = control_list.adopted(found, behaviours.load()["animations"])
         controls.TABLE.write_text(control_list.text(table), encoding="utf-8", newline="\n")
         print("controls taken:", len(table["controls"]))
-    return {control["object"] for control in found}
+    return {control["object"] for control in found if control["clip"]}
 
 
 def main(args):

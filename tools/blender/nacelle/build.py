@@ -1,7 +1,7 @@
 """Both engine nacelles in place: skin with its gaps and openings, inlet, exhaust, and the small parts on them.
 
     NACELLE_SKIN_L/R      the painted skin, the front face, the inlet, the exhaust pipe
-    NACELLE_FITTINGS_L/R  latches and drains; NACELLE_HOOD_L the hooded outlet (details.py)
+    NACELLE_FITTINGS_L/R  latches, grille and drains; NACELLE_HOOD_L/R the hooded outlet (details.py)
     NACELLE_..._L/R       fastener rows, seams and labels (marks.py)
 
 Their origin is where the axes of the propeller's blades meet. They run 30 to 50 mm into the wing.
@@ -22,8 +22,8 @@ from blender.nacelle.solid import Solid, livery  # noqa: E402
 def outside(side, way):
     """The skin of one nacelle with everything that is one piece with it."""
     skin = cowl.Skin()
-    holes.cut(skin, openings.on_side(side, True) + openings.under(), side)
-    holes.cut(skin, openings.on_side(side, False), -side)
+    holes.cut(skin, openings.on_flank(1) + openings.under(), 1)
+    holes.cut(skin, openings.on_flank(-1), -1)
     skin.build()
     solid = Solid()
     points, normals = skin.solid()
@@ -54,7 +54,7 @@ def build():
         skin = outside(side, way).make("NACELLE_SKIN_" + letter, into, shape.place(side))
         parts = details.make(into, side, letter, way)
         bpy.context.view_layer.update()
-        made += [skin, *parts, *marks.make(into, side, letter, skin, parts[1] if side < 0 else None)]
+        made += [skin, *parts, *marks.make(into, side, letter, skin, parts[1])]
     return made
 
 

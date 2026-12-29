@@ -6,7 +6,7 @@ from blender import kit
 from blender.panels import buttons, fasteners, knobs, paints
 from blender.panels.board import Board, write_down
 from blender.panels.kinds import lay_out
-from blender.panels.solids import level, loft, rect, ring, prism
+from blender.panels.solids import block, level, loft, rect, ring, prism
 
 MM = 0.001
 UNIT_WIDE, UNIT_HIGH = 0.178, 0.238     # the tube part is 7 x 8 inches, the key strip under it 38 mm (photo 035)
@@ -47,7 +47,6 @@ def big_screen(name, u, frame, into, keys):
     board.still += hollow(outer, rim, moved(glass, 0, -0.1045), 0.0, 0.0110, 0.0050, paints.DARK)
     face("PANELS_SCREEN_" + name, "SCREEN_" + name, glass, frame.moved(u, -0.1045, 0.0050), into)
     top = Board("PANELS_KEYS_" + name, frame.moved(u, 0, 0.0110), into)
-    top.text("Honeywell", -0.052, -0.0055, 0.0030, style="plain")
     for side in (-1, 1):
         top.fix(fasteners.screw(0.0030, 20 * side), side * 0.083, -0.219, small=True)
     if keys:
@@ -58,7 +57,7 @@ def big_screen(name, u, frame, into, keys):
 
 def strip(top, name):
     """The six keys and the brightness knob under a display (photo 035). Their words are drawn on the screen."""
-    marks = ["<", "1", "2", "3", "4", "5"]
+    marks = ["<", "I", "I", "I", "I", "I"]                  # an upright white bar, not a figure
     table = [("%s_KEY_%d" % (name, i), "key", u, -217, {"shape": (15, 11), "face": mark, "size": 5.0,
                                                           "says": "menu key %d" % (i + 1)})
              for i, (u, mark) in enumerate(zip((-62, -40, -21, -1, 18, 37), marks))]
@@ -66,7 +65,9 @@ def strip(top, name):
                                                        "says": "menu setting"}))
     lay_out(top, table)
     for u in (-51, -30.5, -11, 8.5, 27.5, 47):
-        top.fix(buttons.key(0.0016, 0.020, 0.0050), u * MM, -0.212)
+        top.fix(buttons.key(0.0016, 0.020, 0.0050, paints.GREY), u * MM, -0.212)
+    for u in (-40, -21, -1, 18, 37):                         # the white tick between each key and the screen
+        top.fix(block(0.0008, 0.0065, 0.0, 0.0002, paints.WHITE), u * MM, -0.2045)
     top.fix(fasteners.lathe([(0.0022, 0), (0.0022, 0.0006), (0.0014, 0.0010)], paints.WHITE, 10), 0.078, -0.199)
 
 

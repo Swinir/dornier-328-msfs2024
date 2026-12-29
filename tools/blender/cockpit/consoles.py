@@ -98,6 +98,22 @@ def lids(solid, side):
         solid.box((0.021, 0.005, 0.006), "STEEL", latch @ place((0, 0, 0.003), z=30), 0.001, 1)
 
 
+def signs(solid, side):
+    """On the side towards the seat: a white plate with a black torch near the upper edge and a dark oval plate behind
+    it. Both consoles have them in the photo of a 1999 aircraft (owner/dcmhb_cockpit.png); the oval one's words are not
+    readable and left out."""
+    at = frame((side * KNEE, -1.925, console_top(-1.925) - 0.048), (-side, 0, 0)) @ place(z=8 * side)
+    solid.box((0.046, 0.058, 0.0020), "PLASTIC_WHITE", at @ place((0, 0, 0.0008)), 0.0006, 1)
+    shape = [(-0.0045, -0.020), (0.0045, -0.020), (0.0045, 0.006), (0.0090, 0.013), (0.0090, 0.019), (-0.0090, 0.019),
+             (-0.0090, 0.013), (-0.0045, 0.006)]
+    solid.plate(shape, 0.0008, "BLACK", at @ place((0, 0, 0.0024), z=-50))
+    at = frame((side * KNEE, -2.150, console_top(-2.150) - 0.036), (-side, 0, 0)) @ place(z=8 * side)
+    for grow, material, lift in ((0.0, "PLASTIC_WHITE", 0.0010), (0.0012, "PANEL_BLUE", 0.0014)):
+        ring = fit.rounded([(-0.040 + grow, -0.013 + grow), (0.040 - grow, -0.013 + grow), (0.040 - grow, 0.013 - grow),
+                            (-0.040 + grow, 0.013 - grow)], 0.0128 - grow, 6)
+        solid.plate(ring, 0.0016, material, at @ place((0, 0, lift)))
+
+
 def build(into):
     """Both consoles."""
     for side in SIDES:
@@ -107,6 +123,7 @@ def build(into):
         solid.thing("COCKPIT_CONSOLE_" + tag, into)
         small = Solid()
         lamp_and_air(small, side)
+        signs(small, side)
         small.thing("COCKPIT_CONSOLE_FITTINGS_" + tag, into)
         screws = Solid()
         inner = -side * 1.0
@@ -123,8 +140,4 @@ def texts(into, side, tag):
     text(into, "AIRFLOW_" + tag, "AIRFLOW", 0.0062, face, style="boxed")
     y = -1.975
     at = place((side * 0.905, y, console_top(y)), x=-8.0)
-    text(into, "NO_STOWAGE_" + tag, "NO STOWAGE\nAREA", 0.0080, at, style="boxed")
-    if side > 0:
-        return      # one torch only, on the captain's side: operating manual 07-02-00
-    torch = frame((side * (KNEE - 0.0003), -1.930, -0.470), (-side, 0, 0))
-    text(into, "TORCH_SIGN_" + tag, "TORCH", 0.0085, torch, style="boxed")
+    text(into, "NO_STORAGE_" + tag, "NO STORAGE\nAREA", 0.0080, at, style="boxed")

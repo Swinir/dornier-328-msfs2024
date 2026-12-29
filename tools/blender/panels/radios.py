@@ -2,9 +2,9 @@
 
 Places in millimetres on places.SLOPE, read from photo 035 laid flat; photo 031 (turboprop) shows the same units."""
 from blender.panels import fasteners, paints, screens, test_panels
-from blender.panels.board import LIT, Board
+from blender.panels.board import Board
 from blender.panels.kinds import lay_out
-from blender.panels.legends import AMBER
+from blender.panels.legends import AMBER, WHITE
 from blender.panels.places import SLOPE
 from blender.panels.solids import block, octagon, rect, ring
 
@@ -18,7 +18,7 @@ SOURCES = (("MFD1", -42, -190, "PFD1", "EICAS"), ("SG", -1, -190, "1", "2"), ("M
 # The keys row by row; a dot leaves a place empty (AOM 2, PDF page 810).
 FMS_LETTERS = ("ABCDEF", "GHIJKL", "MNOPQR", "\u2022STUVW", "\u2022XYZ")
 FMS_NUMBERS = ("123", "456", "789", ".0", "-/")
-FMS_LAMPS = (("DSPLY", LIT), ("DR", AMBER), ("DGRAD", AMBER), ("MSG", LIT), ("OFFSET", LIT), ("APRCH", LIT))
+FMS_LAMPS = (("DSPLY", WHITE), ("DR", AMBER), ("DGRAD", AMBER), ("MSG", WHITE), ("OFFSET", WHITE), ("APRCH", WHITE))
 
 
 def build(into):
@@ -111,7 +111,6 @@ def radio(number, middle, keys_left, keys_right, into):
     lay_out(front, rows, "185")
     front.fix(fasteners.sensor(), (middle + 41) * MM, -0.087)
     front.text("TUNE", (middle + 33) * MM, -0.1755, 0.0020)
-    front.text("Honeywell", (middle - 28) * MM, -0.0815, 0.0022, style="plain")
     front.finish()
     board.finish()
 
@@ -150,7 +149,6 @@ def flight_management(into):
     rows.append(("FMS1_BRT", "dial", 64.5, -87.5, {"shape": "tuning", "make": {"radius": 0.0046, "height": 0.010},
                                                  "label": "BRT", "at": (0, -7), "size": 1.8, "says": "brightness"}))
     lay_out(front, rows, "810, 924, 925")
-    front.text("Honeywell", -0.040, -0.0132, 0.0016, style="plain")
     for way in (-1, 1):
         front.fix(fasteners.sensor(), way * 0.0590, -0.0065)
         front.fix(fasteners.screw(0.0022), way * 0.0690, -0.0060, small=True)

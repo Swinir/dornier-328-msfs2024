@@ -18,7 +18,7 @@ REAR = ((9.291, 0.318), (9.312, 0.342), (9.42, 0.338), (9.475, 0.322), (9.53, 0.
 MIDDLE = (3.25, 3.86)  # the wide fairing behind the nacelle, on the flap (photos 009, 013, 090, 094)
 MIDDLE_REAR = ((9.262, 0.345), (9.36, 0.340), (9.47, 0.318), (9.58, 0.275), (9.70, 0.205), (9.82, 0.130), (9.94, 0.060),
                (10.04, 0.012))
-HOT = 0.55             # its lowest part, near the exhaust, is bare dark metal: this share of its half width
+HOT = 0.55             # its lowest part, near the exhaust, is bare grey metal (090, 005): this share of its half width
 
 
 def blade(sheet, x, outline, closed_end):
@@ -66,11 +66,11 @@ def middle(sheet, low, high):
             across = abs(outs[i] + outs[i + 1]) / 2
             hot = across < HOT and one[0][1] > -9.75
             for corners in ((one[i], one[i + 1], other[i + 1]), (one[i], other[i + 1], other[i])):  # as soot() has them
-                sheet.add(corners, "EXHAUST" if hot else "PAINT_WHITE")
+                sheet.add(corners, "STEEL" if hot else "PAINT_WHITE")
     tops = [[_under(ring[i][0], -ring[i][1], -0.012) for i in range(9)] for ring in rings]
     sheet.loft(tops, "PAINT_WHITE")
     for i in (0, -1):
-        sheet.strip([ring[i] for ring in rings], [top[i] for top in tops], "PAINT_WHITE")
+        sheet.strip([ring[i] for ring in rings], [top[i] for top in tops], "PAINT_GREY")
         sheet.strip(rings[i], tops[i], "PAINT_GREY")
 
 

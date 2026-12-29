@@ -2,6 +2,7 @@
 import numpy as np
 
 from blender import paint
+from blender.nacelle import exhaust, shape
 from blender.propeller import build as propeller
 from blender.textures import noise, sources, streaks
 from blender.textures.places import DRAGS, LAPS, RIBS, RINGS, RUNS
@@ -10,8 +11,6 @@ from blender.textures.tile import mix
 DUST, GRIME = (0.215, 0.205, 0.185), (0.066, 0.063, 0.057)
 OIL, SOOT = (0.050, 0.034, 0.019), (0.016, 0.015, 0.014)
 PRIMER, ALLOY = (0.30, 0.33, 0.20), (0.50, 0.51, 0.52)
-EXHAUST_END = 3.90       # metres behind the propeller: nacelle/shape.py
-EXHAUST_LOW = -0.226
 
 
 class Coat:
@@ -39,7 +38,7 @@ class Coat:
         self.film()
         self.gaps()
         self.runs()
-        self.exhaust()
+        self.engines()
         self.feet()
         self.chipped()
 
@@ -80,7 +79,7 @@ class Coat:
         random = noise.dice("runs")
         for place, long, force in RUNS:
             streaks.run(rain, self.atlas, place, (0, -0.10, -1), long, 0.007, force, random)
-        for place, long, force in DRAGS:
+        for place, long, force in DRAGS + sources.drains():
             streaks.run(drag, self.atlas, place, (0, -1, -0.03), long, 0.013, force, random)
         for place in sources.hinges():
             streaks.run(grease, self.atlas, place, (0, -1, 0), 0.10 + 0.32 * random.random(), 0.012,
@@ -90,19 +89,25 @@ class Coat:
         self.cover(drag * broken * 0.85, GRIME, 0.55)
         self.cover(grease * broken, OIL, 0.38)
 
-    def exhaust(self):
-        """Soot where the exhaust's plume touches nacelle, flap and wing, thinning out behind."""
-        atlas, total = self.atlas, np.zeros_like(self.rough)
+    def engines(self):
+        """Grey stains behind the vents of the cowls, and soot where the exhaust's plume touches the fairing on the
+        flap and the wing. The nacelle itself is clean right up to the exhaust's metal band: photo 2315835."""
+        atlas, soot, grey = self.atlas, np.zeros_like(self.rough), np.zeros_like(self.rough)
         for side in (-1, 1):
             x, y, z = propeller.middle(side)
-            behind = atlas.back + y - EXHAUST_END
-            far = np.hypot(atlas.side - x, atlas.up - (z + EXHAUST_LOW))
-            wide = 0.60 + 0.20 * np.clip(behind, 0, 9)
-            fade = np.exp(-np.abs(behind) / np.where(behind > 0, 1.9, 0.10))
-            plume = np.exp(-np.minimum(far / wide, 9) ** 2.4) * fade
-            total = np.maximum(total, plume)
-        torn = noise.step(self.flow + 0.8 * self.cloud, -2.6, 2.0)
-        self.cover(1.25 * total * torn, SOOT, 0.80)
+            aft, up = atlas.back + y, atlas.up - z
+            for vent, level, high, long, force in sources.STAINS:
+                run = (aft - vent) / long
+                wide = high / 2 * (1.05 + 0.6 * np.clip(run, 0, 1))
+                stain = np.exp(-(np.minimum(np.abs(up - level) / wide, 5)) ** 3) * np.clip(1 - run, 0, 1) ** 1.3
+                grey = np.maximum(grey, force * stain * noise.step(aft - vent, 0.0, 0.012) * (atlas.side > x + 0.2))
+            middle = shape.curve(shape.BARREL, 3.8)
+            behind = aft - np.clip(shape.cut(up), 3.59, 3.99) - exhaust.OUT_TOP
+            wide = 0.45 + 0.20 * np.clip(behind, 0, 9)
+            fade = np.exp(-np.abs(behind) / np.where(behind > 0, 1.9, 0.03))
+            soot = np.maximum(soot, np.exp(-np.minimum(np.hypot(atlas.side - x, up - middle) / wide, 9) ** 2.4) * fade)
+        self.cover(grey * noise.step(self.flow + self.cloud, -3.0, 1.2), GRIME, 0.50)
+        self.cover(0.5 * soot * noise.step(self.flow + 0.8 * self.cloud, -2.6, 2.0), SOOT, 0.80)
 
     def feet(self):
         """Mechanics walk on the wing's root and the fairing over the cabin."""

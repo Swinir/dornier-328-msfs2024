@@ -1,4 +1,5 @@
-"""What sits on the outside of the tail: vortex generators, antennas, static dischargers, tab rods, studs and lights."""
+"""What sits on the outside of the tail: vortex generators, antennas, static dischargers, tab rods, studs and lights.
+What stands on the fin and the rudder has the livery's colours there (photo 101)."""
 import math
 
 from mathutils import Vector
@@ -8,17 +9,20 @@ from blender.tail import shape, solids
 from blender.tail.fin import RUDDER
 from blender.tail.rudder import TAB, TAB_TRAVEL
 from blender.tail.tailplane import HINGE
+from blender.tail.unfold import Views
 
 LEVEL = shape.LEVEL
 
 
-def add(name, shapes, material, into, parent=None, detail=1):
-    """One object from shapes given in the aircraft's axes, with its origin in the middle of its first shape."""
+def add(name, shapes, material, into, parent=None, detail=1, views=None):
+    """One object from shapes given in the aircraft's axes, with its origin in the middle of its first shape. `views`
+    gives it places on the livery sheet."""
     points, faces = solids.joined(*shapes)
     first = shapes[0][0]
     origin = sum((Vector(point) for point in first), Vector()) / len(first)
     base = parent.matrix_world.translation if parent else Vector()
-    made = kit.mesh(name, [Vector(point) - origin for point in points], faces, material, into, parent, origin - base)
+    made = kit.mesh(name, [Vector(point) - origin for point in points], faces, material, into, parent, origin - base,
+                    uv=views.places(points, faces) if views else None)
     if detail:
         made["detail"] = detail
     return made
@@ -34,24 +38,25 @@ def on_stab(x, out, sign, side, lift=0.0):
     return Vector((sign * out, -x, LEVEL + side * (shape.stab_half(x, out) + lift)))
 
 
-def fin_plates(into):
+def fin_plates(into, views):
     """The swept vane near the top of the fin, the plate half way up and the three small vanes, on each side."""
     for side, name in ((1, "R"), (-1, "L")):
         # photos 005, 009, 013, 015, 019, 020 and 023, placed by crossing their sight lines
         ends = [Vector((side * out, -x, height)) for out, x, height in ((0.235, 19.02, 3.985), (0.24, 19.17, 3.982))]
         top = [on_fin(18.955, 3.985, side, -0.02), *ends, on_fin(19.285, 3.98, side, -0.02)]
-        add("TAIL_FIN_VANE_" + name, [solids.plate(top, (0, 0, 1), 0.012, 0.004)], "PAINT_WHITE", into)
+        add("TAIL_FIN_VANE_" + name, [solids.plate(top, (0, 0, 1), 0.012, 0.004)], "PAINT_WINGS", into, views=views)
         # photos 005, 010, 013, 023 and the drawing; the operating manual names it the VOR/LOC antenna
         corners = ((0.315, 18.50), (0.328, 18.54), (0.328, 18.68), (0.31, 18.72))
         ends = [Vector((side * out, -x, 2.33)) for out, x in corners]
         middle = [on_fin(18.47, 2.33, side, -0.02), *ends, on_fin(18.77, 2.33, side, -0.02)]
-        add("TAIL_FIN_ANTENNA_" + name, [solids.plate(middle, (0, 0, 1), 0.022, 0.006)], "PAINT_WHITE", into)
+        add("TAIL_FIN_ANTENNA_" + name, [solids.plate(middle, (0, 0, 1), 0.022, 0.006)], "PAINT_WINGS", into,
+            views=views)
         small = []
         for x, height in ((19.27, 4.105), (19.08, 3.90), (18.99, 3.785)):  # photos 005, 013, 019
             front, rear = on_fin(x, height, side, -0.004), on_fin(x + 0.075, height + 0.012, side, -0.004)
             tip = on_fin(x + 0.066, height + 0.011, side, 0.026)
             small.append(solids.plate([front, tip, rear], (0, 0.15, 1), 0.004, 0.001))
-        add("TAIL_FIN_SMALL_VANES_" + name, small, "PAINT_WHITE", into)
+        add("TAIL_FIN_SMALL_VANES_" + name, small, "PAINT_WINGS", into, views=views)
 
 
 def under_vanes(into):
@@ -82,14 +87,14 @@ def wicks(into, surfaces):
         add("TAIL_ELEVATOR_WICKS_" + name, shapes, "BLACK", into, surfaces["TAIL_ELEVATOR_" + name])
 
 
-def tab_rods(into, surfaces):
+def tab_rods(into, surfaces, views):
     """The two blisters on the left side of the rudder (photos 005, 013, 015), with the rods to the tabs in them."""
     rudder = surfaces["TAIL_RUDDER"]
     along, up = Vector((0, -0.985, -0.17)), Vector((0, -0.17, 0.985))
     for name, x, height, long, near in (("UPPER", 19.975, 2.462, 0.235, 2.42), ("LOWER", 19.285, 0.722, 0.215, 0.688)):
         tab = surfaces["TAIL_RUDDER_TAB_" + name]
         shell = solids.blister(on_fin(x, height, -1), along, up, (-1, 0, 0), long, 0.115, 0.055)
-        add("TAIL_RUDDER_ROD_FAIRING_" + name, [shell], "PAINT_WHITE", into, rudder)
+        add("TAIL_RUDDER_ROD_FAIRING_" + name, [shell], "PAINT_WINGS", into, rudder, views=views)
         end = on_fin(x + long * 0.985, height - long * 0.17, -1)
         corners = ((-0.05, -0.004), (0.05, -0.004), (0.035, 0.035), (0, 0.046), (-0.035, 0.035))
         wall = [end + up * a - Vector((b, 0, 0)) - along * 0.02 for a, b in corners]
@@ -173,11 +178,11 @@ def drains(into, surfaces):
 
 def build(into):
     """Every small part. The moving surfaces must be there already."""
-    surfaces = {thing.name: thing for thing in into.all_objects}
-    fin_plates(into)
+    surfaces, views = {thing.name: thing for thing in into.all_objects}, Views()
+    fin_plates(into, views)
     under_vanes(into)
     wicks(into, surfaces)
-    tab_rods(into, surfaces)
+    tab_rods(into, surfaces, views)
     tab_hinges(into, surfaces)
     studs(into)
     hinge_pods(into, surfaces)

@@ -15,7 +15,8 @@ BOXES = {  # left, bottom, width, height
     "blade back": (0.0, BLADE_HIGH, 1.0, BLADE_HIGH),
     "spinner": (0.0, 0.350, 1.0, 0.440),
     "screws": (0.0, 0.800, 0.05, 0.05),
-    "cuff": (0.10, 0.800, 0.60, 0.05),
+    "cuff": (0.10, 0.800, 0.60, 0.05),     # the blades' clamp collars and the pitch cylinder
+    "plate": (0.72, 0.800, 0.28, 0.05),    # the back plate
     "hub": (0.0, 0.860, 1.0, 0.130),
 }
 BOOT = (9.35, 45.2)              # stations of the de-icing boot: manual 135F figure 10-18; 35 in long in manual 180
@@ -63,5 +64,7 @@ def describe():
             "u": "share of the way round, clockwise seen from behind; the six blades stand at 1/12, 3/12 and so on",
             "v": "metres ahead of the blades, %.3f at the bottom, %.3f at the top" % (
                 spinner.PROFILE[0][0], spinner.PROFILE[-1][0]),
-            "colour": "black, satin", "screws": "bare steel heads", "hub": "grey metal, seen only through the holes"},
+            "colour": "black, satin", "cap": "polished black, from %.3f m to the tip" % spinner.CAP,
+            "screws": "bare steel heads", "cuff": "the blades' clamp collars: black",
+            "plate": "the back plate: black, matt", "hub": "grey-green paint, seen only through the holes"},
     }

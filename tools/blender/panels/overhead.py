@@ -5,7 +5,7 @@ from blender.panels.kinds import KINDS, lay_out
 from blender.panels.legends import MM
 from blender.panels.painted import arc, crescent, double_key, turn_arrows
 from blender.panels.places import OVERHEAD, OVERHEAD_HALF, OVERHEAD_LENGTH, OVERHEAD_SEAM, STRIP, STRIP_LENGTH
-from blender.panels.solids import block, flat, loft, prism, rect, total
+from blender.panels.solids import block, flat, loft, prism, rect
 
 RAISED = 0.0025
 DEEP = 0.032                # of the box over the panel; it stays 60 mm inside the skin
@@ -36,6 +36,10 @@ def build(into):
     turn_arrows(rest, 0.097, 0.1872, 0.0190, 0, 72)
     rest.fix(arc(0.0186, 0.0016, -25, 25, paints.WHITE, 5), 0.097, 0.1872)
     rest.fix(arc(0.0180, 0.0040, -138, -130, paints.WHITE, 1), 0.097, 0.1872)      # the stop for automatic control
+    rest.fix(arc(0.0118, (0.0006, 0.0042), 185, 282, paints.WHITE), 0.003, 0.2415)       # of the middle dimmer
+    rest.fix(block(0.0300, 0.0045, 0.0, 0.0010, paints.METAL, 0.0003), 0.003, 0.1880)
+    rest.fix(buttons.outline(0.0400, 0.0125), 0.0455, 0.2140)
+    rest.text("IN FLIGHT DO NOT\nRETURN TO AUTO\nIF MAN WAS SELECTED", 0.0455, 0.2140, 0.0022)
     windows(rest)
     recorder(rest)
     rest.finish()
@@ -60,6 +64,9 @@ def fill(board, table, groups):
                 board.line([(u, v + shift) for u, v in places], 0.0012, paints.WHITE)
         else:
             board.line(places, width * MM, PAINT[paint])
+    for left, low, right, high in table.FRAMES:
+        board.fix(buttons.outline((right - left) * MM, (high - low) * MM), (left + right) / 2 * MM,
+                  (low + high) / 2 * MM)
     for i, (u, v) in enumerate(table.FASTENERS):
         board.fix(fasteners.dzus(20 + 37 * i), u * MM, v * MM, small=True)
 
@@ -75,7 +82,6 @@ def windows(board):
     for u, v, turn in overhead_middle.ARROWS + overhead_sides.ARROWS:
         board.fix(prism([(0.0014, -0.0020), (0.0, 0.0020), (-0.0014, -0.0020)], 0.0, 0.0003, paints.WHITE), u * MM,
                   v * MM, spin=-turn)
-    board.fix(total(fasteners.lamp(0.0100, "LAMP_GLASS")), 0.003, 0.1910)
 
 
 def recorder(board):

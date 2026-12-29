@@ -8,13 +8,21 @@ from blender.wing import layout, shape
 from blender.wing.layout import on
 from blender.wing.sheet import Sheet
 
-# Sixteen vortex generators on each wing (photo 097), not mirrored: the one furthest to the aircraft's left stands here,
-# the others follow towards the right, the first seven steps wider. Seen from the side, in photos 005 and 013, the outer
-# six stand apart and the next ones look like one strip.
-GENERATORS = {-1: -5.21, 1: 1.98}
-GENERATOR_STEPS = (0.137,) * 7 + (0.109,) * 8
-GENERATOR_BACK, GENERATOR_LONG, GENERATOR_HIGH = 8.98, 0.062, 0.021  # the last two from photo 013
-CAP = (2.10, 8.50)        # gravity fuel cap: 2.10 and 2.24 in the operating manual, page 72; 1.75 and 1.90 in photo 097
+# Vortex generators, one row on each wing, even about the nacelle: from here outwards by 7 wide, 9 narrow and 7 wide
+# steps. On each wing the 16 furthest to the aircraft's left are turned one way and the other 8 the other way: from
+# behind on the right, photo 097 shows only those 16. The left wing's second group is proven (photo of a C-146A, 013);
+# the count, the turn and the whole second group of the right wing are estimates.
+GENERATOR_START, GENERATOR_STEPS = 2.07, (0.137,) * 7 + (0.109,) * 9 + (0.137,) * 7
+GENERATORS_LEFTWARD = 16
+GENERATOR_BACK = 9.16                                # the plates' middle: three solved cameras, +-0.07 m
+GENERATOR_LONG, GENERATOR_HIGH = 0.062, 0.021        # photo 013
+GENERATOR_SHAPE = ((0, 0), (1, 0), (0.97, 0.55), (0.80, 0.90), (0.55, 1), (0.27, 0.86), (0.07, 0.45))  # D-CTOB
+GENERATOR_TURN = 0.27                                # how far out of the flow, as a slope: estimate
+CAP = (1.80, 8.50)        # gravity fuel cap: 1.75 to 1.90 in two photos (097, D-CTOB); 2.10 in the manual, page 72
+# The refuelling lid under the right wing: across, and metres from the leading edge along the skin. It lies in the rear
+# part of the dark band, whose own rear edge is at 0.24 (photos of C-146A, the lid's length to 0.03 m)
+LID = ((6.37, 6.73), (0.030, 0.225))
+LATCHES = (6.42, 6.67)
 SEAMS = (6.78, 9.18)      # joints between the boots: photos 013 and 015
 SCREW_ROW, SCREW_STEP = 0.027, 0.04               # their screws: to both sides of the joint, and apart (same photos)
 DRAINS = ((5.35, 8.62), (5.80, 8.80), (6.96, 8.65), (7.94, 8.70))  # underneath: photo 090
@@ -34,13 +42,17 @@ def plate(sheet, corners, thick, material):
 
 
 def generators(sheet, side):
-    """The row of small plates on the top, all turned the same way against the flow (how far is an estimate)."""
-    for i in range(len(GENERATOR_STEPS) + 1):
-        x = side * (GENERATORS[side] + sum(GENERATOR_STEPS[:i]))
+    """The row of small plates with round tops in front of the spoilers."""
+    count = len(GENERATOR_STEPS) + 1
+    for i in range(count):
+        x = GENERATOR_START + sum(GENERATOR_STEPS[:i])
+        from_left = i if side > 0 else count - 1 - i
+        turn = GENERATOR_TURN * side * (-1 if from_left < GENERATORS_LEFTWARD else 1)
         corners = []
-        for along, high in ((0.0, 0.0), (1.0, 0.0), (0.97, 1.0), (0.38, 1.0), (0.12, 0.62)):
-            place = on(x, GENERATOR_BACK + along * GENERATOR_LONG, True, 0.001 - high * GENERATOR_HIGH)
-            corners.append((x - side * 0.27 * along * GENERATOR_LONG, *place[1:]))
+        for along, high in GENERATOR_SHAPE:
+            behind = (along - 0.5) * GENERATOR_LONG
+            place = on(x, GENERATOR_BACK + behind, True, 0.001 - high * GENERATOR_HIGH)
+            corners.append((x + turn * behind, *place[1:]))
         plate(sheet, corners, 0.0016, "PAINT_WHITE")
 
 
@@ -54,6 +66,16 @@ def round_nose(x, upper, distances):
             gone, last = gone + math.dist(place, last), place
         found.append(share)
     return found
+
+
+def latches(sheet):
+    """The two latches at the rear corners of the refuelling lid."""
+    for x in LATCHES:
+        for down, radius, material in ((LID[1][1] - 0.028, 0.014, "BARE_METAL"), (LID[1][1] - 0.050, 0.010, "STEEL")):
+            share = round_nose(x, False, [down])[0]
+            place, facing = shape.surface(x, share, False), shape.facing(x, share, False)
+            foot, head = ([a + b * high for a, b in zip(place, facing)] for high in (0.0002, 0.0032))
+            rod(sheet, foot, head, (radius, radius * 0.9), material, 12)
 
 
 def screws(sheet, x):
@@ -158,11 +180,13 @@ def make(into):
         rod(sheet, (10.466, -9.63, end + 0.004), (10.484, -9.78, end + 0.022), (0.0035, 0.0016), "BLACK")
         x, back = CAP
         disc(sheet, x, back, True, (0.085, 0.085), 0.0015, "PAINT_WHITE", 24)
-        disc(sheet, x, back, True, (0.072, 0.072), 0.0023, "BLACK", 24)
+        disc(sheet, x, back, True, (0.072, 0.072), 0.0023, "RED", 24)  # red: D-CTOB
         plate(sheet, [on(x, back + along, True, 0.001 - rise) for along, rise in
                       ((-0.035, 0.0), (-0.035, 0.005), (0.035, 0.005), (0.035, 0.0))], 0.012, "BARE_METAL")
         for x in SEAMS:
             screws(sheet, x)
+        if side > 0:
+            latches(sheet)
         for x, back in DRAINS:
             disc(sheet, x, back, False, (0.024, 0.024), 0.002, "BARE_METAL")
             disc(sheet, x, back, False, (0.011, 0.011), 0.004, "BLACK", 10)

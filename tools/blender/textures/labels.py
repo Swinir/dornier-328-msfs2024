@@ -70,7 +70,8 @@ def frame(shape, thick, corner):
 
 
 def paint(look, text, capital):
-    """Colour, opacity and light of one patch from the cover of its letters."""
+    """Colour, opacity and light of one patch from the cover of its letters. sheet() gives the light the look's
+    colour, or its `light` where that differs at night."""
     colour, style = np.float32(look["colour"]), look["style"]
     rgb, alpha, shine = np.empty((*text.shape, 3), np.float32), text, np.zeros_like(text)
     rgb[:] = colour
@@ -121,7 +122,7 @@ def sheet(material):
         wide = np.s_[side - bottom - height - EDGE:side - bottom + EDGE, left - EDGE:left + width + EDGE]
         drawn, cover, light = paint(look, text[patch], look["height"] * height / look["size"][1])
         rgb[wide] = np.pad(drawn, ((EDGE, EDGE), (EDGE, EDGE), (0, 0)), "edge")
-        alpha[patch], shine[patch] = cover, light[..., None] * np.float32(look["colour"])
+        alpha[patch], shine[patch] = cover, light[..., None] * np.float32(look.get("light", look["colour"]))
         for thing in things:
             if thing.data.name not in moved:
                 moved.add(thing.data.name)

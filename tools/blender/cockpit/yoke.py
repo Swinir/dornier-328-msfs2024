@@ -6,18 +6,21 @@ screens behind them: about 350 mm wide and 212 mm high. The depth is an estimate
 Local axes: x to the right, y forward (away from the pilot), z up, with the turning axis along y through the origin.
 Shapes are drawn for the captain's wheel, whose outer horn is on the left; the other one is its mirror.
 """
+import math
+
 import numpy as np
 from mathutils import Matrix, Vector
 
 from blender import decals, kit
 from blender.cockpit import soft
-from blender.cockpit.names import BLUE
+from blender.cockpit.details import screw
+from blender.cockpit.names import YOKE
 from blender.cockpit.rings import inset
 from blender.cockpit.shapes import Solid, frame, place
 
 DROP = 0.062  # from the turning axis down to the lowest edge of the wheel: estimate
 # Middle line of the bar with its radius in the wheel's plane: x, height above the lowest edge, radius (photo 035).
-OUTER = ((-0.124, 0.180, 0.026), (-0.133, 0.152, 0.027), (-0.150, 0.126, 0.020), (-0.159, 0.096, 0.0175),
+OUTER = ((-0.119, 0.182, 0.032), (-0.130, 0.153, 0.031), (-0.149, 0.126, 0.0215), (-0.159, 0.096, 0.0175),
          (-0.159, 0.068, 0.0190), (-0.146, 0.042, 0.0205), (-0.116, 0.025, 0.0210), (-0.072, 0.0215, 0.0225),
          (0.0, 0.0215, 0.0235))
 INNER = ((0.128, 0.170, 0.0195), (0.137, 0.144, 0.0195), (0.152, 0.117, 0.0165), (0.160, 0.092, 0.0165),
@@ -62,33 +65,41 @@ def pad(solid):
     ring = [tuple(point) for point in soft.smooth_path([(*point, 0) for point in PAD], 4)[:, :2]][::-1]
     face = frame((0, FACE, -DROP), (0, -1, 0))
     solid.plate(inset(ring, -0.0010), 0.004, "PLASTIC_BLACK", face @ place((0, 0, 0.0002)))
-    solid.plate(ring, 0.004, BLUE, face @ place((0, 0, 0.0012)), bevel=0.0009)
+    solid.plate(ring, 0.004, YOKE, face @ place((0, 0, 0.0012)), bevel=0.0009)
 
 
 def switches(solid):
-    """The outer horn's trim switch in its black plate, the lit disconnect button and the ribbed one below it."""
-    at = Vector((-0.127, -0.0462, 0.182 - DROP))
+    """The outer horn: two cross-hatched rockers in a black plate with a wavy edge, a button in a light blue ring and a
+    ribbed oval slide below it (research photo img/fl_26707011172.jpg)."""
+    at = Vector((-0.122, -0.0462, 0.181 - DROP))
     face = frame(at, (0, -1, 0), (-0.26, 0, 1))
-    plate = [(-0.0155, -0.019), (0.0155, -0.019), (0.019, -0.012), (0.019, 0.012), (0.0155, 0.019),
-             (-0.0155, 0.019), (-0.019, 0.012), (-0.019, -0.012)]
-    solid.plate(plate, 0.004, "PLASTIC_BLACK", face @ place((0, 0, 0.0025)), bevel=0.0012)
-    for x in (-0.0072, 0.0072):
-        for z, tilt in ((-0.0062, 14), (0.0062, -14)):
-            solid.box((0.0128, 0.0122, 0.007), "PLASTIC_BLACK", face @ place((x, z, 0.0045), x=tilt), 0.0014)
-    for z in (-0.0155, 0.0155):
-        solid.lathe([(0, 0.0042), (0.0022, 0.004), (0.0026, 0.0025)][::-1], "STEEL", face @ place((0, z, 0)), 10)
-    button = frame(at + Vector((0.0265, 0.0012, -0.019)), (0, -1, 0))
-    solid.lathe([(0.0068, 0), (0.0068, 0.003), (0.0055, 0.0036), (0.0052, 0.0022)], "PLASTIC_BLACK", button, 18)
-    solid.lathe([(0.0050, 0.001), (0.0046, 0.0046), (0.0, 0.0050)], "RED", button, 14)
-    ribbed = frame(at + Vector((0.0185, 0.0012, -0.036)), (0, -1, 0))
-    solid.lathe([(0.0082, 0), (0.0082, 0.0024), (0.0074, 0.003), (0.0, 0.003)], "PLASTIC_BLACK", ribbed, 20)
-    for x in (-0.0045, -0.0015, 0.0015, 0.0045):
-        solid.box((0.0014, 0.0125, 0.0016), "PLASTIC_BLACK", ribbed @ place((x, 0, 0.0035)), 0.0004, 1)
+    half = [(0.0055, -0.0240), (0.0085, -0.0185), (0.0170, -0.0175), (0.0190, -0.0145), (0.0190, 0.0145),
+            (0.0170, 0.0175), (0.0085, 0.0185), (0.0055, 0.0240)]
+    plate = [(0, -0.0262)] + half + [(0, 0.0262)] + [(-x, z) for x, z in half[::-1]]
+    solid.plate(plate, 0.004, "PLASTIC_BLACK", face @ place((0, 0, 0.0025)), bevel=0.0008, steps=1)
+    for x in (-0.0083, 0.0083):
+        for z, tilt in ((-0.0076, 10), (0.0076, -10)):
+            key = face @ place((x, z, 0.0045), x=tilt)
+            solid.box((0.0150, 0.0148, 0.007), "PLASTIC_BLACK", key, 0.0012, 1)
+            for i in range(16):      # cross-hatched
+                solid.mark(0.0021, 0.0021, "PANEL_DARK",
+                           key @ place((0.0032 * (i % 4 - 1.5), 0.0032 * (i // 4 - 1.5), 0.0037)))
+    for z in (-0.0212, 0.0212):
+        screw(solid, face @ place((0, z, 0.0024)), 0.0024, "CHROME")
+    button = frame(at + Vector((0.0275, 0.0012, -0.017)), (0, -1, 0))
+    solid.lathe([(0.0082, 0), (0.0082, 0.0024), (0.0072, 0.0030), (0.0056, 0.0030), (0.0054, 0.0016)], "LINE_BLUE",
+                button, 20)
+    solid.lathe([(0.0054, 0.001), (0.0050, 0.0040), (0.0, 0.0044)], "PLASTIC_BLACK", button, 16)
+    ribbed = frame(at + Vector((0.0200, 0.0012, -0.0375)), (0, -1, 0)) @ place(z=35)
+    oval = [(0.0112 * math.cos(turn), 0.0088 * math.sin(turn)) for turn in (math.tau * i / 16 for i in range(16))]
+    solid.plate(oval, 0.004, "PLASTIC_BLACK", ribbed @ place((0, 0, 0.003)), 0.0008, 1)
+    for i in range(-3, 4):
+        solid.box((0.0014, 0.0150 - 0.0016 * abs(i), 0.0016), "PANEL_DARK", ribbed @ place((0.0026 * i, 0, 0.0035)), 0)
     # the push-to-talk trigger behind the horn (its place from the crew manual's text, its shape an estimate)
     solid.box((0.013, 0.012, 0.024), "PLASTIC_BLACK", place((-0.128, 0.0165, 0.166 - DROP)), 0.003)
     tip = frame((0.130, -0.0405, 0.172 - DROP), (0, -1, 0.1))
     solid.lathe([(0.0088, -0.002), (0.0088, 0.0015), (0.0070, 0.0022), (0.0062, 0.0006), (0.0, 0.0006)],
-                BLUE, tip, 18)
+                YOKE, tip, 18)
 
 
 def build(into, side, parent, at):
@@ -96,7 +107,7 @@ def build(into, side, parent, at):
     mirror = Matrix.Diagonal((-side, 1, 1, 1))
     points, faces = soft.skin(body(), (-0.19, -0.075, -DROP - 0.01), (0.19, 0.11, 0.165), 0.0046)
     tag = "L" if side < 0 else "R"
-    wheel = Solid().add(points, faces, BLUE, mirror)
+    wheel = Solid().add(points, faces, YOKE, mirror)
     made = wheel.thing("COCKPIT_YOKE_%s" % tag, into, parent, at, sharp=60)
     keep = made.modifiers.new("fewer", "DECIMATE")
     keep.ratio = 0.33
@@ -119,6 +130,6 @@ def labels(into, made, side, tag):
     for name, text, x, z in (("PTT", "PTT", 0.155, 0.150), ("AP", "AP", 0.098, 0.178), ("DN", "DN", 0.133, 0.208)):
         spot = base + Vector((side * x, -0.0465, z - DROP))
         decals.label("COCKPIT_YOKE_%s_%s" % (name, tag), text, 0.0028, spot, (0, -1, 0), (0, 0, 1), skin, into,
-                     "DECAL_COCKPIT", (0.9, 0.9, 0.88), parent=made)
+                     "DECAL_COCKPIT", (0.82, 0.81, 0.76), parent=made)
     decals.label("COCKPIT_YOKE_TYPE_%s" % tag, "Dornier 328", 0.0062, base + Vector((0, FACE - 0.0013, 0.066 - DROP)),
                  (0, -1, 0), (-0.45, 0, 1), None, into, "DECAL_COCKPIT", (0.75, 0.78, 0.85), parent=made)

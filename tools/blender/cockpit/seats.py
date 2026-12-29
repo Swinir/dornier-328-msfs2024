@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector
 from blender import decals, kit
 from blender.cockpit import belts, cushions
 from blender.cockpit.cushions import from_back
+from blender.cockpit.details import lay
 from blender.cockpit.names import LINING
 from blender.cockpit.shapes import Solid, frame, place
 
@@ -44,8 +45,7 @@ def rails(solid, out):
         for edge in (-0.020, 0.020):
             solid.box((0.007, 0.92, 0.014), "BARE_METAL", at @ place((edge, -0.05, 0.012)), 0.0015, 1)
         for i in range(18):
-            solid.lathe([(0.006, 0.0062), (0.0045, 0.0066), (0, 0.0066)], "BLACK",
-                        at @ place((0, -0.48 + 0.05 * i, 0)), 8)
+            solid.lathe([(0.006, 0.0064), (0, 0.0064)], "BLACK", at @ place((0, -0.48 + 0.05 * i, 0)), 7)
 
 
 def shell(solid):
@@ -54,12 +54,14 @@ def shell(solid):
         line = [(half, front), (half, rear + corner), (half - corner, rear), (-half + corner, rear),
                 (-half, rear + corner), (-half, front)]
         return [from_back(x, out, high) for x, out in line]
-    rows = [(0.0, 0.200), (0.08, 0.222), (0.18, 0.226), (0.30, 0.212), (0.41, 0.184), (0.51, 0.156), (0.59, 0.142),
-            (0.618, 0.136)]
+    # a little wider than the cushion all the way up, so that cloth and metal meet in the shell's own straight edge
+    rows = [(high, half + 0.007) for high, half, _ in cushions.BACK if high < 0.6] + [(0.618, 0.153)]
     solid.loft([ring(high, half, -0.034, -0.098) for high, half in rows], LINING)
+    edge = [from_back(way * half, -0.033, high) for way, line in ((-1, rows), (1, rows[::-1])) for high, half in line]
+    solid.tube(edge, [0.0042] * len(edge), "RUBBER", sides=6)
     pocket = [(0.08, 0.186, -0.104), (0.09, 0.194, -0.130), (0.18, 0.200, -0.142), (0.32, 0.180, -0.140),
               (0.45, 0.148, -0.132), (0.55, 0.124, -0.122), (0.56, 0.116, -0.104)]
-    solid.loft([ring(high, half, -0.094, rear, 0.018) for high, half, rear in pocket], "LEATHER")
+    solid.loft([ring(high, half, -0.094, rear, 0.018) for high, half, rear in pocket], "GLARESHIELD")
     dome = [(0.0042, 0), (0.0034, 0.0016), (0, 0.0022)]
     for i in range(21):
         high = 0.025 + i * 0.0287
@@ -99,14 +101,14 @@ def arm_rest(name, side, into, seat):
         rings.append([(x * half, y, mid + z * tall) for x, z in (
             (0.7, -1), (1, -0.7), (1, 0.4), (0.75, 0.9), (0.4, 1), (-0.4, 1), (-0.75, 0.9), (-1, 0.4),
             (-1, -0.7), (-0.7, -1))][::-1])
-    solid.loft(rings, "LEATHER", uv=True)
+    solid.loft(rings, "TRIM_LIGHT", uv=True)       # long pale pads: research photo img/fl_22788258265.jpg
     solid.box((0.030, 0.330, 0.010), LINING, place((0, 0.190, -0.034), x=3), 0.003, 1)
     solid.lathe([(0, -0.022), (0.030, -0.022), (0.032, -0.018), (0.032, 0.020), (0.028, 0.024), (0, 0.024)], LINING,
                 place(y=90 * side), 20)
     up = place(x=90 + math.degrees(cushions.LEAN))
     solid.points = [up @ point for point in solid.points]
     made = solid.thing("%s_ARM_%s" % (name, "LEFT" if side < 0 else "RIGHT"), into, seat,
-                       from_back(side * 0.262, -0.135, 0.170))
+                       from_back(side * 0.272, -0.135, 0.170))
     clip = "CTL_ARM_REST_%s_%s" % (name[-1], "LEFT" if side < 0 else "RIGHT")
     kit.moves(made, clip, [(0, {}), (100, {"turn": ((1, 0, 0), -88 - math.degrees(cushions.LEAN))})])
 
@@ -131,8 +133,9 @@ def build(into, side, at):
     sewn = cloth.thing(name + "_PATCH", into, made)
     middle = sum(corners, Vector()) / 4
     facing = (corners[1] - corners[0]).cross(corners[3] - corners[0]) * side
-    decals.label(name + "_PLACARD", "FLOTATION CUSHION\nPULL TO REMOVE", 0.0100, Vector(at) + middle, facing,
-                 corners[0] - corners[1], sewn, into, "DECAL_COCKPIT", (0.7, 0.03, 0.05), parent=made)
+    words = decals.label(name + "_PLACARD", "FLOTATION CUSHION\nPULL TO REMOVE", 0.0100, Vector(at) + middle, facing,
+                         corners[0] - corners[1], None, into, "DECAL_COCKPIT", (0.7, 0.03, 0.05), parent=made)
+    lay(words, sewn)
     decals.label(name + "_VERT", "VERT.", 0.011, Vector(at) + Vector((-side * 0.2335, 0.335, 0.405)), (-side, 0, 0),
-                 (0, 0.88, -0.47), None, into, "DECAL_COCKPIT", (0.9, 0.9, 0.88), parent=made)
+                 (0, 0.88, -0.47), None, into, "DECAL_COCKPIT", (0.82, 0.81, 0.76), parent=made)
     return made

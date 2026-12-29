@@ -18,7 +18,8 @@ MATERIALS = {
     "STEEL": ("tile", (0.52, 0.52, 0.53), 1.0, 0.34),
     "CHROME": ("tile", (0.80, 0.81, 0.83), 1.0, 0.12),
     "CADMIUM": ("tile", (0.62, 0.54, 0.32), 1.0, 0.40),
-    "EXHAUST": ("tile", (0.30, 0.25, 0.21), 1.0, 0.55),
+    "EXHAUST": ("tile", (0.22, 0.213, 0.205), 1.0, 0.50),      # dark grey metal: photo 2315835, sootier on 005
+    "BRONZE": ("tile", (0.17, 0.12, 0.08), 1.0, 0.42),          # window rails (fl_22167141133), APU outlet (013)
     "RUBBER": ("tile", (0.022, 0.022, 0.024), 0.0, 0.82),
     "TYRE": ("strip", (0.022, 0.022, 0.024), 0.0, 0.82),
     "DEICE_BOOT": ("tile", (0.015, 0.015, 0.016), 0.0, 0.45),
@@ -29,7 +30,7 @@ MATERIALS = {
     "WINDSCREEN": ("windscreen", (0.75, 0.80, 0.80), 0.0, 0.02),
     "CABIN_WINDOW": ("windscreen", (0.60, 0.66, 0.68), 0.0, 0.03),
     "LAMP_GLASS": ("glass", (0.92, 0.94, 0.96), 0.0, 0.03),
-    "LAMP_GLASS_RED": ("glass", (0.70, 0.03, 0.02), 0.0, 0.05),
+    "LAMP_GLASS_RED": ("glass", (0.20, 0.009, 0.007), 0.0, 0.05),  # deep: overhead photo, beacon on 090
     "LAMP_GLASS_GREEN": ("glass", (0.02, 0.50, 0.12), 0.0, 0.05),
     "REFLECTOR": ("tile", (0.90, 0.90, 0.90), 1.0, 0.06),
     "LIGHT_WHITE": ("light", (1.0, 0.95, 0.86), 0.0, 0.40),
@@ -37,27 +38,27 @@ MATERIALS = {
     "LIGHT_GREEN": ("light", (0.05, 1.0, 0.25), 0.0, 0.40),
     # cockpit and cabin
     "PANEL": ("tile", (0.23, 0.25, 0.27), 0.0, 0.55),
-    "PANEL_BLUE": ("tile", (0.035, 0.055, 0.14), 0.0, 0.55),
+    "PANEL_BLUE": ("tile", (0.031, 0.053, 0.115), 0.0, 0.50),  # measured against white in photos of six aircraft
+    "YOKE_BLUE": ("tile", (0.026, 0.072, 0.200), 0.0, 0.40),   # yokes and columns: stronger, smoother
     "PANEL_DARK": ("tile", (0.035, 0.037, 0.040), 0.0, 0.60),
     "TRIM_LIGHT": ("tile", (0.55, 0.55, 0.52), 0.0, 0.62),
-    "TRIM_TURQUOISE": ("tile", (0.35, 0.46, 0.48), 0.0, 0.58),
+    "TRIM_TURQUOISE": ("tile", (0.37, 0.46, 0.46), 0.0, 0.58),
     "LINE_YELLOW": ("tile", (0.75, 0.42, 0.01), 0.0, 0.50),
     "LINE_GREEN": ("tile", (0.02, 0.36, 0.08), 0.0, 0.50),
     "LINE_BLUE": ("tile", (0.10, 0.40, 0.68), 0.0, 0.50),
     "LINE_RED": ("tile", (0.62, 0.07, 0.025), 0.0, 0.50),
     "COPPER": ("tile", (0.55, 0.27, 0.16), 1.0, 0.35),
-    "LEVER_GREY": ("tile", (0.09, 0.14, 0.17), 0.0, 0.42),
+    "LEVER_GREY": ("tile", (0.080, 0.104, 0.122), 0.0, 0.36),
     "PLASTIC_BLACK": ("tile", (0.020, 0.020, 0.022), 0.0, 0.38),
     "PLASTIC_GREY": ("tile", (0.20, 0.21, 0.22), 0.0, 0.45),
     "PLASTIC_WHITE": ("tile", (0.75, 0.75, 0.72), 0.0, 0.42),
     "GLARESHIELD": ("tile", (0.018, 0.018, 0.019), 0.0, 0.88),
-    "FABRIC": ("tile", (0.07, 0.09, 0.14), 0.0, 0.92),
-    "SHEEPSKIN": ("tile", (0.42, 0.38, 0.31), 0.0, 0.98),
-    "LEATHER": ("tile", (0.045, 0.043, 0.042), 0.0, 0.55),
+    "FABRIC": ("tile", (0.10, 0.122, 0.16), 0.0, 0.92),
+    "SHEEPSKIN": ("tile", (0.36, 0.38, 0.40), 0.0, 0.98),
+    "LEATHER": ("tile", (0.105, 0.115, 0.135), 0.0, 0.48),
     "BELT": ("tile", (0.05, 0.05, 0.055), 0.0, 0.75),
-    "CARPET": ("tile", (0.06, 0.065, 0.075), 0.0, 0.97),
+    "CARPET": ("tile", (0.038, 0.040, 0.050), 0.0, 0.97),
     "SCREEN_GLASS": ("glass", (0.02, 0.02, 0.025), 0.0, 0.08),
-    "ANNUNCIATOR": ("light", (0.012, 0.011, 0.010), 0.0, 0.35),
     # lying on other surfaces
     "DECAL_RIVETS": ("decal", (0.60, 0.60, 0.60), 0.0, 0.40),
     "DECAL_LABELS": ("decal", (0.05, 0.05, 0.05), 0.0, 0.45),
@@ -69,3 +70,5 @@ SCREENS = ("PFD1", "MFD1", "EICAS", "MFD2", "PFD2", "RMU1", "RMU2", "STANDBY", "
            "FMS1", "CLEARANCE", "VOLTS", "LANDING", "OUTBOARD")
 for _name in SCREENS:
     MATERIALS["SCREEN_" + _name] = ("screen", (0.01, 0.01, 0.012), 0.0, 0.20)
+# How opaque coloured lamp glass is; clear glass has the value of its user.
+LENS_ALPHA = {"LAMP_GLASS_RED": 0.45, "LAMP_GLASS_GREEN": 0.45}

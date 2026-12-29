@@ -18,19 +18,19 @@ def threads(size, count, over):
 
 
 def fabric(t, base, rough):
-    """Upholstery in a two-by-two twill of heathered yarn, 1 mm a thread, with fuzz and a sat-on sheen."""
+    """Upholstery in a two-by-two twill of heathered yarn, half a millimetre a thread, with fuzz and a sat-on sheen."""
     random = noise.dice(t.name, "yarn")
-    count = t.size // 8
+    count = t.size // 4
     high, top, number = threads(t.size, count, lambda i, j: (i + j) % 4 < 2)
     yarn = random.standard_normal((2, count)).astype(np.float32)[top.astype(int), number]
     heather = t.cloud("heather", 150, 1500, 0.3)
     fuzz = t.cloud("fuzz", 900, 3000, 0.0)
     sat = noise.step(t.cloud("sat", 3, 14, 1.2), 0.0, 2.0)
-    rgb = shade(np.where(top[..., None], np.float32(base), np.float32(base) * (1.35, 1.25, 1.1)),
-                (yarn, 0.08), (heather, 0.13), (high - 0.6, 0.55))
+    rgb = shade(np.where(top[..., None], np.float32(base), np.float32(base) * (1.15, 1.12, 1.06)),
+                (yarn, 0.08), (heather, 0.09), (high - 0.6, 0.35))
     rgb = mix(rgb, (0.30, 0.29, 0.27), t.dust(0.05) + 0.03 * np.maximum(fuzz, 0))
     return dict(rgb=rgb, rough=np.clip(rough + 0.02 * fuzz - 0.10 * sat * high, 0, 1), metal=0.0,
-                height=t.relief(high + 0.10 * fuzz, 0.30), occlusion=np.clip(0.50 + 0.55 * high, 0, 1))
+                height=t.relief(high + 0.10 * fuzz, 0.20), occlusion=np.clip(0.50 + 0.55 * high, 0, 1))
 
 
 def strands(grain, turn, steps):
@@ -47,18 +47,16 @@ def strands(grain, turn, steps):
 
 
 def sheepskin(t, base, rough):
-    """Seat covers of short curly fleece: curls of about 10 mm made of finer wisps, warm shade deep between them."""
-    swirl = (t.cloud("swirl", 14, 75, 0.7) * 2.4).astype(np.float32)
-    curl = strands(t.cloud("curl", 70, 210, 0.2), swirl, int(0.008 * t.dense))
-    wisp = strands(t.cloud("wisp", 400, 1500, 0.0), swirl + 0.5 * curl, int(0.006 * t.dense))
-    clump = t.cloud("clump", 8, 60, 1.0)
-    high = noise.level(curl + 0.45 * wisp + 0.55 * clump)
-    deep = noise.step(-noise.soften(high - 0.35 * clump, 0.0006 * t.dense), -0.2, 2.4)
-    rgb = shade(base, (wisp, 0.07), (high, 0.06), (clump, 0.03))
-    rgb = mix(rgb, np.asarray(base) * (0.40, 0.33, 0.25), deep * 0.9)
-    return dict(rgb=rgb, rough=np.clip(rough - 0.02 * wisp, 0.85, 1), metal=0.0,
-                height=t.relief(noise.soften(high, 0.0005 * t.dense), 0.28) + t.relief(wisp, 0.12),
-                occlusion=1 - 0.65 * deep)
+    """Seat covers of short dense fleece: fine wisps that lie together in soft tufts of 5 to 8 mm, light and dark in
+    equal shares, nearly even from a metre away."""
+    lie = (t.cloud("lie", 60, 500, 0.5) * 1.6).astype(np.float32)
+    wisp = np.tanh(strands(t.cloud("wisp", 500, 1900, 0.0), lie, int(0.0014 * t.dense)))
+    tuft = np.tanh(t.cloud("tuft", 110, 380, 1.0) + 0.3 * wisp)
+    worn = t.cloud("worn", 8, 40, 1.0)
+    rgb = shade(base, (tuft, 0.090), (wisp, 0.120), (worn, 0.020))
+    return dict(rgb=rgb, rough=np.clip(rough - 0.02 * wisp, 0.88, 1), metal=0.0,
+                height=t.relief(tuft, 0.13) + t.relief(noise.soften(wisp, 0.00015 * t.dense), 0.15),
+                occlusion=0.90 + 0.10 * tuft)
 
 
 def leather(t, base, rough):
@@ -71,24 +69,24 @@ def leather(t, base, rough):
     crease = crease * noise.step(t.cloud("where", 3, 14, 1.0), -0.2, 1.4)
     pores = t.cloud("pores", 700, 1900, 0.0)
     rubbed = noise.step(t.cloud("rubbed", 3, 24, 1.3), 0.0, 2.2)
-    rgb = shade(base, (grain - 0.7, 0.28), (mark - 0.5, 0.07), (pores, 0.03), (crease, -0.35))
-    rgb = mix(rgb, np.asarray(base) * 1.9 + 0.012, rubbed * grain * 0.30)
-    height = t.relief(grain - 0.9 * crease, 0.13) + t.relief(pores, 0.025)
-    return dict(rgb=rgb, rough=np.clip(rough + 0.10 * (1 - grain) + 0.03 * pores - 0.16 * rubbed * grain, 0.2, 1),
+    rgb = shade(base, (grain - 0.7, 0.14), (mark - 0.5, 0.04), (pores, 0.02), (crease, -0.16))
+    rgb = mix(rgb, np.asarray(base) * 1.5, rubbed * grain * 0.12)
+    height = t.relief(grain - 0.7 * crease, 0.09) + t.relief(pores, 0.025)
+    return dict(rgb=rgb, rough=np.clip(rough + 0.10 * (1 - grain) + 0.03 * pores - 0.10 * rubbed * grain, 0.2, 1),
                 metal=0.0, height=height, occlusion=np.clip(0.72 + 0.30 * grain - 0.3 * crease, 0, 1))
 
 
 def belt(t, base, rough):
-    """Seat-belt webbing: a tight herringbone, polished along the ribs."""
+    """Seat-belt webbing: a tight herringbone of ribs 1 mm wide, a little polished."""
     x, y = noise.grid(t.size)
-    count = t.size // 16
+    count = t.size // 32 * 3
     side = np.abs((x * count / 4) % 1 - 0.5) * 4
     rib = 0.5 + 0.5 * np.cos((y * count + side) * (2 * np.pi))
     yarn = t.cloud("yarn", 300, 2200, 0.2)
     rub = noise.step(t.cloud("rub", 4, 40, 1.2), 0.2, 2.4)
-    rgb = mix(shade(base, (rib - 0.5, 0.5), (yarn, 0.08)), (0.16, 0.16, 0.16), rub * rib * 0.25)
-    return dict(rgb=rgb, rough=np.clip(rough + 0.03 * yarn - 0.12 * rub, 0, 1), metal=0.0,
-                height=t.relief(rib, 0.24) + t.relief(yarn, 0.05), occlusion=0.65 + 0.35 * rib)
+    rgb = mix(shade(base, (rib - 0.5, 0.28), (yarn, 0.06)), (0.13, 0.13, 0.13), rub * rib * 0.12)
+    return dict(rgb=rgb, rough=np.clip(rough + 0.03 * yarn - 0.08 * rub, 0, 1), metal=0.0,
+                height=t.relief(rib, 0.14) + t.relief(yarn, 0.04), occlusion=0.80 + 0.20 * rib)
 
 
 def carpet(t, base, rough):

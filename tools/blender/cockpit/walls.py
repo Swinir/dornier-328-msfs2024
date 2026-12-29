@@ -1,9 +1,9 @@
 """What is fixed to the side walls and the window belt: the document hatch with its latch, frames round the side
-breaker panels, small lamp boxes under the windscreen's corners, card holders, hooks, screws and panel joints."""
+breaker panels, small lamp boxes under the windscreen's corners, hooks, screws and panel joints."""
 from mathutils import Vector
 
 from blender.cockpit import fit, wall
-from blender.cockpit.details import DARK, screw, text
+from blender.cockpit.details import screw
 from blender.cockpit.names import BLUE, LINING
 from blender.cockpit.places import SIDES
 from blender.cockpit.shapes import Solid, frame, place
@@ -12,6 +12,7 @@ from blender.cockpit.shapes import Solid, frame, place
 HATCH = ((0.858, -1.880, -0.056), (0.900, -2.060, -0.066), (0.935, -2.170, -0.095), (0.985, -2.060, -0.285),
          (0.957, -1.790, -0.272))
 LATCH = (-1.936, -0.075)
+LATCH_COLOUR = "LINE_BLUE"      # teal in the photo of a 1999 aircraft (owner/dcmhb_cockpit.png): the nearest there is
 BREAKERS = ((-2.560, -0.5099, 1.0227), (-2.940, -0.5099, 1.0227), (-2.940, -0.0901, 1.0373),
             (-2.560, -0.0901, 1.0373))    # y, z, x of the plate's corners: the panels part's layout
 
@@ -27,7 +28,7 @@ def document_hatch(solid, side):
              "PANEL_DARK")
     at = fit.on_wall(*LATCH, side, 0.010)
     solid.box((0.052, 0.036, 0.004), "BLACK", at @ place((0, 0, 0.0005)), 0.001, 1)
-    solid.box((0.044, 0.022, 0.012), "PLASTIC_GREY", at @ place((0, 0.004, 0.007), x=-10), 0.003)
+    solid.box((0.044, 0.022, 0.012), LATCH_COLOUR, at @ place((0, 0.004, 0.007), x=-10), 0.003)
     solid.box((0.040, 0.004, 0.010), "PLASTIC_GREY", at @ place((0, -0.010, 0.004)), 0.001, 1)
     rows = []
     for y in (-1.800, -1.850, -1.900, -1.950, -2.000):
@@ -75,22 +76,9 @@ def shade_seal(solid, side):
     solid.loft(rings if side < 0 else rings[::-1], "RUBBER")
 
 
-def cards(into):
-    """Two yellowed cards in frames on the captain's post between the windows (photo 031, not readable there)."""
-    solid = Solid()
-    for i, (spot, title) in enumerate((((-0.615, -2.316, 0.351), "SPEED CARD"), ((-0.666, -2.258, 0.262), "NOTES"))):
-        here, out = wall.near(spot)
-        at = frame(here + out * 0.005, out, (0.050, -0.057, 0.080))
-        solid.box((0.066, 0.106, 0.009), "PLASTIC_GREY", at @ place((0, 0, -0.0015)), 0.001, 1)
-        solid.box((0.059, 0.099, 0.001), "SHEEPSKIN", at @ place((0, 0, 0.0032)), 0)
-        text(into, "CARD_%d" % i, title + "\n" + "\n".join(["- - - - - - -"] * 7), 0.0066, at @ place((0, 0, 0.0038)),
-             "plain", DARK)
-    solid.thing("COCKPIT_CARDS", into)
-
-
 def hook(solid, side):
     """The pale U-shaped holder under the side window (photo 034), used here for the headset."""
-    at = fit.on_wall(-2.400, -0.020, side, 0.0)
+    at = fit.on_wall(-2.462, -0.020, side, 0.0)
     solid.box((0.060, 0.034, 0.005), "PLASTIC_WHITE", at @ place((0, 0, 0.0025)), 0.002, 1)
     for x in (-0.024, 0.024):
         solid.box((0.011, 0.032, 0.040), "PLASTIC_WHITE", at @ place((x, -0.002, 0.020)), 0.003, 1)
@@ -131,4 +119,3 @@ def build(into):
         solid.thing("COCKPIT_WALL_ITEMS_" + tag, into)
         screws(small, side)
         small.thing("COCKPIT_WALL_SCREWS_" + tag, into, detail=1)
-    cards(into)

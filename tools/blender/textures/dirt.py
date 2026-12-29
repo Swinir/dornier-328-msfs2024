@@ -52,7 +52,7 @@ def make(name):
     """Writes the sheet's pictures."""
     alpha, rgb = np.zeros((SIZE, SIZE), np.float32), np.empty((SIZE, SIZE, 3), np.float32)
     for kind, draw, colour, force in (("edge", edge, DUST, 0.60), ("drips", drips, OIL, 0.72),
-                                      ("soot", soot, SOOT, 0.85)):
+                                      ("soot", soot, SOOT, 0.40)):
         low, high = ROWS[kind]
         rows = slice(round((1 - high) * SIZE), round((1 - low) * SIZE))
         count = rows.stop - rows.start

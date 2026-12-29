@@ -8,7 +8,7 @@ import dataclasses
 import bmesh
 import numpy as np
 
-from blender.export import scene, shapes
+from blender.export import scene, shapes, textures
 
 TRIANGLES = 100  # at most, and 150 vertices: the documentation's numbers for the farthest level
 LUMPS = 5        # at most: 20 triangles each still round off a fuselage
@@ -122,12 +122,15 @@ def lumps(whole, material):
 
 
 def lump(points, faces, surface, material):
-    """One convex shape with smooth corners."""
+    """One convex shape with smooth corners. A picture that repeats is seen as one colour from so far: all corners take
+    the same place of it, or each triangle would be moved by its own whole repeats and share no corner."""
     facing = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
     normal = np.zeros_like(points)
     np.add.at(normal, faces.ravel(), np.repeat(facing, 3, axis=0))
     normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
     near = np.array([np.linalg.norm(surface.position - point, axis=1).argmin() for point in points])
+    if textures.tile(material):
+        near[:] = near[0]
     rows, count = faces.ravel(), len(faces)
     return shapes.Shape(points[rows], normal[rows], surface.uv[near][rows], np.full((count * 3, 2), np.nan),
                         np.full((count * 3, 4), np.nan), np.full(count, material, dtype=object))

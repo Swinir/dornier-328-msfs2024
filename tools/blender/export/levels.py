@@ -22,7 +22,7 @@ class Level:
     moving: str = ""      # what still moves: names that match this expression
 
 
-ALL = ("DECAL_RIVETS", "DECAL_SEAMS", "DECAL_LABELS", "DECAL_COCKPIT", "DECAL_DIRT")
+ALL = ("DECAL_RIVETS", "DECAL_SEAMS", "DECAL_LABELS", "DECAL_COCKPIT", "DECAL_LEGEND", "DECAL_DIRT")
 # Tuned until all parts together keep the limits in tools/model/model_files.py.
 OUTSIDE = (Level(1.0, 9, 0.0, ALL, 99), Level(0.35, 2, 0.003, ALL, 40),
            Level(0.20, 1, 0.008, ("DECAL_LABELS",), 20), Level(0.07, 1, 0.02, (), 6), Level(0.02, 1, 0.05, (), 4))
@@ -43,7 +43,9 @@ def staying(items, level, whole):
             gone = one.detail >= level.detail or shape.size() < level.smallest * whole
             shape = None if gone and not one.name.startswith("PROP_") else shape.only(~decal)
         still = one.clip and not re.search(level.moving, one.clip)
-        found.append(dataclasses.replace(one, shape=shape, own=one.own and not still, clip=None if still else one.clip))
+        dark = one.glow and not (shape is not None and len(shape))  # a lit word that is left out needs no node
+        found.append(dataclasses.replace(one, shape=shape, own=one.own and not still and not dark,
+                                         clip=None if still else one.clip))
     return found
 
 

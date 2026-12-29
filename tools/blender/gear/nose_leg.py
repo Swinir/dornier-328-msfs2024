@@ -45,15 +45,18 @@ def nose_leg(into):
     for face, tag in ((-1, "_L"), (1, "_R")):
         place = X * face * NOSE_SPACING / 2
         tyre("GEAR_NOSE_TYRE" + tag, NOSE_TYRE, NOSE_RIM, GROOVES, into, parts["piston"].made, place, 0.0058, 0.0065)
-        _doors(face, tag, into)
+        parts["rear door" + tag] = _doors(face, tag, into)
     return parts
 
 
 def _doors(side, tag, into):
-    for door, name in zip(doors(tag), ("front doors", "rear doors")):
+    """Makes the two doors of one side and gives back the rear one, which carries a text."""
+    front, rear = doors(tag)
+    for door, name in ((front, "front doors"), (rear, "rear doors")):
         door.move(side, lambda share, name=name: fold_nose.swing(share)[name])
         for part in (door.door, door.rod, door.cylinder):
             emit(part, side, into)
+    return rear
 
 
 def _parts():

@@ -2,6 +2,7 @@
 
 Run as a script it also writes the list of controls, prints what is wrong with the meshes and saves the part.
 """
+import json
 import pathlib
 import sys
 
@@ -10,8 +11,8 @@ import bpy
 REPO = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 from blender import kit, look  # noqa: E402
-from blender.panels import (aft, board, breakers, glareshield, housings, levers, main_panel, marks,  # noqa: E402
-                            overhead, places, radios)
+from blender.panels import (aft, board, breakers, ceiling, glareshield, housings, levers, main_panel,  # noqa: E402
+                            marks, overhead, places, radios)
 
 OUT = REPO / ".local" / "parts" / "panels"
 
@@ -20,8 +21,9 @@ def build():
     """Every panel, in the aircraft's axes."""
     into = kit.collection("panels")
     board.CONTROLS.clear()
-    for part in (main_panel, glareshield, radios, levers, marks, aft, housings, overhead, breakers):
+    for part in (main_panel, glareshield, radios, levers, marks, aft, housings, overhead, ceiling, breakers):
         part.build(into)
+    into["controls"] = json.dumps(board.CONTROLS)
     return into
 
 

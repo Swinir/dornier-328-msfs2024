@@ -2,9 +2,8 @@
 
 The spars' places are from the training manual (16 % and 60 % of the chord), ribs 5, 15 and 17 from the service
 bulletins and photo 043, the ribs between them spaced evenly. The seams are those of photos 090 and 097. The rows are
-where such a wing has them; the photos are too coarse to show single rivets. The lettering is a guess."""
-import math
-
+where such a wing has them; the photos are too coarse to show single rivets. NO STEP is a
+guess, the refuelling lid's lettering is read from photos."""
 import bpy
 
 from blender import decals
@@ -17,12 +16,17 @@ RIBS = [1.65 + 0.397 * i for i in range(3)] + [4.43 + 0.397 * i for i in range(4
                                                                                     8.00, 8.40, 8.82, 9.20]
 TIP_JOINT = ((9.17, 8.42), (9.32, 8.55), (9.60, 8.83), (9.90, 9.14), (9.965, 9.25))  # photo 090
 CENTRE = (0.93, 8.99)     # the seam round the fairing's panel over the wing's middle: photo 097
-CIRCLES = ((0.72, 8.52), (4.60, 8.50), (6.70, 8.67), (7.49, 8.70))  # flush covers on the top: photos 005 and 097
-CIRCLE_SIZE = (0.135, 0.12)
-# Under the right wing right behind the boot: the lids over the refuelling coupling and, inboard of it, over its panel
-# (operating manual, pages 64, 72 and 395: 8.16 to 8.25 across; the lids' sizes are estimates)
-REFUEL = {"COUPLING": ((8.10, 8.30), (8.375, 8.555)), "PANEL": ((7.63, 7.97), (8.345, 8.545))}
-REFUEL_ENDS = (7.60, 8.33)  # the spar's rivets leave out this stretch
+COVERS = ((0.72, 8.52), (4.60, 8.50), (6.70, 8.67), (7.49, 8.70))  # tank covers on the top: photos 005 and 097
+# They have six sides (D-CTOB): half their width, half their length, and half the length of the sides along the flow
+COVER = (0.12, 0.14, 0.055)
+WHITE = (0.85, 0.85, 0.85)
+# On the refuelling lid of a C-146A, without that aircraft's military fuel: (text, letters' height, metres from the
+# leading edge along the skin, style)
+LID_TEXTS = (("PRESSURE FUELING", 0.014, 0.060, "plain"),
+             ("MAX FUELING PRESSURE:\nAUTOMATIC MODE 50 PSI / 350 KPA", 0.0062, 0.0855, "plain"),
+             ("MANUAL MODE 30 PSI / 200 KPA\nMAX DEFUELING PRESSURE: -10 PSI / -70 KPA", 0.0062, 0.106, "plain"),
+             ("FUEL JET A, JET A1\nFURTHER FUELS AND ADDITIVES SEE FCOM", 0.0062, 0.1265, "plain"),
+             ("CAUTION\nIF HIGH LEVEL WARNING IS BURNING,\nSTOP PRESSURE REFUELING", 0.0062, 0.157, "boxed"))
 
 
 class Rows:
@@ -73,9 +77,7 @@ def skin(rows):
     """The fixed skin of one side."""
     for upper in (True, False):
         for low, high in ((1.0, 3.05), (4.10, 9.10)):
-            for start, end in ((low, REFUEL_ENDS[0]), (REFUEL_ENDS[1], high)) if (
-                    high > 9 and rows.side > 0 and not upper) else ((low, high),):
-                rows.add("flush double", across(start, end, spar, upper))
+            rows.add("flush double", across(low, high, spar, upper))
             rows.add("sealant", across(low, high, lambda x: -shape.surface(x, box.boot_edge(x, upper), upper)[1]
                                        + 0.004, upper, 0.2))
         for low, high in ((1.0, 3.05), (4.10, 9.75)):
@@ -90,13 +92,16 @@ def skin(rows):
         rows.add("seam", along(9.968, 9.33, shape.trailing(9.968) - 0.01, upper, 4))
     rows.add("seam riveted", along(CENTRE[0], CENTRE[1], layout.SKIN_END - 0.01, True), 0.05)
     rows.add("seam riveted", across(0.25, CENTRE[0], lambda x: CENTRE[1], True))  # inwards the roof fairing
-    for x, back in CIRCLES:
-        rows.add("seam", round_path(x, back, CIRCLE_SIZE), 0.05)
+    for place in (*COVERS, details.CAP):
+        rows.add("seam", cover_path(*place), 0.05)
+        rows.add("flush", cover_path(*place, 0.84), 0.05)
 
 
-def round_path(x, back, size, sides=20):
-    return [on(x + size[0] * math.cos(math.tau * i / sides), back + size[1] * math.sin(math.tau * i / sides), True)
-            for i in range(sides + 1)]
+def cover_path(x, back, share=1.0):
+    """Round a six-sided cover, its points to the front and the rear."""
+    wide, long, side = (size * share for size in COVER)
+    return [on(x + out, back + along, True) for out, along in
+            ((0, -long), (wide, -side), (wide, side), (0, long), (-wide, side), (-wide, -side), (0, -long))]
 
 
 def moving(into, side, letter):
@@ -128,7 +133,7 @@ def make(into):
     for side, letter in ((-1, "L"), (1, "R")):
         rows = Rows(into, fixed, side)
         skin(rows)
-        rows.label("FUEL", 0.022, details.CAP[0], details.CAP[1] + 0.13, True)
+        rows.label("FUEL", 0.022, details.CAP[0], details.CAP[1] + 0.19, True)
         if side > 0:
             refuel(rows)
         rows.join("WING_ROWS_FIXED_" + letter)
@@ -136,12 +141,21 @@ def make(into):
 
 
 def refuel(rows):
-    """The two closed lids of the pressure refuelling; no photo shows their lettering, so it is a guess."""
-    for (left, right), (front, rear) in REFUEL.values():
-        corners = [(left, front), (right, front), (right, rear), (left, rear), (left, front)]
-        rows.add("seam", [on(x, back, False) for x, back in corners], 0.08)
-        rows.add("fasteners", [on(x, rear - 0.025, False) for x in (left + 0.02, right - 0.02)])
-    (left, right), (front, rear) = REFUEL["COUPLING"]
-    rows.label("PRESSURE\nREFUELING", 0.014, (left + right) / 2, (front + rear) / 2 - 0.02, False)
-    (left, right), (front, rear) = REFUEL["PANEL"]
-    rows.label("REFUEL / DEFUEL\nCONTROL PANEL", 0.014, (left + right) / 2, (front + rear) / 2 - 0.02, False)
+    """The closed lid over the pressure refuelling coupling and its panel, with its lettering."""
+    (left, right), (front, rear) = details.LID
+    step = 0.012                                       # its outer rear corner is stepped, its front corners are cut
+    outline = ((left + 0.1, rear), (left, rear), (left, front + step), (left + step, front), (right - step, front),
+               (right, front + step), (right, rear - 0.055), (right - step, rear - 0.055), (right - step, rear),
+               (left + 0.1, rear))
+    rows.add("seam", [on_nose(x, down) for x, down in outline], 0.04)
+    middle = (left + right) / 2
+    up = (shape.SWEEP, 1, 0)                           # the lines run along the leading edge
+    for number, (text, height, down, style) in enumerate(LID_TEXTS):
+        share = details.round_nose(middle, False, [down])[0]
+        decals.label("WING_LABEL_LID_%d_R" % number, text, height, shape.surface(middle, share, False),
+                     shape.facing(middle, share, False), up, rows.tree, rows.into, colour=WHITE, style=style)
+
+
+def on_nose(x, down):
+    """A point of the lower skin so many metres from the leading edge along the skin."""
+    return shape.surface(x, details.round_nose(x, False, [down])[0], False)

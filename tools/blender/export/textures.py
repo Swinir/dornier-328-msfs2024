@@ -39,6 +39,7 @@ TEXTURES = {
     "DECAL_SEAMS": entry(("ALBD",), None, "DECAL_RIVETS"),  # the same rows: dirt in the gaps, bare metal
     "DECAL_LABELS": entry(("ALBD", "COMP")),
     "DECAL_COCKPIT": entry(("ALBD", "COMP", "EMIS")),
+    "DECAL_LEGEND": entry((), None, "DECAL_COCKPIT", ("ALBD", "COMP", "EMIS")),  # the lit words of buttons: same sheet
     "DECAL_DIRT": entry(("ALBD", "COMP"), 1.0),
     "SCREEN_IDLE": entry(DARK),           # a display that is switched off, for all screens
     # panes
@@ -62,6 +63,7 @@ TEXTURES = {
     # repeating, cockpit and cabin
     "PANEL": entry(ALL, 0.25),
     "PANEL_BLUE": entry((), 0.25, "PANEL"),
+    "YOKE_BLUE": entry((), 0.25, "PANEL"),
     "PANEL_DARK": entry((), 0.25, "PANEL"),
     "TRIM_LIGHT": entry(ALL, 0.5),
     "TRIM_TURQUOISE": entry((), 0.5, "TRIM_LIGHT"),

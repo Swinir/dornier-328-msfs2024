@@ -44,6 +44,10 @@ def dress(names=None):
         if name == "DECAL_RIVETS" and seams.is_file():
             below.wire(made, shader, _picture(made, seams, True, metres))
             below.lend()
+    for thing in bpy.data.objects:    # paint: 0.6 mm off the skin it would draw a shadow round each rivet
+        slots = [slot.name for slot in thing.material_slots]
+        if slots and all(MATERIALS.get(name, ("",))[0] == "decal" for name in slots):
+            thing.visible_shadow = False
 
 
 def _picture(made, path, coloured, metres):

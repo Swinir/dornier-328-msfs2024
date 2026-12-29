@@ -5,6 +5,7 @@ from blender import kit
 from blender.panels import paints
 from blender.panels.board import Board, write_down
 from blender.panels.kinds import lay_out
+from blender.panels.legends import AMBER, mark
 from blender.panels.places import GLARE
 from blender.panels.solids import block, lathe, prism, rect, ring
 from blender.panels.fasteners import screw
@@ -51,7 +52,6 @@ def build(into):
     for u in (-195, -71, -63, 60.5, 68, 193):
         for v in (23.5, 82):
             front.fix(screw(0.0017), u * MM, v * MM, small=True)
-    front.text("Honeywell", 0.187, 0.0225, 0.0018, style="plain")
     front.finish()
 
 
@@ -74,15 +74,15 @@ def middle(front):
              ("CPL", "key", 42.6, 34, {**KEY, "shape": (17, 11.5), "face": "CPL"})]
     lay_out(front, rows)
     for name, u, v in MODES:
-        bar = front.thing("PANELS_LAMP_AP_" + name, block(0.0013, 0.0050, 0.0, 0.0003, "ANNUNCIATOR"), (u - 6.8) * MM,
-                          v * MM,
-                          0.0040)
+        bar = mark("PANELS_LAMP_AP_" + name, rect(0.0013, 0.0050), [(0, 1, 2, 3)],
+                   front.frame.moved((u - 6.8) * MM, v * MM, 0.0040), front.into, AMBER)
         write_down("", bar, "light", name + " engaged", {})
     for name, v in (("AP", 75), ("YD", 61.5), ("CPL", 34)):
         for side, u, way in (("L", 30, -1), ("R", 55.2, 1)):
-            arrow = prism([(0.0018 * way, 0), (-0.0018 * way, 0.0035), (-0.0018 * way, -0.0035)][::way], 0, 0.0004,
-                          paints.ORANGE)
-            made = front.thing("PANELS_LAMP_%s_%s" % (name, side), arrow, u * MM, v * MM)
+            arrow = [(0.0018 * way, 0), (-0.0018 * way, 0.0035), (-0.0018 * way, -0.0035)][::way]
+            front.fix(prism(arrow, 0, 0.0004, paints.ORANGE), u * MM, v * MM)   # painted, and lit from behind
+            made = mark("PANELS_LAMP_%s_%s" % (name, side), arrow, [(0, 1, 2)],
+                        front.frame.moved(u * MM, v * MM, 0.0004), front.into, AMBER)
             write_down("", made, "light", "%s engaged, %s half" % (name, "left" if side == "L" else "right"), {})
     front.fix(ring(rect(0.0125, 0.0370, 0.0015), rect(0.0100, 0.0340, 0.0010), 0.0, 0.0016, paints.KNOB, 0.0004),
               0.0206, 0.0565)

@@ -39,7 +39,7 @@ def lock_joint():
     """The joint between the two links of the downlock strut, near the knee and a little off their straight line."""
     one, other = np.array(knee()), np.array(DRAG_LUG)
     way = other - one
-    return tuple(one + way * 0.28 + np.array([-way[1], way[0]]) * 0.05)
+    return tuple(one + way * 0.305 - np.array([-way[1], way[0]]) * 0.04)
 
 
 def _side(one, other, corner):

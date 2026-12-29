@@ -9,6 +9,7 @@ from mathutils import Vector
 
 from blender import decals
 from blender.nacelle import details, openings, shape
+from blender.nacelle.holes import rounded
 
 STEP = 0.035                      # the strips' faces are this long, so that they follow the round skin
 BESIDE = 0.024                    # a fastener's distance from its joint: photo 005
@@ -17,6 +18,8 @@ RADIUS, SCREWS = 0.155, 0.132     # the round cover and the circle of its eight 
 PANEL = (2.05, 0.48)              # front and top edge of the panel ahead of the wing's root: photos 005, 013
 # The cover ahead of the flap: its open outline from the wing down to the fairing on the flap, photo 005
 COVER = ((3.395, 0.265), (3.400, 0.205), (3.415, 0.185), (3.645, 0.052), (3.660, 0.050), (3.668, 0.062))
+BELLY = (2.85, -0.17, 0.21)       # the square cover ahead of the exhaust: aft, right, side; photo 2315835, 5 cm
+LIP_TEXT = 0.60                   # the text under the intake, behind the propeller: photo c046, 10 cm
 COVER_SCREWS = ((3.415, 0.250), (3.445, 0.195), (3.515, 0.152), (3.587, 0.110), (3.630, 0.085))
 
 
@@ -48,16 +51,28 @@ def heads(side):
                    spaced(spots(second, np.linspace(turn(second, shape.UPPER + 0.03), 0, 20)), 0.125)),
                   ("UPPER_" + letter, "fasteners",
                    spaced(spots(line, [turn(aft, shape.UPPER + 0.03) for aft in line]), 0.19))]
-    circle = ring(*openings.PLATES[side], side, SCREWS, 8)[:-1]
-    return found + [("PLATE_SCREWS", "screws", circle), ("COVER_SCREWS", "screws", at_heights(COVER_SCREWS, side))]
+        found.append(("PLATE_SCREWS_" + letter, "screws", ring(*openings.PLATES[flank], flank, SCREWS, 8)[:-1]))
+    far = 0.39 * BELLY[2]
+    corners = [(a, b) for a in (-far, far) for b in (-far, far)]
+    return found + [("BELLY_SCREWS", "screws", on_belly(corners)),
+                    ("COVER_SCREWS", "screws", at_heights(COVER_SCREWS, side))]
 
 
 def seams(side):
-    """The seams of the small covers on the outboard side: (name, places)."""
+    """The seams of the small covers: (name, places). Those at the wing are drawn on the outboard side only."""
     front, top = PANEL
     panel = [(front, z) for z in np.linspace(shape.UPPER + 0.004, top, 5)] + [(2.12, top), (2.19, top)]
-    return [("PLATE_SEAM", ring(*openings.PLATES[side], side, RADIUS)), ("COVER_SEAM", at_heights(COVER, side)),
+    square = rounded(BELLY[2], BELLY[2], 0.045, 4)
+    return [("PLATE_SEAM_LEFT", ring(*openings.PLATES[-1], -1, RADIUS)),
+            ("PLATE_SEAM_RIGHT", ring(*openings.PLATES[1], 1, RADIUS)),
+            ("BELLY_SEAM", on_belly([*square, square[0]])), ("COVER_SEAM", at_heights(COVER, side)),
             ("PANEL_SEAM", at_heights(panel, side))]
+
+
+def on_belly(places):
+    """Places of the belly's cover, from (aft, right) counted from its middle."""
+    aft, across, _ = BELLY
+    return [shape.skin(aft + a, math.pi - (across + b) / 0.6) for a, b in places]
 
 
 def at_heights(places, side):
@@ -92,30 +107,34 @@ def settle(label, tree):
     bmesh.ops.subdivide_edges(work, edges=work.edges[:], cuts=2, use_grid_fill=True)
     for corner in work.verts:
         near, normal, _, _ = tree.find_nearest(corner.co)
-        corner.co = near + normal * 0.0008
+        corner.co = near + normal * 0.001
     work.to_mesh(label.data)
     work.free()
     return label
 
 
 def make(into, side, letter, skin, hood):
-    """All decals of one nacelle. `hood` is the left one's object, or None."""
+    """All decals of one nacelle. `hood` is the object that carries its own label."""
     origin = np.array(shape.place(side))
     tree = decals.surface(skin)
     made = [single("NACELLE_%s_%s" % (name, letter), kind, [origin + place for place in places], tree, into)
             for name, kind, places in heads(side)]
     made += [decals.strip("NACELLE_%s_%s" % (name, letter), [Vector(origin + place) for place in places], "seam",
                           tree, into, STEP) for name, places in seams(side)]
-    spot, _, up, out = details.frame(2.16 if side > 0 else 2.13, -0.490, side)       # photos 001, 005, 019, 020
-    text = decals.label("NACELLE_FIRE_" + letter, "FIRE\nEXT.", 0.036, origin + spot, out, up, tree, into,
-                        colour=(0.35, 0.02, 0.05), style="red box", width=0.177)
+    for flank, aft, name in ((-1, 2.13, "LEFT"), (1, 2.16, "RIGHT")):                # photos 001, 005, 019, 020
+        spot, _, up, out = details.frame(aft, -0.490, flank)
+        text = decals.label("NACELLE_FIRE_%s_%s" % (name, letter), "FIRE\nEXT.", 0.036, origin + spot, out, up, tree,
+                            into, colour=(0.35, 0.02, 0.05), style="red box", width=0.177)
+        made.append(settle(text, tree))
+    spot, back, _, out = details.frame(LIP_TEXT, None, 1)     # read from the front: photo c046
+    text = decals.label("NACELLE_LIP_LABEL_" + letter, "NO HOLD", 0.026, origin + spot, out, -back, tree, into,
+                        style="boxed", width=0.21)
     made.append(settle(text, tree))
-    if hood:
-        aft, z, _, _, rise = details.HOOD
-        spot, _, up, out = details.frame(aft + 0.01, z, side)
-        text = decals.label("NACELLE_HOOD_LABEL_" + letter, "NO HOLD\nNO STEP", 0.026,      # photo 005
-                            origin + spot + out * rise, out, up, hood, into, style="boxed", width=0.224)
-        made.append(settle(text, decals.surface(hood)))
+    aft, z, _, _, rise = details.HOOD
+    spot, _, up, out = details.frame(aft + 0.01, z, -1)
+    text = decals.label("NACELLE_HOOD_LABEL_" + letter, "NO HOLD\nNO STEP", 0.026,      # photo 005
+                        origin + spot + out * rise, out, up, hood, into, style="boxed", width=0.224)
+    made.append(settle(text, decals.surface(hood)))
     for one in made:
         one["detail"] = 1
     return made

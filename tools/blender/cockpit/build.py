@@ -1,4 +1,5 @@
 """Builds the cockpit's room in the collection "cockpit". Run as a script it also checks and saves it."""
+import json
 import pathlib
 import sys
 
@@ -7,18 +8,20 @@ sys.path.insert(0, str(ROOT / "tools"))
 import bpy  # noqa: E402
 
 from blender import kit, look  # noqa: E402
-from blender.cockpit import (bulkhead, column, compass, consoles, equipment, floor, helpers, jump_seat,  # noqa: E402
-                             lining, masks, pedals, places, roof, seats, tiller, walls)
+from blender.cockpit import (bulkhead, ceiling, column, compass, consoles, controls, door,  # noqa: E402
+                             equipment, floor, helpers, jump_seat, lining, masks, pedals, places, posts, roof, seats,
+                             tiller, walls)
 
 
 def build():
     """Every part of the room."""
     into = kit.collection("cockpit")
-    for part in (lining, walls, roof, compass, consoles, tiller, masks, floor, pedals, column, bulkhead, jump_seat,
-                 equipment, helpers):
+    for part in (lining, walls, posts, roof, ceiling, compass, consoles, tiller, masks, floor, pedals, column, bulkhead,
+                 door, jump_seat, equipment, helpers):
         part.build(into)
     for side in places.SIDES:
         seats.build(into, side, (side * places.SEAT[0], places.SEAT[1], places.FLOOR))
+    into["controls"] = json.dumps(controls.listed())
     return into
 
 

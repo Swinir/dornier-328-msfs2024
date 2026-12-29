@@ -24,10 +24,21 @@ def selector(radius=0.0110, height=0.0215):
 
 
 def dimmer(radius=0.0092, height=0.022):
-    """A fluted brightness knob."""
+    """A fluted brightness knob with a white ring round its skirt."""
     body = fluted([(radius, 0.0010), (radius, height - 0.002), (radius * 0.86, height)], paints.KNOB, 10, 0.0008)
-    foot = lathe([(radius * 1.12, 0.0), (radius * 1.12, 0.0022), (radius, 0.0034)], paints.KNOB, 24)
+    foot = lathe([(radius * 1.12, 0.0), (radius * 1.12, 0.0022), (radius * 1.06, 0.0028), (radius, 0.0034)],
+                 [paints.KNOB, paints.WHITE, paints.KNOB, paints.KNOB], 24)
     return foot + body + block(0.0009, radius * 0.9, 0.0, 0.0003, paints.WHITE).moved(0, radius * 0.45, height)
+
+
+def handle(radius=0.0112, height=0.0420):
+    """The long tapering grip of the dimmer in the middle of the overhead, on a bare shaft (owner's photo)."""
+    shaft = lathe([(0.0040, 0.0), (0.0040, 0.0085)], paints.METAL, 14, False)
+    outline = [(x * radius, y * radius) for x, y in circle(1.0, 8)]
+    grip = loft([level(outline, 0.0080), level([(x * 1.06, y * 1.06) for x, y in outline], 0.0130),
+                 level([(x * 0.86, y * 0.86) for x, y in outline], height - 0.0020),
+                 level([(x * 0.76, y * 0.76) for x, y in outline], height)], paints.KNOB, floor=True)
+    return shaft + grip + block(0.0010, radius * 0.72, 0.0, 0.0003, paints.WHITE).moved(0, radius * 0.36, height)
 
 
 def inner(radius=0.0055, low=0.0205, height=0.036):

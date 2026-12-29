@@ -14,13 +14,14 @@ from mathutils import Matrix, Vector
 
 import datasheet
 from blender.decals import ROWS, SHEET_ROWS
-from blender.export import looks, shapes
+from blender.export import looks, shapes, tiles
 
 # The model's origin is where flight_model.cfg takes it: 25 % of the mean chord, on the fuselage's centre line.
 STATION_OF_NOSE = 1.500    # m behind the certificate's datum: .local/parts/drawings/findings.md
 CENTRE_LINE = 1.213 - 1.470  # above the row of windows: centre line and row of windows above the keel, same drawings
 PROPELLER = re.compile(r"PROP_[LR](_FAST)?$")  # the sim turns these nodes: engines.cfg names them
 SEAMS = [ROWS[name][0] for name in ("seam", "seam riveted", "lap", "sealant", "hinge", "weld")]
+LEGEND = "LEGEND"          # the property "glow" of a word or mark that lights by itself: panels/legends.py
 OWN_NODE = ("glass", "windscreen", "light", "screen", looks.COLLISION, looks.OCCLUDER)
 
 
@@ -41,6 +42,7 @@ class Item:
     keys: list = None
     detail: int = 0
     own: bool = False     # a node of its own, whatever its size
+    glow: str = None      # LEGEND, a word with a light of its own, or the knob that dims this lettering
     fast: bool = False
 
 
@@ -120,6 +122,7 @@ def item(thing, graph, back, clickable):
     stand = Matrix.LocRotScale(place, turn, None)
     if thing.type == "MESH":
         shape = shapes.read(thing, graph).moved(shapes.turned(stand.inverted() @ back @ thing.matrix_world))
+        shape = tiles.split(shape)
         if helper(thing.name):
             shape.material[:] = helper(thing.name)
         if is_tyre(thing):
@@ -129,9 +132,12 @@ def item(thing, graph, back, clickable):
             shape.material[shape.material == name] = looks.lamp(name, thing.name)
         shape = with_seams(shape)
         own = own or any(looks.kind(name) in OWN_NODE for name in set(shape.material))
+    if thing.get("glow") == LEGEND:
+        shape.material[:] = "DECAL_LEGEND"
+        own = thing.parent is None or thing.parent.get("glow") != LEGEND  # else it lights with the word it hangs on
     return Item(thing.name, thing.parent.name if thing.parent else None, shapes.turned(stand), shape,
                 thing.get("clip"), json.loads(thing["keys"]) if "clip" in thing else None,
-                int(thing.get("detail", 0)), own, bool(thing.get("fast")))
+                int(thing.get("detail", 0)), own, thing.get("glow"), bool(thing.get("fast")))
 
 
 @dataclasses.dataclass
@@ -150,7 +156,8 @@ class Branch:
 
 
 def tree(name, items):
-    """The items as branches under one root that stands at the model's origin."""
+    """The items as branches under one root that stands at the model's origin. Lettering that stands still is one node
+    <PART>_LETTERS_<KNOB> for each knob that dims it."""
     by_name = {one.name: one for one in items}
     root, made, melted = Branch(name, np.eye(4)), {}, {}
 
@@ -163,7 +170,8 @@ def tree(name, items):
         above = one.name if one.own else holder(one)
         if one.shape is not None and len(one.shape):
             stand = by_name[above].place if above else np.eye(4)
-            melted.setdefault(above, []).append(one.shape.moved(np.linalg.inv(stand) @ one.place))
+            home = above or name + ("_LETTERS_" + one.glow if one.glow else "_STATIC")
+            melted.setdefault(home, []).append(one.shape.moved(np.linalg.inv(stand) @ one.place))
     for one in items:
         if one.own:
             above = holder(one)
@@ -173,6 +181,6 @@ def tree(name, items):
         (made[above][1] if above else root).children.append(branch)
         if own in melted:
             branch.shape = shapes.joined(melted[own])
-    if None in melted:
-        root.children.insert(0, Branch(name + "_STATIC", np.eye(4), shapes.joined(melted[None])))
+    still = [home for home in sorted(melted, reverse=True) if home not in made]  # _STATIC before _LETTERS
+    root.children[:0] = [Branch(home, np.eye(4), shapes.joined(melted[home])) for home in still]
     return root

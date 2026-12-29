@@ -6,7 +6,7 @@ keeps the positions as [name, percent] from the least percent to the greatest, a
 """
 import json
 
-FIELDS = ("clip", "object", "kind", "label", "positions")
+FIELDS = ("clip", "object", "kind", "label", "positions")   # and `rest` where a control does not rest at 0 percent
 NO_CONTROLS = ("light", "needle")                    # in the scripts' lists, but nothing to click
 ENDLESS, SMOOTH = "one full turn", ("OFF or lowest", "highest")  # the scripts' words for controls without positions
 MOMENTARY = [["OUT", 0], ["IN", 100]]                # a push button: in only while it is pressed
@@ -33,6 +33,8 @@ def adopted(listed, driven_elsewhere=()):
             control.update(positions=[], kind="endless")
         elif names == list(SMOOTH) or control["positions"] == MOMENTARY:
             control["positions"] = []
+        if isinstance(one.get("rest"), (int, float)) and one["rest"]:
+            control["rest"] = round(one["rest"] + 0.0, 1)
         found.append(control)
     return found
 

@@ -31,10 +31,10 @@ def stay(body):
             oval(start + (stop - start) * share, across, over, a, b, 5, 14)
             for share, a, b in ((0, 0.040, 0.026), (0.10, 0.034, 0.024), (0.30, 0.029, 0.022), (0.60, 0.028, 0.021),
                                 (0.88, 0.030, 0.021), (1, 0.020, 0.022))])
-        upper.turn(top + X * face * (DRAG_TOP_HALF - 0.100), X * face,
+        upper.turn(top + X * face * (DRAG_TOP_HALF - 0.114), X * face,
                    [(0, 0.030), (0.006, 0.036), (0.110, 0.036), (0.114, 0.033), (0.114, 0.018)])
         link(upper, bend - way * 0.060 + X * face * 0.044, bend + X * face * 0.044, 0.030, 0.0265, 0.046, 0.020, X)
-        upper.use("STEEL").bar(top + X * face * (DRAG_TOP_HALF - 0.02), top + X * face * (DRAG_TOP_HALF + 0.045),
+        upper.use("STEEL").bar(top + X * face * (DRAG_TOP_HALF - 0.02), top + X * face * (DRAG_TOP_HALF + 0.020),
                                0.0175)
         details.use("STEEL").bolt(bend + X * face * 0.063, X * face, 0.0165, 0.008)
         details.use("RED").turn(bend + X * face * 0.044 + over * 0.026, over,
@@ -92,6 +92,6 @@ def jack(body, upper):
     pipes = cylinder.details("PIPES").use("STEEL")
     side = unit(np.cross(X, way))
     side = side if np.dot(side, UP) > 0 else -side
-    pipes.pipe([low + way * (long - 0.040) + side * 0.022, low + way * (long - 0.060) + side * 0.048,
-                low + way * (start + 0.050) + side * 0.046, low + way * (start + 0.016) + side * 0.024], 0.0032)
+    pipes.pipe([low + way * (long - 0.040) + side * 0.022, low + way * (long - 0.060) + side * 0.035,
+                low + way * (start + 0.050) + side * 0.035, low + way * (start + 0.016) + side * 0.024], 0.0032)
     return rod, cylinder

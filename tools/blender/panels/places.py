@@ -87,6 +87,20 @@ SEAT = (0.455, -2.610, -0.500)          # estimate: 0.80 m under and 0.13 m behi
 COMPASS = (0.0, -1.907, 0.426)
 
 
+def dimmer(name, place):
+    """Which knob of the overhead dims the lettering of a board at a place: DIM_ and this. The manual gives each side,
+    the centre panel, overhead and pedestal a knob; where the sides end, and the guidance panel's, are estimates."""
+    if place[2] > STRIP.origin[2] - 0.05:
+        return "OVERHEAD"
+    if place[2] < SLOPE.origin[2]:
+        return "PEDESTAL"
+    if "STANDBY" in name:
+        return "STBY"
+    if "GUIDANCE" in name or abs(place[0]) < 0.186:     # the joints beside the middle display
+        return "INSTRUMENTS_CENTER"
+    return "INSTRUMENTS" if place[0] < 0 else "INSTRUMENTS_INNER"
+
+
 def drum(degrees, x=0.0, above=0.0):
     """A place on the lever drum, `above` metres over its surface."""
     angle, far = math.radians(degrees), DRUM_RADIUS + above

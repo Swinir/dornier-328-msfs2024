@@ -4,6 +4,9 @@ AOM volume 2, PDF pages 231 to 235 (and 280, 288-296 for what the breakers feed)
 A place is `first line~second line|amperes`; a star after the amperes stands for the white collar, a place without
 amperes has a name but no breaker, "-" is an empty one. The ceiling's rows run from the rear (A) to the front (E), and
 its places from left to right; those of the walls from the top to the bottom and from left to right.
+
+The owner's close photo of a turboprop's ceiling shows the same amperes at A5 to A23, B5 to B23, C5 to C24, D5 to D25
+and E4 to E25, except at the three places of the head-up display (HGS), which are closed by caps as here.
 """
 ROWS = {
     "A": ("STBY~ATT|2; STBY~ALT/ASI|2; STBY~INST LTS|2; CLOCK~1|1; EM~PWR|15; GCU~2|10; RMU1~PRI(A23)|5; "
@@ -12,7 +15,7 @@ ROWS = {
           "INV~1|15; RMU1~AUX(A7)|5; RMU2~AUX(U1)|5; AHRS 1~AUX(F1)|5; -; PFD~2|15*; MFD~2|15*"),
     "B": ("COM~2|10*; ADF~1|2; AUDIO~3|2; FMS~CDU|5*; STBY RUD~LIMIT(B12)|5; STBY AIL~TRIM(B10)|3; "
           "STBY ELEV~TRIM(B9)|3; -; ELEV~TRIM(B7)|3; AIL~TRIM(B6)|3; RUDDER~TRIM|3; RUDDER~LIMIT(B5)|5; "
-          "GND~SPOILERS; FLAPS|7\u00bd; HGS~OHU|1; HGS~HCP|2; HGS~COMP|7\u00bd; RAD~ALT 1|2; CLR DLY~HEAD|1; "
+          "GND~SPOILERS; FLAPS|7\u00bd; HGS~OHU; HGS~HCP; HGS~COMP; RAD~ALT 1|2; CLR DLY~HEAD|1; "
           "NAV~1|5; DME~1|2; ATC~1|5; COM~1|10; PAX~BRIEF; PAX~ADDRESS|7\u00bd; AUDIO~1|2; IAC~2|10*; ADC~2|1*"),
     "C": ("REFUEL~RH|3; BRAKE~PRSS IND|3; A-SKID~PRI(W3)|5; NWS|5; AP~SERVO|7\u00bd; YD~SERVO|3; NAV~LTS|3; "
           "WARN PANEL~PRI(C9)|3; WARN PANEL~AUX(C8)|3; GEAR~RETRACT|3; GEAR~EXTEND|3; -; FUEL~XFEED LH|3; "

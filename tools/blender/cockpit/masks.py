@@ -27,7 +27,7 @@ def headset(solid, at):
     points, faces = soft.skin(headset_shape(), (-0.09, -0.045, -0.055), (0.09, 0.045, 0.055), 0.0085)
     solid.add(points, faces, "PLASTIC_BLACK", at)
     for side in (-1, 1):
-        solid.lathe([(0.018, 0), (0.030, 0.001), (0.036, 0.007), (0.034, 0.016), (0.022, 0.017)], "LEATHER",
+        solid.lathe([(0.018, 0), (0.030, 0.001), (0.036, 0.007), (0.034, 0.016), (0.022, 0.017)], "RUBBER",
                     at @ place((side * 0.049, 0, 0), y=-90 * side), 18)
         solid.lathe([(0.012, 0), (0.012, 0.003), (0.009, 0.004), (0, 0.004)], "PLASTIC_GREY",
                     at @ place((side * 0.077, 0, 0.004), y=90 * side), 14)
@@ -36,7 +36,7 @@ def headset(solid, at):
                                              (side * 0.070, -0.028, 0.006))], [0.0018] * 5, "STEEL", sides=6)
     arch = [(0.071 * math.cos(a), 0, 0.066 + 0.050 * math.sin(a)) for a in (math.pi * i / 14 for i in range(15))]
     solid.tube([at @ Vector(p) for p in arch], [(0.0035, 0.010)] * 15, "PLASTIC_BLACK", sides=8)
-    solid.tube([at @ Vector(p) for p in arch[3:12]], [(0.008, 0.015)] * 9, "LEATHER", sides=10)
+    solid.tube([at @ Vector(p) for p in arch[3:12]], [(0.008, 0.015)] * 9, "RUBBER", sides=10)
     boom = [(-0.080, 0.010, -0.006), (-0.082, 0.045, -0.020), (-0.070, 0.085, -0.040), (-0.045, 0.108, -0.050)]
     solid.tube([at @ Vector(p) for p in soft.smooth_path(boom, 4)], [0.0022] * 13, "PLASTIC_BLACK", sides=6)
     solid.lathe([(0, -0.012), (0.007, -0.010), (0.0085, 0), (0.007, 0.010), (0, 0.012)], "RUBBER",
@@ -90,7 +90,7 @@ def build(into):
         cup_holder(solid, side)
         solid.thing("COCKPIT_CONSOLE_ITEMS_" + tag, into)
         solid = Solid()
-        hang = fit.on_wall(-2.400, -0.020, side, 0.0).translation
+        hang = fit.on_wall(-2.462, -0.020, side, 0.0).translation
         headset(solid, place(hang + Vector((-side * 0.048, 0, -0.098)), x=0, y=side * 5, z=90 if side < 0 else -90))
         solid.thing("COCKPIT_HEADSET_" + tag, into)
         solid = Solid()

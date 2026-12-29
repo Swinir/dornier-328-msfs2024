@@ -8,7 +8,7 @@ DO328_DECAL_SEAMS_ALBD.PNG is for a second material on the same strips that dark
 """
 import numpy as np
 
-from blender.decals import ROWS, SHEET_ROWS
+from blender.decals import RIVETS, ROWS, SHEET_ROWS
 from blender.textures import heads, noise, pictures
 from blender.textures.tile import mix
 
@@ -32,7 +32,7 @@ def seam(x, y, random):
 def seam_riveted(x, y, random):
     look = seam(x, y, random)
     for side in (-0.0125, 0.0125):
-        heads.row(look, x, y - side, 0.020, heads.flush, random, 0.010 if side > 0 else 0.0)
+        heads.row(look, x, y - side, RIVETS, heads.flush, random, RIVETS / 2 if side > 0 else 0.0)
     return look
 
 
@@ -41,8 +41,8 @@ def lap(x, y, random):
     edge = y + 0.014
     high = 0.0011 * noise.step(edge, -0.0006, 0.0006) + gap(edge + 0.0007, 0.0010, 0.0002, 0.0008)
     look = dict(height=high, cover=near(np.abs(edge), 0.0022, 0.0016), dark=near(np.abs(edge + 0.0007), 0.0002, 0.0008))
-    heads.row(look, x, y + 0.004, 0.020, heads.flush, random)
-    heads.row(look, x, y - 0.012, 0.020, heads.flush, random, 0.010)
+    heads.row(look, x, y + 0.004, RIVETS, heads.flush, random)
+    heads.row(look, x, y - 0.012, RIVETS, heads.flush, random, RIVETS / 2)
     return look
 
 
@@ -97,8 +97,8 @@ def heads_only(kind, pitch, *offsets):
 
 
 PATTERNS = {
-    "flush": heads_only(heads.flush, 0.020, (0, 0)),
-    "flush double": heads_only(heads.flush, 0.020, (-0.009, 0), (0.009, 0.010)),
+    "flush": heads_only(heads.flush, RIVETS, (0, 0)),
+    "flush double": heads_only(heads.flush, RIVETS, (-0.0135, 0), (0.0135, RIVETS / 2)),   # 27 mm: photo 7751434
     "dome": heads_only(heads.dome, 0.020, (0, 0)),
     "screws": heads_only(heads.screw, 0.040, (0, 0)),
     "fasteners": heads_only(heads.quarter_turn, 0.100, (0, 0)),

@@ -1,11 +1,14 @@
-"""Finds in the scene where dirt comes from: seams and fasteners (the DECAL_RIVETS strips) and hinges (what moves)."""
+"""Finds where dirt comes from: seams and fasteners (the DECAL_RIVETS strips), hinges (what moves), the engines'
+drains and vents (nacelle/openings.py)."""
 import json
+import math
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
 from blender.decals import ROWS, SHEET_ROWS
+from blender.nacelle import openings, shape
 from blender.textures import noise
 
 # how much dirt a row lets out, and how far apart the sources are taken, in metres
@@ -13,6 +16,11 @@ LEAKS = {"seam": (0.55, 0.012), "seam riveted": (0.55, 0.012), "lap": (0.60, 0.0
          "fasteners": (0.9, 0.10), "screws": (0.7, 0.04), "bolts": (0.8, 0.08), "dome": (0.35, 0.02),
          "sealant": (0.35, 0.02)}
 TURNING = ("AILERON", "ELEVATOR", "RUDDER", "FLAPS", "SPOILER")
+# The air leaves grey dirt behind these vents on the right flank of both nacelles: photo 8634859. Place behind the
+# propeller and above its axis, height, length of the stain, force
+_grille, _inlet = openings.GRILLE, openings.on_flank(1)[-1]
+STAINS = ((_grille[0] + _grille[2] / 2, _grille[1], _grille[3], 0.45, 0.42),
+          (_inlet.aft + max(_inlet.outline)[0], _inlet.z, 0.130, 0.55, 0.16))
 STEP = 0.45       # metres between the brackets of a hinge: estimate
 
 
@@ -53,4 +61,19 @@ def hinges():
             share = (i + 0.2 + 0.6 * random.random()) / count
             place = turn @ (way * (min(runs) + (max(runs) - min(runs)) * share))
             found += [tuple(place + out * 0.12), tuple(place - out * 0.12)]
+    return found
+
+
+def drains():
+    """What drips from under the engines and is dragged backwards: (place, length, force). Photo 2315835 shows a brown
+    trace behind the lip in the belly's square cover; the lengths behind the other drains are estimates."""
+    under = [(aft, across, 0.60, 0.55) for aft, across in openings.DRAINS] + [(*openings.LIP, 0.35, 0.60)]
+    under += [(one.aft + 0.06, across, 0.40, 0.30) for one in openings.under() for across in (-0.08, 0.02, 0.10)]
+    found = []
+    for side in (-1, 1):
+        middle = np.array(shape.place(side))
+        found += [(tuple(middle + shape.skin(aft, math.pi - across / 0.6)), long, force)
+                  for aft, across, long, force in under]
+        found += [(tuple(middle + shape.skin(aft, float(shape.turn_at(aft, z, flank)))), 0.30, 0.35)
+                  for flank in (-1, 1) for aft, z in (openings.DRAIN_HOLE,)]
     return found

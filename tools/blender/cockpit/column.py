@@ -8,7 +8,8 @@ import math
 
 from blender import kit
 from blender.cockpit import yoke
-from blender.cockpit.names import BLUE
+from blender.cockpit.details import screw
+from blender.cockpit.names import YOKE
 from blender.cockpit.places import FLOOR, HUB, SIDES
 from blender.cockpit.shapes import Solid, place
 
@@ -30,10 +31,17 @@ def section(wide, deep, z, middle=0.0, steps=5):
 
 def post(solid, high):
     """The post, a little wider towards the wheel, its joint and the bearing housing inside the wheel's hub."""
-    rows = [(0.0, 0.078, 0.100), (0.10, 0.078, 0.100), (0.50, 0.082, 0.104), (high - 0.006, 0.088, 0.110)]
-    solid.loft([section(wide, deep, z) for z, wide, deep in rows], BLUE)
+    rows = [(0.048, 0.078, 0.100),      # its foot, hidden by the boot, stays above the wheel well
+             (0.10, 0.078, 0.100), (0.50, 0.082, 0.104), (high - 0.006, 0.088, 0.110)]
+    solid.loft([section(wide, deep, z) for z, wide, deep in rows], YOKE)
     solid.loft([section(0.080, 0.100, z) for z in (high - 0.006, high)], "BLACK")
-    solid.loft([section(0.086, 0.106, z) for z in (high, high + 0.028)], BLUE)
+    face = place((0, -0.0555, high - 0.045), x=90)       # a plate with two screws: research photo img/fl_31239117140
+    solid.box((0.056, 0.044, 0.003), YOKE, face, 0.001, 1)
+    for x in (-0.020, 0.020):
+        screw(solid, face @ place((x, 0, 0.0014)), 0.0036)
+    solid.lathe([(0.040, 0.0), (0.043, 0.002), (0.043, 0.010), (0.040, 0.012)], "CHROME",
+                place((0, 0.078, high + 0.058), x=-90), 28)
+    solid.loft([section(0.086, 0.106, z) for z in (high, high + 0.028)], YOKE)
     solid.lathe([(0, 0.0), (0.026, 0.0), (0.026, 0.070), (0, 0.070)], "STEEL",
                 place((0, 0.045, high + 0.058), x=-90), 16)
 
@@ -41,12 +49,12 @@ def post(solid, high):
 def plug(solid, side, high):
     """The headset and microphone box on the inner side with its cable down the post."""
     x = -side * 0.051
-    solid.box((0.022, 0.050, 0.070), BLUE, place((x, 0.010, high - 0.105)), 0.006)
+    solid.box((0.022, 0.050, 0.070), YOKE, place((x, 0.010, high - 0.105)), 0.006)
     solid.lathe([(0.009, 0), (0.009, 0.010), (0.006, 0.011), (0.006, 0.002)], "STEEL",
                 place((x, 0.010, high - 0.143), x=180), 12)
     solid.tube([(x, 0.010, high - 0.150), (x - side * 0.004, 0.015, high - 0.21), (x + side * 0.004, 0.022, 0.40),
                 (x + side * 0.004, 0.020, 0.12)], [0.0042] * 4, "BLACK", sides=8)
-    solid.lathe([(0, 0), (0.012, 0), (0.012, 0.006), (0, 0.007)], "CADMIUM", place((x, 0.010, high - 0.068)), 10)
+    solid.lathe([(0, 0), (0.012, 0), (0.012, 0.006), (0, 0.007)], "STEEL", place((x, 0.010, high - 0.068)), 10)
 
 
 def slider(solid):

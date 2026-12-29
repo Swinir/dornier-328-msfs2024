@@ -36,10 +36,10 @@ def _dial(board, name, solid, u, v, w, row, says):
 
 
 def dial(board, name, u, v, row):
-    """A knob without steps. `shape`: dimmer, tuning, plain, small, trim; `outer`/`inner` add the second knob of a
-    double one as CTL_<name>_OUTER or _INNER; `press` lets it be pushed as CTL_<name>_PUSH through a cap."""
+    """A knob without steps. `shape`: dimmer, tuning, plain, small, trim, handle; `outer`/`inner` add the second knob of
+    a double one as CTL_<name>_OUTER or _INNER; `press` lets it be pushed as CTL_<name>_PUSH through a cap."""
     makers = {"dimmer": knobs.dimmer, "tuning": knobs.tuning, "plain": knobs.plain, "small": knobs.small,
-              "trim": knobs.trim_wheel, "selector": knobs.selector}
+              "trim": knobs.trim_wheel, "handle": knobs.handle, "selector": knobs.selector}
     says = row.get("says", row.get("label", name))
     if row.get("outer"):
         _dial(board, name + "_OUTER", knobs.outer(row["outer"]), u, v, 0.0, row, says + ", outer ring")
@@ -53,7 +53,7 @@ def dial(board, name, u, v, row):
         _, cap = switches.push(size.get("radius", 0.0062) * 0.78, 0.0010)
         pushed = board.thing("PANELS_%s_PUSH" % name, cap, u, v, high)
         kit.moves(pushed, "CTL_%s_PUSH" % name, [[0, {}], [100, {"slide": (0, 0, -0.0006)}]])
-        words = board.text(row["press"], u, v, 0.0020, high + 0.0010, pushed, "PANELS_LEGEND_%s_PUSH" % name)
+        words = board.text(row["press"], u, v, 0.0020, high + 0.0010, pushed, "PANELS_FACE_%s_PUSH" % name)
         words["detail"] = 2
         write_down("CTL_%s_PUSH" % name, pushed, "button", row["press"].replace("\n", " "), {"OUT": 0, "IN": 100})
     written(board, u, v, row, (0, 14))

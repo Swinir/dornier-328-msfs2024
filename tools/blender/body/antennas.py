@@ -38,16 +38,16 @@ def _near(back, right, up):
 
 
 def _rods(into):
-    """Two thin rods beside the dorsal fin, each on a small swept foot; both ends agree with 005 and 013 to 2 px."""
-    for side, letter in ((-1, "L"), (1, "R")):
-        foot, out = surface.onto((side * 0.480, -15.780, 0.755))
-        tip = Vector((side * 0.620, -16.040, 1.035))
-        way = (tip - foot).normalized()
-        rod = Pieces()
-        rod.fin(foot + AHEAD * 0.020, out, AHEAD, (0.110, 0.030), 0.055, 0.050, 0.030, "PAINT_WHITE")
-        rod.tube([foot + way * 0.02, foot + way * 0.10, tip - way * 0.012, tip], [0.009, 0.0065, 0.0035, 0.002],
-                 "PAINT_WHITE", 8)
-        rod.made("BODY_ROD_ANTENNA_" + letter, into, detail=1)
+    """The emergency transmitter's thin rod beside the dorsal fin on a small swept foot; both ends agree with 005 and
+    013 to 2 px. It is on the left only: three aircraft show none on the right (G-BZOG, N329MX, N330MX)."""
+    foot, out = surface.onto((-0.480, -15.780, 0.755))
+    tip = Vector((-0.620, -16.040, 1.035))
+    way = (tip - foot).normalized()
+    rod = Pieces()
+    rod.fin(foot + AHEAD * 0.020, out, AHEAD, (0.110, 0.030), 0.055, 0.050, 0.030, "PAINT_WHITE")
+    rod.tube([foot + way * 0.02, foot + way * 0.10, tip - way * 0.012, tip], [0.009, 0.0065, 0.0035, 0.002],
+             "PAINT_WHITE", 8)
+    rod.made("BODY_ROD_ANTENNA_L", into, detail=1)
 
 
 def _tee(into):

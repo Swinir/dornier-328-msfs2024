@@ -40,14 +40,15 @@ def body(fast):
         points.extend(made[0])
         faces.extend(tuple(base + corner for corner in face) for face in made[1])
         uv.extend(where(*place) for places in made[2] for place in places)
-    dome = spinner.shell(*((2, 4) if fast else (6, 9)))
+    dome = spinner.shell(*((2, 4, False) if fast else (6, 9, True)))
     add((dome.points, dome.faces, dome.places), lambda turn, ahead: sheet.on_spinner(turn + 0.5 / blade.BLADES, ahead))
     if not fast:
         for screw in hub.screws():
             add(screw, lambda across, up: sheet.in_box("screws", across, up))
-        for cuff in hub.cuffs():
-            add(cuff, lambda across, up: sheet.in_box("cuff", across, up))
-        add(hub.core(), lambda across, up: sheet.in_box("hub", across, up))
+        for black in (*hub.collars(), hub.cylinder()):
+            add(black, lambda across, up: sheet.in_box("cuff", across, up))
+        add(hub.block(), lambda across, up: sheet.in_box("hub", across, up))
+    add(hub.plate(12 if fast else 36), lambda across, up: sheet.in_box("plate", across, up))
     return points, faces, uv
 
 

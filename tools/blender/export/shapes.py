@@ -8,12 +8,11 @@ import dataclasses
 
 import numpy as np
 
-from blender.export import looks, textures
+from blender.export import looks, tiles
 from model.document import LIMIT
 
 TURN = np.array([[-1.0, 0, 0, 0], [0, 0, 1.0, 0], [0, 1.0, 0, 0], [0, 0, 0, 1.0]])  # Blender's axes to the sim's
 STEPS = {"position": 1e-5, "normal": 1e-3, "uv": 1e-5, "uv2": 1e-5, "colour": 1e-3}  # what counts as the same corner
-CELL = 4  # the sim keeps texture coordinates as 16-bit floats: a repeating texture is moved to within two repeats of 0
 
 
 def turned(matrix):
@@ -106,25 +105,6 @@ def standing(shape):
     return shape
 
 
-def placed_uv(uv, material):
-    """Texture coordinates as the file wants them: v downwards, metres turned into repeats and moved near 0."""
-    material = looks.base(material)
-    if not textures.pictures(material) and looks.kind(material) != "screen":  # the sim draws on a screen by itself
-        return np.zeros((len(uv), 2))
-    out = np.column_stack((uv[:, 0], uv[:, 1])).astype(float)
-    tile = textures.tile(material)
-    if tile:
-        out /= tile
-    out[:, 1] = -out[:, 1] if tile else 1.0 - out[:, 1]
-    middle = out.reshape(-1, 3, 2).mean(axis=1)
-    whole = np.repeat(np.floor(middle / CELL + 0.5) * CELL, 3, axis=0)
-    if tile:
-        out -= whole
-    elif material == "DECAL_RIVETS":  # its rows repeat along u only
-        out[:, 0] -= whole[:, 0]
-    return out
-
-
 def primitives(shape):
     """The shape as [(material, {attribute: packed bytes}, packed indices, how many vertices)], one or more for each
     material: a primitive holds LIMIT vertices at most."""
@@ -132,7 +112,7 @@ def primitives(shape):
     twice = ~np.isnan(shape.uv2[::3, 0]) & [looks.shaded(name) for name in shape.material]  # with baked shade
     for material, shade in sorted(set(zip(shape.material, twice.tolist()))):
         part = shape.only((shape.material == material) & (twice == shade))
-        columns = {"position": part.position, "normal": part.normal, "uv": placed_uv(part.uv, material)}
+        columns = {"position": part.position, "normal": part.normal, "uv": tiles.placed(part.uv, material)}
         if shade:
             columns["uv2"] = np.column_stack((part.uv2[:, 0], 1.0 - part.uv2[:, 1]))
         if not np.isnan(part.colour).all():

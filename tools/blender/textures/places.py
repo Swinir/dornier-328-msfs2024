@@ -39,15 +39,12 @@ DRAGS = [
     ((-0.83, -7.02, 0.84), 0.50, 0.40), ((0.83, -7.02, 0.84), 0.50, 0.40),      # roof inlets: 010, 006
     ((-0.64, -4.54, 0.85), 0.35, 0.30), ((0.64, -4.54, 0.85), 0.35, 0.30),
 ]
-for _side in (-1, 1):
-    # rear edge of the main wheel bays (082, 090), and the engine's drains under the nacelle (estimate)
-    DRAGS += [((_side * x, -9.75, -1.40), 1.50, 0.70) for x in (0.45, 0.75, 1.05, 1.30)]
-    DRAGS += [((_side * 3.555 + aside, -back, -0.02), long, 0.75)
-              for aside, back, long in ((-0.05, 7.2, 0.9), (0.08, 7.45, 1.1), (0.02, 7.75, 0.8), (-0.12, 8.0, 0.7))]
+# rear edge of the main wheel bays: 082, 090
+DRAGS += [((side * x, -9.75, -1.40), 1.50, 0.70) for side in (-1, 1) for x in (0.45, 0.75, 1.05, 1.30)]
 
-# Rings where the body's sheets or parts meet, metres behind the nose: radome and joint behind window 4 are measured,
-# the others are estimates. They only part panels of slightly different tone.
-RINGS = (0.58, 2.95, 5.00, 7.68, 10.10, 11.95, 13.70, 15.10, 17.90, 20.90)
+# Rings where the body's sheets or parts meet, metres behind the nose: 0.58, 7.68, 12.90, 13.43 and 19.515 as in
+# body/seams.py, the others are estimates. They only part panels of slightly different tone.
+RINGS = (0.58, 2.95, 5.00, 7.68, 10.10, 12.90, 13.43, 15.10, 17.90, 19.515)
 LAPS = (-0.63, 0.41)      # long joints of the cabin skin: heights, from the NASA report in findings.md
 RIBS = (0.0, 1.25, 2.90, 4.21, 5.57, 6.81, 8.40, 9.97)    # ends of the wing's sheets, metres from the middle: estimate
 FRAME, FRAME_23 = 0.3935, 8.035       # pitch of the frames, and one of them: findings of skin and drawings

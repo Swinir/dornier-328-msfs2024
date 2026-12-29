@@ -25,9 +25,12 @@ def build():
         leg = main_leg(side, hole, into)
         emit(main_well(tag, hole), side, into)
         marks.main_marks(side, leg["body"].made, into)
+        marks.main_door_marks(side, tag, leg["door lower"].made, hole, into)
     leg = nose_leg(into)
     emit(nose_well(), 1, into)
     marks.nose_marks(leg["body"].made, leg["collar"].made, into)
+    for side, tag in ((-1, "_L"), (1, "_R")):
+        marks.nose_door_marks(side, tag, leg["rear door" + tag], into)
     return into
 
 

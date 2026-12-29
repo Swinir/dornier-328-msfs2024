@@ -15,6 +15,8 @@ PROFILE = ((-0.150, 0.2960), (-0.110, 0.3010), (-0.060, 0.3030), (0.000, 0.2990)
            (0.510, 0.0670), (0.540, 0.0465), (0.560, 0.0265), (0.569, 0.0))
 HOLE, HOLE_AT = 0.094, -0.012   # radius, and its middle ahead of the blades' plane: photo 001
 SKIN = 0.004                    # estimate
+CAP = 0.472                     # the separate cap on the tip begins here, 0.18 m across: photos 8634856 and c046, 1 cm
+JOINT = 0.0012                  # half the joint's width, and its depth: estimate
 
 
 def radius(forward):
@@ -54,8 +56,9 @@ def square(side, half, low, high):
             + [(-half, low)])
 
 
-def shell(side, nose_rings):
-    """The dome: `side` faces along each side of the square round a hole, `nose_rings` rings ahead of the holes."""
+def shell(side, nose_rings, joint):
+    """The dome: `side` faces along each side of the square round a hole, `nose_rings` rings ahead of the holes.
+    With `joint` a fine groove sets the tip's cap apart."""
     made, half = Shell(), 0.5 / BLADES
     rear, tip = PROFILE[0][0], PROFILE[-1][0]
     low, high = HOLE_AT - HOLE - 0.006, HOLE_AT + 0.128
@@ -75,13 +78,17 @@ def shell(side, nose_rings):
             made.band(other, one)
     turns = [(i - side / 2) / (side * BLADES) for i in range(side * BLADES + 1)]
     rings = [rear, low] + [high + (tip - high) * math.sin(math.pi / 2 * i / nose_rings) for i in range(nose_rings)]
-    rows = [[made.point(turn, forward) for turn in turns] for forward in rings]
+    rings = [(forward, 0.0) for forward in rings if abs(forward - CAP) > 0.01 or not joint]
+    if joint:
+        rings += [(CAP - JOINT, 0.0), (CAP - JOINT / 2, JOINT), (CAP + JOINT / 2, JOINT), (CAP + JOINT, 0.0)]
+        rings.sort()
+    rows = [[made.point(turn, forward, deep) for turn in turns] for forward, deep in rings]
     for number, (one, other) in enumerate(zip(rows, rows[1:])):
         if number != 1:  # between the second and the third ring lie the squares with the holes
             made.band(one, other)
     top = made.point(0.0, tip)[0]
     for a, b in zip(rows[-1], rows[-1][1:]):
         made.face(a, b, (top, (a[1] + b[1]) / 2, tip))
-    behind = [made.point(turn, rear, 0.030) for turn in turns]  # the rear edge turns in towards the shaft
+    behind = [made.point(turn, rear, SKIN) for turn in turns]  # the rear edge; the back plate closes the rest
     made.band(behind, rows[0])
     return made

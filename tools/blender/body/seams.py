@@ -10,7 +10,15 @@ UPPER_JOINT = ((3.35, 0.410), (13.60, 0.410))  # drawing
 DORSAL_EDGE = ((12.60, 0.940), (16.90, 0.720), (18.30, 0.640))  # foot of the dorsal fin and the fin: 005, 019
 CROSS_JOINTS = ((3.97, 3.97), (5.38, 5.31), (6.66, 6.48))  # of the wing fairing, at the top and the edge; 7 photos
 GEAR_JOINTS = (6.440, 11.910, 12.275)  # rings of the gear fairing: 019, 020; it ends at the first and last: 005
-TAIL_JOINT = 18.500                              # 005, 010, 013, 015
+# Behind windows 9 and 10 on the left, from the windows' places on 7751434: two ring joints. The first has a row on each
+# side, in place of the frames at 12.775 and 13.170.
+REAR_JOINTS, REAR_ROWS = (12.900, 13.430), (12.680, 13.040)
+# The tail cone, through the solved camera of 013 (its left side; the right side's joints are seen on 8634856): the
+# joint climbs the side, runs back along it and goes over the top; then two rings.
+CONE_JOINT = ((18.375, 1.0), (18.394, 0.677), (18.439, 0.543), (18.503, 0.424), (18.809, 0.419), (19.095, 0.410),
+              (19.089, 0.336), (19.080, 0.251), (19.064, 0.140))
+CONE_RING, CONE_ROW = 19.515, 20.165
+CONE_LINES = (((19.140, 0.333), (19.500, 0.368)), ((19.610, 0.249), (20.310, 0.320)))
 RADOME = ((0.560, 0.0), (0.575, 0.5), (0.625, 0.8), (0.610, 1.0))  # leans a little: ten photos
 # Panels: corners as (metres behind the nose, height), on the sides given; radius of the corners; whether a row of
 # screws runs inside the edge (an estimate: none is sharp in a photo).
@@ -25,7 +33,9 @@ PANELS = {
     "BELLY": ((1,), ((7.480, -1.505), (7.780, -1.550), (7.800, -1.635), (7.500, -1.580)), 0.030, True),
     # The lavatory's service door: 090 shows an outline, the servicing page of the operating manual the place.
     "LAVATORY": ((1,), ((13.600, -1.090), (13.840, -1.080), (13.840, -1.300), (13.600, -1.310)), 0.040, False),
-    "TAIL": ((-1, 1), ((18.560, 0.260), (19.120, 0.320), (19.140, -0.020), (18.560, -0.150)), 0.035, True),  # 005, 013
+    "POWER": ((-1,), ((2.380, -0.770), (2.670, -0.770), (2.670, -0.880), (2.380, -0.880)), 0.028, False),  # 005
+    # The auxiliary power unit's door: left only, 013 through its solved camera; no photo shows one on the right.
+    "TAIL": ((-1,), ((18.668, 0.225), (19.113, 0.262), (19.150, -0.050), (18.575, -0.165)), 0.030, False),
 }
 
 
@@ -34,14 +44,40 @@ def _frames():
     lines = []
     for number in range(-12, 25):
         back = FRAME_23 + FRAME * number
-        if abs(back - RING_JOINT) < 0.1:
+        if abs(back - RING_JOINT) < 0.1 or 12.7 < back < 13.3:
             continue
-        top = openings.fairing_edge(back, -0.030) if 2.8 < back < 12.6 else 0.03
-        if back >= 12.6:
-            top = surface.at_height(back, surface.between(DORSAL_EDGE, back) - 0.050, 1)[1]
-        low = surface.LOWER - 0.035 if 6.3 < back < 12.4 else 1.0
-        lines += [across(ring(back, top, low), side) for side in (-1, 1)]
-    return lines
+        lines += _over(back)
+    return lines + [line for back in REAR_ROWS for line in _over(back)]
+
+
+def _over(back):
+    """A line round the body on each side, from under the wing fairing or the dorsal fin down."""
+    top = openings.fairing_edge(back, -0.030) if 2.8 < back < 12.6 else 0.03
+    if back >= 12.6:
+        top = surface.at_height(back, surface.between(DORSAL_EDGE, back) - 0.050, 1)[1]
+    low = surface.LOWER - 0.035 if 6.3 < back < 12.4 else 1.0
+    return [across(ring(back, top, low), side) for side in (-1, 1)]
+
+
+def _rear_joints():
+    """The ring joints behind the cabin. On the right the first would run along the service door's rear edge, so it is
+    drawn only over and under the door: how it really runs there is not known."""
+    lines = _over(REAR_JOINTS[1]) + _over(REAR_JOINTS[0])
+    (back, top), (_, low) = lines.pop()
+    over, under = (surface.at_height(back, z, 1)[1] for z in (0.470, -1.145))
+    return lines + [ring(back, top, over), ring(back, under, low)]
+
+
+def _cone(ground, into):
+    """The tail cone's joints on both sides and the rivets, plainly seen there; the door of the power unit is left."""
+    both = [[(back + 0.032, v) for back, v in CONE_JOINT[:3]], [(back + 0.022, v) for back, v in CONE_JOINT[-3:]],
+            ring(CONE_ROW, 0.050, 1.0)]
+    left = [[(18.800, 0.463), (18.775, 0.640)], [(18.978, 0.470), (18.980, 0.625)]]  # stiffeners of the door
+    lines = [across(line, side) for line in both for side in (-1, 1)] + [across(line, -1) for line in left]
+    lines += [level(line, side) for line in CONE_LINES for side in (-1, 1)]
+    lines += [level(((18.670, 0.138), (19.100, 0.156)), -1),
+              closed(sheets.corners(PANELS["TAIL"][1], -1, 0.030, 0.022))]
+    row("BODY_ROWS_CONE", lines, "dome", ground, into)
 
 
 def _fairing_edge(side, above=0.0):
@@ -75,7 +111,7 @@ def _skin(ground, into):
         + [closed(roof_hatch(-0.025))],
         "flush double": [level(UPPER_JOINT, side) for side in sides],
         "seam riveted": [across(ring(RING_JOINT, openings.fairing_edge(RING_JOINT, -0.030), low - 0.035), side)
-                         for side in sides],
+                         for side in sides] + [across(ring(CONE_RING, 0.140, 1.0), side) for side in sides],
         "lap": [level(LAP, side) for side in sides],
         "sealant": [_fairing_edge(side) for side in sides]
         + [across([(back, low + 0.007) for back in grid.steps([(GEAR_JOINTS[0], 0.1), (GEAR_JOINTS[-1], None)])], side)
@@ -83,7 +119,7 @@ def _skin(ground, into):
         "fasteners": [_fairing_edge(side, 0.045) for side in sides],
         "seam": _fairing_joints() + [closed(outline) for outline in (*panels, cover, hatch)]
         + [across(ring(back, low + 0.007, 1.0), side) for back in GEAR_JOINTS for side in sides]
-        + [across(ring(TAIL_JOINT, 0.14, 1.0), side) for side in sides]
+        + [across(list(CONE_JOINT), side) for side in sides] + _rear_joints()
         + [across(list(RADOME), side) for side in sides]
         + [closed(grid.flat(openings.pane("SIDE", side, grow=0.072))) for side in sides],  # 005
         "screws": [closed(outline) for outline in inner]
@@ -129,6 +165,8 @@ def build(into, holes):
     covered = [openings.fine(ice_plates.outline(side), 0.02) for side in (-1, 1)]
     covered += [openings.fine(sheets.corners(places, side, 0.012), 0.02) for side, places in trims.PLATES.values()]
     covered += [grid.flat(openings.door(name, grow=0.042)) for name in ("EXIT_LEFT", "EXIT_RIGHT")]  # their bands
-    _skin(Ground([things["BODY_SKIN_FRONT"], things["BODY_SKIN_REAR"]], [*holes.values(), *covered]), into)
+    ground = Ground([things["BODY_SKIN_FRONT"], things["BODY_SKIN_REAR"]], [*holes.values(), *covered])
+    _skin(ground, into)
+    _cone(ground, into)
     _plates(into, things)
     _doors(into, things)

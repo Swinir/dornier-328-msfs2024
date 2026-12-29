@@ -8,9 +8,9 @@ import math
 
 from blender import kit
 from blender.panels import fasteners, paints
-from blender.panels.board import LIT, Board, write_down
+from blender.panels.board import Board, write_down
 from blender.panels.kinds import lay_out
-from blender.panels.legends import MM
+from blender.panels.legends import MM, WHITE
 from blender.panels.places import SLOPE
 from blender.panels.solids import block, flat, level, loft, prism, rect
 
@@ -40,12 +40,12 @@ RIGHT = [
     ("ENGINE_TRIM_RH", "rotary", -8.0, 0.5, {**FIGURES, "label": "RH", "at": (0, -10), "size": 2.0,
                                              "says": "ENG-TRIM RH"}),
     ("TEST_TAB_LOCK", "button", 21.8, 6.0, {"wide": 15.0, "says": "TEST TAB LOCK", "legends": [
-        ("ACTR", LIT, 2.7, 2.2), ("GO", LIT, -2.7, 2.2)]}),
+        ("ACTR", WHITE, 2.7, 2.2), ("GO", WHITE, -2.7, 2.2, {"joined": True})]}),
     ("TEST_AUX_PUMP", "toggle", 21.8, -9.0, {
         **SHORT, "places": ["ENG\nLH", "OFF", "ENG\nRH"], "rest": "OFF", "sideways": True,
         "words": [(-11, 0), None, (11, 0)], "says": "AUX PUMP", "sure": False,
         "note": "AOM 2, PDF page 323 does not show whether it is a toggle or a push switch"})]
-WORDS = {"L": (("NH OVSP\nTEST", -39.0, 9.5), ("TRIM TEST", 13.5, 12.0), ("FI\nTEST", -42.0, -3.0), ("MADC", 29, 1.7),
+WORDS = {"L": (("NH OVSP\nTEST", -39.0, 9.5), ("TRIM TEST", 13.5, 12.0), ("FI\nTEST", -42.0, -3.0), ("MADC", 29, 0.9),
                ("SSEC DISABLE", 29, -13.6)),
          "R": (("ENG-TRIM", -22.5, -13.2), ("TEST\nTAB\nLOCK", 38.5, 7.5), ("AUX PUMP", 42.0, -2.8))}
 
@@ -96,11 +96,10 @@ def build(into):
 
 
 def cover(side, way, into):
-    """The blue cover, hinged at its upper edge, with a quarter-turn fastener in each lower corner."""
+    """The blue cover, hinged at its upper edge, with one fastener near its lower outer edge (photo 031)."""
     board = Board("PANELS_TEST_COVER_" + side, SLOPE, into)
     solid = block(WIDE - 0.0010, HIGH - 0.0010, 0.0004, 0.0020, paints.BLUE, 0.0005, 0.0, True).moved(0, -HIGH / 2)
-    for u in (-1, 1):
-        solid = solid + fasteners.dzus(rim=paints.BLUE).moved(u * (WIDE / 2 - 0.0070), -HIGH + 0.0070, 0.0020)
+    solid = solid + fasteners.dzus().moved(way * (WIDE / 2 - 0.0080), -HIGH + 0.0075, 0.0020)
     made = board.thing("PANELS_TEST_COVER_" + side, solid, way * MIDDLE, LEVEL + HIGH / 2)
     clip = "CTL_TEST_COVER_" + side
     kit.moves(made, clip, [[0, {}], [100, {"turn": ((1, 0, 0), -95)}]])

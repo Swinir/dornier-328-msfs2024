@@ -1,5 +1,6 @@
 """Heads of rivets, screws and bolts for the DECAL_RIVETS sheet. Sizes are estimates from general practice: findings of
-the skin give 6 to 8 mm for flush heads. A head is a function of x, y (metres from its middle) and a random turn."""
+the skin give 6 to 8 mm for flush heads, and photo 7751434 at most 8. A head is a function of x, y (metres from its
+middle) and a random turn."""
 import numpy as np
 
 from blender.textures import noise
@@ -16,13 +17,14 @@ def ring(far, radius, wide):
 
 
 def flush(x, y, turn, luck):
-    """A countersunk rivet under paint: a fine ring, the head a hair proud or sunk and never quite level."""
+    """A countersunk rivet under paint: a fine ring, the head a hair proud or sunk and never quite level. So shallow
+    that only slanting light shows it: photo 7751434 has faint dots, D-CSNC at 1.6 mm per pixel nothing."""
     far = np.hypot(x, y)
-    inside = near(far, 0.0032, 0.0006)
-    level = (luck - 0.35) * 0.00005 + 0.012 * (x * np.cos(turn) + y * np.sin(turn))
-    dish = -0.00003 * np.clip(1 - (far / 0.0032) ** 2, 0, 1)
-    return dict(height=inside * (level + dish) - 0.00009 * ring(far, 0.0036, 0.0011), cover=near(far, 0.0042, 0.0008),
-                dark=(0.10 + 0.25 * luck) * ring(far, 0.0036, 0.0009))
+    inside = near(far, 0.0030, 0.0006)
+    level = (luck - 0.35) * 0.000015 + 0.003 * (x * np.cos(turn) + y * np.sin(turn))
+    dish = -0.00001 * np.clip(1 - (far / 0.0030) ** 2, 0, 1)
+    return dict(height=inside * (level + dish) - 0.00002 * ring(far, 0.0034, 0.0012), cover=near(far, 0.0040, 0.0008),
+                dark=(0.02 + 0.07 * luck) * ring(far, 0.0034, 0.0009))
 
 
 def dome(x, y, turn, luck):

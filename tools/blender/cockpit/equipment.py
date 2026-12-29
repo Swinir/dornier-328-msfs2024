@@ -42,7 +42,7 @@ def pocket(solid, at, wide, high, books):
         rings.append([(wide / 2 * a, z, bulge * b) for a, b in (
             (1.0, 0.0), (1.0, 0.7), (0.92, 1.0), (0.4, 1.06), (-0.4, 1.06), (-0.92, 1.0), (-1.0, 0.7),
             (-1.0, 0.0))][::-1])
-    solid.loft(rings, "LEATHER", at, caps=(True, False), closed=False)
+    solid.loft(rings, "GLARESHIELD", at, caps=(True, False), closed=False)
     solid.tube([at @ Vector(p) for p in rings[-1]], [0.0035] * 8, "BELT", sides=6)
     depth = 0.008
     for i, (w, h, thick, name) in enumerate(books):
@@ -60,10 +60,10 @@ def door_slider(solid):
     at = frame((DOORWAY, RACK_Y - 0.068, 0.075), (-1, 0, 0))
     ring = fit.rounded([(-0.028, -0.062), (0.028, -0.062), (0.028, 0.062), (-0.028, 0.062)], 0.006, 3)
     solid.plate(ring, 0.003, "PLASTIC_WHITE", at @ place((0, 0, 0.003)), 0.001, 1)
-    for z, name in ((0.029, "LAMP_GLASS_GREEN"), (-0.029, "RED")):
+    for z, name in ((0.029, "LINE_GREEN"), (-0.029, "RED")):
         solid.box((0.014, 0.044, 0.001), name, at @ place((0.004, z, 0.0032), z=-8), 0.0004, 1)
     solid.box((0.004, 0.088, 0.0012), "BLACK", at @ place((-0.010, 0, 0.0032), z=-8), 0)
-    solid.box((0.016, 0.012, 0.009), "PLASTIC_BLACK", at @ place((-0.005, 0.034, 0.0075), z=-8), 0.003)
+    solid.box((0.016, 0.012, 0.005), "PLASTIC_BLACK", at @ place((-0.005, 0.034, 0.0060), z=-8), 0.002)
 
 
 def coat_hook(solid, x):
@@ -87,7 +87,7 @@ def flap_unit(solid, into):
         solid.lathe([(0.0050, 0), (0.0050, 0.0030), (0.0042, 0.0038), (0, 0.0038)], "PLASTIC_GREY",
                     at @ place((-0.021, y, 0)), 12)
     for i in range(13):
-        solid.mark(0.0048, 0.0048, "LAMP_GLASS_RED", at @ place((-0.016, 0.1035 - 0.0070 * i, 0.0004)))
+        solid.mark(0.0048, 0.0048, "RED", at @ place((-0.016, 0.1035 - 0.0070 * i, 0.0004)))
         solid.mark(0.0300, 0.0022, "PLASTIC_WHITE", at @ place((0.006, 0.1035 - 0.0070 * i, 0.0004)))
     solid.mark(0.064, 0.007, "BLACK", at @ place((0, -0.010, 0.0004)))
     solid.box((0.062, 0.060, 0.0014), "BARE_METAL", at @ place((0, -0.070, 0.0004)), 0.0005, 1)
@@ -120,8 +120,8 @@ def build(into):
     paper = Solid()
     pocket(paper, on_rack(-0.640, -0.330), 0.300, 0.240,
            [(0.215, 0.300, 0.012, BLUE), (0.215, 0.305, 0.009, "PLASTIC_BLACK"), (0.150, 0.215, 0.006, "RED")])
-    side = frame((DOORWAY, RACK_Y - 0.230, -0.300), (-1, 0, 0))
-    pocket(paper, side, 0.300, 0.230, [(0.215, 0.302, 0.010, "PLASTIC_WHITE"), (0.215, 0.296, 0.008, BLUE)])
+    pocket(paper, on_rack(0.640, -0.330), 0.300, 0.230,
+           [(0.215, 0.302, 0.010, "PLASTIC_WHITE"), (0.215, 0.296, 0.008, BLUE)])
     for x in (-0.720, 0.520):
         coat_hook(paper, x)
     paper.thing("COCKPIT_POCKETS", into)

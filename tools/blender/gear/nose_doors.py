@@ -9,15 +9,43 @@ from mathutils import Matrix, Vector
 from blender.gear import skin
 from blender.gear.emit import FIVES
 from blender.gear.fold_nose import door_pin, rear_open
-from blender.gear.panels import GAP, THICK, inward, panel, patch, rib
+from blender.gear.panels import GAP, THICK, inward, panel, patch
 from blender.gear.plates import plate, rounded
 from blender.gear.sizes import NOSE_DOOR_ENDS, NOSE_DOOR_HALF, at
-from blender.gear.solids import Part, curve, oval, unit
+from blender.gear.solids import Part, curve, unit
 
 X, Y, Z = np.eye(3)
 FRONT, REAR = "FRONT", "REAR"
-JACK_AT = {FRONT: -1.330, REAR: -2.150}         # along the aircraft, clear of stay, leg and wheels
-JACK_HOLD, JACK_TOP = (-0.115, 0.052), (-0.040, 0.300)      # its pins from the hinge: on the door, on the airframe
+PAN = 0.020                                     # from the skin's outside to the raised inner skin
+JACK_AT = {FRONT: -1.310, REAR: -2.150}         # along the aircraft, clear of stay, leg and wheels
+JACK_HOLD = (-0.115, 0.052)                    # its pins from the hinge: on the door, on the airframe
+JACK_TOP = {FRONT: (-0.075, 0.250), REAR: (-0.040, 0.285)}
+
+
+def on_line(line, share):
+    """The point a share of the way along a flat line of evenly numbered points."""
+    line = np.array(line)
+    return [float(np.interp(share * (len(line) - 1), range(len(line)), line[:, k])) for k in (0, 1)]
+
+
+def _pan(part, grid):
+    """The raised inner skin with its sloping edges, as the photos of the open rear pair show it."""
+    inner = [[grid[i][j] + inward(grid, i, j) * PAN for j in range(1, 7)] for i in range(1, 10)]
+    size = len(inner[0])
+    rim = [(i, 0) for i in range(9)] + [(8, j) for j in range(1, size)] + [(i, size - 1) for i in range(7, -1, -1)]
+    rim += [(0, j) for j in range(size - 2, 0, -1)]
+    foot = []
+    for i, j in rim:
+        away = Y * ((i == 0) - (i == 8)) * 0.022 + unit(grid[i + 1][0] - grid[i + 1][7]) * (
+            (j == 0) - (j == size - 1)) * 0.022
+        foot.append(grid[i + 1][j + 1] + inward(grid, i + 1, j + 1) * 0.009 + away)
+    faces = [(i * size + j, i * size + j + 1, (i + 1) * size + j + 1, (i + 1) * size + j)
+             for i in range(8) for j in range(size - 1)]
+    start = 9 * size
+    for k, (one, other) in enumerate(zip(rim, rim[1:] + rim[:1])):
+        faces.append((one[0] * size + one[1], other[0] * size + other[1], start + (k + 1) % len(rim), start + k))
+    faces.append(tuple(range(start, start + len(rim)))[::-1])
+    part.use("PAINT_GREY").add([point for row in inner for point in row] + foot, faces)
 
 
 class NoseDoor:
@@ -45,12 +73,8 @@ class NoseDoor:
         part = Part(name, self.pin)
         stations = np.linspace(self.front, self.rear, 11)
         grid = patch(stations, lambda y: (skin.at_width(y, NOSE_DOOR_HALF - GAP), skin.at_width(y, GAP / 2)), 8)
-        panel(part, grid, 0.010, slant=0.014)
-        for i in (1, 3, 7, 9):
-            rib(part.use("PAINT_WHITE"), [(grid[i][j], inward(grid, i, j)) for j in range(1, 7)], Y, 0.016, 0.022,
-                0.010)
-        for j in (1, 6):
-            rib(part, [(grid[i][j], inward(grid, i, j)) for i in range(1, 10)], X, 0.012, 0.018, 0.010)
+        panel(part, grid, 0.010, slant=0.014, inside="PAINT_GREY")
+        _pan(part, grid)
         self._seal(part, grid)
         if name.startswith("GEAR_NOSE_DOOR_REAR"):
             self._towing_mark(part, grid)
@@ -61,6 +85,7 @@ class NoseDoor:
         for face in (-1, 1):
             ear = rounded([(-0.034, foot), (0.034, foot), (0.012, 0.012), (-0.012, 0.012)], 0.008)
             plate(part.use("PAINT_GREY"), ear, [], 0.006, hold + self.axis * face * 0.013, X, Z)
+        part.use("BLACK").washer(hold, self.axis, 0.0100, 0.0175, 0.018)
         part.use("STEEL").bar(hold - self.axis * 0.020, hold + self.axis * 0.020, 0.0045)
         part.livery = [tuple(point) for point in part.points]
         for one in (part, *part.small):
@@ -97,23 +122,48 @@ class NoseDoor:
         part.use("RED").sheet(corners, [(0, 1, 2, 3)])
 
     def _gooseneck(self, part, y):
-        """A bent arm that reaches from the hinge over the hole's edge to the door and runs along it."""
-        pin = self._place(y, (0, 0))
-        line = [pin, self._place(y, (-0.030, 0.046)), self._place(y, (-0.066, 0.040))]
-        for width, lift in ((0.275, 0.016), (0.225, 0.006), (0.165, 0.006)):
-            line.append(at(width, y, skin.belly(width, y) + THICK + lift))
-        line, rings = curve(line, 3), []
-        for i, place in enumerate(line):
-            way = unit(line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)])
-            rings.append(oval(place, np.cross(self.axis, way), self.axis, 0.0125 if i < 9 else 0.008, 0.008, 5, 8))
-        part.use("PAINT_GREY").loft(rings)
-        part.washer(pin, self.axis, 0.0060, 0.0170, 0.018)
+        """A bent flat casting that reaches from the hinge over the hole's edge to the door, with a slot and a hole, and
+        a flange with a wavy edge that is screwed to the door."""
+        pin, up = self._place(y, (0, 0)), np.cross(X, self.axis)
+
+        def on_door(width, lift):
+            place = at(width, y, skin.belly(width, y) + PAN + lift)
+            return place - self.axis * np.dot(place - pin, self.axis)
+
+        line = [pin, self._place(y, (-0.034, 0.054)), self._place(y, (-0.072, 0.052)),
+                *(on_door(*spot) for spot in ((0.275, 0.026), (0.225, 0.016), (0.165, 0.007)))]
+        line = [(float(np.dot(place - pin, X)), float(np.dot(place - pin, up))) for place in curve(line, 2)]
+        way = np.gradient(np.array(line), axis=0)
+        side = np.stack([-way[:, 1], way[:, 0]], 1) / np.linalg.norm(way, axis=1)[:, None]
+        half = np.interp(np.linspace(0, 1, len(line)), (0, 0.2, 0.35, 0.5, 0.7, 1),
+                         (0.012, 0.010, 0.012, 0.018, 0.015, 0.006))
+        rims = [[tuple(place) for place in line + side * half[:, None] * face] for face in (1, -1)]
+        slot, bolt = np.array(on_line(line, 0.56)), np.array(on_line(line, 0.40))
+        along = unit(np.array(on_line(line, 0.62)) - slot)
+        holes = [tuple(slot + along * x + np.array([-along[1], along[0]]) * z) for x, z in rounded(
+            [(-0.020, -0.0075), (0.020, -0.0075), (0.020, 0.0075), (-0.020, 0.0075)], 0.0070)]
+        plate(part.use("PAINT_GREY"), rims[0] + rims[1][::-1], [holes], 0.013, pin, X, up)
+        toward = self.axis * (1 if y > self.pin[1] else -1)             # the flange looks to the door's nearer end
+        near, far = on_door(0.275, 0.002), on_door(0.165, 0.002)
+        middle, long = (near + far) / 2, np.linalg.norm(far - near) / 2
+        lobes = [(-long, 0), (long, 0), (long, 0.024), (long * 0.55, 0.024), (long * 0.35, 0.014), (long * 0.2, 0.026),
+                 (-long * 0.2, 0.026), (-long * 0.35, 0.014), (-long * 0.55, 0.024), (-long, 0.024)]
+        if self.name == FRONT:                              # hardly ever seen open: a plain flange without screws
+            lobes = [lobes[0], lobes[1], lobes[2], lobes[-1]]
+        plate(part, rounded(lobes, 0.006, 1), [], 0.0045, middle, far - near, toward, 0.001)
+        screws = part.details("SCREWS", 2).use("STEEL")
+        for share in (-0.8, 0.0, 0.8) if self.name == REAR else ():
+            place = middle + (far - near) / 2 * share + toward * 0.017
+            screws.turn(place + up * 0.0018, up, [(0, 0.0038), (0.0022, 0.0034), (0.0026, 0)], 6)
+        eye = pin + X * bolt[0] + up * bolt[1]
+        part.use("BLACK").bar(eye - self.axis * 0.010, eye + self.axis * 0.010, 0.0075, 8)
+        part.use("PAINT_GREY").washer(pin, self.axis, 0.0060, 0.0170, 0.018)
         part.use("STEEL").bar(pin - self.axis * 0.022, pin + self.axis * 0.022, 0.0062)
 
     def _jack(self, name, tag):
         y = JACK_AT[self.name]
         self.hold = self.turned([self._place(y, JACK_HOLD)], self.rest)[0]
-        self.top = self._place(y, JACK_TOP)
+        self.top = self._place(y, JACK_TOP[self.name])
         rod, cylinder = Part(name + "_ROD" + tag, self.hold, self.door), Part(name + "_CYLINDER" + tag, self.top)
         way, long = unit(self.top - self.hold), float(np.linalg.norm(self.top - self.hold))
         shortest = min(self.reach(angle) for angle in range(0, 101, 5))
@@ -121,7 +171,7 @@ class NoseDoor:
         rod.use("CHROME").bar(self.hold + way * 0.008, self.hold + way * (shortest - 0.022), 0.0060)
         start = long - shortest + 0.030
         cylinder.use("PAINT_GREY").turn(self.hold, way, [
-            (start, 0.0065), (start, 0.0150), (start + 0.014, 0.0160), (start + 0.018, 0.0135), (long - 0.030, 0.0135),
+            (start, 0.0065), (start, 0.0105), (start + 0.012, 0.0110), (start + 0.016, 0.0095), (long - 0.030, 0.0095),
             (long - 0.012, 0.0080)])
         cylinder.use("STEEL").washer(self.top, self.axis, 0.0047, 0.0110, 0.014)
         cylinder.bar(self.top - self.axis * 0.020, self.top + self.axis * 0.020, 0.0045)

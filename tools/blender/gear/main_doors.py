@@ -1,20 +1,23 @@
 """The three panels of a main door, the rod that ties the lower one to the leg, and their hinges.
 
 Photos 005, 009, 010, 015 and 043 show them open, 082, 089 and 090 closed; the operating manual's drawing (14-01-00)
-gives their names, the rod and the brush seal along the arch. Ribs and hinges are a guess.
+gives their names, the rod and the brush seal along the arch, whose width is from 005. Ribs and hinges are a guess.
 """
+import math
+
 import numpy as np
 
 from blender.gear import skin
 from blender.gear.fold import turned
 from blender.gear.fold_main import flat
-from blender.gear.panels import GAP, THICK, inward, opened, panel, patch, rib
+from blender.gear.panels import GAP, THICK, inward, moved, opened, panel, patch, rib
 from blender.gear.plates import block
 from blender.gear.sizes import DOOR_ENDS, DOOR_HIGH_ENDS, DOOR_ROD, DOOR_SEAM, at
 from blender.gear.solids import Part, unit
 
 X, Y, Z = np.eye(3)
 FRONT, REAR = DOOR_ENDS[0] - GAP, DOOR_ENDS[1] + GAP
+EDGE = 0.074                        # width of the screwed plate along the arch, 005 and D-CSNC
 TONGUE = 0.200                      # how far the lower panel's front web reaches past the hinge, 005 and 010
 
 
@@ -75,9 +78,33 @@ def lower(tag, hole, middle_part):
         rib(part, [(grid[i][j], inward(grid, i, j)) for i in range(2, len(stations) - 2)], X, high=0.010)
     _web(part, hole)
     _brush(part, hole, grid, stations)
+    _arch_screws(part.details("SCREWS", 2).use("STEEL"), hole)
     _rod_bracket(part, doors)
     _hinges(part, grid, stations)
     return opened(part, doors.seam, flat(DOOR_SEAM), doors.lower_open)
+
+
+def lower_open(doors, points):
+    """Places on the closed lower panel where they lie with the gear down."""
+    return moved(points, doors.seam, flat(DOOR_SEAM), doors.lower_open)
+
+
+def arch_line(hole, off, steps):
+    """Points on the skin that lie `off` metres outside the wheel arch, front to rear, as far as the panel goes."""
+    radius, line = hole.radius + off, []
+    for turn in np.linspace(1.45, -1.45, steps):
+        out, y = hole.wheel + radius * math.cos(turn), hole.forward + radius * math.sin(turn)
+        if REAR < y < FRONT and out > hole.low_width(y) + 0.004:
+            line.append(at(out, y, skin.belly(out, y)))
+    return line
+
+
+def _arch_screws(screws, hole):
+    """The single screws that hold the plate along the arch."""
+    for place in arch_line(hole, EDGE - 0.012, 11):
+        beside = at(place[0] + 0.01, place[1], skin.belly(place[0] + 0.01, place[1]))
+        out = unit(np.cross(beside - place, Y))
+        screws.turn(place - Z * 0.0002, out if out[2] < 0 else -out, [(0, 0.0042), (0.0012, 0.0036), (0.0016, 0)], 6)
 
 
 def _web(part, hole):
@@ -103,7 +130,7 @@ def _brush(part, hole, grid, stations):
             holder.append([edge + to_wheel * along + into * deep for along, deep in (
                 (-0.016, THICK - 0.001), (0.004, THICK - 0.001), (0.004, 0.017), (-0.016, 0.017))])
             bristles.append([edge + to_wheel * along + into * deep for along, deep in (
-                (0.003, 0.012), (0.024, 0.008), (0.024, 0.010), (0.003, 0.016))])
+                (0.003, 0.012), (0.045, 0.011), (0.045, 0.013), (0.003, 0.016))])
     part.use("CADMIUM").loft(holder)
     part.use("RUBBER").loft(bristles)
 

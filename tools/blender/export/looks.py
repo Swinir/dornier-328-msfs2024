@@ -5,15 +5,17 @@ name, the sample's is written (its list is in tests/gltf_test.py); the names of 
 writes. Every choice that only the sim can confirm has a comment that starts with CHECK. Standard library only.
 """
 from blender.export import textures
-from blender.materials import MATERIALS
+from blender.materials import LENS_ALPHA, MATERIALS
 
-GLOW = {"ANNUNCIATOR": (1.0, 0.55, 0.12)}  # what is dark by itself and shines in another colour: amber
+# What shines in another colour than it has: the panels' white lamps, as photos of the dimmed cockpit show them.
+GLOW = {"LIGHT_WHITE_PANELS": (1.0, 0.70, 0.46)}
 # How bright a thing shines, in candela per square metre: the sim takes emissiveFactor as colour times this. Estimates
 # from the documentation's examples. CHECK: tune them in the sim, readable at noon and not blinding at night.
-LUMINANCE = {"SCREEN": 1000.0, "LETTERING": 1000.0, "ANNUNCIATOR": 1000.0, "LAMP": 1000.0, "BEACON": 1000.0,
+LUMINANCE = {"SCREEN": 1000.0, "LETTERING": 1000.0, "LAMP": 1000.0, "PANELS": 1000.0, "BEACON": 1000.0,
              "STROBE": 1000.0, "TAXI": 90000.0, "LANDING": 200000.0}
 # Word in a lamp's node -> its row above. A lamp's material is LIGHT_<COLOUR>_<ROW>, one for each brightness.
-LAMPS = {"LANDING": "LANDING", "NOSE_LAMP": "TAXI", "TAXI": "TAXI", "BEACON": "BEACON", "STROBE": "STROBE"}
+LAMPS = {"LANDING": "LANDING", "NOSE_LAMP": "TAXI", "TAXI": "TAXI", "BEACON": "BEACON", "STROBE": "STROBE",
+         "PANELS_": "PANELS"}
 NOT_REPEATING = {"clampUVX": True, "clampUVY": True}
 REPEATING = {"clampUVX": False, "clampUVY": False}
 ALONG_U = {"clampUVX": False, "clampUVY": True}   # rows of rivets, the tread of a tyre
@@ -22,16 +24,22 @@ RELIEF_ONLY = (0.0, 0.0, 0.0, 1.0, 0.0, 0.0)      # painted rivets: the document
 ALL = (1.0, 1.0, 1.0, 1.0, 0.0, 1.0)              # seams: opaque only where there is dirt or bare metal
 ALL_BUT_RELIEF = (1.0, 1.0, 1.0, 0.0, 1.0, 0.0)   # lettering: the skin's relief stays
 DIRT = (1.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+# A word behind the dark face of a button: nearly unseen until it shines. The share of its colour is an estimate.
+# CHECK: the sim adds its light in full although so little of its colour is laid on.
+DARK_UNTIL_LIT = (0.05, 0.0, 0.0, 0.0, 1.0, 0.0)
 FACTORS = ("baseColorBlendFactor", "metallicBlendFactor", "roughnessBlendFactor", "normalBlendFactor",
            "emissiveBlendFactor", "occlusionBlendFactor")
 LIES_ON = {"decalChan0": True, "decalChan1": False, "decalChan2": True}  # scenery, terrain, aircraft: one must be on
 DECALS = {  # material -> (factors, draw order: higher lies on top)
     "DECAL_RIVETS": (RELIEF_ONLY, 0), "DECAL_SEAMS": (ALL, 1), "DECAL_LABELS": (ALL_BUT_RELIEF, 10),
-    "DECAL_COCKPIT": (ALL_BUT_RELIEF, 10), "DECAL_DIRT": (DIRT, 20)}
+    "DECAL_COCKPIT": (ALL_BUT_RELIEF, 10), "DECAL_LEGEND": (DARK_UNTIL_LIT, 10), "DECAL_DIRT": (DIRT, 20)}
 LACQUER = {"clearcoatRoughnessFactor": 0.08, "clearcoatNormalFactor": 0.3}  # estimate: washed, not new
 PANE_ALPHA = {"WINDSCREEN": 0.01, "CABIN_WINDOW": 0.03}  # the documentation starts at 0.01; cabin panes a little darker
 COLLISION, OCCLUDER = "COLLISION", "OCCLUDER"  # of helper meshes that nobody sees: not in materials.py
 SHADED = "_SHADED"  # ends the name of a material that also has the part's baked shade
+# Materials whose colour is nearly another's, painted as that one: each material costs the sim a draw call a part.
+JOINED = {"BLACK": "PLASTIC_BLACK", "LINE_RED": "RED", "PANEL": "PLASTIC_GREY"}
+JOINED_INSIDE = {**JOINED, "CADMIUM": "STEEL", "REFLECTOR": "CHROME", "RUBBER": "GLARESHIELD"}  # there on small things
 TYRES = {"TYRE_NOSE": "TYRE", "TYRE_LEFT": "TYRE", "TYRE_RIGHT": "TYRE"}  # one each: their textures turn apart
 
 
@@ -41,10 +49,10 @@ def lamp(name, node):
 
 
 def base(name):
-    """The material of materials.py behind one that the exporter made: a tyre's, a lamp's or a seam's."""
+    """The material of materials.py behind one that the exporter made: a tyre's, a lamp's, a seam's or a lit word's."""
     if name.startswith("LIGHT_"):
         return "_".join(name.split("_")[:2])
-    return "DECAL_RIVETS" if name == "DECAL_SEAMS" else TYRES.get(name, name)
+    return {"DECAL_SEAMS": "DECAL_RIVETS", "DECAL_LEGEND": "DECAL_COCKPIT", **TYRES}.get(name, name)
 
 
 def kind(name):
@@ -111,7 +119,7 @@ def decal(document, entry, name):
 def glass(document, entry, name):
     colour, metal, rough = MATERIALS[name][1:]
     entry.update(alphaMode="BLEND", pbrMetallicRoughness={
-        "baseColorFactor": list(colour) + [0.15], "metallicFactor": metal, "roughnessFactor": rough})
+        "baseColorFactor": list(colour) + [LENS_ALPHA.get(name, 0.15)], "metallicFactor": metal, "roughnessFactor": rough})
     # glassWidth is millimetres / 100. 0, the exporter's own start value: thin panes that bend nothing.
     entry["extensions"] = {"ASOBO_material_glass_v2": {"glassWidth": 0.0},
                            "ASOBO_material_shadow_options": {"noCastShadow": True}}
@@ -143,7 +151,7 @@ def shining(document, entry, name, screen):
     colour = [float(value) for value in MATERIALS[base(name)][1]]
     entry["pbrMetallicRoughness"] = {"baseColorFactor": colour + [1.0], "metallicFactor": 0.0,
                                      "roughnessFactor": MATERIALS[base(name)][3]}
-    bright = LUMINANCE[name if name in LUMINANCE else name.split("_")[-1]]
+    bright = LUMINANCE[name.split("_")[-1]]
     entry["emissiveFactor"] = [round(value * bright, 3) for value in GLOW.get(name, colour)]
 
 

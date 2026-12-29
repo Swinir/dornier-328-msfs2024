@@ -27,7 +27,9 @@ GYRATION = {"roll": 0.24, "pitch": 0.36, "yaw": 0.42}  # radii of gyration over 
 CREW = 85  # kg
 # door: side (-1 left), m from the nose to its middle, m from the centre line down to its sill; as in the 3D model
 DOORS = {"entrance": (-1, 4.008, 0.783), "cargo": (-1, 14.310, 0.728), "service": (1, 12.558, 0.818)}
-TRAVEL = {"nose": 0.4, "main": 0.5}  # ft that a leg gives under the aircraft at rest
+# As the legs of the 3D model (tools/blender/gear/sizes.py), so that its wheels stand on the ground:
+TRAVEL = {"nose": 0.72, "main": 0.81}  # ft that a leg gives under the aircraft at rest
+NOSE_DOWN = 0.062  # m that the ground under the nose wheels is nearer to the centre line than under the main ones
 
 MODEL = ("the model's origin is taken at %d %% MAC on the fuselage centre line; the model of #6 must agree"
          % (ORIGIN * 100))
@@ -39,7 +41,8 @@ MOI = ("radii of gyration %(roll).2f x half span (roll), %(pitch).2f x half leng
 TAIL = "its trailing edge at the root taken from photos, %.2f m ahead of the tail's end"
 ENGINE = "propeller's plane %.2f m behind the spinner's tip, which is placed from photos" % SPINNER
 DOOR = "placed from photos, as the door of the 3D model"
-SPRING = "; legs taken to give %(nose).1f ft (nose) and %(main).1f ft (main) at rest" % TRAVEL
+SPRING = "; legs give %(nose).2f ft (nose) and %(main).2f ft (main) at rest, from photos" % TRAVEL
+SLOPE = "aircraft at rest %.3f m nearer to the ground at the nose wheels, from photos" % NOSE_DOWN
 TANK = "fuel taken to lie at 40 % MAC and 30 % of the half span, in the wing"
 
 
@@ -138,7 +141,8 @@ VALUES = {
     "nose_z": (lambda g: -(main_wheels(g) - g("gear.wheelbase")) * M, GEAR),
     "main_x": (lambda g: g("gear.track") / 2 * M, None),
     "main_y": (lambda g: ground(g) * M - TRAVEL["main"], HEIGHT + SPRING),
-    "nose_y": (lambda g: ground(g) * M - TRAVEL["nose"], HEIGHT + SPRING),
+    "nose_y": (lambda g: (ground(g) + NOSE_DOWN) * M - TRAVEL["nose"], HEIGHT + SPRING + "; " + SLOPE),
+    "rest_pitch": (lambda g: -math.degrees(math.atan(NOSE_DOWN / g("gear.wheelbase"))), SLOPE),
     "main_travel": (lambda g: TRAVEL["main"], SPRING[2:]),
     "nose_travel": (lambda g: TRAVEL["nose"], SPRING[2:]),
     "belly_y": (lambda g: (ground(g) + BELLY) * M, HEIGHT),

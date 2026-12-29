@@ -19,19 +19,21 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/checks.py` | Checks the aircraft project's files without the simulator: `python tools/checks.py` lists what is wrong. |
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
+| `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
 | `tools/package/` | The templates of the config files. |
 | `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
 | `tools/check_traps.py` | The check for what the sim takes without a word and then does not show. |
+| `tools/check_lights.py` | The check that each light is on a circuit of its own type. |
 | `tools/check_names.py` | The checks on named parts (tanks, pumps, buses) and on left mirroring right. |
 | `tools/check_files.py` | The two checks on the files as they stand: each one parses, and what is mandatory is there. |
 | `tools/check_tables.py` | What the checks ask for, as tables. One more thing to check is one more row. |
 | `tools/make_model.py` | Writes the 3D model, its textures and three pictures of it; `--check` says whether they are up to date. See [How a model is made](#how-a-model-is-made). |
 | `tools/placeholder.py` | The placeholder aircraft: its shape, its texture and its rudder's animation. |
 | `tools/model/` | What a model is made with: `mesh.py` and `shapes.py` (surfaces), `gltf.py` (the writer), `reader.py` and `rules.py` (reading back and checking), `png.py` and `views.py` (pictures), `simfiles.py` (the sim's side files). For the real aircraft: `document.py` (the writer for big models), `modular.py` (levels of detail, the parts' XML, the files that join them), `behaviours.py`, `controls.py` and `control_list.py` (what moves, lights up and can be clicked), `model_files.py` and `model_keys.py` (the checks). |
-| `data/model-behaviours.json` | What drives each animation and lamp of the model in the sim: one row each. |
+| `data/model-behaviours.json` | What drives each animation and lamp of the model in the sim, when each light on the panels shines, and which knob dims which lettering. |
 | `data/cockpit-controls.json` | The cockpit's controls, and which variable and event of the sim stand behind them. |
 | `tools/blender/build_aircraft.py` | Builds all parts in Blender and exports them. See [From Blender to the sim](#from-blender-to-the-sim). |
-| `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py` and `textures.py` (materials and their pictures), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
+| `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
 | `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`. |
@@ -58,7 +60,7 @@ project/
       aircraft.cfg                          the type's name, designator and ceiling
       flight_model.cfg                      weights, wheels, fuel tanks, geometry, aerodynamics, flaps, speeds
       engines.cfg                           the two turboprops and their propellers
-      systems.cfg                           electricity and the least of the other systems
+      systems.cfg                           electricity, lights and the least of the other systems
       ai.cfg, cockpit.cfg                   mandatory, nearly empty
     common/panel/panel.cfg                empty, but without it the sim hides the aircraft
     common/model/, common/texture/        the 3D model: see "How a model is made"
@@ -126,8 +128,9 @@ with its files. It reads them only: it cannot say that the simulator accepts the
 | Well formed | Every `.cfg`, `.xml`, `.json` and `.loc` parses. No section or key is there twice. A `.cfg` has `[VERSION]` with `major` 1 or more. |
 | Complete | The files, sections and keys that the SDK documentation calls mandatory are there. |
 | Traps | The package takes and puts the aircraft in `SimObjects/Airplanes/Do328-110`, and nothing is left from the 2020 sim (`[VARIATION]` or `[LOADING]` in `aircraft.cfg`, a `sound.cfg`). The sim reports none of these. |
+| Lights | Each light in `systems.cfg` has the keys it needs, and its `Index` is there. `Index` counts the circuits of the light's own type; it is not the number of the `circuit.N`. With 0 or none, every light circuit switches the light. |
 | Names | Each tank, pump, line and bus has a name of its own, and a name that another part refers to is there. |
-| Mirrored | A seat, wheel, tank or engine on one side has its other half at the same place on the other side. |
+| Mirrored | A seat, wheel, tank, engine or light on one side has its other half at the same place on the other side. |
 | Consistent | What is written in several places, such as the number of engines, is the same in all of them. |
 | True to the aircraft | A value that the data sheet holds equals it in the key's unit, within a tolerance. |
 | Generated files | Each file a tool writes is what the tool writes now. |
@@ -222,8 +225,28 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
   coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the
   build runs for those that are missing or older than its scripts.
+- **Few materials.** Every material costs the sim time, and the documentation allows 65 for the whole interior. `JOINED`
+  and `JOINED_INSIDE` in `looks.py` list those that are painted as another of nearly the same colour. Inside, a material
+  that covers little of a part has no baked shade, so that it is one with that of the panels and the cabin.
 - **Behaviour code** is written from the two tables in `data/`. A control that the sim knows nothing of keeps its state
-  in a variable `L:DO328_<NAME>`.
+  in a variable `L:DO328_<NAME>`. The `about` texts in the tables explain the fields of a row.
+- **Lights on the panels.** Each word or mark that lights by itself is an object `PANELS_LEGEND_<CONTROL>_<WORD>` with
+  the property `glow` = `LEGEND` and becomes a node of its own; it is nearly black until it is lit. Its code is a row of
+  `lights` in `data/model-behaviours.json`, follows from `toggle` of its button, or reads `L:DO328_<CONTROL>_<WORD>`.
+- **Lettering** that stands still is one node for each knob that dims it, `PANELS_LETTERS_<KNOB>`; `dimmer()` in
+  `tools/blender/panels/places.py` says which knob that is. Lettering on a moving part follows the rows of
+  `lettering`. At night the overhead shines orange and the breakers' name strips yellow-green, with their white lines:
+  `night.py` there gives each label its `light`, and `labels.py` draws it into the emissive picture.
+- **Which side makes light.** The lamps in the model only glow: they light up nothing. Their code reads
+  `LIGHT ... ON` of their circuit. The light that falls on the ground, the wing, the fin, the panels and the cabin
+  comes from the `lightdef` lines of `systems.cfg`, one for each lamp and in the same place (`tools/package_lights.py`:
+  move both together). None of them names a mesh to make glow, so nothing shines twice. The dimmer knobs send their
+  place to potentiometers 1 to 13. Lettering glows by our own variable of the knob; the light that it throws hangs on
+  the potentiometer. The lamps on the nose leg and in the steps move, so the part brings their `lightdef` in a
+  `systems.cfg` of its own, with the node it hangs on: `part_lights` in `data/model-behaviours.json`. Potentiometers 14
+  and 15 put them out while the gear is up or the door is shut.
+- **Doors inside.** A click on the leaf of the cockpit's or the lavatory's door turns `L:DO328_DOOR_COCKPIT` or
+  `L:DO328_DOOR_LAVATORY` over: `click` in the row of the animation.
 - **Checks.** `python tools/model/model_files.py <folder> [texture folder]` lists what does not agree between glTF,
   XML and textures. It knows the documentation, not the sim: `check` in the table and `CHECK` in `looks.py` mark what
   a person has to look at in the sim.

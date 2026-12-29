@@ -12,7 +12,7 @@ from blender.cockpit.places import DOORWAY, FLOOR, RACK_Y
 from blender.cockpit.shapes import Solid, frame, place
 
 FACE_X = -DOORWAY          # the rack's side that it folds against
-MIDDLE_Y = RACK_Y - 0.225
+MIDDLE_Y = RACK_Y - 0.090    # so far forward, and flat, that the cockpit door can swing past: estimate
 
 
 def cushion(size, at, name, into):
@@ -34,7 +34,7 @@ def tray(solid, x, y, z, long, high):
     ring = [(-long / 2, -high / 2), (long / 2, -high / 2), (long / 2, high / 2 - 0.10), (long / 2 - 0.07, high / 2),
             (-long / 2 + 0.03, high / 2), (-long / 2, high / 2 - 0.03)]
     at = frame((x, y, z), (1, 0, 0))
-    solid.plate(fit.rounded(ring, 0.012, 3), 0.070, LINING, at, 0.006, 2, back=True)
+    solid.plate(fit.rounded(ring, 0.012, 3), 0.060, LINING, at, 0.006, 2, back=True)
     solid.box((0.012, long * 0.7, 0.020), "BARE_METAL", place((x + 0.004, y, z - high * 0.25)), 0.003, 1)
     solid.box((0.012, long * 0.7, 0.020), "BARE_METAL", place((x + 0.004, y, z + high * 0.10)), 0.003, 1)
     for a in (-1, 1):
@@ -45,34 +45,34 @@ def tray(solid, x, y, z, long, high):
 
 def hinges(solid):
     """Two brackets on the rack with locking pins on their lanyards, and the red release trigger."""
-    for y in (MIDDLE_Y - 0.150, MIDDLE_Y + 0.150):
+    for y in (MIDDLE_Y - 0.120, MIDDLE_Y + 0.120):
         solid.box((0.050, 0.040, 0.060), "STEEL", place((FACE_X + 0.025, y, FLOOR + 0.360)), 0.004, 1)
         solid.tube([(FACE_X + 0.030, y - 0.032, FLOOR + 0.360), (FACE_X + 0.030, y + 0.032, FLOOR + 0.360)],
-                   [0.007, 0.007], "CADMIUM", sides=10)
+                   [0.007, 0.007], "STEEL", sides=10)
         loop = [(FACE_X + 0.030, y + 0.032, FLOOR + 0.360), (FACE_X + 0.045, y + 0.050, FLOOR + 0.330),
                 (FACE_X + 0.040, y + 0.030, FLOOR + 0.300), (FACE_X + 0.012, y + 0.010, FLOOR + 0.325)]
         solid.tube([tuple(p) for p in soft.smooth_path(loop, 4)], [0.0012] * 13, "STEEL", sides=5)
-    solid.box((0.020, 0.050, 0.036), "RED", place((FACE_X + 0.085, RACK_Y - 0.030, FLOOR + 0.480)), 0.006)
+    solid.box((0.020, 0.050, 0.036), "RED", place((FACE_X + 0.078, MIDDLE_Y + 0.120, FLOOR + 0.330)), 0.006)
 
 
 def belts(solid):
     """The reel box high on the rack with the shoulder strap hanging down to the lap belt."""
-    top = Vector((FACE_X + 0.030, RACK_Y - 0.390, 0.420))
+    top = Vector((FACE_X + 0.032, MIDDLE_Y - 0.050, 0.420))
     solid.box((0.060, 0.080, 0.100), "PLASTIC_BLACK", place(top), 0.010)
-    line = soft.smooth_path([top + Vector((0.020, 0, -0.050)), top + Vector((0.030, 0.004, -0.250)),
-                             top + Vector((0.030, 0.012, -0.480)), top + Vector((0.034, 0.030, -0.640))], 4)
+    line = soft.smooth_path([top + Vector((0.020, 0, -0.050)), top + Vector((0.046, 0.004, -0.250)),
+                             top + Vector((0.046, 0.012, -0.480)), top + Vector((0.050, 0.030, -0.640))], 4)
     end = webbing(solid, [Vector(p) for p in line], [Vector((1, 0, 0.05)).normalized()] * len(line))
     solid.box((0.050, 0.060, 0.010), "CHROME", end @ place((0, 0.030, 0)), 0.003, 1)
 
 
 def build(into):
-    """The folded seat: pan below, back rest above, both flat against the rack."""
+    """The folded seat: pan below, back rest above, both flat against the rack, clear of the door's way."""
     metal = Solid()
-    tray(metal, FACE_X + 0.165, MIDDLE_Y, FLOOR + 0.590, 0.400, 0.420)
-    tray(metal, FACE_X + 0.095, MIDDLE_Y - 0.010, FLOOR + 0.980, 0.370, 0.520)
+    tray(metal, FACE_X + 0.072, MIDDLE_Y, FLOOR + 0.560, 0.330, 0.420)
+    tray(metal, FACE_X + 0.068, MIDDLE_Y - 0.004, FLOOR + 1.045, 0.320, 0.520)
     hinges(metal)
     belts(metal)
     oxygen.observer(metal, frame((-0.560, RACK_Y + 0.006, 0.150), (0, 1, 0)), into)
     metal.thing("COCKPIT_JUMP_SEAT", into)
-    cushion((0.065, 0.375, 0.300), (FACE_X + 0.090, MIDDLE_Y, FLOOR + 0.540), "COCKPIT_JUMP_SEAT_PAN", into)
-    cushion((0.050, 0.345, 0.390), (FACE_X + 0.040, MIDDLE_Y - 0.010, FLOOR + 0.930), "COCKPIT_JUMP_SEAT_BACK", into)
+    cushion((0.056, 0.305, 0.300), (FACE_X + 0.036, MIDDLE_Y, FLOOR + 0.530), "COCKPIT_JUMP_SEAT_PAN", into)
+    cushion((0.050, 0.300, 0.390), (FACE_X + 0.034, MIDDLE_Y - 0.004, FLOOR + 1.000), "COCKPIT_JUMP_SEAT_BACK", into)

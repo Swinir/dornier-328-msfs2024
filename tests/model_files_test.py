@@ -15,11 +15,12 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
+import cfg  # noqa: E402
 from blender.export import looks  # noqa: E402
 from blender.materials import MATERIALS  # noqa: E402
 from gltf_test import EXTENSIONS_SEEN, SEEN_IN_THE_SAMPLE  # noqa: E402
 from model import behaviours, control_list, controls, document, install, model_files, model_keys  # noqa: E402
-from model import modular, reader, rules  # noqa: E402
+from model import modular, part_lights, reader, rules  # noqa: E402
 
 PICTURE = "DO328_TEST_ALBD.PNG"
 CONTROLS = {
@@ -317,6 +318,12 @@ class LooksTest(unittest.TestCase):
             self.assertEqual(looks.base(name), "LIGHT_WHITE")
             self.assertEqual(max(self.entry(name)["emissiveFactor"]), bright)
 
+    def test_a_white_lamp_of_the_panels_is_warmer_than_others(self):
+        panels, cabin = (self.entry(looks.lamp("LIGHT_WHITE", node))["emissiveFactor"]
+                         for node in ("PANELS_LAMP_TEST_EMG", "CABIN_LAMPS"))
+        self.assertEqual(panels, [1000.0, 700.0, 460.0])
+        self.assertLess(panels[2], cabin[2])
+
     def test_a_seam_has_its_own_colour_and_the_rivets_relief(self):
         look = self.entry("DECAL_SEAMS")["extensions"]["ASOBO_material_geometry_decal"]
         self.assertEqual((look["baseColorBlendFactor"], look["normalBlendFactor"]), (1.0, 1.0))
@@ -342,8 +349,8 @@ class LooksTest(unittest.TestCase):
         self.assertEqual([looks.shaded(name) for name in ("STEEL", "TYRE_LEFT", "WINDSCREEN", "DECAL_SEAMS")],
                          [True, True, False, False])
 
-    def test_an_annunciator_shines_in_its_own_colour(self):
-        red, green, blue = self.entry("ANNUNCIATOR")["emissiveFactor"]
+    def test_a_white_lamp_of_the_panels_shines_in_a_warm_colour(self):
+        red, green, blue = self.entry("LIGHT_WHITE_PANELS")["emissiveFactor"]
         self.assertTrue(red == 1000 > green > blue)
 
     def test_a_decal_lies_on_the_aircraft(self):
@@ -353,13 +360,72 @@ class LooksTest(unittest.TestCase):
         made = self.entry("PROPELLER")
         self.assertEqual((made["extras"], made["alphaMode"]), ({"ASOBO_material_code": "Propeller"}, "OPAQUE"))
 
-    def test_lamps_and_annunciators_get_behaviour_code(self):
+    def test_lamps_get_behaviour_code(self):
         made = document.Document()
-        for node, name in (("PANELS_LAMP_FIRE", "ANNUNCIATOR"), ("BODY_BEACON", "LIGHT_RED_BEACON"), ("X", "STEEL")):
+        for node, name in (("PANELS_LAMP_FIRE", "LIGHT_RED_PANELS"), ("BODY_BEACON", "LIGHT_RED_BEACON"),
+                           ("X", "STEEL")):
             made.mesh(made.node(node), [(made.material({"name": name}), *strip(1))])
         lamps = modular.lamps_of(made.finish("x.bin")[0])
         self.assertEqual(lamps, ["PANELS_LAMP_FIRE", "BODY_BEACON"])
         self.assertIn("(L:DO328_LAMP_FIRE)", "\n".join(behaviours.code("interior", [], lamps)))
+
+    def test_a_legend_is_dark_until_it_is_lit_and_shares_the_lettering_s_picture(self):
+        legend = self.entry("DECAL_LEGEND")
+        self.uses("DO328_DECAL_COCKPIT_ALBD", "DO328_DECAL_COCKPIT_EMIS")
+        self.assertGreater(max(legend["emissiveFactor"]), 0)
+        look = legend["extensions"]["ASOBO_material_geometry_decal"]
+        self.assertLess(look["baseColorBlendFactor"], 0.2)
+
+    def test_joined_materials_are_known_and_nearly_the_same(self):
+        for name, other in looks.JOINED.items():
+            with self.subTest(name):
+                (kind, colour, metal, _), (kept, close, shine, _) = MATERIALS[name], MATERIALS[other]
+                self.assertEqual((kind, metal), (kept, shine))
+                self.assertLess(max(abs(a - b) for a, b in zip(colour, close)), 0.06)
+                self.assertNotIn(other, looks.JOINED)
+
+
+class LightsTest(unittest.TestCase):
+    """The lights on moving parts, and that the tables of the model fit the aircraft's systems.cfg."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.table, cls.cockpit = behaviours.load(), controls.load()
+        cls.systems = cfg.read(modular.AIRCRAFT / "common/config/systems.cfg", "systems.cfg")
+        cls.lights = [cls.systems.hashmap("LIGHTS", "lightdef.%d" % number)
+                      for number, _ in enumerate(cls.systems.numbered("LIGHTS", "lightdef"))]
+
+    def test_a_part_with_such_a_lamp_brings_its_light(self):
+        text = part_lights.config(self.table, ["GEAR_NOSE_LAMP_L", "X"], "Written")
+        self.assertIn("lightdef.0 = Name:TaxiLeft #Type:6 #Index:1 #", text)
+        self.assertIn("#Node:GEAR_NOSE_LAMP_L #", text)
+        self.assertNotIn("lightdef.1", text)
+        self.assertIsNone(part_lights.config(self.table, ["X"], "Written"))
+
+    def test_its_potentiometer_follows_the_part(self):
+        text = "\n".join(behaviours.code("exterior", [], nodes=["GEAR_NOSE_LAMP_L", "GEAR_NOSE_LAMP_R"]))
+        ET.fromstring(text)
+        self.assertEqual(text.count("14 (&gt;K:2:LIGHT_POTENTIOMETER_SET)"), 1)
+        for row in self.table["part_lights"]["rows"]:
+            self.assertEqual(depth(row["when"]), 1)
+
+    def test_every_potentiometer_of_a_light_is_turned_by_something(self):
+        turned = {int(hit) for row in self.cockpit["sim"].values()
+                  for hit in re.findall(r" (\d+) \(>K:2:LIGHT_POTENTIOMETER_SET\)", row.get("set", ""))}
+        used = {int(light["PotentiometerIndex"]) for light in self.lights} - {0}
+        self.assertEqual(used - turned, set())
+        self.assertFalse(turned & {row["potentiometer"] for row in self.table["part_lights"]["rows"]})
+
+    def test_every_circuit_that_a_lamp_or_a_switch_asks_for_is_there(self):
+        """With its number, which counts the circuits of one type; the name of the pedestal's is the simulator's own."""
+        kinds = [self.systems.hashmap("ELECTRICAL", "circuit.%d" % (number + 1))["Type"]
+                 for number, _ in enumerate(self.systems.numbered("ELECTRICAL", "circuit"))]
+        codes = " ".join([row["code"] for row in self.table["lamps"]]
+                         + [row.get("variable", "") for row in self.cockpit["sim"].values()])
+        asked = re.findall(r"A:LIGHT ([A-Z]+)(?: ON)?(?::(\d+))?,", codes)
+        self.assertGreater(len(asked), 12)
+        for kind, number in asked:
+            self.assertGreaterEqual(kinds.count("CIRCUIT_LIGHT_" + kind), int(number or 1), kind)
 
 
 class BehavioursTest(unittest.TestCase):
@@ -380,20 +446,74 @@ class BehavioursTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(depth(behaviours.filled(row["code"])), 1)
 
+    def test_the_stack_of_every_light_and_every_knob_s_lettering(self):
+        table, cockpit = behaviours.load(), controls.load()
+        for name, code in behaviours.lights(table, cockpit).items():
+            with self.subTest(name):
+                self.assertEqual(depth(behaviours.filled(table["lights"]["around"] % code)), 1)
+        clips = {control["clip"] for control in cockpit["controls"]}
+        for row in table["lettering"]["knobs"]:
+            self.assertTrue(not row["knob"] or "CTL_DIM_" + row["knob"] in clips, row)
+        self.assertEqual(depth(table["lettering"]["code"] % "OVERHEAD"), 1)
+
+    def test_a_legend_a_lamp_and_lettering_find_their_code(self):
+        table, cockpit = behaviours.load(), dict(CONTROLS, sim={"PACK": {"toggle": ["OFF"], "else": ["BAR"]}})
+
+        def code(node):
+            return behaviours.lamp_code(table, cockpit, node)
+        self.assertTrue(code("PANELS_LEGEND_PACK_OFF").startswith("(L:DO328_PACK) (L:DO328_LAMP_TEST) or"))
+        self.assertTrue(code("PANELS_LEGEND_PACK_BAR").startswith("(L:DO328_PACK) ! (L:DO328_LAMP_TEST) or"))
+        self.assertTrue(code("PANELS_LAMP_NOBODY").startswith("(L:DO328_LAMP_NOBODY) "))
+        self.assertIn("DO328_DIM_OVERHEAD", code("PANELS_LETTERS_OVERHEAD"))
+        self.assertEqual(code("PANELS_STATIC"), "")
+        self.assertIsNone(code("SOMETHING"))
+
+    def test_a_click_on_a_door_s_leaf_turns_its_variable_over(self):
+        nodes = ["CABIN_DOOR_LAVATORY", "CABIN_DOOR_LAVATORY_FOLD"]
+        text = "\n".join(behaviours.code("interior", ["DOOR_LAVATORY"], nodes=nodes))
+        ET.fromstring(text)
+        self.assertIn("<ANIM_NAME>DOOR_LAVATORY</ANIM_NAME>", text)
+        self.assertEqual(re.findall(r"<NODE_ID>(\w+)<", text), nodes)
+        self.assertEqual(text.count("<ON_EVENT>(L:DO328_DOOR_LAVATORY) ! (&gt;L:DO328_DOOR_LAVATORY)</ON_EVENT>"), 2)
+        for name, row in behaviours.load()["animations"].items():
+            self.assertEqual(depth(row.get("click", {"code": ""})["code"]), 0, name)
+
+    def test_only_the_part_with_the_clip_drives_the_cockpit_s_door(self):
+        def text(clip):
+            return "\n".join(behaviours.code("interior", [clip], nodes=["COCKPIT_DOOR"]))
+        self.assertIn("<NODE_ID>COCKPIT_DOOR<", text("DOOR_COCKPIT"))
+        self.assertNotIn("DOOR_COCKPIT", text("DOOR_LAVATORY"))
+
     def test_a_part_without_anything_that_moves_has_no_code(self):
         self.assertEqual(behaviours.code("exterior", []), [])
 
 
-def depth(code):
-    """How many values a piece of the sim's reverse Polish code leaves behind."""
-    left = 0
-    for word in re.findall(r"\([^)]*\)|\S+", code):
-        if word in ("+", "-", "*", "/", "%", "<", ">", "max", "min"):
-            left -= 1
-        elif word not in ("abs", "dnor"):
-            left += 1
-        if left < 1:
-            raise ValueError("%s: nothing to work on at %s" % (code, word))
+PAIRS = ("+", "-", "*", "/", "%", "<", ">", "<=", ">=", "==", "!=", "max", "min", "and", "or")  # two values make one
+
+
+def depth(code, left=0, block=False):
+    """How many values a piece of the sim's reverse Polish code leaves behind when it finds `left` of them. `code` may
+    also be the words still to come, up to the end of a block."""
+    words = code if block else iter(re.findall(r"\([^)]*\)|\S+", code))
+    before = None  # the values there were before the last if{, for its els{
+    for word in words:
+        if word == "}":
+            return left
+        if word == "if{":
+            before, left = left - 1, depth(words, left - 1, True)
+            alone = left == before
+            continue
+        if word == "els{":
+            other = depth(words, before, True)
+            assert other == left, "%s: the two ways leave different numbers of values" % code
+            alone = True
+            continue
+        assert before is None or alone, "%s: an if{ without els{ changes the number of values" % code
+        needs = 2 if word in PAIRS or word.startswith("(>K:2:") else 1 if word in ("abs", "dnor", "!", "r", "d") or \
+            word.startswith("(>") else 0
+        assert left >= needs, "%s: nothing to work on at %s" % (code, word)
+        left += {"abs": 0, "dnor": 0, "!": 0, "r": 0, "d": 1}.get(word, -1 if word in PAIRS else -needs or 1)
+    assert not block, "a block has no end"
     return left
 
 
@@ -404,7 +524,11 @@ class ControlsTest(unittest.TestCase):
         self.names = [one.get("ID") for one in ET.fromstring(self.text).iter("Component")]
 
     def test_the_repository_s_list_is_in_order(self):
-        self.assertEqual(controls.problems(controls.load()), [])
+        """A row may be ahead of the list, which only the next full build writes, when a panel has its control."""
+        panels = "".join(file.read_text(encoding="utf-8") for file in (ROOT / "tools/blender/panels").glob("*.py"))
+        found = [re.sub(r"^sim: CTL_(\w+) is no control$", lambda hit: "" if '"%s"' % hit[1] in panels else hit[0], one)
+                 for one in controls.problems(controls.load())]
+        self.assertEqual([one for one in found if one], [])
 
     def test_a_guard_becomes_the_cover_of_its_control(self):
         self.assertEqual(self.names, ["DO328_" + name for name in (
@@ -436,6 +560,41 @@ class ControlsTest(unittest.TestCase):
             ("CTL_D", "lever", [["up", 0], ["down", 100]])])
         self.assertEqual(json.loads(control_list.text({"about": "", "controls": found, "sim": {"A": {}}})),
                          {"about": "", "controls": found, "sim": {"A": {}}})
+
+    def test_the_stack_of_every_control_s_code(self):
+        table = controls.load()
+        for control in table["controls"]:
+            name = controls.name_of(control)
+            if name not in table["sim"]:
+                continue
+            with self.subTest(name):
+                row, (get, put, _) = table["sim"][name], controls.driven(control, table["sim"])
+                self.assertEqual(depth(get), 1)
+                self.assertEqual(depth(put, 0 if {"once", "toggle"} & set(row) else 1), 0)
+                self.assertEqual(depth(row.get("start", "1")), 1)
+
+    def test_a_button_that_turns_our_variable_over_and_what_follows(self):
+        table = {"controls": CONTROLS["controls"][1:2],
+                 "sim": {"FIRE": {"toggle": ["ON"], "after": "(L:DO328_FIRE) (>K:PUMP)"}}}
+        self.assertEqual(controls.problems(table), [])
+        text = "\n".join(controls.code(table, ["CTL_FIRE"])[1])
+        self.assertIn("<ON_EVENT>(L:DO328_FIRE) ! (&gt;L:DO328_FIRE) (L:DO328_FIRE) (&gt;K:PUMP)</ON_EVENT>", text)
+        self.assertNotIn("ON_RELEASE", text)
+
+    def test_our_own_variables_start_where_the_controls_stand(self):
+        table = {"controls": [dict(CONTROLS["controls"][4], rest=30), dict(CONTROLS["controls"][3], rest=40),
+                              CONTROLS["controls"][0]],
+                 "sim": {"NAV_LIGHTS": {"variable": "L:DO328_NAV_LIGHTS", "set": "(>L:DO328_NAV_LIGHTS)",
+                                        "start": "(A:LIGHT NAV, bool)"}}}
+        text = " ".join(controls.start(table["controls"], table["sim"]))
+        for words in ("1 (&gt;L:DO328_MODE)", "40 (&gt;L:DO328_DIM)", "(A:LIGHT NAV, bool) (&gt;L:DO328_NAV_LIGHTS)"):
+            self.assertIn(words, text)
+        self.assertEqual(controls.start(CONTROLS["controls"], CONTROLS["sim"]), [])
+
+    def test_the_sim_hears_where_a_knob_of_our_own_starts(self):
+        row = {"variable": "L:DO328_DIM", "set": "(>L:DO328_DIM) 1 (>K:LAMP)", "start": "50", "send": True}
+        text = " ".join(controls.start(CONTROLS["controls"], {"DIM": row}))
+        self.assertIn("50 (&gt;L:DO328_DIM) 1 (&gt;K:LAMP)", text)
 
     def test_faults_in_the_list(self):
         broken = json.loads(json.dumps(CONTROLS))

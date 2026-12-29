@@ -1,6 +1,6 @@
-"""What shows through the spinner's holes and round its rear edge: the screws, the blades' cuffs and the hub.
-
-All sizes but the places of the screws are estimates: no photo shows a propeller without its spinner."""
+"""What shows through the spinner's holes and round its rear edge: the screws, the blades' clamp collars, the hub and
+the back plate. Photos 6582647, 6582649 and 6582651 show a propeller without its spinner; sizes were read from them
+against the blade's root, 0.102 m thick, and are good to about 1 cm."""
 import math
 
 import numpy as np
@@ -10,9 +10,18 @@ from blender.propeller.blade import BLADES
 
 SCREWS = (-17.2, -7.2, 7.2, 17.2)  # degrees from the middle between two blades: photos 001 and 009, 24 in all
 SCREW_AT = spinner.PROFILE[0][0] + 0.029  # ahead of the blades: photo 001
-HEAD, HIGH = 0.0058, 0.0022
-CUFF = ((0.150, 0.066), (0.196, 0.070), (0.202, 0.064), (0.202, 0.040))      # distance from the shaft, radius
-CORE = ((-0.148, 0.265), (-0.140, 0.160), (0.105, 0.150), (0.150, 0.070), (0.330, 0.0))  # ahead of the blades, radius
+HEAD, HIGH = 0.0058, 0.0026
+FLAT = 0.214              # from the shaft to the hub's six flat sides, on which the blades stand
+# the round collar at a blade's root: distance from the shaft, radius. A clamp lies round its outer half
+COLLAR = ((0.212, 0.0550), (0.2360, 0.0550), (0.2365, 0.0585), (0.2580, 0.0585), (0.2585, 0.0535), (0.2640, 0.0535),
+          (0.2650, 0.0480))
+# metres ahead of the blades, distance from the shaft to the middle of a side
+BLOCK = ((-0.106, 0.190), (-0.088, FLAT), (0.080, FLAT), (0.100, 0.185), (0.112, 0.120), (0.112, 0.0))
+CYLINDER = ((0.112, 0.112), (0.190, 0.112), (0.200, 0.080), (0.200, 0.035), (0.330, 0.035), (0.330, 0.0))
+# The back plate is a dish. Its rim lies inside the spinner's rear edge, where the 24 screws hold it, so it is 0.584 m
+# across. The search for photos read 0.65 m from 6582649, but such a rim would stand out behind the spinner.
+PLATE = ((-0.112, 0.0), (-0.112, 0.2780), (-0.117, 0.2850), (-0.149, 0.2865), (-0.149, 0.2918), (-0.112, 0.2925),
+         (-0.108, 0.2900), (-0.108, 0.0))
 
 
 def turned(profile, around, place):
@@ -48,19 +57,32 @@ def screws():
             side = np.array([math.cos(turn), 0.0, -math.sin(turn)])
             third = np.cross(side, out)
             foot = np.array([far * math.sin(turn), SCREW_AT, far * math.cos(turn)])
-            yield turned(((-0.001, HEAD), (HIGH, HEAD * 0.75), (HIGH, 0.0)), 7,
+            yield turned(((-0.001, HEAD), (HIGH * 0.6, HEAD * 0.85), (HIGH, HEAD * 0.45), (HIGH, 0.0)), 7,
                          lambda along, a, b, *at, foot=foot, out=out, side=side, third=third:
                          foot + out * along + side * a - third * b)
 
 
-def cuffs():
-    """The ring round each blade's root, just inside the spinner's holes."""
+def collars():
+    """The clamp collar round each blade's root, just inside the spinner's holes."""
     for blade in range(BLADES):
         turn = math.tau * blade / BLADES
         out, side = np.array([math.sin(turn), 0, math.cos(turn)]), np.array([math.cos(turn), 0, -math.sin(turn)])
-        yield turned(CUFF, 14, lambda along, a, b, out=out, side=side: out * along + side * a + np.array([0, 1, 0]) * b)
+        yield turned(COLLAR, 18,
+                     lambda along, a, b, out=out, side=side: out * along + side * a + np.array([0, 1, 0]) * b)
 
 
-def core():
-    """The hub: closes the view through the holes."""
-    return turned(CORE, 18, lambda along, a, b: np.array([a, along, b]))
+def block():
+    """The six-sided hub. Its flat sides look at the blades."""
+    corner, turn = 1 / math.cos(math.pi / BLADES), math.pi / BLADES
+    return turned([(along, far * corner) for along, far in BLOCK], BLADES, lambda along, a, b: np.array(
+        [a * math.cos(turn) + b * math.sin(turn), along, b * math.cos(turn) - a * math.sin(turn)]))
+
+
+def cylinder():
+    """The black pitch cylinder ahead of the hub, and the oil tube."""
+    return turned(CYLINDER, 18, lambda along, a, b: np.array([a, along, b]))
+
+
+def plate(around):
+    """The black back plate, which closes the spinner from behind."""
+    return turned(PLATE, around, lambda along, a, b: np.array([a, along, b]))

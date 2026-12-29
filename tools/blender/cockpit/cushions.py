@@ -8,6 +8,7 @@ Axes of a seat: x right, y forward, z up from the floor; y = 0 where the back me
 import math
 
 import numpy as np
+from mathutils import Vector
 
 from blender.cockpit import soft
 from blender.cockpit.shapes import Solid
@@ -120,7 +121,33 @@ def cushion(name, shapes, low, high, woolly, into, parent):
             size = np.maximum((slope * slope).sum(1), 0.2)
             points[edge] = spots - np.clip(slope * (measure(spots) / size)[:, None], -0.007, 0.007)
     names = ["SHEEPSKIN" if one else "FABRIC" for one in wool]
-    return Solid().add(points, faces, "FABRIC", slots=names).thing(name, into, parent, sharp=70)
+    solid = Solid().add(points, faces, "FABRIC", slots=names)
+    for line in borders(ring[wool]):
+        seam = [Vector(point) for point in evened(points[line])]
+        solid.tube(seam, [0.0036] * len(seam), "FABRIC", sides=5, closed=True)
+    return solid.thing(name, into, parent, sharp=70)
+
+
+def borders(faces):
+    """The closed lines round a patch of faces, as numbers of points in their order."""
+    edges = {(a, b) for face in faces.tolist() for a, b in zip(face, face[1:] + face[:1])}
+    ahead, lines = {a: b for a, b in edges if (b, a) not in edges}, []
+    while ahead:
+        start, here = ahead.popitem()
+        line = [start]
+        while here != start and here in ahead:
+            line.append(here)
+            here = ahead.pop(here)
+        if len(line) > 12:
+            lines.append(line)
+    return lines
+
+
+def evened(line):
+    """Every fourth point of a closed line, made smooth: the sewn seam hides the steps of the faces below it."""
+    for _ in range(8):
+        line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4
+    return line[::4]
 
 
 def build(name, into, parent):

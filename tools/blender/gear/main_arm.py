@@ -89,5 +89,7 @@ def shock(tag, body, arm_part):
     piston.use("STEEL").turn(SHOCK_TOP, -way, [(0.020, 0.020), (0.040, 0.036), (0.050, 0.0385), (0.066, 0.0385),
                                                (0.069, 0.036)])
     piston.washer(SHOCK_TOP, X, 0.0135, 0.0255, 0.050)
-    piston.bar(SHOCK_TOP - way * 0.058 + front * 0.034, SHOCK_TOP - way * 0.058 + front * 0.064, 0.0065)
+    piston.turn(SHOCK_TOP - way * 0.058, front, [(0.030, 0.0140), (0.044, 0.0130), (0.045, 0.0075), (0.054, 0.0075),
+                                                 (0.055, 0.0050), (0.066, 0.0045), (0.066, 0)], 12)
+    piston.use("YOKE_BLUE").washer(SHOCK_TOP - way * 0.0745, way, 0.0340, 0.0355, 0.010, 20, 0.0005)
     return cylinder, piston

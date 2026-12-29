@@ -296,6 +296,56 @@ class Traps(Fixture):
         self.assertEqual(checks.traps(self.build({self.PACKAGE: "<AssetPackage>"})), [])
 
 
+class Lights(Fixture):
+    """Lights and their circuits. Index counts the circuits of the light's own type."""
+    SYSTEMS = COMMON + "config/systems.cfg"
+    LEFT = ("lightdef.0 = Name:Left #Type:5 #Index:1 #LocalPosition:-28,-3,5 #LocalRotation:7,0,0 "
+            "#EffectFile:FX #PotentiometerIndex:0\n")
+    RIGHT = LEFT.replace("lightdef.0 = Name:Left", "lightdef.1 = Name:Right").replace("-28,-3", "-28,3").replace(
+        "Index:1", "Index:2", 1)
+    TEXT = VERSION + """[ELECTRICAL]
+circuit.1 = Name:Panel #Type:CIRCUIT_GENERAL_PANEL
+circuit.2 = Name:LandingLeft #Type:CIRCUIT_LIGHT_LANDING
+circuit.3 = Name:LandingRight #Type:CIRCUIT_LIGHT_LANDING
+
+[LIGHTS]
+""" + LEFT + RIGHT
+
+    def found(self, old="", new="", more=None):
+        self.assertIn(old, self.TEXT)
+        return checks.lights(self.build({self.SYSTEMS: self.TEXT.replace(old, new, 1), **(more or {})}))
+
+    def test_good_lights_pass(self):
+        self.assertEqual(self.found(), [])
+        self.assertEqual(checks.mirrored(self.build({self.SYSTEMS: self.TEXT})), [])
+
+    def test_the_number_of_the_circuit_instead_of_the_number_within_its_type(self):
+        self.one(self.found("Index:2", "Index:3"), "project/%s:12: [LIGHTS] lightdef.1: Index: found 3, wanted 1 to 2"
+                 % self.SYSTEMS, "CIRCUIT_LIGHT_LANDING")
+
+    def test_an_index_that_joins_the_general_group(self):
+        self.one(self.found("Index:2", "Index:0"), "Index: found 0, wanted 1 to 2")
+        self.one(self.found(" #Index:2", ""), "Index: found nothing, wanted 1 to 2")
+
+    def test_a_light_without_a_circuit_of_its_type(self):
+        self.one(self.found("Name:Left #Type:5", "Name:Left #Type:6"), "lightdef.0", "CIRCUIT_LIGHT_TAXI")
+
+    def test_an_ambient_light_needs_no_circuit(self):
+        self.assertEqual(self.found("Name:Left #Type:5 #Index:1", "Name:Left #Type:13"), [])
+
+    def test_a_type_that_there_is_not(self):
+        self.one(self.found("Name:Left #Type:5", "Name:Left #Type:14"), "Type: found 14, wanted 1 to 13")
+
+    def test_a_missing_key_and_a_missing_sign_between_two(self):
+        self.one(self.found(" #EffectFile:FX", ""), "found no EffectFile")
+        self.one(self.found("Name:Left #Type:5", "Name:Left Type:5"), "lightdef.0: found no Type")
+
+    def test_a_part_s_light_uses_the_circuits_of_the_whole_aircraft(self):
+        gear = tables.AIRCRAFT + "/attachments/swinir/Gear/config/systems.cfg"
+        self.assertEqual(self.found(more={gear: VERSION + "[LIGHTS]\n" + self.LEFT}), [])
+        self.one(self.found(more={gear: VERSION + "[LIGHTS]\n" + self.LEFT.replace("Index:1", "Index:3", 1)}), gear)
+
+
 class Named(Fixture):
     """Tanks, pumps and lines, joined by their names."""
     MODEL = COMMON + "config/flight_model.cfg"
@@ -336,7 +386,7 @@ Line.1 = Name:Cross #Source:LeftWing #Destination:rightwing
 
     def test_the_real_project_has_parts_to_check(self):
         seen = [place[2] for place in check_names.places(checks.PROJECT)]
-        for key in ("station_load.0", "point.1", "Tank.1", "Engine.0"):
+        for key in ("station_load.0", "point.1", "Tank.1", "Engine.0", "lightdef.0"):
             self.assertIn(key, seen)
 
 

@@ -80,9 +80,26 @@ def lay(name, faces, material, into, depth=0.0, inwards=False, parent=None, at=(
 
 def _livery(place, centre):
     """The livery sheet's place of a corner, on the same side as the middle of its face."""
-    x, y, z = surface.place(place[0], surface.signed(place[1]))
-    x = math.copysign(max(abs(x), 1e-7), 1.0 if centre[1] < 1 else -1.0)
-    return paint.body((x, y, z), surface.paint_line(place[0]), rear=centre[0] > paint.HALF)
+    return _on_sheet(surface.place(place[0], surface.signed(place[1])), 1 if centre[1] < 1 else -1,
+                     centre[0] > paint.HALF)
+
+
+def _on_sheet(point, side, rear):
+    """The livery sheet's place of a point in the aircraft's axes, kept on the side (1 right, -1 left) of its face."""
+    x, y, z = point
+    return paint.body((math.copysign(max(abs(x), 1e-7), side), y, z), surface.paint_line(-y), rear)
+
+
+def livery(made):
+    """Lets the livery run on from the skin over a solid that stands on it, by where each corner really is. The
+    object's origin must be the aircraft's."""
+    painted = made.data.materials.find("PAINT_BODY")
+    for face in made.data.polygons:
+        if face.material_index == painted:
+            for corner, point in zip(face.loop_indices, face.vertices):
+                made.data.uv_layers["UV1"].data[corner].uv = _on_sheet(
+                    made.data.vertices[point].co, face.center.x, -face.center.y > paint.HALF)
+    return made
 
 
 def rim(name, outline, profile, material, into, parent=None, at=(0, 0, 0), slots=None, away=False, origin=None,
@@ -91,17 +108,19 @@ def rim(name, outline, profile, material, into, parent=None, at=(0, 0, 0), slots
     towards the middle of the opening, metres inside the skin, and where the wall faces there: 0 out of the skin,
     90 towards the opening's middle, 180 into the cabin. The same place twice makes a hard edge. `away` turns
     it round for the edge of a door, which faces away from its middle. `slots` gives a material per step, `origin`
-    is as in lay(). `share(place)` makes the walls shallower from place to place, for a ramp."""
+    is as in lay(). `share(place)` makes the walls shallower from place to place, for a ramp. Walls of PAINT_BODY lie
+    on the livery sheet folded out beside the outline."""
     origin = Vector(at if origin is None else origin)
     ends = [spot(place) for place in outline]
     middle = sum((point for point, _ in ends), Vector()) / len(ends)
-    rings, turned = [], []
+    rings, turned, walls = [], [], []
     for i, (point, out) in enumerate(ends):
         along = (ends[(i + 1) % len(ends)][0] - ends[i - 1][0]).normalized()
         inward = out.cross(along).normalized()
         if inward.dot(middle - point) < 0:
             inward = -inward
         wall = -inward if away else inward
+        walls.append(wall)
         part = share(outline[i]) if share else 1.0
         rings.append([point + inward * far - out * deep * part - origin for far, deep, _ in profile])
         turned.append([out * math.cos(math.radians(turn)) + wall * math.sin(math.radians(turn))
@@ -125,7 +144,12 @@ def rim(name, outline, profile, material, into, parent=None, at=(0, 0, 0), slots
                 corners.reverse()
             faces.append([m * size + n for m, n in corners])
             normals += [turned[m][n] for m, n in corners]
-            uv += [(runs[i + 1] if m == j else runs[i], downs[n]) for m, n in corners]
+            if ([material] if isinstance(material, str) else material)[slots[k] if slots else 0] == "PAINT_BODY":
+                centre = (ends[i][0] + ends[j][0]) / 2
+                uv += [_on_sheet(ends[m][0] + walls[m] * downs[n], centre.x, -centre.y > paint.HALF)
+                       for m, n in corners]
+            else:
+                uv += [(runs[i + 1] if m == j else runs[i], downs[n]) for m, n in corners]
             kinds.append(slots[k] if slots else 0)
     points = [point for ring in rings for point in ring]
     made = kit.mesh(name, points, faces, material, into, parent, at, slots=kinds, uv=uv)
@@ -140,13 +164,12 @@ def at(back, z, side):
 
 
 def raised(name, outline, height, material, into, parent=None, origin=None, holes=(), edge=0.0015):
-    """A cover lying on the skin, `height` metres thick, with a small round edge; the livery on it if painted so."""
+    """A cover lying on the skin, `height` metres thick, with a small round edge; PAINT_BODY gives it the livery."""
     top = lay(name, panel(outline, holes, step=0.07), material, into, -height, parent=parent, origin=origin)
-    sides = "PAINT_WHITE" if material == "PAINT_BODY" else material
     for i, line in enumerate((outline, *holes)):
         way = edge if i else -edge
         profile = [(0.0, -height, 0), (way, -height * 0.6, 80), (way, 0.002, 90)]
-        rim("%s_EDGE_%d" % (name, i), line, profile, sides, into, top, away=not i, origin=origin)
+        rim("%s_EDGE_%d" % (name, i), line, profile, material, into, top, away=not i, origin=origin)
     return top
 
 

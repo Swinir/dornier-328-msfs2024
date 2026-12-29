@@ -1,20 +1,22 @@
 """The glareshield: its blue face with clocks and lights, and the padded black shelf over it.
 
-The outline comes from photos 031, 032 and 036 through places.py; the shelf's top, which no photo shows, is an
-estimate that ends at the windscreen.
+The outline comes from photos 031, 032 and 036 through places.py. Checked through the solved cameras of 031 and of two
+more cockpits: the flat middle of the edge ends 0.23 to 0.26 m from the centre line there. The shelf's top, which no
+photo shows, is an estimate that ends at the windscreen.
 """
 from mathutils import Vector
 
 from blender.panels import guidance, paints, screens
-from blender.panels.board import LIT, Board, make
+from blender.panels.board import Board, make
 from blender.panels.kinds import lay_out
-from blender.panels.legends import AMBER, RED
+from blender.panels.legends import AMBER, RED, WHITE
 from blender.panels.places import BROW, BROW_THICK, BROW_THIN, FACE_TIP, GLARE, GLARE_HEIGHT, MAIN, MAIN_TOP
 from blender.panels.solids import Solid, tube
 
 MM = 0.001
 HALF = 0.247                # where the face bends back towards the sides
-ACROSS = (-0.672, -0.65, -0.60, -0.53, -0.45, -0.37, -0.30, -0.247, -0.18, -0.09, 0.0)
+ACROSS = (-0.672, -0.651, -0.645, -0.630, -0.60, -0.53, -0.45, -0.37, -0.30, -0.247, -0.18, -0.09, 0.0)
+ROUND = ((0.630, 0.009), (0.645, 0.004), (0.651, -0.008))    # x, and how far over or under the straight upper edge
 SQUARE = {"wide": 20.0, "painted": False}
 
 
@@ -45,8 +47,10 @@ def grid(rows, paint, after=None, other=None):
 def build(into):
     """The glareshield: its top, padded edge, face and side lights."""
     stations = list(ACROSS) + [-x for x in reversed(ACROSS[:-1])]
-    top = [(0.0, *GLARE.at(0, GLARE_HEIGHT).yz), (HALF, *GLARE.at(HALF, GLARE_HEIGHT).yz), FACE_TIP,
-           (0.672, -1.975, 0.110)]
+    bend = (HALF, *GLARE.at(HALF, GLARE_HEIGHT).yz)
+    tip = [between([bend, FACE_TIP], x) for x, _ in ROUND]   # the face ends round (all photos)
+    tip = [(x, y, z + lift) for (x, y, z), (_, lift) in zip(tip, ROUND)]
+    top = [(0.0, *GLARE.at(0, GLARE_HEIGHT).yz), bend, *tip, (0.672, -1.975, 0.110)]
     shelf = []
     for x in stations:
         _, edge_y, edge_z = between(BROW, x)
@@ -74,7 +78,7 @@ def build(into):
             "legends": [("WARNG", RED, 3.2, 2.7), ("CAUTN", AMBER, -3.2, 2.7)]}),
                  ("GS_CNCL_" + side, "button", way * 248, 31, {
                      **SQUARE, "says": "GS CNCL", "page": "93, 797",
-                     "legends": [("GS", LIT, 3.4, 2.6), ("CNCL", AMBER, -3.4, 2.4, {"boxed": True})]})]
+                     "legends": [("GS", WHITE, 3.4, 2.6), ("CNCL", AMBER, -3.4, 2.4, {"boxed": True})]})]
         board.pill("GS CNCL", way * 0.248, 0.0125, 0.023)
         screens.clock(side, way * 0.310, 0.051, GLARE.moved(0, 0, -0.0035), into)
     lay_out(board, rows)
@@ -83,11 +87,19 @@ def build(into):
 
 def face(into, top):
     """The blue face, bent back at both ends, and the plate under it that runs forward to the main panel."""
-    upper = [Vector(top[2]), Vector(top[1]), Vector(top[1]), Vector(top[2])]
     lower = [Vector(FACE_TIP) - Vector((0, 0, 0.016)), GLARE.at(HALF, 0), GLARE.at(HALF, 0),
              Vector(FACE_TIP) - Vector((0, 0, 0.016))]
     behind = [MAIN.at(0.590, 0.012), MAIN.at(HALF, MAIN_TOP), MAIN.at(HALF, MAIN_TOP), MAIN.at(0.590, 0.012)]
     lip = [point + Vector((0, 0.0012, -0.0030)) for point in lower]
     rows = [[Vector((way * point.x, point.y, point.z)) for way, point in zip((-1, -1, 1, 1), row)]
-            for row in (behind, lip, lower, upper)]
-    make("PANELS_GLARESHIELD_FACE", grid(rows, paints.BLUE), into, sharp=20)
+            for row in (behind, lip, lower)]
+    solid = grid(rows, paints.BLUE)
+    right = [Vector(point) for point in top[1:-1]]          # the upper edge from the bend to the tip
+    left = [Vector((-point.x, point.y, point.z)) for point in right]
+    below, first = 2 * len(lower), len(solid.points)         # the lower edge's points in the grid
+    solid.points += [tuple(point) for point in left + right]
+    ends = first + len(left)
+    solid.faces += [(below, below + 1, *range(first, ends)), (below + 1, below + 2, ends, first),
+                    (below + 2, below + 3, *reversed(range(ends, ends + len(right))))]
+    solid.paints += [paints.BLUE] * 3
+    make("PANELS_GLARESHIELD_FACE", solid, into, sharp=20)

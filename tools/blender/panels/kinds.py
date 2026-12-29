@@ -105,14 +105,14 @@ def key(board, name, u, v, row):
     made["detail"] = 1
     kit.moves(made, "CTL_" + name, [[0, {}], [100, {"slide": (0, 0, -0.0012)}]])
     if row.get("face"):
-        board.text(row["face"], u, v, row.get("size", 2.6) * MM, 0.0041, made, "PANELS_LEGEND_" + name)
+        board.text(row["face"], u, v, row.get("size", 2.6) * MM, 0.0041, made, "PANELS_FACE_" + name)
     write_down("CTL_" + name, made, "button", row.get("says", row.get("face", name)), {"OUT": 0, "IN": 100},
                **proof(row))
 
 
 def lamp(board, name, u, v, row):
     """A round light."""
-    rim, lens = fasteners.lamp(row.get("radius", 3.2) * MM, row.get("paint", "LAMP_GLASS"))
+    rim, lens = fasteners.lamp(row.get("radius", 3.2) * MM, row.get("paint", "LIGHT_WHITE"))
     board.fix(rim, u, v)
     made = board.thing("PANELS_LAMP_" + name, lens, u, v)
     written(board, u, v, row, (12, 0))

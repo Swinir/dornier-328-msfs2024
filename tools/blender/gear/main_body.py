@@ -122,7 +122,12 @@ def _lugs(part):
                    (0.090, -0.014), (0.080, 0.036), (0.030, 0.036), (-0.018, 0.030)], 0.022)
     for face in (-1, 1):
         plate(part, ear, [circle(0, 0, 0.0135)], 0.017, SHOCK_TOP + X * face * 0.0345, Y, Z, 0.002)
-    part.use("STEEL").bar(SHOCK_TOP - X * 0.047, SHOCK_TOP + X * 0.047, 0.0132)
+        for rim in (-0.0060, 0.0060):          # a milled groove runs along each ear's upper edge
+            block(part, SHOCK_TOP + X * (face * 0.0345 + rim) + vec(0, 0.040, 0.0345), X, Z, 0.0045, 0.006, 0.066,
+                  0.0008)
+        part.washer(SHOCK_TOP + X * face * 0.0440, X, 0.0128, 0.0255, 0.0060, 14)
+    part.use("STEEL").turn(SHOCK_TOP - X * 0.050, X, [(0, 0.0095), (0, 0.0132), (0.100, 0.0132), (0.100, 0.0095)],
+                           closed=True)
     boss = at(STAY_LOW[0], MAIN_PIVOT[1], STAY_LOW[2])
     part.use("PAINT_GREY").turn(boss - Y * 0.035, Y, [(0, 0.040), (0.004, 0.044), (0.108, 0.044), (0.1115, 0.041)])
     part.use("STEEL").turn(boss + Y * 0.070, Y, [(0, 0.026), (0.056, 0.026), (0.056, 0.0345), (0.064, 0.0345),

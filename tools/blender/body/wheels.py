@@ -1,5 +1,6 @@
 """The holes for the wheels. Their edges belong to the gear (tools/blender/gear/openings.py), which cuts its doors from
-the same lines and builds the wells; here the skin only gets the hole and the thickness of its edge."""
+the same lines and builds the wells; here the skin only gets the hole and the thickness of its edge,
+in the livery's colours (091)."""
 from blender.body import grid, sheets, surface
 from blender.gear import openings as gear
 
@@ -14,4 +15,4 @@ def outlines():
 
 def build(into, holes):
     for name in ("GEAR_NOSE", "GEAR_LEFT", "GEAR_RIGHT"):
-        sheets.rim("BODY_%s_HOLE" % name, holes[name], EDGE, "PAINT_WHITE", into)
+        sheets.rim("BODY_%s_HOLE" % name, holes[name], EDGE, "PAINT_BODY", into)

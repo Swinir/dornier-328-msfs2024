@@ -25,12 +25,17 @@ def stations(start, end):
     return [start + (end - start) * i / count for i in range(count + 1)]
 
 
+def height(value, angle):
+    """A height over the drum, which is a number or a function of the angle."""
+    return value(angle) if callable(value) else value
+
+
 def strip(left, right, start, end, paint, above=0.0, narrow=None):
-    """A strip round the drum. `narrow` = (left, right) at the front end, for a wedge."""
-    far, angles = DRUM_RADIUS + above, stations(start, end)
+    """A strip round the drum, `above` its surface. `narrow` = (left, right) at the front end, for a wedge."""
+    angles = stations(start, end)
     ends, solid = narrow or (left, right), Solid()
     for i, angle in enumerate(angles):
-        share = i / (len(angles) - 1)
+        share, far = i / (len(angles) - 1), DRUM_RADIUS + height(above, angle)
         solid.points += [spot(ends[0] + (left - ends[0]) * share, angle, far),
                          spot(ends[1] + (right - ends[1]) * share, angle, far)]
     for i in range(len(angles) - 1):
@@ -40,10 +45,10 @@ def strip(left, right, start, end, paint, above=0.0, narrow=None):
 
 
 def wall(x, start, end, low, high, paint, way):
-    """An upright side along an arc between two distances from the axis, looking to the left (-1) or the right (1)."""
+    """An upright side along an arc between two heights over the drum, looking to the left (-1) or the right (1)."""
     angles, solid = stations(start, end), Solid()
     for angle in angles:
-        solid.points += [spot(x, angle, low), spot(x, angle, high)]
+        solid.points += [spot(x, angle, DRUM_RADIUS + height(value, angle)) for value in (low, high)]
     for i in range(len(angles) - 1):
         face = (2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2)
         solid.faces.append(face if way < 0 else face[::-1])
@@ -52,7 +57,8 @@ def wall(x, start, end, low, high, paint, way):
 
 
 def slab(left, right, angle, low, high, paint, way):
-    """A flat end across the drum at an angle, looking forward (1) or backward (-1)."""
+    """A flat end across the drum at an angle, between two heights over it, looking forward (1) or backward (-1)."""
+    low, high = DRUM_RADIUS + low, DRUM_RADIUS + high
     points = [spot(left, angle, low), spot(right, angle, low), spot(right, angle, high), spot(left, angle, high)]
     return Solid(points, [(0, 1, 2, 3) if way < 0 else (3, 2, 1, 0)], [paint])
 
@@ -72,6 +78,7 @@ def text(name, words, x, degrees, height, into, colour=LIT, above=0.0, upright=0
     angle, side = math.radians(degrees), math.radians(upright)
     ahead, out = (0.0, math.cos(angle), math.sin(angle)), (0.0, -math.sin(angle), math.cos(angle))
     up = (-math.sin(side), ahead[1] * math.cos(side), ahead[2] * math.cos(side))
-    return decals.label(name, words, height, drum(degrees, x, above + 0.0003), out, up, None, into, "DECAL_COCKPIT",
-                        colour,
-                        "lit")
+    made = decals.label(name, words, height, drum(degrees, x, above + 0.0003), out, up, None, into, "DECAL_COCKPIT",
+                        colour, "lit")
+    made["glow"] = "PEDESTAL"
+    return made

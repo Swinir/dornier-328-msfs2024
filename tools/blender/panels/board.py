@@ -8,10 +8,11 @@ import math
 from mathutils import Matrix
 
 from blender import decals, kit
-from blender.panels import paints, shading
+from blender.panels import night, paints, shading
+from blender.panels.places import dimmer
 from blender.panels.solids import Solid, bar, rect, ring
 
-LIT = (0.90, 0.90, 0.88)
+LIT = (0.82, 0.81, 0.76)      # a slightly greyed warm white: daylight photos
 CONTROLS = []       # what controls.json will list, filled while the panels are built
 
 
@@ -29,8 +30,9 @@ def make(name, solid, into, parent=None, matrix=None, sharp=35.0):
 
 def write_down(clip, thing, kind, label, positions, sure=True, **more):
     """Adds a control to the list: `positions` maps each position's name to the clip's percent."""
-    CONTROLS.append({"clip": clip, "object": thing.name, "kind": kind, "label": label, "positions": positions,
-                     "sure": sure, **more})
+    positions = {place.replace("\n", " "): abs(percent) for place, percent in positions.items()}
+    CONTROLS.append({"clip": clip, "object": thing.name, "kind": kind, "label": label.replace("\n", " "),
+                     "positions": positions, "sure": sure, **more})
 
 
 def save(path):
@@ -77,13 +79,18 @@ class Board:
         return make(name, solid, self.into, parent, matrix)
 
     def text(self, words, u, v, height=0.0026, w=0.0, parent=None, name=None, style="lit", colour=LIT, upright=0.0,
-             width=None):
-        """Letters on the panel, centred at a place; `upright` turns them anticlockwise, in degrees."""
+             width=None, glow=None):
+        """Letters on the panel, centred at a place; `upright` turns them anticlockwise, in degrees. Lit ones get the
+        property "glow": what lights them, or if none is given the knob that dims them, and their colour at night."""
         self.count += 1
         up = self.frame.up * math.cos(math.radians(upright)) - self.frame.across * math.sin(math.radians(upright))
         made = decals.label(name or "%s_TEXT_%03d" % (self.name, self.count), words, height, self.frame.at(u, v, w),
                             self.frame.out, up, None, self.into, "DECAL_COCKPIT", colour, style, parent, width)
         made["detail"] = 1 if height > 0.003 else 2
+        if glow:
+            made["glow"] = glow
+        elif style == "lit":
+            night.give(made, self.name, dimmer(self.name, self.frame.at(u, v, w)))
         return made
 
     def pill(self, words, u, v, width=0.024, height=0.0062):
@@ -101,6 +108,7 @@ class Board:
 
     def finish(self):
         """Makes the objects of everything that never moves."""
+        self.still = night.lines(self.name, self.still, self.frame, self.into, LIT)
         if self.still.faces:
             make(self.name, self.still, self.into, matrix=self.frame.matrix())
         if self.small.faces:

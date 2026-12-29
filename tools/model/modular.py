@@ -5,6 +5,7 @@ part, attachments/swinir/<Part>/model/, with the glTF files that tools/blender/b
 
   attachments/swinir/<Part>/model/<Part>.xml   the part's levels of detail and its behaviour code
   attachments/swinir/<Part>/attachment.cfg     the tag by which a livery finds the part
+  attachments/swinir/<Part>/config/systems.cfg   the lights on a moving part of it, where there are any
   common/model/model.cfg, exterior.xml, interior.xml, Do328_BASE.gltf   the empty base that carries the parts
   config/attached_objects.cfg of the preset    which parts hang on the base
 
@@ -18,7 +19,7 @@ import sys
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from model import behaviours, document  # noqa: E402
+from model import behaviours, document, part_lights  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AIRCRAFT = ROOT / "project" / "PackageSources" / "SimObjects" / "Airplanes" / "Do328-110"
@@ -58,9 +59,9 @@ def levels(folder):
 
 
 def lamps_of(model):
-    """The nodes whose mesh shines with a lamp's material."""
+    """The nodes whose mesh shines: lamps, lit words of buttons and the panels' lettering."""
     materials = {at for at, material in enumerate(model.get("materials", ()))
-                 if material["name"].startswith(("LIGHT_", "ANNUNCIATOR"))}
+                 if material["name"].startswith(("LIGHT_", "DECAL_LEGEND", "DECAL_COCKPIT"))}
     return [node["name"] for node in model["nodes"] if "mesh" in node
             and any(primitive["material"] in materials for primitive in model["meshes"][node["mesh"]]["primitives"])]
 
@@ -122,6 +123,10 @@ def files(aircraft):
             found[home + "model/%s.xml" % part] = part_xml(rows, side)
             found[home + "attachment.cfg"] = "; %s\n[VERSION]\nmajor = 1\nminor = 1\n\n[TAGS]\ntag.0 = %s\n" % (
                 behaviours.WRITTEN_BY, part.lower())
+            lights = part_lights.config(behaviours.load(), {node["name"] for node in rows[0][1]["nodes"]},
+                                        behaviours.WRITTEN_BY)
+            if lights:
+                found[home + "config/systems.cfg"] = lights
     for side in ("exterior", "interior"):
         found["common/model/%s.xml" % side] = xml([(BASE + ".gltf", None)])
     found["common/model/%s.gltf" % BASE] = json.dumps(base()[0], indent="\t") + "\n"

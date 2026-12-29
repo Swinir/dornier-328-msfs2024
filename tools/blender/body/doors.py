@@ -2,13 +2,13 @@
 its outside handle, turning on its hinge.
 
 The entrance door is known in every step (AAIB bulletin 3/2004, G-BWIR, figures 1 to 8): it is lifted a little,
-then swings out and down with the stairs on its inner side. The baggage and the service door are in outward.py."""
+then swings out and down with the stairs on its inner side. The baggage and the service door are in outward.py, the
+emergency hatches in exits.py."""
 from mathutils import Vector
 
 from blender import kit
-from blender.body import grid, handles, openings, sheets, stairs, surface, windows
+from blender.body import exits, grid, handles, openings, sheets, stairs, surface, windows
 from blender.body import outward as swing
-from blender.body.shapes import Pieces, frame
 
 GAP = 0.004
 THICK = 0.055  # estimate; the entrance door's edge in the bulletin's figure 6 looks about so deep
@@ -56,21 +56,6 @@ def outward(name, into):
     return door, middle
 
 
-def exit_inside(name, into, door):
-    """The inner side of an exit: the red lever above the window and the grip below it (328JET training paper)."""
-    side, front, rear, *_ = openings.DOORS[name]
-    middle, works = (front + rear) / 2, Pieces()
-    for z, size, material in ((0.262, (0.012, 0.250, 0.085), "PLASTIC_GREY"), (-0.400, (0.012, 0.160, 0.060), "BLACK")):
-        foot, out = sheets.spot(sheets.at(middle, z, side), THICK - 0.008)
-        axes = frame((0, 1, 0), out)
-        works.box(foot, (size[2], size[1], size[0]), material, axes)
-    foot, out = sheets.spot(sheets.at(middle, 0.262, side), THICK + 0.012)
-    works.tube([foot + Vector((0, 0.085, 0)), foot - Vector((0, 0.085, 0))], 0.010, "RED", 10)
-    foot, out = sheets.spot(sheets.at(middle, -0.378, side), THICK + 0.004)
-    works.tube([foot + Vector((0, 0.070, 0)), foot - Vector((0, 0.070, 0))], 0.008, "PLASTIC_GREY", 8)
-    works.made("BODY_DOOR_%s_WORKS" % name, into, door, bevel=0.002, detail=1, origin=Vector())
-
-
 def entrance(into):
     """The entrance door on its hinge at the sill, with the stairs. The hinge carries both; the door is lifted off its
     stops first. Fully open it hangs 0.23 m above the ground, as in the bulletin's figure 1."""
@@ -94,7 +79,8 @@ def build(into):
         leaves[name] = outward(name, into)
     swing.stops(into)
     for name in WINDOWS:
-        leaves[name] = leaf(name, into), Vector()
-        exit_inside(name, into, leaves[name][0])
+        leaves[name] = leaf(name, into, at=exits.middle(name)), exits.middle(name)
+        exits.inside(name, into, leaves[name][0])
+        exits.moves(name, leaves[name][0])
     handles.build(into, leaves)
     return made

@@ -100,7 +100,7 @@ def harness(name, seat, back, into, parent):
     tongue(solid, webbing(solid, *lie(tree, middle, free=(0,)), 0.036) @ place((0, 0.008, 0)))
     for side in (-1, 1):   # where the lap straps are bolted on
         solid.box((0.006, 0.030, 0.060), "STEEL", place((side * 0.262, -0.036, hip - 0.018), x=-18), 0.002, 1)
-        solid.lathe([(0.011, 0), (0.011, 0.004), (0.006, 0.007), (0, 0.007)], "CADMIUM",
+        solid.lathe([(0.011, 0), (0.011, 0.004), (0.006, 0.007), (0, 0.007)], "STEEL",
                     place((side * 0.265, -0.040, hip - 0.035), y=90 * side), 10)
     return solid.thing(name + "_HARNESS", into, parent, sharp=50)
 

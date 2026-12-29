@@ -14,17 +14,18 @@ from mathutils.bvhtree import BVHTree
 from blender import kit
 
 LIFT = 0.0006  # above the skin: the sim's manual allows up to 1 mm
+RIVETS = 0.0236  # from one flush rivet of the skin to the next: photo 7751434, four rows agree
 # The rows of the DECAL_RIVETS sheet: (number of the row from the bottom, height of the strip, length of one repeat),
 # in metres. The sheet has 16 rows of the same height.
 ROWS = {
-    "flush": (0, 0.016, 0.16),            # flush rivets 20 mm apart, one row
-    "flush double": (1, 0.040, 0.16),     # two rows, staggered
+    "flush": (0, 0.016, 8 * RIVETS),      # flush rivets, one row
+    "flush double": (1, 0.040, 8 * RIVETS),     # two rows 27 mm apart, staggered
     "dome": (2, 0.016, 0.16),             # domed rivets
     "screws": (3, 0.020, 0.32),           # countersunk cross-head screws 40 mm apart
     "fasteners": (4, 0.030, 0.40),        # quarter-turn fasteners 100 mm apart, as on cowlings
     "seam": (5, 0.010, 0.32),             # a butt joint between two sheets, no rivets
-    "seam riveted": (6, 0.050, 0.16),     # a butt joint with a flush row on each side
-    "lap": (7, 0.050, 0.16),              # a lap joint: a step with two rows above it
+    "seam riveted": (6, 0.050, 8 * RIVETS),     # a butt joint with a flush row on each side
+    "lap": (7, 0.050, 8 * RIVETS),        # a lap joint: a step with two rows above it
     "sealant": (8, 0.012, 0.32),          # a bead of sealant round glass and fairings
     "hinge": (9, 0.020, 0.16),            # a piano hinge
     "weld": (10, 0.010, 0.16),

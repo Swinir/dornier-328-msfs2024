@@ -44,15 +44,15 @@ def cadmium(t, base, rough):
 
 
 def exhaust(t, base, rough):
-    """Steel black with soot. Where it is thinner, heat has tinted the metal brown."""
+    """Dark grey steel under a film of soot, thicker in clouds. Heat has left hardly any colour: photo 2315835."""
     warm = t.cloud("warm", 2, 24, 1.5, (2.2, 1))
     scale = t.cloud("scale", 60, 420, 0.6)
-    bare = noise.step(t.cloud("soot", 3, 140, 1.3, (1, 2.5)), 0.6, 3.2)
-    tint = mix(shade(np.float32((0.115, 0.072, 0.045)) * np.mean(base) / 0.255, (scale, 0.06)), (0.090, 0.078, 0.072),
-               noise.step(warm, -0.4, 1.8))
-    rgb = mix(shade((0.0135, 0.0125, 0.0115), (scale, 0.07), (warm, 0.10)), tint, 0.70 * bare)
-    return dict(rgb=rgb, rough=np.clip(rough + 0.30 - 0.28 * bare + 0.04 * scale, 0.2, 1), metal=0.75 * bare,
-                height=t.relief(scale, 0.035), occlusion=1.0)
+    bare = 0.20 + 0.65 * noise.step(t.cloud("soot", 3, 140, 1.6, (1, 2.5)), -1.2, 2.6)
+    metal = mix(shade(base, (scale, 0.05)), np.float32((1.06, 1.0, 0.93)) * np.float32(base) * 0.85,
+                noise.step(warm, 0.0, 2.4))
+    rgb = mix(shade((0.020, 0.0195, 0.019), (scale, 0.07), (warm, 0.08)), metal, bare)
+    return dict(rgb=rgb, rough=np.clip(rough + 0.24 - 0.26 * bare + 0.04 * scale, 0.2, 1), metal=0.20 + 0.75 * bare,
+                height=t.relief(scale, 0.030), occlusion=1.0)
 
 
 MAKERS = {"BARE_METAL": sheet, "STEEL": steel, "CADMIUM": cadmium, "EXHAUST": exhaust}

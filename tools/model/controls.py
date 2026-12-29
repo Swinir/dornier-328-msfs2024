@@ -4,6 +4,9 @@ data/cockpit-controls.json lists the controls and, in `sim`, what those do that 
 such a row keeps its place in a variable of our own, L:DO328_<NAME>, for the systems' code to read. The sim's ASOBO_EX1
 templates do the clicking, the sound and the movement; the form is that of the documentation's page "Interaction
 Configurations".
+
+Rows of `sim` with `toggle` are lit buttons that only our own systems know: each push turns L:DO328_<NAME> over, which
+is 1 while the words in `toggle` are lit and 0 while those in `else` are (behaviours.py lights them); `after` runs then.
 """
 import json
 import pathlib
@@ -12,7 +15,7 @@ import re
 TABLE = pathlib.Path(__file__).resolve().parents[2] / "data" / "cockpit-controls.json"
 TEMPLATES = {"switch": "Switch", "guard": "Switch", "lever": "Lever", "button": "Button", "endless": "Knob_Infinite",
              "knob": "Knob_Finite"}  # kind -> the sim's template; one with positions: see component()
-FIELDS = {"clip", "object", "kind", "label", "positions"}
+FIELDS, MAY = {"clip", "object", "kind", "label", "positions"}, {"rest"}
 
 
 def load(path=TABLE):
@@ -29,7 +32,7 @@ def problems(table):
     found, seen = [], set()
     for control in table["controls"]:
         what = "control %s" % control.get("clip")
-        if set(control) != FIELDS:
+        if set(control) - MAY != FIELDS:
             found.append("%s: has the fields %s, wanted %s" % (what, sorted(control), sorted(FIELDS)))
             continue
         if not re.fullmatch(r"CTL_[A-Z0-9_]+", control["clip"]):
@@ -40,7 +43,8 @@ def problems(table):
             found.append("%s: is there twice" % what)
         seen.add(control["clip"])
     found += ["sim: CTL_%s is no control" % name for name in table["sim"] if "CTL_" + name not in seen and seen]
-    return found
+    return found + ["sim: %s has neither a variable and a set nor a toggle" % name for name, row in table["sim"].items()
+                    if "toggle" not in row and not {"variable", "set"} <= set(row)]
 
 
 def tag(name, value, depth):
@@ -67,12 +71,16 @@ def states(control, sim=()):
 def driven(control, sim):
     """(code that reads the control's value, code that sets it, what to watch) in the sim or in our own variable."""
     name = name_of(control)
+    own = "DO328_" + name
+    if "toggle" in sim.get(name, ()):
+        after = sim[name].get("after", "")
+        return "(L:%s)" % own, ("(L:%s) ! (>L:%s) " % (own, own) + after).strip(), (
+            "ASOBO_Watch_LocalVar_Helper", "LOCAL_VAR", own)
     if name in sim:
         row = sim[name]
         kind, variable = row["variable"][0], row["variable"][2:].split(",")[0]
         watch = ("ASOBO_Watch_LocalVar_Helper", "LOCAL_VAR") if kind == "L" else ("ASOBO_Watch_Simvar_Helper", "SIMVAR")
         return row.get("get", "(%s)" % row["variable"]), row["set"], (*watch, variable)
-    own = "DO328_" + name
     return "(L:%s)" % own, "(>L:%s)" % own, ("ASOBO_Watch_LocalVar_Helper", "LOCAL_VAR", own)
 
 
@@ -108,6 +116,13 @@ def settings(control, sim):
     return lines + watching(watch) + ["\t\t\t</ReturnParameters>", "\t\t</ParametersFn>"]
 
 
+def tooltip(label):
+    """The words that the sim shows at the mouse, as parameters of an interaction template."""
+    label = re.sub(r"[^A-Za-z0-9 /.+-]", " ", label).strip()
+    return ['\t\t\t\t\t<SaveParameters ID="Interaction_Parameters">', tag("TOOLTIPS_TITLE", "'%s'" % label, 6),
+            tag("TOOLTIPS_TITLE_IS_DYNAMIC", "True", 6), "\t\t\t\t\t</SaveParameters>"]
+
+
 def component(control, sim, guard=None):
     """The control itself: the sim's template for its kind, with a cover over it when it has a guard."""
     name, places = name_of(control), states(control, sim)
@@ -119,7 +134,7 @@ def component(control, sim, guard=None):
              tag("IE_NAME", "DO328_" + name, 5)]
     if control["kind"] == "button" and not places:
         _, put, _ = driven(control, sim)
-        once = sim.get(name, {}).get("once")  # an event that toggles is sent when pressed only
+        once = {"once", "toggle"} & set(sim.get(name, ()))  # what turns something over is sent when pressed only
         lines.append(tag("ON_EVENT", escaped(put if once else "1 " + put), 5))
         if not once:
             lines.append(tag("ON_RELEASE", escaped("0 " + put), 5))
@@ -131,10 +146,28 @@ def component(control, sim, guard=None):
         lines += ['\t\t\t\t\t<UseParametersFn Name="ASOBO_Add_Cover_Helper">',
                   '\t\t\t\t\t\t<SaveParameters ID="Append_With_Cover">', tag("NODE_ID", guard["object"], 7),
                   tag("ANIM_NAME", guard["clip"], 7), "\t\t\t\t\t\t</SaveParameters>", "\t\t\t\t\t</UseParametersFn>"]
-    label = re.sub(r"[^A-Za-z0-9 /.+-]", " ", control["label"]).strip()
-    lines += ['\t\t\t\t\t<SaveParameters ID="Interaction_Parameters">', tag("TOOLTIPS_TITLE", "'%s'" % label, 6),
-              tag("TOOLTIPS_TITLE_IS_DYNAMIC", "True", 6), "\t\t\t\t\t</SaveParameters>"]
-    return lines + ["\t\t\t\t</UseTemplate>", "\t\t\t</Component>"]
+    return lines + tooltip(control["label"]) + ["\t\t\t\t</UseTemplate>", "\t\t\t</Component>"]
+
+
+def start(controls, sim):
+    """The code that puts our own variables where the controls stand when the aircraft is loaded: at `start` of their
+    row, code that asks the sim, or at their `rest`. With `send` that value goes through `set`, so that the sim hears of
+    it too. A variable of the first control remembers that it has run."""
+    found = []
+    for control in controls:
+        name, row, rest = name_of(control), sim.get(name_of(control), {}), control.get("rest")
+        if "start" in row:
+            found.append("%s %s" % (row["start"], row["set"] if row.get("send") else "(>L:DO328_%s)" % name))
+        elif rest and "get" not in row and row.get("variable", "L:")[0] == "L":
+            percents = [percent for _, percent in control["positions"]]
+            value = percents.index(rest) if rest in percents and states(control, sim) else rest
+            found.append("%g (>L:DO328_%s)" % (value, name))
+    if not found:
+        return []
+    done = "L:DO328_STARTED_" + name_of(controls[0])
+    whole = "(%s) ! if{ 1 (>%s) %s }" % (done, done, " ".join(found))
+    return ['\t\t\t<Component ID="DO328_START">', '\t\t\t\t<Update Once="True">%s</Update>' % escaped(whole),
+            "\t\t\t</Component>"]
 
 
 def code(table, clips, driven_elsewhere=()):
@@ -152,4 +185,4 @@ def code(table, clips, driven_elsewhere=()):
             functions += settings(control, table["sim"])
         guard = None if control["kind"] == "guard" else covers.get(control["clip"])
         components += component(control, table["sim"], guard)
-    return functions, components
+    return functions, components + start(here, table["sim"])

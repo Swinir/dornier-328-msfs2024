@@ -2,16 +2,21 @@
 between the strakes and the red beacon under the belly.
 
 Strakes: photos 005, 009, 080 and 090 and the side view drawing; their angle of 45 degrees is an estimate. The APU is an
-option; its outlet is seen on 009, 010, 013 and 080, not on 005, 012 or 019."""
+option, fitted here as the cockpit has its panel; its outlet is seen on 009, 010, 013 and 080, not on 005, 012 or
+019."""
+import math
+
 from mathutils import Vector
 
-from blender import paint
 from blender.body import grid, openings, ports, sheets, surface
 from blender.body.shapes import Pieces, frame
 
 # (metres behind the nose, height of the strake there): drawing, checked against 080
 EDGE = ((16.15, 0.012), (16.35, 0.060), (16.60, 0.110), (16.90, 0.165), (17.30, 0.220), (17.70, 0.255), (18.10, 0.280),
         (18.45, 0.300))
+# The APU outlet's hump: (metres behind the nose, half its width, height over the skin), 013 through its solved camera
+HUMP = ((20.395, 0.030, 0.0), (20.420, 0.085, 0.036), (20.460, 0.118, 0.060), (20.520, 0.145, 0.072),
+        (20.600, 0.140, 0.075), (20.660, 0.126, 0.066), (20.710, 0.110, 0.050))
 OUT, THICK = 0.225, 0.020  # the root's distance from the middle, 090; thickness, estimate
 
 
@@ -37,15 +42,11 @@ def _strake(side, into):
     faces += [list(range(size))[::-side], [(len(rings) - 1) * size + k for k in range(size)][::side]]
     strake = Pieces()
     strake.add([point for ring in rings for point in ring], faces, "PAINT_BODY")
-    made = strake.made("BODY_STRAKE_" + letter, into, sharp=30)
-    sheet = made.data.uv_layers["UV1"].data  # the livery runs on from the skin, by where the strake really is
-    for corner in made.data.loops:
-        place = made.data.vertices[corner.vertex_index].co
-        sheet[corner.index].uv = paint.body(place, surface.paint_line(-place.y), rear=True)
+    sheets.livery(strake.made("BODY_STRAKE_" + letter, into, sharp=30))
 
 
 def _louvres(into):
-    """Two rows of ten slots between the strakes (090)."""
+    """Two rows of ten slots between the strakes (090), in the belly's colour (101)."""
     slats = Pieces()
     for side, count in ((-1, 10), (1, 10)):
         for i in range(count):
@@ -54,19 +55,43 @@ def _louvres(into):
             foot, out = surface.onto(place)
             axes = frame((0.0, 1.0, 0.0), out)
             slats.box(foot + out * 0.001, (0.125, 0.018, 0.003), "BLACK", axes)
-            slats.box(foot + out * 0.006 + Vector((0, 0.011, 0)), (0.130, 0.016, 0.004), "PAINT_WHITE", axes)
-    slats.made("BODY_LOUVRES", into, bevel=0.001, detail=1)
+            slats.box(foot + out * 0.006 + Vector((0, 0.011, 0)), (0.130, 0.016, 0.004), "PAINT_BODY", axes)
+    sheets.livery(slats.made("BODY_LOUVRES", into, bevel=0.001, detail=1))
 
 
 def _outlet(into):
-    """The APU's outlet: an oval lip on top of the tail's tip with a dark pipe in it."""
-    foot, out = surface.onto((0.0, -20.22, surface.place(20.22, 0.0).z))
-    pipe = Pieces()
-    long = ((0.0, 1.0, 0.0), 2.3)
-    pipe.turned([(0.082, -0.030), (0.082, 0.010), (0.079, 0.016), (0.074, 0.016), (0.071, 0.010),
-                 (0.068, -0.012)], foot, out, "EXHAUST", 32, stretch=long)
-    pipe.turned([(0.070, -0.004), (0.0, -0.004)], foot, out, "BLACK", 32, stretch=long)
-    pipe.made("BODY_APU_OUTLET", into)
+    """The APU's outlet: a brown hump on top of the tail's tip, open to the rear, with a painted lip round its foot
+    and soot behind it (013 from the left, 8634856 from the right). Its width is from the lip's lower edge on 013."""
+    def unit(back):  # metres across for one unit of the flat net near the top
+        return surface.place(back, 0.05).x / 0.05
+
+    def arch(back, half, high, less=0.0):
+        made = []
+        for k in range(13):
+            turn = math.pi * k / 12
+            v = (half - less) * math.cos(turn) / unit(back)
+            up = (high - less) * math.sin(turn) ** 0.7 - 0.006  # its foot is a little inside the skin
+            made.append(surface.place(back, v) + surface.facing(back, v) * up)
+        return made
+    rings = [arch(*step) for step in HUMP]
+    rings += [arch(*HUMP[-1], 0.005), arch(*HUMP[-3], 0.005)]
+    hump, size = Pieces(), 13
+    for first, last, material in ((0, len(HUMP), "BRONZE"), (len(HUMP), len(HUMP) + 1, "BLACK")):
+        hump.add([point for line in rings[first:last + 1] for point in line],
+                 [[i * size + k, i * size + k + 1, (i + 1) * size + k + 1, (i + 1) * size + k]
+                  for i in range(last - first) for k in range(size - 1)], material)
+    hump.add(rings[-1], [list(range(size))[::-1]], "BLACK")
+    hump.made("BODY_APU_OUTLET", into)
+
+    def outline(more, rear):
+        side = [(back, (half + more) / unit(back)) for back, half, _ in HUMP] + [(rear, 0.050 / unit(rear))]
+        side[0] = (side[0][0] - more, side[0][1])
+        return openings.fine(side + [(back, -v) for back, v in reversed(side)], 0.06)
+    inner = outline(0.0, 20.800)
+    sheets.raised("BODY_APU_OUTLET_LIP", outline(0.026, 20.815), 0.004, "PAINT_BODY", into, holes=[inner])
+    soot = [(20.700, 0.105), (20.800, 0.045)]
+    soot = [(back, right / unit(back)) for back, right in soot + [(back, -right) for back, right in reversed(soot)]]
+    sheets.lay("BODY_APU_SOOT", sheets.panel(openings.fine(soot, 0.05), step=0.05), "BLACK", into, -0.003)["detail"] = 1
 
 
 def _lights(into):
@@ -102,12 +127,12 @@ def _lights(into):
 
 
 def _plates(into):
-    """The oval access covers under the belly (090): two on the rear of the gear fairing."""
+    """The oval access covers under the belly (090): two on the rear of the gear fairing, in its colour (091)."""
     for number, back in enumerate((11.55, 12.35), 1):
         ends = [(-0.19, -0.075), (0.19, -0.075), (0.19, 0.075), (-0.19, 0.075)]
         outline = openings.fine(openings.rounded(ends, 0.07, 5), 0.09)
         flat = ports.patch(back, surface.place(back, 0.94).z, 1, outline)
-        sheets.raised("BODY_BELLY_COVER_%d" % number, flat, 0.0035, "PAINT_WHITE", into)
+        sheets.raised("BODY_BELLY_COVER_%d" % number, flat, 0.0035, "PAINT_BODY", into)
 
 
 def build(into):

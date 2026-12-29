@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector
 
 TOOLS = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOLS))
-from blender.materials import MATERIALS  # noqa: E402
+from blender.materials import LENS_ALPHA, MATERIALS  # noqa: E402
 
 
 def material(name):
@@ -28,7 +28,7 @@ def material(name):
     shader.inputs["Metallic"].default_value = metal
     shader.inputs["Roughness"].default_value = rough
     if kind in ("glass", "windscreen"):
-        shader.inputs["Alpha"].default_value = 0.25
+        shader.inputs["Alpha"].default_value = LENS_ALPHA.get(name, 0.25)
     if kind == "light":
         shader.inputs["Emission Color"].default_value = (*colour, 1)
         shader.inputs["Emission Strength"].default_value = 1.0
