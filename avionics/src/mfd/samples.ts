@@ -34,9 +34,10 @@ const ENGINES = {
   ...twice("usedFrom", 0), ...twice("counted", 0), calculated: 0,
 };
 const POWER = {
-  ...twice("generating", 1), ...twice("amps", 200, 190), ...twice("generator", 1), ...twice("battery", 1),
-  ...twice("volts", 27.6), bus: 28, external: 0, ...twice("altOff", 0), ...twice("invOff", 0), ...twice("extraOff", 0),
-  dcTie: 0, acTie: 0, tru: 1,
+  ...twice("genFail", 0), ...twice("amps", 200, 190), ...twice("battery", 1), ...twice("batFail", 0),
+  ...twice("main", 28.3), ...twice("bus", 28.2), ...twice("extra", 28.2), essential: 28.2, hydraulicBus: 28.1, external: 0, dcTie: 0,
+  ...twice("alternator", 1), acTie: 0, ...twice("phase", 115), ...twice("inverter", 1), ...twice("high", 115),
+  ...twice("low", 26), truSwitch: 1, tru: 0,
 };
 const SYSTEMS = {
   elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
@@ -71,15 +72,17 @@ export const SAMPLES = {
     ...twice("has", 0), ...twice("hasDme", 0), ...twice("adfSignal", 0), ...twice("tq", 0), ...twice("np", 0),
     ...twice("nh", 0), ...twice("itt", 18), ...twice("oilHeat", 18), ...twice("oilPress", 0), ...twice("burning", 0),
     ...twice("blade", 80), ...twice("flow", 0), ...twice("used", 0), ...twice("valve", 0), ...twice("feed", 0),
-    ...twice("generating", 0), ...twice("amps", 0), bus: 24.4, ...twice("volts", 24.4), ...twice("bleed", 0),
+    ...twice("amps", 0), ...twice("main", 24.4), ...twice("bus", 24.3), ...twice("extra", 0), essential: 24.3, hydraulicBus: 24.2,
+    dcTie: 1,
+    ...twice("alternator", 0), ...twice("phase", 0), ...twice("inverter", 1, 0), ...twice("bleed", 0),
     ...twice("packOff", 1), cabinAltitude: 1370, cabinPressure: 0, elevator: 0, ...twice("aileron", 0), rudder: 0,
     ...twice("brake", 180, 260), standby: 0, door0: 100, door1: 100, exit2: 1,
   },
   faults: {
-    ...cruise, failHeading: 1, wpId: "", route: [], ...twice("generating", 1, 0), ...twice("amps", 420, 0),
+    ...cruise, failHeading: 1, wpId: "", route: [], ...twice("genFail", 0, 1), ...twice("amps", 420, 0),
     ...twice("burning", 1, 0), ...twice("nh", 95, 8), ...twice("oilPress", 58, 6), ...twice("tq", 104, 0),
     ...twice("np", 100, 4), ...twice("itt", 812, 120), ...twice("feed", 28, 0), ...twice("valve", 1, 0),
-    ...twice("flow", 890, 0), ...twice("fuel", 60, 640), dcTie: 1, acTie: 1, crossFeed: 0, ...twice("flap", 9, 14),
+    ...twice("flow", 890, 0), ...twice("fuel", 60, 640), dcTie: 1, acTie: 1, ...twice("alternator", 1, 0), crossFeed: 0, ...twice("flap", 9, 14),
     lever: 1, mainOff: 1, antiSkid: 0, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
     ...twice("bleed", 1, 0), cabinAltitude: 11200, cabinRate: 1400, cabinPressure: 3.1, pressureManual: 1, ice: 6,
     ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1,

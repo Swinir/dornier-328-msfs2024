@@ -132,7 +132,11 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | Path | What it holds |
 |---|---|
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. |
+| `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
+| `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the lit words of the buttons. Each number has its source, or is called an estimate. |
+| `systems/core/src/faults.rs` | What can fail, by name. |
+| `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what. |
 | `systems/module.test.mjs` | Runs the built module without the sim. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
 
@@ -143,6 +147,12 @@ development kit (its installer sets `MSFS2024_SDK`):
 bash systems/test.sh
 python tools/build_systems.py              # or with the kit's folder as its argument; commit what it writes too
 ```
+
+The systems read the switches and the sim's engines, and write variables of ours: `L:DO328_DC_ESS_VOLTS` and the like for
+the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting `L:DO328_FAIL_<NAME>` to 1, with a name
+from `faults.rs`, makes that part fail. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
+for what it must know itself: its lights, its starters and whether the screens have power. The two are not joined yet: a
+dead bus of ours does not darken a light or a screen.
 
 The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
 than its sources, or asks for something that the sim does not have. Nobody has loaded it in the sim yet: the sign that

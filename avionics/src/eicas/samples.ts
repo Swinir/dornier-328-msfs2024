@@ -3,20 +3,21 @@ import { both, type Seen, type Side, type Whole } from "./sources.ts";
 
 const RUNNING: Side = {
   tq: 82.3, np: 80.8, itt: 680, nh: 95.5, oilHeat: 82, oilPress: 60, flow: 727, fuel: 1873, feed: 25, blade: 35,
-  sync: 1, igniting: 0, burning: 1, valve: 1, power: 78, generator: 1, generating: 1, battery: 1, volts: 28, pitot: 1,
-  intake: 0, bleed: 1, pump: 0, condition: 76.7, inverterOff: 0, nonEssentialOff: 0, alternatorOff: 0, jetPumpOff: 0,
+  sync: 1, igniting: 0, burning: 1, valve: 1, power: 78, pitot: 1, generatorFail: 0,
+  intake: 0, bleed: 1, pump: 0, condition: 76.7, alternatorFail: 0, alternatorOff: 0, jetPumpOff: 0,
+  batteryFail: 0, inverter: 1, busVolts: 28, extraVolts: 28, phaseVolts: 115, inverterVolts: 115,
   packOff: 0, iceBleedOff: 0, horns: 0, propHeat: 1, ecuManual: 0,
 };
 const STOPPED: Partial<Side> = {
   tq: 0, np: 0, itt: 22, nh: 0, oilHeat: 21, oilPress: 0, flow: 0, feed: 0, blade: 77, sync: 0, burning: 0, valve: 0,
-  power: 0, generator: 1, generating: 0, volts: 24.4, pitot: 0, condition: 0,
+  power: 0, alternatorFail: 1, busVolts: 24.4, extraVolts: 0, phaseVolts: 0, pitot: 0, condition: 0,
 };
 const CRUISE: Whole = {
   key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 50, acknowledged: 0,
   ground: 0, speed: 215, height: 9000, altitude: 20000, outside: -24, cabinAltitude: 2000, cabinRate: 0,
   cabinPressure: 6.6, cabinKnob: 50, aileronTrim: 0, rudderTrim: 8, elevatorTrim: 2.5, flapLeft: 0, flapRight: 0,
   flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, antiSkid: 1, ice: 0, standbyPitot: 1,
-  autofeather: 0, autopilot: 1, yawDamper: 1, director: 1, apu: 0, apuSpeed: 0, apuGenerator: 0, apuGenerating: 0,
+  essentialVolts: 28, autofeather: 0, autopilot: 1, yawDamper: 1, director: 1, apu: 0, apuSpeed: 0, apuGenerator: 0, apuGenerating: 0,
   door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, rudderFree: 0, testConfig: 0, crossFeed: 1,
   hydMainOff: 0, hydStandby: 1, hydValve: 1, iceCycle: 1, iceSingle: 0, iceTest: 0, cabinManual: 0,
   crossBleed: 0, oxygenOff: 0, sourceSg: 1, sourceAtt: 1, sourceDau: 1, sourceAdc: 1,

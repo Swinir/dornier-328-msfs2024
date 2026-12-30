@@ -5,10 +5,10 @@ import { display } from "../kit/display.ts";
 import { clamp } from "../kit/numbers.ts";
 import { figures } from "./clearance_digits.ts";
 
-/** Our electrical system has a single main bus so far: both windows read it. */
+/** From systems/sim/src/writes.rs. */
 const sources = {
-  first: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
-  second: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
+  first: ["L:DO328_DC_MAIN_1_VOLTS", "number"],
+  second: ["L:DO328_DC_MAIN_2_VOLTS", "number"],
 } as const;
 
 export function volts(_side: number) {

@@ -174,7 +174,7 @@ test("DIM gives the knobs to the brightness until another key is pushed", () => 
 });
 
 test("limits and cautions of the engine pages", () => {
-  const one = shows(rmu(1), "engine", { itt1: 810, battery2: 10 });
+  const one = shows(rmu(1), "engine", { itt1: 810, batteryFail2: 1 });
   assert.ok(one.includes("99.8") && one.includes("MSG") && one.includes("810"));
   assert.ok(shows(rmu(1), "engine2").includes("BATT 1 FAIL"));
 });

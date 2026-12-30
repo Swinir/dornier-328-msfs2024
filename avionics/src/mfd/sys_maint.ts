@@ -2,9 +2,9 @@
 import type { Choices } from "./choices.ts";
 import { quantity, split } from "./fuel.ts";
 import { line, type Parts, words } from "./parts.ts";
-import { type Now, on } from "./sources.ts";
+import type { Now } from "./sources.ts";
 import { brakes } from "./sys_hydr.ts";
-import { power } from "./sys_electr.ts";
+import { truFails } from "./sys_electr.ts";
 
 const left = { align: "left" } as const, ROW = 25;
 
@@ -15,7 +15,7 @@ export function heat(now: Now, chosen: Choices): void {
 
 /** The headings stay, a message is there only while it holds. Only the transformer has a cause in the simulator. */
 export function maintenance(now: Now, { hottest }: Choices): Parts {
-  const [outerLeft, innerLeft, innerRight, outerRight] = hottest, tru = !power(now).tru && !on(now.ground);
+  const [outerLeft, innerLeft, innerRight, outerRight] = hottest, tru = truFails(now);
   const group = (title: string, x: number, y: number, told: readonly string[] = []): Parts =>
     [words(title, x, y, left), told.map((text, i) => words(text, x, y + (i + 1) * ROW, { ...left, colour: "amber" }))];
   return [

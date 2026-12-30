@@ -4,7 +4,6 @@ import type { Colour } from "../kit/colours.ts";
 import { clamp } from "../kit/numbers.ts";
 import { band, box, line, note, notes, type Parts, tip, value, valve, words } from "./parts.ts";
 import { type Now, on } from "./sources.ts";
-import { power } from "./sys_electr.ts";
 
 /** Pounds a square inch: what a pump holds, and the limits of the white range. PDF page 404. */
 const NOMINAL = 3000, GOOD = [1813, 3191] as const;
@@ -12,8 +11,8 @@ const NOMINAL = 3000, GOOD = [1813, 3191] as const;
 export const HOT = 400;
 
 export function hydraulics(now: Now) {
-  const main = !on(now.mainOff) && power(now).phases.some(Boolean), wanted = Math.round(now.standby);
-  const standby = now.bus > 18 && (wanted > 1 || wanted === 1 && !main && !on(now.ground));
+  const main = !on(now.mainOff) && Math.max(now.phase1, now.phase2) > 98, wanted = Math.round(now.standby);
+  const standby = now.hydraulicBus > 18 && (wanted > 1 || wanted === 1 && !main && !on(now.ground));
   const press = main || standby ? NOMINAL : 0;
   // the valve keeps the roll spoilers' share when the pressure is low, or by its switch
   const spoilersOnly = now.priority > 1.5 || now.priority > 0.5 && press < GOOD[0];

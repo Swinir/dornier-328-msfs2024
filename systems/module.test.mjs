@@ -52,3 +52,14 @@ test("two aircraft do not share a count", () => {
   update(2n, 0.05);
   assert.equal(own.DO328_SYSTEMS_STEPS, 1);
 });
+
+test("the electrics run in it: a battery switched on brings the essential bus to life", () => {
+  const { own, given, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 0, "ELECTRICAL MASTER BATTERY:2": 0,
+    "SIM ON GROUND": 1, "AMBIENT TEMPERATURE": 15 });
+  init(1n, 0), own.DO328_ELEC_TRU = 1;
+  const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
+  run();
+  assert.ok(own.DO328_DC_ESS_VOLTS < 1 && own.DO328_DC_HOT_1_VOLTS > 24);
+  given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
+  assert.ok(own.DO328_DC_ESS_VOLTS > 23 && own.DO328_ELEC_BAT_1_OFF === 0 && own.DO328_ELEC_BAT_2_OFF === 1);
+});

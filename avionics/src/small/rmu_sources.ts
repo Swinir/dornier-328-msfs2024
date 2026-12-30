@@ -29,7 +29,7 @@ const EACH = {
   flow: (n: number) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
   oilHeat: (n: number) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
   oilPress: (n: number) => [`GENERAL ENG OIL PRESSURE:${n}`, "psi"],
-  battery: (n: number) => [`ELECTRICAL BATTERY VOLTAGE:${n}`, "volts"],
+  batteryFail: (n: number) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],                   // systems/sim/src/writes.rs
 } satisfies Readonly<Record<string, (n: number) => Source>>;
 
 const ONCE = {
@@ -77,7 +77,7 @@ function sample(changed: Partial<Now> = {}): Values<Read> {
     ...both("gsi", 0), ...both("adf", 278, 429.5), ...both("adfThere", 1), ...both("adfSignal", 60),
     ...both("beacon", 330), ...both("tq", 85.2, 84.7), ...both("np", 99.8), ...both("itt", 745, 740),
     ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("igniting", 0), ...both("flow", 600, 610),
-    ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("battery", 28),
+    ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("batteryFail", 0),
     code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0, cabin: 5000,
     pressure: 5.5, standbyPitot: 1, emergency: 0, tcas: 2, view: 0, absolute: 0, ...changed,
   } as Values<Read>;
@@ -96,5 +96,5 @@ export const SAMPLES = {
     PGE: 1, R2: 1, localizer1: 1, slope1: 1, nav1: 110.3, course1: 2, gsi1: 30, marker: 2, dme1: 5.2,
   }),
   engine: sample({ PGE: 1, R3: 1, igniting1: 1 }),
-  engine2: sample({ PGE: 1, R4: 1, battery1: 0, standbyPitot: 0 }), setup: sample({ PGE: 1, R6: 1, ground: 1 }),
+  engine2: sample({ PGE: 1, R4: 1, batteryFail1: 1, standbyPitot: 0 }), setup: sample({ PGE: 1, R6: 1, ground: 1 }),
 };

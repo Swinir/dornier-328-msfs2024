@@ -7,7 +7,7 @@ import { mfd } from "../src/mfd/mfd.ts";
 import { flat, type Part } from "../src/mfd/parts.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";
-import { power } from "../src/mfd/sys_electr.ts";
+import { truFails } from "../src/mfd/sys_electr.ts";
 import { rating } from "../src/mfd/sys_engine.ts";
 import { hydraulics } from "../src/mfd/sys_hydr.ts";
 import { bits } from "../src/mfd/sys_maint.ts";
@@ -82,18 +82,17 @@ test("FUEL: pumps, valves and the low feeder", () => {
     && part.how.colour === "amber"));
 });
 
-test("alternating current needs an engine, or the tie to the other side", () => {
-  assert.deepEqual(power(SAMPLES.map).phases, [115, 115]);
-  assert.deepEqual(power({ ...SAMPLES.map, burning2: 0 }).phases, [115, 0]);
-  assert.deepEqual(power({ ...SAMPLES.map, burning2: 0, acTie: 1 }).phases, [115, 115]);
-  assert.equal(power({ ...SAMPLES.map, burning2: 0, tru: 2 }).tru, false);
-  assert.deepEqual(power({ ...SAMPLES.map, bus: 12 }).inverters, [false, false]);
+test("ELECTR: each bus has its own colour, and the transformer rectifier fails only when asked for", () => {
+  assert.equal(seen("0.0", "ELECTR", { main2: 0 }), "amber");
+  assert.equal(seen("0.0", "ELECTR"), undefined);
+  assert.deepEqual([truFails(SAMPLES.map), truFails({ ...SAMPLES.map, truSwitch: 0 }),
+    truFails({ ...SAMPLES.map, truSwitch: 0, tru: 1 })], [false, true, false]);
 });
 
 test("ELECTR: a generator fails only when it should run", () => {
   const fails = (more: Partial<Now>, sample: "map" | "ground" = "map") => parts("ELECTR", more, sample)
     .filter(part => part.kind === "words" && part.words === "FAIL" && part.y < 300).length;
-  assert.deepEqual([fails({}), fails({ generating1: 0 }), fails({}, "ground")], [0, 1, 0]);
+  assert.deepEqual([fails({}), fails({ genFail1: 1 }), fails({}, "ground")], [0, 1, 0]);
   assert.equal(seen("420", "ELECTR", { amps1: 420 }), "amber");
   assert.equal(seen("EXT", "ELECTR"), undefined);
   assert.equal(seen("EXT", "ELECTR", {}, "ground"), "white");

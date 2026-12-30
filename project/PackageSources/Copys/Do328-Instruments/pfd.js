@@ -90,17 +90,20 @@
     burning: numbered("GENERAL ENG COMBUSTION", "bool"),
     valve: numbered("GENERAL ENG FUEL VALVE", "bool"),
     power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
-    generator: numbered("ELECTRICAL GENERATOR SWITCH", "bool"),
-    generating: numbered("ELECTRICAL GENERATOR ACTIVE", "bool"),
-    battery: numbered("ELECTRICAL MASTER BATTERY", "bool"),
-    volts: numbered("ELECTRICAL BATTERY VOLTAGE", "volts"),
+    // the electrics are ours: systems/sim/src/writes.rs
+    generatorFail: (n) => [`L:DO328_ELEC_GEN_${HAND[n - 1]}_FAIL`, "number"],
+    alternatorFail: (n) => [`L:DO328_ELEC_ALT_${HAND[n - 1]}_FAIL`, "number"],
+    batteryFail: (n) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],
+    inverter: (n) => [`L:DO328_INV_${n}_ONLINE`, "number"],
+    busVolts: (n) => [`L:DO328_DC_BUS_${n}_VOLTS`, "number"],
+    extraVolts: (n) => [`L:DO328_DC_NON_ESS_${n}_VOLTS`, "number"],
+    phaseVolts: (n) => [`L:DO328_AC_BUS_${n}_VOLTS`, "number"],
+    inverterVolts: (n) => [`L:DO328_INV_BUS_${n}_VOLTS`, "number"],
     pitot: numbered("PITOT HEAT SWITCH", "enum"),
     intake: numbered("ENG ANTI ICE", "bool"),
     bleed: numbered("BLEED AIR ENGINE", "bool"),
     pump: (n) => [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"],
     condition: (n) => [`L:DO328_CONDITION_${LETTER[n - 1]}`, "number"],
-    inverterOff: (n) => [`L:DO328_ELEC_INV_${n}`, "number"],
-    nonEssentialOff: (n) => [`L:DO328_ELEC_NON_ESS_${n}`, "number"],
     alternatorOff: lit("ELEC_ALT"),
     jetPumpOff: lit("FUEL_JETPMP"),
     packOff: lit("AIR_PACK"),
@@ -119,6 +122,7 @@
     key4: own("EICAS_KEY_4"),
     key5: own("EICAS_KEY_5"),
     knob: own("EICAS_KNOB"),
+    essentialVolts: own("DC_ESS_VOLTS"),
     acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
     ground: ["SIM ON GROUND", "bool"],
     speed: ["AIRSPEED INDICATED", "knots"],
@@ -502,7 +506,8 @@
   var iceAir = (one) => running(one) && on(one.bleed) && !on(one.iceBleedOff);
   var deicing = (plane) => plane.iceCycle !== 1 || on(plane.iceSingle);
   var news = (plane, one) => on(plane.ground) || running(one);
-  var alternating = (one) => turning2(one) && !on(one.alternatorOff);
+  var DIRECT = 18;
+  var ALTERNATING = 98;
   var flap = (plane) => Math.max(plane.flapLeft, plane.flapRight);
   var fedAcross = (plane, index) => plane.crossFeed === (index ? 0 : 2);
   var CAUTIONS = [
@@ -621,27 +626,34 @@
       each: "LR",
       held: "123",
       page: 240,
-      when: (plane, one) => on(one.generator) && !on(one.generating) && news(plane, one)
+      when: (plane, one) => on(one.generatorFail) && news(plane, one)
     },
     {
       words: "# ALT FAIL",
       each: "LR",
       held: "123",
       page: 240,
-      // the propeller turns too slowly: estimate
-      when: (plane, one) => on(plane.ground) && !turning2(one) && !on(one.alternatorOff)
+      when: (plane, one) => on(one.alternatorFail) && (on(plane.ground) || turning2(one))
+    },
+    { words: "# AC VOLT FAIL", each: "LR", held: "23", page: 240, when: (_plane, one) => one.phaseVolts < ALTERNATING },
+    { words: "BATT # FAIL", each: "12", held: "23", page: 239, when: (_plane, one) => on(one.batteryFail) },
+    { words: "DC BUS # FAIL", each: "12", held: "12", page: 239, when: (_plane, one) => one.busVolts < DIRECT },
+    { words: "ESS BUS FAIL", held: "12", page: 239, when: (plane) => plane.essentialVolts < DIRECT },
+    { words: "INV # FAIL", each: "12", held: "12", page: 239, when: (_plane, one) => !on(one.inverter) },
+    {
+      words: "INV BUS # FAIL",
+      each: "12",
+      held: "12",
+      page: 240,
+      when: (_plane, one) => one.inverterVolts < ALTERNATING
     },
     {
-      words: "BATT # FAIL",
+      words: "NON-ESS # FAIL",
       each: "12",
-      held: "23",
-      page: 239,
-      // under 18 V, as the buses of the page
-      when: (_plane, one) => on(one.battery) && one.volts < 18
+      held: "12",
+      page: 241,
+      when: (plane, one) => one.extraVolts < DIRECT && (running(one) || !on(plane.ground))
     },
-    { words: "INV # FAIL", each: "12", held: "12", page: 239, when: (_plane, one) => on(one.inverterOff) },
-    // estimate
-    { words: "NON-ESS # FAIL", each: "12", held: "12", page: 241, when: (_plane, one) => on(one.nonEssentialOff) },
     {
       words: "APU GEN FAIL",
       held: "123",
@@ -655,7 +667,7 @@
       held: "12",
       page: 400,
       wait: 5,
-      when: (plane, one, other) => plane.hydStandby === 0 && (on(plane.hydMainOff) || !alternating(one) && !alternating(other))
+      when: (plane, one, other) => plane.hydStandby === 0 && (on(plane.hydMainOff) || Math.max(one.phaseVolts, other.phaseVolts) < ALTERNATING)
     },
     { words: "HYD PRIO VLV CLSD", held: "2", page: 401, when: (plane) => plane.hydValve === 2 },
     // ice protection
@@ -1460,19 +1472,21 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     burning: 1,
     valve: 1,
     power: 78,
-    generator: 1,
-    generating: 1,
-    battery: 1,
-    volts: 28,
     pitot: 1,
+    generatorFail: 0,
     intake: 0,
     bleed: 1,
     pump: 0,
     condition: 76.7,
-    inverterOff: 0,
-    nonEssentialOff: 0,
+    alternatorFail: 0,
     alternatorOff: 0,
     jetPumpOff: 0,
+    batteryFail: 0,
+    inverter: 1,
+    busVolts: 28,
+    extraVolts: 28,
+    phaseVolts: 115,
+    inverterVolts: 115,
     packOff: 0,
     iceBleedOff: 0,
     horns: 0,
@@ -1493,9 +1507,10 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     burning: 0,
     valve: 0,
     power: 0,
-    generator: 1,
-    generating: 0,
-    volts: 24.4,
+    alternatorFail: 1,
+    busVolts: 24.4,
+    extraVolts: 0,
+    phaseVolts: 0,
     pitot: 0,
     condition: 0
   };
@@ -1530,6 +1545,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     antiSkid: 1,
     ice: 0,
     standbyPitot: 1,
+    essentialVolts: 28,
     autofeather: 0,
     autopilot: 1,
     yawDamper: 1,
@@ -1870,13 +1886,16 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   }), sides("usedFrom", "FUEL_USED_FROM")), sides("counted", "FUEL_COUNTED")), {
     calculated: ["L:DO328_FUEL_CALCULATED", "number"]
   });
-  var POWER = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("generating", "ELECTRICAL GENERATOR ACTIVE", "bool")), both2("amps", "ELECTRICAL GENERATOR AMPS", "amperes")), both2("generator", "ELECTRICAL GENERATOR SWITCH", "bool")), both2("battery", "ELECTRICAL MASTER BATTERY", "bool")), both2("volts", "ELECTRICAL BATTERY VOLTAGE", "volts")), {
-    bus: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
-    external: ["EXTERNAL POWER ON:1", "bool"]
-  }), sides("altOff", "ELEC_ALT")), sides("invOff", "ELEC_INV", ["_1", "_2"])), sides("extraOff", "ELEC_NON_ESS", ["_1", "_2"])), {
-    dcTie: ["L:DO328_ELEC_DC_TIE", "number"],
-    acTie: ["L:DO328_ELEC_AC_TIE", "number"],
-    tru: ["L:DO328_ELEC_TRU", "number"]
+  var POWER = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"])), sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"])), sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"])), sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"])), sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"])), sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"])), {
+    essential: ["L:DO328_DC_ESS_VOLTS", "number"],
+    hydraulicBus: ["L:DO328_DC_HYD_SUB_VOLTS", "number"],
+    external: ["L:DO328_ELEC_EXT_DC_ON", "number"],
+    dcTie: ["L:DO328_ELEC_DC_TIE_LEVEL", "number"]
+  }), sides("alternator", "ALT", ["_LH_ONLINE", "_RH_ONLINE"])), {
+    acTie: ["L:DO328_ELEC_AC_TIE_LEVEL", "number"]
+  }), sides("phase", "AC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("inverter", "INV", ["_1_ONLINE", "_2_ONLINE"])), sides("high", "INV_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("low", "INV_BUS", ["_1_LOW_VOLTS", "_2_LOW_VOLTS"])), {
+    truSwitch: ["L:DO328_ELEC_TRU", "number"],
+    tru: ["L:DO328_TRU_ONLINE", "number"]
     // 0 LH, 1 NORM, 2 RH
   });
   var SURFACES = {
@@ -3061,13 +3080,16 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   }), twice("usedFrom", 0)), twice("counted", 0)), {
     calculated: 0
   });
-  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("generating", 1)), twice("amps", 200, 190)), twice("generator", 1)), twice("battery", 1)), twice("volts", 27.6)), {
-    bus: 28,
-    external: 0
-  }), twice("altOff", 0)), twice("invOff", 0)), twice("extraOff", 0)), {
-    dcTie: 0,
-    acTie: 0,
-    tru: 1
+  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("genFail", 0)), twice("amps", 200, 190)), twice("battery", 1)), twice("batFail", 0)), twice("main", 28.3)), twice("bus", 28.2)), twice("extra", 28.2)), {
+    essential: 28.2,
+    hydraulicBus: 28.1,
+    external: 0,
+    dcTie: 0
+  }), twice("alternator", 1)), {
+    acTie: 0
+  }), twice("phase", 115)), twice("inverter", 1)), twice("high", 115)), twice("low", 26)), {
+    truSwitch: 1,
+    tru: 0
   });
   var SYSTEMS = __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
     elevator: 8
@@ -3158,7 +3180,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     }), twice("intake", 1)), twice("propHeat", 2)), {
       iceCycle: 2
     }), twice("horns", 1)), twice("pump", 1)),
-    ground: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+    ground: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
       route: [],
       wpId: "",
       wpDistance: 0,
@@ -3175,9 +3197,11 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       vertical: 0,
       ground: 1,
       parking: 1
-    }), twice("has", 0)), twice("hasDme", 0)), twice("adfSignal", 0)), twice("tq", 0)), twice("np", 0)), twice("nh", 0)), twice("itt", 18)), twice("oilHeat", 18)), twice("oilPress", 0)), twice("burning", 0)), twice("blade", 80)), twice("flow", 0)), twice("used", 0)), twice("valve", 0)), twice("feed", 0)), twice("generating", 0)), twice("amps", 0)), {
-      bus: 24.4
-    }), twice("volts", 24.4)), twice("bleed", 0)), twice("packOff", 1)), {
+    }), twice("has", 0)), twice("hasDme", 0)), twice("adfSignal", 0)), twice("tq", 0)), twice("np", 0)), twice("nh", 0)), twice("itt", 18)), twice("oilHeat", 18)), twice("oilPress", 0)), twice("burning", 0)), twice("blade", 80)), twice("flow", 0)), twice("used", 0)), twice("valve", 0)), twice("feed", 0)), twice("amps", 0)), twice("main", 24.4)), twice("bus", 24.3)), twice("extra", 0)), {
+      essential: 24.3,
+      hydraulicBus: 24.2,
+      dcTie: 1
+    }), twice("alternator", 0)), twice("phase", 0)), twice("inverter", 1, 0)), twice("bleed", 0)), twice("packOff", 1)), {
       cabinAltitude: 1370,
       cabinPressure: 0,
       elevator: 0
@@ -3189,13 +3213,14 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       door1: 100,
       exit2: 1
     }),
-    faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+    faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
       failHeading: 1,
       wpId: "",
       route: []
-    }), twice("generating", 1, 0)), twice("amps", 420, 0)), twice("burning", 1, 0)), twice("nh", 95, 8)), twice("oilPress", 58, 6)), twice("tq", 104, 0)), twice("np", 100, 4)), twice("itt", 812, 120)), twice("feed", 28, 0)), twice("valve", 1, 0)), twice("flow", 890, 0)), twice("fuel", 60, 640)), {
+    }), twice("genFail", 0, 1)), twice("amps", 420, 0)), twice("burning", 1, 0)), twice("nh", 95, 8)), twice("oilPress", 58, 6)), twice("tq", 104, 0)), twice("np", 100, 4)), twice("itt", 812, 120)), twice("feed", 28, 0)), twice("valve", 1, 0)), twice("flow", 890, 0)), twice("fuel", 60, 640)), {
       dcTie: 1,
-      acTie: 1,
+      acTie: 1
+    }), twice("alternator", 1, 0)), {
       crossFeed: 0
     }), twice("flap", 9, 14)), {
       lever: 1,
@@ -3377,15 +3402,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   var AC = [98, 132];
   var LOW = [16, 30];
   var LOAD = 400;
-  var SPINS = 60;
   var good = (volts3, [low, high2]) => volts3 > low && volts3 <= high2;
-  function power(now) {
-    const spins = pair(now, "np"), runs = pair(now, "burning"), off = pair(now, "altOff");
-    const alternators = [0, 1].map((i) => on2(runs[i]) && spins[i] > SPINS && !on2(off[i])), tie2 = on2(now.acTie);
-    const phases = [0, 1].map((i) => alternators[i] || tie2 && alternators[1 - i] ? 115 : 0);
-    const feeds = Math.round(now.tru), tru = feeds < 1 ? phases[0] > 0 : feeds > 1 ? phases[1] > 0 : phases.some(Boolean);
-    return { alternators, phases, tru, inverters: pair(now, "invOff").map((one) => !on2(one) && good(now.bus, DC)) };
-  }
+  var truFails = (now) => Math.round(now.truSwitch) !== 1 && !on2(now.tru);
   var bus = (x, y, long2, healthy) => [0, 7].map((down3) => line([[x - long2 / 2, y + down3], [x + long2 / 2, y + down3]], { colour: healthy ? "green" : "amber", width: 3 }));
   var volts = (now, x, y, limits, places = 0, wide = 48) => value(now.toFixed(places), x, y, wide, "V", good(now, limits) ? "white" : "amber");
   function tie(x, y, closed) {
@@ -3396,27 +3414,21 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     ];
   }
   function direct(now) {
-    const dc = clamp(now.bus, 0, 99), healthy = good(dc, DC), extra = pair(now, "extraOff");
-    const [turning3, amps, switched, runs] = [
-      pair(now, "generating"),
-      pair(now, "amps"),
-      pair(now, "generator"),
-      pair(now, "burning")
-    ];
+    const [extra, bus12, main] = [pair(now, "extra"), pair(now, "bus"), pair(now, "main")];
+    const [amps, failed2, empty] = [pair(now, "amps"), pair(now, "genFail"), pair(now, "batFail")];
     return [
       words("DC-POWER", 342, 44),
       ["NON-ESS1", "1", "2", "NON-ESS2"].map((name, i) => {
-        const x = [88, 206, 478, 596][i], fed = healthy && !(i === 0 && on2(extra[0]) || i === 3 && on2(extra[1]));
-        return [words(name, x, 62), bus(x, 78, i % 3 ? 62 : 92, fed), line([[x, 86], [x, 158]])];
+        const x = [88, 206, 478, 596][i], fed = [extra[0], bus12[0], bus12[1], extra[1]][i];
+        return [words(name, x, 62), bus(x, 78, i % 3 ? 62 : 92, good(fed, DC)), line([[x, 86], [x, 158]])];
       }),
       words("ESSENTIAL", 342, 94),
-      bus(342, 110, 96, healthy),
+      bus(342, 110, 96, good(now.essential, DC)),
       line([[206, 113], [280, 113]]),
       tip(290, 113, 90),
       line([[478, 113], [404, 113]]),
       tip(394, 113, 270),
-      volts(dc, 148, 134, DC, 1, 58),
-      volts(dc, 526, 134, DC, 1, 58),
+      main.map((dc, i) => volts(clamp(dc, 0, 99), i ? 526 : 148, 134, DC, 1, 58)),
       line([[88, 158], [596, 158]], { width: 5 }),
       tie(342, 158, on2(now.dcTie)),
       [0, 1].map((i) => {
@@ -3424,13 +3436,13 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
         return [
           line([[x, 158], [x, 306]]),
           value(load.toFixed(0), x, 218, 56, "A", load > LOAD ? "amber" : "white"),
-          // not a failure on the ground with a standing engine
-          notes(x, 248, 0, [[!on2(turning3[i]) && on2(switched[i]) && (on2(runs[i]) || !on2(now.ground)), "FAIL", "amber"]]),
+          notes(x, 248, 0, [[on2(failed2[i]), "FAIL", "amber"]]),
           words(i ? "GEN RH" : "GEN LH", x, 322)
         ];
       }),
       pair(now, "battery").map((closed, i) => [
         line([[i ? 478 : 206, on2(closed) ? 158 : 250], [i ? 478 : 206, 306]]),
+        on2(empty[i]) && note("FAIL", i ? 478 : 206, 278, "amber"),
         words(`BATT ${i + 1}`, i ? 478 : 206, 322)
       ]),
       on2(now.ground) && [
@@ -3440,8 +3452,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       ]
     ];
   }
-  function alternating2(now) {
-    const { alternators, phases, inverters, tru } = power(now), y = 446;
+  function alternating(now) {
+    const [alternators, phases, inverters] = [pair(now, "alternator"), pair(now, "phase"), pair(now, "inverter")];
+    const [highs, lows] = [pair(now, "high"), pair(now, "low")], tru = on2(now.tru), y = 446;
     const wire = [line([[130, 544], [394, 544]]), line([[554, 544], [424, 544]])];
     return [
       line([[32, 346], [698, 346]], { width: 2 }),
@@ -3453,7 +3466,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
           bus(x, 397, 76, healthy),
           line([[x, 405], [x, 526]]),
           [0, 1, 2].map((phase) => volts(phases[i], i ? 500 : 178, 374 + phase * 26, AC)),
-          !alternators[i] && note("FAIL", x, 484, "amber")
+          !on2(alternators[i]) && note("FAIL", x, 484, "amber")
         ];
       }),
       line([[88, y], [596, y]]),
@@ -3467,13 +3480,12 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       line([[409, 528], [409, 516]], { colour: tru ? "green" : "white" }),
       tip(409, 505, 0, tru ? "green" : "white"),
       words("ESS-DC", 409, 490),
-      !tru && note("FAIL", 350, 578, "amber"),
+      truFails(now) && note("FAIL", 350, 578, "amber"),
       [0, 1].map((i) => {
-        const x = i ? 608 : 76, near = i ? 490 : 186, runs = inverters[i];
-        const low = inverters.some(Boolean) ? 26 : 0;
+        const x = i ? 608 : 76, near = i ? 490 : 186, runs = on2(inverters[i]), low = lows[i];
         return [
-          volts(runs ? 115 : 0, x, 630, AC),
-          bus(x, 650, 76, runs),
+          volts(highs[i], x, 630, AC),
+          bus(x, 650, 76, good(highs[i], AC)),
           volts(low, near, 630, LOW, 0, 40),
           bus(near, 650, 66, good(low, LOW)),
           line([[near, 658], [near, 676]]),
@@ -3486,7 +3498,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       [186, 490].map((x) => ring(x, 676, 2, { fill: "white" }))
     ];
   }
-  var electr = (now) => [direct(now), alternating2(now)];
+  var electr = (now) => [direct(now), alternating(now)];
 
   // src/mfd/sys_engine.ts
   var KILOGRAMS = 0.45359237;
@@ -3771,8 +3783,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   var GOOD = [1813, 3191];
   var HOT = 400;
   function hydraulics(now) {
-    const main = !on2(now.mainOff) && power(now).phases.some(Boolean), wanted = Math.round(now.standby);
-    const standby2 = now.bus > 18 && (wanted > 1 || wanted === 1 && !main && !on2(now.ground));
+    const main = !on2(now.mainOff) && Math.max(now.phase1, now.phase2) > 98, wanted = Math.round(now.standby);
+    const standby2 = now.hydraulicBus > 18 && (wanted > 1 || wanted === 1 && !main && !on2(now.ground));
     const press = main || standby2 ? NOMINAL : 0;
     const spoilersOnly = now.priority > 1.5 || now.priority > 0.5 && press < GOOD[0];
     return { main, standby: standby2, press, spoilersOnly, heat: clamp(now.outside + (press ? 45 : 0), -60, 200) };
@@ -3931,7 +3943,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     });
   }
   function maintenance(now, { hottest }) {
-    const [outerLeft, innerLeft, innerRight, outerRight] = hottest, tru = !power(now).tru && !on2(now.ground);
+    const [outerLeft, innerLeft, innerRight, outerRight] = hottest, tru = truFails(now);
     const group = (title2, x, y, told = []) => [words(title2, x, y, left3), told.map((text, i) => words(text, x, y + (i + 1) * ROW3, __spreadProps(__spreadValues({}, left3), { colour: "amber" })))];
     return [
       group("FUEL", 44, 52),
@@ -6019,7 +6031,8 @@ LBL`, x, y, left3),
     flow: (n) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
     oilHeat: (n) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
     oilPress: (n) => [`GENERAL ENG OIL PRESSURE:${n}`, "psi"],
-    battery: (n) => [`ELECTRICAL BATTERY VOLTAGE:${n}`, "volts"]
+    batteryFail: (n) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"]
+    // systems/sim/src/writes.rs
   };
   var ONCE = {
     code: ["TRANSPONDER CODE:1", "number"],
@@ -6071,7 +6084,7 @@ LBL`, x, y, left3),
     const both4 = (key, first, second = first) => ({ [`${key}1`]: first, [`${key}2`]: second });
     const quiet = { TUNE_OUTER: 0, TUNE: 0 };
     for (const key of KEYS4) quiet[key] = 0;
-    return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, quiet), both4("com", 121.7, 119.1)), both4("comNext", 126.35, 135.725)), both4("comThere", 1)), both4("spacing", 0)), both4("squelch", 0)), both4("nav", 110.4, 114.3)), both4("navNext", 109.6, 113.5)), both4("navThere", 1)), both4("hasNav", 1)), both4("hasDme", 1)), both4("localizer", 0)), both4("slope", 0)), both4("dme", 57.2)), both4("radial", 191)), both4("course", 5)), both4("toFrom", 1)), both4("cdi", 25)), both4("gsi", 0)), both4("adf", 278, 429.5)), both4("adfThere", 1)), both4("adfSignal", 60)), both4("beacon", 330)), both4("tq", 85.2, 84.7)), both4("np", 99.8)), both4("itt", 745, 740)), both4("nh", 98, 97.8)), both4("fuel", 1450, 1440)), both4("igniting", 0)), both4("flow", 600, 610)), both4("oilHeat", 85, 84)), both4("oilPress", 61)), both4("battery", 28)), {
+    return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, quiet), both4("com", 121.7, 119.1)), both4("comNext", 126.35, 135.725)), both4("comThere", 1)), both4("spacing", 0)), both4("squelch", 0)), both4("nav", 110.4, 114.3)), both4("navNext", 109.6, 113.5)), both4("navThere", 1)), both4("hasNav", 1)), both4("hasDme", 1)), both4("localizer", 0)), both4("slope", 0)), both4("dme", 57.2)), both4("radial", 191)), both4("course", 5)), both4("toFrom", 1)), both4("cdi", 25)), both4("gsi", 0)), both4("adf", 278, 429.5)), both4("adfThere", 1)), both4("adfSignal", 60)), both4("beacon", 330)), both4("tq", 85.2, 84.7)), both4("np", 99.8)), both4("itt", 745, 740)), both4("nh", 98, 97.8)), both4("fuel", 1450, 1440)), both4("igniting", 0)), both4("flow", 600, 610)), both4("oilHeat", 85, 84)), both4("oilPress", 61)), both4("batteryFail", 0)), {
       code: 1200,
       state: 4,
       ident: 0,
@@ -6121,7 +6134,7 @@ LBL`, x, y, left3),
       dme1: 5.2
     }),
     engine: sample2({ PGE: 1, R3: 1, igniting1: 1 }),
-    engine2: sample2({ PGE: 1, R4: 1, battery1: 0, standbyPitot: 0 }),
+    engine2: sample2({ PGE: 1, R4: 1, batteryFail1: 1, standbyPitot: 0 }),
     setup: sample2({ PGE: 1, R6: 1, ground: 1 })
   };
 
@@ -6652,7 +6665,7 @@ LBL`, x, y, left3),
   function enginesOf(now, sheet) {
     const cautions = [
       ...now.standbyPitot > 0.5 ? [] : ["PITOT S HEAT FAIL"],
-      ...BOTH.filter((n) => of(now, "battery", n) < 18).map((n) => `BATT ${n} FAIL`)
+      ...BOTH.filter((n) => of(now, "batteryFail", n) > 0.5).map((n) => `BATT ${n} FAIL`)
     ];
     const torque2 = BOTH.map((n) => clamp(of(now, "tq", n), 0, 120));
     const cabin3 = String(Math.round(clamp(now.cabin, -9990, 99990) / 10) * 10);
@@ -7411,8 +7424,8 @@ LBL`, x, y, left3),
 
   // src/small/volts.ts
   var sources6 = {
-    first: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
-    second: ["ELECTRICAL BUS VOLTAGE:1", "volts"]
+    first: ["L:DO328_DC_MAIN_1_VOLTS", "number"],
+    second: ["L:DO328_DC_MAIN_2_VOLTS", "number"]
   };
   function volts2(_side) {
     return display({
