@@ -1,5 +1,6 @@
 /** What a tap on a part opens: what it is for, its numbers, and the circuit breakers of a bus. */
 import LIST from "../pages/electrics/breakers.json" with { type: "json" };
+import { size } from "./draw.ts";
 import { type Now, on, type Subject } from "./scheme.ts";
 import { h, type Node } from "./tree.ts";
 
@@ -22,7 +23,7 @@ export const details = (one: Subject, now: Now, blind: boolean, left: boolean): 
   h("div", { class: "details " + (left ? "left" : "right") },
     h("div", { class: "head" }, h("h2", {}, one.name),
       h("div", { class: "close", role: "button", "aria-label": "Close", "data-press": "close" },
-        h("svg", { viewBox: "0 0 24 24", width: 30, height: 30 }, h("polyline", { points: "4,4 20,20" }),
+        h("svg", { viewBox: "0 0 24 24", style: size(30) }, h("polyline", { points: "4,4 20,20" }),
           h("polyline", { points: "20,4 4,20" })))),
     h("p", {}, one.about),
     one.rows.map(([label, value]) =>

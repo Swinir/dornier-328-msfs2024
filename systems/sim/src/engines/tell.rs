@@ -3,13 +3,13 @@ use do328_core::engines::{Orders, levers::CUT_OFF};
 
 use crate::vars::{Given, Vars};
 
-/// The simulator's key events, for the left engine and the right one: `MSFS_EventsEnum.h` of the SDK.
-const STARTER_SET: [u16; 2] = [396, 402];
-const STARTER_HELD: [u16; 2] = [1471, 1472];
-const IGNITION_SET: [u16; 2] = [1481, 1482];
-const FEATHER_TOGGLE: [u16; 2] = [1001, 1002];
+/// The simulator's key events, for the left engine and the right one.
+const STARTER_SET: [&str; 2] = ["STARTER1_SET", "STARTER2_SET"];
+const STARTER_HELD: [&str; 2] = ["SET_STARTER1_HELD", "SET_STARTER2_HELD"];
+const IGNITION_SET: [&str; 2] = ["TURBINE_IGNITION_SWITCH_SET1", "TURBINE_IGNITION_SWITCH_SET2"];
+const FEATHER_TOGGLE: [&str; 2] = ["TOGGLE_FEATHER_SWITCH_1", "TOGGLE_FEATHER_SWITCH_2"];
 /// Turns the holding of both propellers at one speed over.
-pub const SYNC_TOGGLE: u16 = 751;
+pub const SYNC_TOGGLE: &str = "TOGGLE_PROP_SYNC";
 /// Percent NH above which an engine did not just light up.
 pub const RUNS: f64 = 40.0;
 /// Steps to wait for the simulator to do what it was told, before it is told again.

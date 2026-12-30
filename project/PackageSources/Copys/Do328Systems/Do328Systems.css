@@ -32,7 +32,7 @@
 .do328 .title h1 { float: left; }
 .do328 .legend { float: right; line-height: 66px; font-size: 22px; color: #b3bfd2; }
 .do328 .legend span { margin-left: 22px; }
-.do328 .legend svg { vertical-align: middle; margin: -4px 6px 0 0; }
+.do328 .legend svg { display: inline-block; vertical-align: middle; margin: -4px 6px 0 0; }
 .do328 .page { position: relative; }
 
 .do328 .notice { box-sizing: border-box; height: 70px; margin: 0 20px 6px; padding: 5px 16px; background: #1d2b45;
@@ -112,7 +112,8 @@
 .do328 .choice .line { margin-top: 16px; height: 44px; }
 .do328 .choice h2 { float: left; line-height: 44px; }
 .do328 .choice .tick { float: right; line-height: 44px; }
-.do328 .choice .tick svg { vertical-align: middle; margin: -4px 8px 0 0; fill: none; stroke: #ffffff; stroke-width: 3; }
+.do328 .choice .tick svg { display: inline-block; vertical-align: middle; margin: -4px 8px 0 0; fill: none;
+  stroke: #ffffff; stroke-width: 3; }
 .do328 .choice p { color: #c5cfdf; }
 .do328 .skin { display: block; width: 100%; height: auto; }
 .do328 .skin .paint { fill: #d9dee4; }

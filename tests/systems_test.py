@@ -14,7 +14,7 @@ from build_systems import number  # noqa: E402
 
 # Functions of the SDK's Vars API that systems/sim/src/vars.rs declares.
 GIVEN = {"fsVarsGetUnitId", "fsVarsRegisterLVar", "fsVarsLVarGet", "fsVarsLVarSet", "fsVarsGetAVarId", "fsVarsAVarGet",
-         "fsVarsAVarSet", "fsEventsTriggerKeyEvent"}
+         "fsVarsAVarSet", "execute_calculator_code"}
 
 
 def text(data, at):
@@ -189,6 +189,9 @@ class Systems(unittest.TestCase):
         condition levers give no fuel."""
         config = cfg.read(build_systems.MODULE.parents[1] / "config/engines.cfg")
         self.assertEqual(config.number("DISABLED_CONTROLS", "DisableMixtureControls"), 1)
+        self.assertEqual(config.number("PROPELLER", "feathering_switches"), 1, "our module feathers by the switch")
+        self.assertLess(config.number("PROPELLER", "propeller_moi"), 100, "with 865 a cold engine never turned it")
+        self.assertGreater(config.number("TURBINEENGINEDATA", "min_condition_lever_for_combustion"), 0)
         for key in ("oil_press_max", "oil_press_tuning_constant", "oil_press_tc", "itt_peak_temperature"):
             self.assertGreater(config.number("TURBINEENGINEDATA", key), 0, key)
         flows = [config.number("TURBINEENGINEDATA", key)

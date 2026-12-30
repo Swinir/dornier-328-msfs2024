@@ -51,10 +51,10 @@ fn run(running: &mut Running, sim: &mut Fake, seconds: f64) {
         running.update(sim, 0.05);
         for (event, values) in std::mem::take(&mut sim.events) {
             let mut set = |name: &str, value: f64| sim.given.insert(format!("{name}:1"), value);
-            match event {
-                396 => set("GENERAL ENG STARTER", f64::from(values[0])),
-                1481 => set("TURB ENG IGNITION SWITCH", f64::from(values[0])),
-                1001 => {
+            match event.as_str() {
+                "STARTER1_SET" => set("GENERAL ENG STARTER", f64::from(values[0])),
+                "TURBINE_IGNITION_SWITCH_SET1" => set("TURB ENG IGNITION SWITCH", f64::from(values[0])),
+                "TOGGLE_FEATHER_SWITCH_1" => {
                     let before = sim.given["PROP FEATHER SWITCH:1"];
                     sim.given.insert("PROP FEATHER SWITCH:1".into(), 1.0 - before)
                 }
@@ -233,11 +233,9 @@ fn a_simulator_that_does_not_obey_is_told_once_a_second() {
     let mut sim = sim(false);
     let mut running = Running::new(&mut sim);
     (0..60).for_each(|_| running.update(&mut sim, 0.05));
-    let feathers = sim.events.iter().filter(|(event, _)| *event == FEATHERS[0]).count();
+    let feathers = sim.events.iter().filter(|(event, _)| event == "TOGGLE_FEATHER_SWITCH_1").count();
     assert_eq!(feathers, 3);
 }
-
-const FEATHERS: [u16; 2] = [1001, 1002];
 
 #[test]
 fn the_latch_stops_the_power_lever_at_flight_idle_in_the_air() {

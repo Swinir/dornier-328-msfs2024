@@ -24,8 +24,9 @@ const TRIM: f64 = 0.25;
 const LOWER: f64 = 4.0;
 /// Percent NP above which the electronic control takes fuel away to hold 105 at the most: NH for each percent.
 const FAST: (f64, f64) = (100.0, 3.0);
-/// Percent NP below which it does not hold the propeller's speed.
-const TURNS: f64 = 33.0;
+/// Percent NP below which it does not hold the propeller's speed. Estimate, under the 27 of a feathered propeller at idle:
+/// in the simulator one that had just left feather stayed at 33.
+const TURNS: f64 = 20.0;
 /// Percent NH that it may add or take to hold the propeller's speed, and how much of the error in a second. Estimates.
 const HOLDS: f64 = 8.0;
 const GAIN: f64 = 0.05;

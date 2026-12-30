@@ -210,20 +210,42 @@
     ]
   };
 
-  // src/kit/scheme.ts
-  function subjects(scheme) {
-    const found = [...scheme.parts];
-    for (const { contact: contact2 } of scheme.wires) if (contact2) found.push(contact2);
-    return found;
+  // src/kit/geometry.ts
+  var WIDE = 0.86;
+  var HIGH = 0.56;
+  var LEAST = 70;
+  var MOST = 100;
+  var cell = (scheme, sheet) => [sheet.wide / scheme.columns, sheet.high / scheme.rows];
+  function spot(scheme, sheet, [column, row]) {
+    const [wide, high] = cell(scheme, sheet);
+    return [(column + 0.5) * wide, (row + 0.5) * high];
   }
-  var on = (value) => value > 0.5;
-  var plain = (value, places = 0) => value.toFixed(places).replace(/^-(0(\.0+)?)$/, "$1");
-  var volts = (value) => plain(value, 1) + " V";
-  var mains = (value) => plain(value) + " V";
-  var amps = (value) => plain(value) + " A";
-  var percent = (value) => plain(value) + " %";
-  var degrees = (value) => plain(value) + " \xB0C";
-  var hertz = (value) => plain(value) + " Hz";
+  function box(scheme, sheet, part2) {
+    var _a;
+    const [wide, high] = cell(scheme, sheet), [column, row] = part2.at;
+    const [from, to] = (_a = part2.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
+    const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
+    return { x: (from + 0.5) * wide, y: (row + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
+  }
+  function edge({ x, y, wide, high }, inside, next) {
+    if (Math.abs(next[0] - inside[0]) < 1) return [inside[0], next[1] > inside[1] ? y + high : y];
+    return [next[0] > inside[0] ? x + wide : x, inside[1]];
+  }
+  function way(scheme, sheet, wire2) {
+    const spots = wire2.way.map((place) => spot(scheme, sheet, place));
+    const at = (id) => box(scheme, sheet, scheme.parts.find((part2) => part2.id === id));
+    const last = spots.length - 1, first = edge(at(wire2.from), spots[0], spots[1]);
+    const end = edge(at(wire2.to), spots[last], spots[last - 1]);
+    return [first, ...spots.slice(1, last), end];
+  }
+  function middle(corners, leg) {
+    const [from, to] = [corners[leg], corners[leg + 1]];
+    return {
+      at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2],
+      level: Math.abs(from[1] - to[1]) < 1,
+      long: Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1])
+    };
+  }
 
   // src/kit/tree.ts
   function flat(children, into = []) {
@@ -285,97 +307,13 @@
     return void 0;
   }
 
-  // src/kit/details.ts
-  var NAMED = 6;
-  function breakers(bus2, now2) {
-    const mine = breakers_default.breakers.filter((one) => one[0] === bus2), out = mine.filter((one) => on(now2(one[4])));
-    if (!mine.length) return void 0;
-    return h(
-      "div",
-      { class: "breakers" },
-      h("h3", {}, "Circuit breakers"),
-      h("p", {}, out.length ? `${out.length} of ${mine.length} pulled:` : `All ${mine.length} are in.`),
-      out.slice(0, NAMED).map(([, place, name, size]) => h(
-        "div",
-        { class: "row" },
-        h("span", { class: "place" }, place),
-        h("span", { class: "grow" }, name),
-        h("span", {}, size + " A")
-      )),
-      out.length > NAMED && h("p", {}, `and ${out.length - NAMED} more`)
-    );
-  }
-  var details = (one, now2, blind, left) => h(
-    "div",
-    { class: "details " + (left ? "left" : "right") },
-    h(
-      "div",
-      { class: "head" },
-      h("h2", {}, one.name),
-      h(
-        "div",
-        { class: "close", role: "button", "aria-label": "Close", "data-press": "close" },
-        h(
-          "svg",
-          { viewBox: "0 0 24 24", width: 30, height: 30 },
-          h("polyline", { points: "4,4 20,20" }),
-          h("polyline", { points: "20,4 4,20" })
-        )
-      )
-    ),
-    h("p", {}, one.about),
-    one.rows.map(([label, value]) => h(
-      "div",
-      { class: "row" },
-      h("span", { class: "grow" }, label),
-      h("span", { class: "number" }, blind ? "-" : value(now2))
-    )),
-    one.breakers && !blind && breakers(one.breakers, now2)
-  );
-
-  // src/kit/geometry.ts
-  var WIDE = 0.86;
-  var HIGH = 0.56;
-  var LEAST = 70;
-  var MOST = 100;
-  var cell = (scheme, sheet) => [sheet.wide / scheme.columns, sheet.high / scheme.rows];
-  function spot(scheme, sheet, [column, row]) {
-    const [wide, high] = cell(scheme, sheet);
-    return [(column + 0.5) * wide, (row + 0.5) * high];
-  }
-  function box(scheme, sheet, part2) {
-    var _a;
-    const [wide, high] = cell(scheme, sheet), [column, row] = part2.at;
-    const [from, to] = (_a = part2.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
-    const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
-    return { x: (from + 0.5) * wide, y: (row + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
-  }
-  function edge({ x, y, wide, high }, inside, next) {
-    if (Math.abs(next[0] - inside[0]) < 1) return [inside[0], next[1] > inside[1] ? y + high : y];
-    return [next[0] > inside[0] ? x + wide : x, inside[1]];
-  }
-  function way(scheme, sheet, wire2) {
-    const spots = wire2.way.map((place) => spot(scheme, sheet, place));
-    const at = (id) => box(scheme, sheet, scheme.parts.find((part2) => part2.id === id));
-    const last = spots.length - 1, first = edge(at(wire2.from), spots[0], spots[1]);
-    const end = edge(at(wire2.to), spots[last], spots[last - 1]);
-    return [first, ...spots.slice(1, last), end];
-  }
-  function middle(corners, leg) {
-    const [from, to] = [corners[leg], corners[leg + 1]];
-    return {
-      at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2],
-      level: Math.abs(from[1] - to[1]) < 1,
-      long: Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1])
-    };
-  }
-
   // src/kit/draw.ts
   var LONG = 19;
   var SEEN = 4;
   var REACH = 32;
   var points = (spots) => spots.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   var line = (from, to, kind) => h("polyline", { points: points([from, to]), class: kind });
+  var size = (pixels) => `width:${pixels}px;height:${pixels}px`;
   function mark(power, fault, x, y) {
     if (fault) {
       return h(
@@ -430,7 +368,7 @@
     const broken = one.kind === "fuse" && !closed;
     const state = closed ? "closed " + power : broken ? "fault" : "open";
     const kind = `contact ${one.kind} ${state}${picked ? " picked" : ""}`;
-    const size = (long2, thick) => level ? { width: long2, height: thick } : { width: thick, height: long2 };
+    const size2 = (long2, thick) => level ? { width: long2, height: thick } : { width: thick, height: long2 };
     const [left, top] = level ? [x - HALF, y - 9] : [x - 9, y - HALF];
     return h(
       "g",
@@ -438,7 +376,7 @@
       h("rect", { x: x - REACH, y: y - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
       line(place(-HALF, 0), place(HALF, 0), "gap"),
       one.kind === "fuse" ? [
-        h("rect", __spreadProps(__spreadValues({ x: left, y: top }, size(2 * HALF, 18)), { rx: 4, class: "body" })),
+        h("rect", __spreadProps(__spreadValues({ x: left, y: top }, size2(2 * HALF, 18)), { rx: 4, class: "body" })),
         closed ? line(place(-HALF, 0), place(HALF, 0), "blade") : [line(place(-HALF, 0), place(-7, 0), "blade"), line(place(7, 0), place(HALF, 0), "blade")]
       ] : [
         line(place(-HALF + 2, 0), closed ? place(HALF - 2, 0) : place(HALF - 4, -18), "blade"),
@@ -492,6 +430,69 @@
     );
   }
 
+  // src/kit/scheme.ts
+  function subjects(scheme) {
+    const found = [...scheme.parts];
+    for (const { contact: contact2 } of scheme.wires) if (contact2) found.push(contact2);
+    return found;
+  }
+  var on = (value) => value > 0.5;
+  var plain = (value, places = 0) => value.toFixed(places).replace(/^-(0(\.0+)?)$/, "$1");
+  var volts = (value) => plain(value, 1) + " V";
+  var mains = (value) => plain(value) + " V";
+  var amps = (value) => plain(value) + " A";
+  var percent = (value) => plain(value) + " %";
+  var degrees = (value) => plain(value) + " \xB0C";
+  var hertz = (value) => plain(value) + " Hz";
+
+  // src/kit/details.ts
+  var NAMED = 6;
+  function breakers(bus2, now2) {
+    const mine = breakers_default.breakers.filter((one) => one[0] === bus2), out = mine.filter((one) => on(now2(one[4])));
+    if (!mine.length) return void 0;
+    return h(
+      "div",
+      { class: "breakers" },
+      h("h3", {}, "Circuit breakers"),
+      h("p", {}, out.length ? `${out.length} of ${mine.length} pulled:` : `All ${mine.length} are in.`),
+      out.slice(0, NAMED).map(([, place, name, size2]) => h(
+        "div",
+        { class: "row" },
+        h("span", { class: "place" }, place),
+        h("span", { class: "grow" }, name),
+        h("span", {}, size2 + " A")
+      )),
+      out.length > NAMED && h("p", {}, `and ${out.length - NAMED} more`)
+    );
+  }
+  var details = (one, now2, blind, left) => h(
+    "div",
+    { class: "details " + (left ? "left" : "right") },
+    h(
+      "div",
+      { class: "head" },
+      h("h2", {}, one.name),
+      h(
+        "div",
+        { class: "close", role: "button", "aria-label": "Close", "data-press": "close" },
+        h(
+          "svg",
+          { viewBox: "0 0 24 24", style: size(30) },
+          h("polyline", { points: "4,4 20,20" }),
+          h("polyline", { points: "20,4 4,20" })
+        )
+      )
+    ),
+    h("p", {}, one.about),
+    one.rows.map(([label, value]) => h(
+      "div",
+      { class: "row" },
+      h("span", { class: "grow" }, label),
+      h("span", { class: "number" }, blind ? "-" : value(now2))
+    )),
+    one.breakers && !blind && breakers(one.breakers, now2)
+  );
+
   // src/pages/aircraft.ts
   var DIRT = "DO328_DIRT";
   var CHOICES = [
@@ -542,7 +543,7 @@
       h("h2", {}, name),
       dirt === now2 && h("span", { class: "tick" }, h(
         "svg",
-        { viewBox: "0 0 24 24", width: 28, height: 28 },
+        { viewBox: "0 0 24 24", style: size(28) },
         h("polyline", { points: "4,13 10,19 20,6" })
       ), "Chosen")
     ), h("p", {}, about))))
@@ -742,13 +743,13 @@
     ]
   });
   function breaker(id, place, name, leg = 0) {
-    const [, , , size, variable] = breakers_default.breakers.find((one) => one[1] === place);
+    const [, , , size2, variable] = breakers_default.breakers.find((one) => one[1] === place);
     return {
       id,
       name,
       leg,
       kind: "breaker",
-      about: `Circuit breaker ${place}, ${size} A.`,
+      about: `Circuit breaker ${place}, ${size2} A.`,
       closed: (now2) => !on(now2(variable)),
       rows: [["Position", (now2) => on(now2(variable)) ? "Pulled" : "In"]]
     };
@@ -1073,6 +1074,7 @@
   var LYING = 1400;
   var STANDING = 980;
   var BAR = 54;
+  var DOCK = 80;
   var RAIL = 132;
   var BUTTONS = 104;
   var HEAD = 66;
@@ -1086,7 +1088,7 @@
     running: void 0
   };
   var LEGEND = [["live", "Live"], ["ready", "Ready"], ["dead", "No power"], ["fault", "Fault"]];
-  var icon = (paths) => h("svg", { viewBox: "0 0 24 24", width: 38, height: 38 }, paths.map((d) => h("path", { d })));
+  var icon = (paths) => h("svg", { viewBox: "0 0 24 24", style: size(38) }, paths.map((d) => h("path", { d })));
   var Frame = class {
     constructor() {
       this.dirt = 0;
@@ -1106,7 +1108,7 @@
       const sheet = { wide: Math.round(wide / scale), high: Math.round(high / scale) };
       const room = {
         wide: sheet.wide - (lying ? RAIL : 0),
-        high: sheet.high - BAR - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0)
+        high: sheet.high - BAR - DOCK - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0)
       };
       return h(
         "div",
@@ -1128,13 +1130,13 @@
             { class: "legend" },
             LEGEND.map(([kind, word]) => h("span", {}, h(
               "svg",
-              { viewBox: "-14 -14 28 28", width: 28, height: 28 },
+              { viewBox: "-14 -14 28 28", style: size(28) },
               mark(kind === "fault" ? "live" : kind, kind === "fault", 0, 0)
             ), word))
           )),
           notice && h("div", { class: "notice " + pulse }, h(
             "svg",
-            { viewBox: "-16 -16 32 32", width: 44, height: 44 },
+            { viewBox: "-16 -16 32 32", style: size(44) },
             mark("ready", pulse === "never", 0, 0)
           ), h("div", {}, h("strong", {}, notice[0]), h("span", {}, notice[1]))),
           h("div", { class: "page", style: `height:${room.high}px` }, this.inside(room, now2, pulse === "never"))

@@ -235,6 +235,15 @@ its own condition levers at 0. The module takes such engines over as they are, w
 give no fuel, without `oil_press_max` the engines run down although they burn, and without `min_flight_beta_throttle_pos`
 the blades stay at ground idle on the ground and push backwards at any power.
 
+The module sends the sim's key events as calculator code, `1 3 (>K:2:FUELSYSTEM_PUMP_SET)`. The sim (1.9.37.0) was seen
+to ignore every event that the module sent by its number, whichever of the SDK's functions it used.
+
+More was seen there with the propellers. The feather switch does nothing without `feathering_switches = 1` in
+`engines.cfg`, and with it the blades still stop halfway on the ground, so `propeller.rs` holds the angle itself while a
+propeller is feathered. `beta_max` would stop that angle at 50 degrees: only `beta_forced_prop_pitch_rate = 0` lets it
+past. Without `power_absorbed_cf` a feathered propeller has no drag and overspeeds. And with the SDK's default for
+`propeller_moi`, 865 slug ft2, the propeller of a cold engine never begins to turn.
+
 `flight_model.cfg` has 71 keys of the simulator's old flight model, all neutral. The modern flight model does not use
 them, but without them the sim (1.9.37.0) throws the lift table away without a word: `LINEAR CL ALPHA` reads 0, the tail
 makes no force and the aircraft stays on the runway at any speed. `tests/make_package_test.py` has the list.
@@ -301,8 +310,9 @@ engine control gives the order itself (`wanted` in `parts.rs`), and the fire but
 listed in `systems/sim/src/fuel/results.rs`: `L:DO328_FUEL_PRSS_LH` is the pressure at the left engine. The screens
 read them through `avionics/src/kit/fuel.ts`, which names what they read of the sim's while the module does not run.
 
-Not tried in the sim yet: whether fuel runs from tank to tank as fast as the lines say, whether the engines stop
-without pump pressure, and whether the pumps and valves obey the two events.
+Seen in the sim (1.9.37.0): the pumps and valves obey the two events, the electric pump hands over to the jet pump after
+the start, and an engine without fuel pressure goes out. Not tried yet: whether fuel runs from tank to tank as fast as the
+lines say.
 
 ## The screens
 
@@ -510,8 +520,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
 - **Levels of detail.** `levels.py` leaves out small objects and decals and thins the rest; `far.py` makes the last
   level, a few smooth lumps of at most 100 triangles. `modular.py` works out from the vertices at which height on
   screen a level may show.
-- **Propellers** become one skinned mesh a side with a bone for each blade. **Gear legs** get one animation: up to down
-  in the first half, hanging to pressed in the second. **Tyres** stay still and their texture slides.
+- **Propellers** become one skinned mesh a side with a bone for each blade. `install.py` names the mesh nodes in
+  `engines.cfg`, and the sim turns and blurs them. **Gear legs** get one animation: up to down in the first half, hanging
+  to pressed in the second. **Tyres** stay still and their texture slides.
 - **Drawn on the finished scene.** Livery, lettering, the panes' vertex colours and the baked shade of gear and cockpit
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
   coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the

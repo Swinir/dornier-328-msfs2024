@@ -270,8 +270,8 @@ class InstallTest(Aircraft):
     def test_the_propellers_are_named_once_and_other_configs_are_not_touched(self):
         propellers = [{"engine": 1, "slow": "A", "fast": "B"}, {"engine": 2, "slow": "C", "fast": "D"}]
         text = install.name_propellers("[X]\na = 1\n\n[PROPELLER]\nb = 2\n", propellers)
-        self.assertEqual(text, "[X]\na = 1\n\n[PROPELLER]\nprop_node.0 = SimAttachmentAlias:Propeller #Nodes:A, B\n"
-                               "prop_node.1 = SimAttachmentAlias:Propeller #Nodes:C, D\nb = 2\n")
+        self.assertEqual(text, "[X]\na = 1\n\n[PROPELLER]\nprop_node.0 = SimAttachmentAlias:Propeller #Nodes:A_MESH, B_MESH\n"
+                               "prop_node.1 = SimAttachmentAlias:Propeller #Nodes:C_MESH, D_MESH\nb = 2\n")
         self.assertEqual(install.name_propellers(text, propellers), text)
         self.assertEqual(install.name_propellers("old", propellers), "old")
 

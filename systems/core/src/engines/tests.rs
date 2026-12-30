@@ -454,3 +454,17 @@ fn every_engine_failure_is_felt() {
         assert_ne!(play(Scene::cruise()), play(Scene::cruise().fail(fault)), "{}", fault.name());
     }
 }
+
+#[test]
+fn feathered_blades_are_held_there() {
+    let mut scene = Scene::idle().run(1.0);
+    assert_eq!(scene.now.orders()[0].blade, None);
+    scene.inputs.each[0].condition = 19.9;
+    scene = scene.run(1.0);
+    assert!(scene.now.orders()[0].blade.is_some_and(|angle| angle > 0.0 && angle < 50.0), "on their way");
+    scene = scene.run(5.0);
+    assert_eq!(scene.now.orders()[0].blade, Some(77.0));
+    scene.inputs.each[0].condition = 39.5;
+    scene = scene.run(2.0);
+    assert_eq!(scene.now.orders()[0].blade, None, "the governor has them again");
+}

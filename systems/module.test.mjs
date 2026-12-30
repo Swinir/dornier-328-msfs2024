@@ -29,10 +29,11 @@ function load(given = {}) {
     fsVarsGetAVarId: at => number(names, text(at)) + 1,
     fsVarsAVarGet: (name, _unit, extra, at) => answer(at, given[names[name - 1] + index(extra)]),
     fsVarsAVarSet(name, _unit, extra, value) { given[names[name - 1] + index(extra)] = value; return 0; },
-    fsEventsTriggerKeyEvent(event, extra) {
-      const first = bytes().getUint32(extra + 4, true);
-      events.push([event, ...Array.from({ length: bytes().getUint32(extra, true) },
-        (_, n) => bytes().getUint32(first + 28 * n + 4, true))]);
+    // "1 3 (>K:2:NAME)": the event's first value stands last
+    execute_calculator_code(at) {
+      const [, stack, event] = text(at).match(/^([\d ]+) \(>K:(?:\d:)?(\w+)\)$/);
+      events.push([event, ...stack.split(" ").map(Number).reverse()]);
+      return 1;
     },
   };
   // the C library's calls: none has anything to do here
@@ -75,7 +76,7 @@ test("the electrics run in it: a battery switched on brings the essential bus to
 test("it opens the line of a light whose bus is dead, and closes it again", () => {
   const { given, events, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 0, "SIM ON GROUND": 1,
     "AMBIENT TEMPERATURE": 15, "LINE CONNECTION ON:9": 1 });
-  const set = 0x10000 + 2082;                                                      // ELECTRICAL_LINE_CONNECTION_SET
+  const set = "ELECTRICAL_LINE_CONNECTION_SET";
   const lines = () => events.filter(([event, line]) => event === set && line === 9);
   init(1n, 0);
   const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
@@ -127,7 +128,7 @@ test("it switches the simulator's fuel pumps and valves, and fills its tanks", (
     "FUEL WEIGHT PER GALLON": 6.7 };
   for (let n = 1; n <= 6; n++) given["FUELSYSTEM TANK QUANTITY:" + n] = 20;
   const { own, events, init, update } = load(given);
-  const pump = 0x10000 + 1656, valve = 0x10000 + 1660;                 // FUELSYSTEM_PUMP_SET, FUELSYSTEM_VALVE_SET
+  const pump = "FUELSYSTEM_PUMP_SET", valve = "FUELSYSTEM_VALVE_SET";
   const run = seconds => { for (let i = 0; i < seconds * 20; i++) update(1n, 0.05); };
   init(1n, 0), Object.assign(own, { DO328_FUEL_XFEED: 1, DO328_REFUEL_QTY: 1, DO328_CONDITION_L: 76.7 });
   run(3);
