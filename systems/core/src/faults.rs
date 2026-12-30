@@ -211,6 +211,14 @@ faults! {
     OxygenLeak = "OXYGEN_LEAK",
     /// The altitude switch does not let the passengers' masks fall.
     MaskSwitch = "MASK_SWITCH",
+    /// The flight guidance computer.
+    Guidance = "FGC",
+    /// The autopilot's servo at the ailerons.
+    ServoAileron = "AP_SERVO_AIL",
+    /// The one at the elevator.
+    ServoElevator = "AP_SERVO_ELEV",
+    /// The yaw damper's servo.
+    ServoRudder = "YD_SERVO",
 }
 
 /// The failures present now.
