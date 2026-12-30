@@ -250,16 +250,16 @@
   var LEAST = 70;
   var MOST = 100;
   var cell = (scheme, sheet) => [sheet.wide / scheme.columns, sheet.high / scheme.rows];
-  function spot(scheme, sheet, [column, row]) {
+  function spot(scheme, sheet, [column, row2]) {
     const [wide, high] = cell(scheme, sheet);
-    return [(column + 0.5) * wide, (row + 0.5) * high];
+    return [(column + 0.5) * wide, (row2 + 0.5) * high];
   }
   function box(scheme, sheet, part2) {
     var _a;
-    const [wide, high] = cell(scheme, sheet), [column, row] = part2.at;
+    const [wide, high] = cell(scheme, sheet), [column, row2] = part2.at;
     const [from, to] = (_a = part2.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
     const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
-    return { x: (from + 0.5) * wide, y: (row + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
+    return { x: (from + 0.5) * wide, y: (row2 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
   }
   function edge({ x, y, wide, high }, inside, next) {
     if (Math.abs(next[0] - inside[0]) < 1) return [inside[0], next[1] > inside[1] ? y + high : y];
@@ -485,7 +485,7 @@
   function picture(scheme, sheet, now2, blind, open2) {
     const power = (id) => blind ? "dead" : scheme.parts.find((one) => one.id === id).read(now2).power;
     const wires7 = scheme.wires.map((one) => wire(one, scheme, sheet, power, now2, blind, open2));
-    const order = [...wires7].sort((one, other) => Number(one.live) - Number(other.live));
+    const order2 = [...wires7].sort((one, other) => Number(one.live) - Number(other.live));
     return h(
       "svg",
       {
@@ -494,7 +494,7 @@
         width: sheet.wide,
         height: sheet.high
       },
-      order.map((one) => one.lines),
+      order2.map((one) => one.lines),
       wires7.map((one) => one.contact),
       scheme.parts.map((one) => part(one, box(scheme, sheet, one), now2, blind, open2 === one.id))
     );
@@ -604,13 +604,199 @@
     ), h("p", {}, about))))
   );
 
+  // src/pages/ground_plan.ts
+  var WIDE2 = 250;
+  var HIGH2 = 236;
+  var both = (half) => [...half, ...[...half].reverse().map(([x, y]) => [-x, y])].map((spot2) => spot2.join(",")).join(" ");
+  var BODY = "M0 0 C5 3 10 14 12 32 L12 145 C11 172 5 196 0 210 C-5 196 -11 172 -12 145 L-12 32 C-10 14 -5 3 0 0 Z";
+  var WING = both([[0, 77], [41, 77], [93, 83], [105, 94], [104, 97], [35, 100], [0, 100]]);
+  var TAIL = both([[0, 192], [30, 198], [34, 206], [33, 209], [0, 209]]);
+  var NACELLE = "M-4 52 L4 52 L6 64 L6 96 L3 112 L-3 112 L-6 96 L-6 64 Z";
+  var DOORS = [["door0", -1, 40, 8], ["door1", -1, 143, 10], ["door2", 1, 126, 7]];
+  var VEHICLES = [
+    ["power", -46, 20, 20, 26, [[-36, 25], [-10, 25]]],
+    ["fuel", 80, 40, 22, 52, [[74, 66], [66, 80]]],
+    ["baggage", -50, 143, 50, 14, [[-25, 143], [-13, 143]]],
+    ["catering", 46, 126, 50, 20, [[21, 126], [13, 126]]],
+    ["tug", 0, -16, 16, 18, [[0, -7], [0, 16]]]
+  ];
+  function plan(state, high) {
+    return h(
+      "svg",
+      {
+        class: "plan",
+        viewBox: `${-WIDE2 / 2} -28 ${WIDE2} ${HIGH2 + 6}`,
+        style: `width:${Math.round(high * WIDE2 / (HIGH2 + 6))}px;height:${high}px`
+      },
+      h("polygon", { points: TAIL, class: "skin" }),
+      h("path", { d: BODY, class: "skin" }),
+      h("polygon", { points: WING, class: "skin" }),
+      [-1, 1].map((side) => h(
+        "g",
+        { transform: `translate(${side * 35.4} 0)` },
+        h("path", { d: NACELLE, class: "skin" }),
+        h("path", { d: "M-18 54.5 L18 54.5", class: "blades" })
+      )),
+      h("path", { d: "M-7 19 Q0 13 7 19 L6 24 Q0 20 -6 24 Z", class: "glass" }),
+      VEHICLES.map(([id, x, y, wide, long2, [from, to]]) => {
+        const { power } = state(id);
+        return h(
+          "g",
+          { class: "vehicle " + power },
+          h("polyline", { points: `${from.join(",")} ${to.join(",")}`, class: "line" }),
+          h("rect", { x: x - wide / 2, y: y - long2 / 2, width: wide, height: long2, rx: 3 })
+        );
+      }),
+      DOORS.map(([id, side, back, long2]) => {
+        const { power } = state(id), out = side * (power === "dead" ? 11 : 15);
+        return h("rect", {
+          x: Math.min(out, out + side * 3),
+          y: back - long2 / 2,
+          width: 3,
+          height: long2,
+          class: "door " + power
+        });
+      })
+    );
+  }
+
+  // src/pages/ground.ts
+  var GIVEN = {
+    GROUND_DOOR_0: ["A:INTERACTIVE POINT OPEN:0", "percent"],
+    GROUND_DOOR_GOAL_0: ["A:INTERACTIVE POINT GOAL:0", "percent"],
+    GROUND_DOOR_1: ["A:INTERACTIVE POINT OPEN:1", "percent"],
+    GROUND_DOOR_GOAL_1: ["A:INTERACTIVE POINT GOAL:1", "percent"],
+    GROUND_DOOR_2: ["A:INTERACTIVE POINT OPEN:2", "percent"],
+    GROUND_DOOR_GOAL_2: ["A:INTERACTIVE POINT GOAL:2", "percent"],
+    GROUND_POWER_THERE: ["A:EXTERNAL POWER AVAILABLE:1", "bool"],
+    GROUND_POWER_ON: ["A:EXTERNAL POWER ON:1", "bool"],
+    GROUND_TUG_THERE: ["A:PUSHBACK AVAILABLE", "bool"],
+    GROUND_TUG_ATTACHED: ["A:PUSHBACK ATTACHED", "bool"],
+    GROUND_STANDS: ["A:SIM ON GROUND", "bool"],
+    GROUND_SPEED: ["A:GROUND VELOCITY", "knots"],
+    GROUND_BRAKE: ["A:BRAKE PARKING POSITION", "bool"],
+    GROUND_ENGINE_1: ["A:GENERAL ENG COMBUSTION:1", "bool"],
+    GROUND_ENGINE_2: ["A:GENERAL ENG COMBUSTION:2", "bool"],
+    GROUND_TIME: ["E:SIMULATION TIME", "seconds"]
+  };
+  var FADES = 120;
+  var STILL = 1;
+  var parked = (now2) => now2("GROUND_STANDS") > 0 && now2("GROUND_SPEED") < STILL;
+  function door(n, name, about) {
+    const open2 = (now2) => now2(`GROUND_DOOR_${n}`), goal = (now2) => now2(`GROUND_DOOR_GOAL_${n}`) > 50;
+    return {
+      id: "door" + n,
+      name,
+      about,
+      button: (now2) => goal(now2) ? "Close" : "Open",
+      state: (now2) => goal(now2) ? open2(now2) > 99 ? { power: "live", word: "Open" } : { power: "ready", word: "Opening" } : open2(now2) < 1 ? { power: "dead", word: "Shut" } : { power: "ready", word: "Closing" },
+      order: (now2) => ({ variable: `A:INTERACTIVE POINT GOAL:${n}`, unit: "percent", value: goal(now2) ? 0 : 100 })
+    };
+  }
+  var AWAY = { power: "dead", word: "Not called" };
+  function vehicle(id, name, about, event, state = () => AWAY, button4 = () => "Call") {
+    return { id, name, about, state, button: button4, order: () => ({ variable: "K:" + event, unit: "number", value: 1 }) };
+  }
+  var DOORS2 = [
+    door(0, "Passenger door", "Front left, with its own stairs"),
+    door(1, "Baggage door", "Rear left"),
+    door(2, "Service door", "Rear right")
+  ];
+  var VEHICLES2 = [
+    vehicle(
+      "power",
+      "Ground power",
+      "At the socket on the nose, left",
+      "REQUEST_POWER_SUPPLY",
+      (now2) => now2("GROUND_POWER_ON") ? { power: "live", word: "Feeds the aircraft" } : now2("GROUND_POWER_THERE") ? { power: "ready", word: "Ready to switch on" } : AWAY
+    ),
+    vehicle("fuel", "Fuel truck", "At the lid under the right wing", "REQUEST_FUEL_KEY"),
+    vehicle("baggage", "Baggage loader", "At the baggage door", "REQUEST_LUGGAGE"),
+    vehicle("catering", "Catering", "At the service door", "REQUEST_CATERING"),
+    vehicle(
+      "tug",
+      "Tug",
+      "At the nose wheels",
+      "TOGGLE_PUSHBACK",
+      (now2) => now2("GROUND_TUG_ATTACHED") ? { power: "live", word: "Attached" } : now2("GROUND_TUG_THERE") ? { power: "ready", word: "At this stand" } : { power: "dead", word: "Not here" },
+      (now2) => now2("GROUND_TUG_ATTACHED") ? "Stop" : "Push back"
+    )
+  ];
+  var THINGS = [...DOORS2, ...VEHICLES2];
+  function stateOf(one, now2, called) {
+    const state = one.state(now2), gone = now2("GROUND_TIME") - called[one.id];
+    return state.power === "dead" && gone >= 0 && gone < FADES ? { power: "ready", word: "Called" } : state;
+  }
+  function allowed(one, now2) {
+    if (one.id === "power" && now2("GROUND_POWER_THERE")) return false;
+    return parked(now2) || ["Close", "Stop"].includes(one.button(now2));
+  }
+  function order(name, now2) {
+    const one = THINGS.find(({ id }) => "do-" + id === name);
+    return one && allowed(one, now2) ? one.order(now2) : void 0;
+  }
+  function row(one, now2, called) {
+    const { power, word } = stateOf(one, now2, called), may = allowed(one, now2);
+    return h(
+      "div",
+      { class: "thing" },
+      h(
+        "svg",
+        { viewBox: "-14 -14 28 28", style: "width:32px;height:32px" },
+        mark(power, false, 0, 0)
+      ),
+      h("div", { class: "what" }, h("strong", {}, one.name), h("span", {}, one.about)),
+      h("div", { class: "word " + power }, word),
+      h("div", {
+        class: "do" + (may ? "" : " off"),
+        role: "button",
+        "aria-disabled": String(!may),
+        "data-press": may && "do-" + one.id
+      }, one.button(now2))
+    );
+  }
+  function notes(now2) {
+    const left = now2("GROUND_ENGINE_1") > 0, right = now2("GROUND_ENGINE_2") > 0, brake = now2("GROUND_BRAKE") > 0;
+    return [
+      parked(now2) ? ["Aircraft stands", false] : [now2("GROUND_STANDS") ? "Aircraft moves" : "Aircraft flies", true],
+      [left && right ? "Both engines run" : left ? "Left engine runs" : right ? "Right engine runs" : "Engines stopped", left || right],
+      [brake ? "Parking brake set" : "Parking brake off", !brake && !now2("GROUND_TUG_ATTACHED")]
+    ];
+  }
+  function ground(room2, now2, called) {
+    const state = (id) => stateOf(THINGS.find((one) => one.id === id), now2, called);
+    return h(
+      "div",
+      { class: "ground" },
+      h(
+        "div",
+        { class: "apron" },
+        plan(state, room2.wide > room2.high ? 560 : 500),
+        h("div", { class: "notes" }, notes(now2).map(([text, warns]) => h(
+          "div",
+          {},
+          h("svg", { viewBox: "-14 -14 28 28", style: "width:28px;height:28px" }, mark("live", warns, 0, 0)),
+          text
+        )))
+      ),
+      h(
+        "div",
+        { class: "things" },
+        h("h3", {}, "Doors"),
+        DOORS2.map((one) => row(one, now2, called)),
+        h("h3", {}, "Vehicles"),
+        VEHICLES2.map((one) => row(one, now2, called))
+      )
+    );
+  }
+
   // src/kit/sides.ts
   var SIDES = ["LH", "RH"];
   var WORDS = ["left", "right"];
   var mirror = (side) => (column) => side ? 4 - column : column;
-  var mirrored = (side, ...places) => places.map(([column, row]) => [mirror(side)(column), row]);
+  var mirrored = (side, ...places) => places.map(([column, row2]) => [mirror(side)(column), row2]);
   var spanned = (side, from, to) => side ? [4 - to, 4 - from] : [from, to];
-  var both = (make3) => [...make3(0), ...make3(1)];
+  var both2 = (make3) => [...make3(0), ...make3(1)];
 
   // src/pages/air.ts
   var PUSH = 1;
@@ -792,9 +978,9 @@
     rows: 6,
     flows: true,
     words: ["Flows", "Ready", "Off"],
-    parts: [...both((side) => [...supply(side), ...room(side)]), ...middle2],
+    parts: [...both2((side) => [...supply(side), ...room(side)]), ...middle2],
     wires: [
-      ...both(wires),
+      ...both2(wires),
       { from: "pack1", to: "room0", way: [[2.72, 2], [2.72, 2.5], [1.28, 2.5], [1.28, 3]] },
       { from: "duct0", to: "duct1", way: [[0.5, 1], [3.5, 1]], contact: valve2(
         "cross",
@@ -848,7 +1034,7 @@
       ]
     };
   }
-  var ground = {
+  var ground2 = {
     id: "extDc",
     name: "EXT DC",
     kind: "source",
@@ -902,7 +1088,7 @@
   var parts = [
     generator(0),
     battery(1),
-    ground,
+    ground2,
     battery(2),
     generator(1),
     main(1),
@@ -1464,8 +1650,8 @@
     rows: 6,
     flows: true,
     words: ["Works", "Turns", "Off"],
-    parts: [...both(engine), ...middle3],
-    wires: both(wires4)
+    parts: [...both2(engine), ...middle3],
+    wires: both2(wires4)
   };
 
   // src/pages/fuel.ts
@@ -1607,7 +1793,7 @@
         values: [now2("FUEL_QTY_LH_KG").toFixed(0), kilos(now2("FUEL_QTY_RH_KG"))],
         fault: SIDES.some((side) => on(now2(`FUEL_QTY_${side}_FAIL`))) ? "Gauge failed" : void 0
       }),
-      rows: both((side) => gauge(SIDES[side]))
+      rows: both2((side) => gauge(SIDES[side]))
     },
     {
       id: "refuel",
@@ -1660,8 +1846,8 @@
     rows: 5,
     flows: true,
     words: ["Flows", "Full", "Off or empty"],
-    parts: [...both((side) => [...tanks(side), ...pumps(side), ...line2(side)]), ...middle4],
-    wires: [...both(wires5), {
+    parts: [...both2((side) => [...tanks(side), ...pumps(side), ...line2(side)]), ...middle4],
+    wires: [...both2(wires5), {
       from: "pipe0",
       to: "pipe1",
       way: [[0.5, 3], [3.5, 3]],
@@ -1975,6 +2161,11 @@
       icon: ["M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9", "M12 9 L12 2", "M12 15 L12 22", "M9 12 L2 12", "M15 12 L22 12"],
       scheme: engines
     },
+    {
+      id: "ground",
+      name: "Ground",
+      icon: ["M3 8 L14 8 L14 17 L3 17 Z", "M14 11 L18 11 L21 14 L21 17 L14 17", "M7 17 L7 20", "M17 17 L17 20"]
+    },
     { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] }
   ];
 
@@ -2001,14 +2192,21 @@
     constructor() {
       this.dirt = 0;
       this.page = PAGES[0];
+      this.called = {};
     }
-    /** Takes a tap on what is called `name`. True when it was the choice of dirt. */
-    press(name) {
+    /** Takes a tap on what is called `name`. Gives what the simulator is to be told, if anything. */
+    press(name, now2) {
       const page = PAGES.find((one) => "page-" + one.id === name);
       if (page) [this.page, this.open] = [page, void 0];
-      else if (name.startsWith("dirt")) this.dirt = name === "dirt1" ? 1 : 0;
-      else this.open = name === "close" || name === this.open ? void 0 : name;
-      return name.startsWith("dirt");
+      else if (name.startsWith("dirt")) {
+        this.dirt = name === "dirt1" ? 1 : 0;
+        return { variable: "L:" + DIRT, unit: "number", value: this.dirt };
+      } else if (name.startsWith("do-")) {
+        const given = order(name, now2);
+        if (given) this.called[name.slice(3)] = now2("GROUND_TIME");
+        return given;
+      } else this.open = name === "close" || name === this.open ? void 0 : name;
+      return void 0;
     }
     /** The app on a glass of this many pixels. */
     view(wide, high, now2, pulse) {
@@ -2056,7 +2254,7 @@
     }
     inside(room2, now2, blind) {
       const { scheme } = this.page;
-      if (!scheme) return [aircraft(this.dirt)];
+      if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
@@ -2087,7 +2285,7 @@
   // src/screen.ts
   var EVERY = 250;
   var Screen = class {
-    constructor(glass, now2, chosen) {
+    constructor(glass, now2, give2) {
       this.frame = new Frame();
       this.alive = new Alive();
       this.last = -EVERY;
@@ -2095,7 +2293,8 @@
       glass.addEventListener("click", (event) => {
         const name = pressed(event.target);
         if (!name) return;
-        if (this.frame.press(name)) chosen(this.frame.dirt);
+        const order2 = this.frame.press(name, now2);
+        if (order2) give2(order2);
         this.draw(0);
       });
     }
@@ -2116,14 +2315,18 @@
 
   // src/sim.ts
   var KEY = "do328.dirt";
-  var now = (name) => SimVar.GetSimVarValue("L:DO328_" + name, "number") || 0;
+  var now = (name) => {
+    var _a;
+    const [variable, unit] = (_a = GIVEN[name]) != null ? _a : ["L:DO328_" + name, "number"];
+    return SimVar.GetSimVarValue(variable, unit) || 0;
+  };
   var storedDirt = () => GetStoredData(KEY) === "1" ? 1 : 0;
-  function keepDirt(dirt) {
-    SetStoredData(KEY, String(dirt));
-    setDirt(dirt);
-  }
   function setDirt(dirt) {
     void SimVar.SetSimVarValue("L:" + DIRT, "number", dirt);
+  }
+  function give({ variable, unit, value }) {
+    if (variable === "L:" + DIRT) SetStoredData(KEY, String(value));
+    void SimVar.SetSimVarValue(variable, unit, value);
   }
 
   // src/app.ts
@@ -2144,7 +2347,7 @@
       }
       onAfterRender(node) {
         super.onAfterRender(node);
-        this.screen = new Screen(this.glass.instance, now, keepDirt);
+        this.screen = new Screen(this.glass.instance, now, give);
         this.onResume();
       }
       onOpen() {

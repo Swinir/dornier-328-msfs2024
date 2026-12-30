@@ -25,7 +25,7 @@ function tablet(stored: Record<string, string>, refusals = 0) {
       } },
   };
   runInNewContext(CODE, { window, console, setTimeout: (run: () => void) => later.push(run),
-    SimVar: { GetSimVarValue: () => 0,
+    SimVar: { GetSimVarValue: (name: string) => name === "A:SIM ON GROUND" ? 1 : 0,
       SetSimVarValue: async (name: string, _: string, value: number) => { sent[name] = value; } },
     GetStoredData: (key: string) => stored[key] ?? null,
       SetStoredData: (key: string, value: string) => { stored[key] = value; } });
@@ -65,4 +65,12 @@ test("a tap on the other choice sets the variable and is stored", async () => {
   app.render().instance.onAfterRender({});
   press("dirt1");
   assert.deepEqual([sent["L:DO328_DIRT"], stored["do328.dirt"]], [1, "1"]);
+});
+
+test("a tap on the page for the ground gives the simulator the order", async () => {
+  const { apps: [app], sent, press, stored } = tablet({});
+  await app._install(props);
+  app.render().instance.onAfterRender({});
+  ["page-ground", "do-door0", "do-power"].forEach(press);
+  assert.deepEqual([sent["A:INTERACTIVE POINT GOAL:0"], sent["K:REQUEST_POWER_SUPPLY"], stored], [100, 1, {}]);
 });

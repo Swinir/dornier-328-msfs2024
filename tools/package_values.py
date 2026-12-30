@@ -25,8 +25,6 @@ INNER_WING = 0.35  # of the half span has a constant chord
 TAIL_TRAILS = (0.375, 1.6)  # m, how far ahead of the tail's end the trailing edges of tailplane and fin start
 GYRATION = {"roll": 0.24, "pitch": 0.36, "yaw": 0.42}  # radii of gyration over half the span, length, their mean
 CREW = 85  # kg
-# door: side (-1 left), m from the nose to its middle, m from the centre line down to its sill; as in the 3D model
-DOORS = {"entrance": (-1, 4.008, 0.783), "cargo": (-1, 14.310, 0.728), "service": (1, 12.558, 0.818)}
 # As the legs of the 3D model (tools/blender/gear/sizes.py), so that its wheels stand on the ground:
 TRAVEL = {"nose": 0.72, "main": 0.81}  # ft that a leg gives under the aircraft at rest
 NOSE_DOWN = 0.062  # m that the ground under the nose wheels is nearer to the centre line than under the main ones
@@ -40,7 +38,6 @@ MOI = ("radii of gyration %(roll).2f x half span (roll), %(pitch).2f x half leng
        "(yaw), about Roskam's figures for twin turboprops" % GYRATION)
 TAIL = "its trailing edge at the root taken from photos, %.2f m ahead of the tail's end"
 ENGINE = "propeller's plane %.2f m behind the spinner's tip, which is placed from photos" % SPINNER
-DOOR = "placed from photos, as the door of the 3D model"
 SPRING = "; legs give %(nose).2f ft (nose) and %(main).2f ft (main) at rest, from photos" % TRAVEL
 SLOPE = "aircraft at rest %.3f m nearer to the ground at the nose wheels, from photos" % NOSE_DOWN
 TANK = "fuel taken to lie at 40 % MAC, in the wing"
@@ -84,13 +81,6 @@ def root_chord(g):
 
 def main_wheels(g):
     return nose(g) + g("gear.main_wheels_behind_nose")
-
-
-def door(name, axis):
-    """How a door's place is worked out: the middle of its sill, on the skin of a round fuselage."""
-    side, back, down = DOORS[name]
-    return {"z": lambda g: -(nose(g) + back) * M, "y": lambda g: (centre(g) - down) * M,
-            "x": lambda g: side * math.sqrt((top(g) - centre(g)) ** 2 - down ** 2) * M}[axis]
 
 
 def fin_span(g):
@@ -195,4 +185,3 @@ VALUES = {
 for _name, (_key, _share) in TANKS.items():
     VALUES["%s_gal" % _name] = (lambda g, key=_key: g(key) / g("fuel.density") / 3.785411784, None)
     VALUES["%s_x" % _name] = (lambda g, share=_share: share * g("geometry.wingspan") / 2 * M, SPREAD % (_share * 100))
-VALUES.update({"%s_%s" % (name, axis): (door(name, axis), DOOR) for name in DOORS for axis in "zxy"})
