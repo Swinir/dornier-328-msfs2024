@@ -2,6 +2,7 @@
  * L:DO328_... are held by the model's knobs, keys and switches, data/cockpit-controls.json: a lit button is 1 when its
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
 import type { Values } from "../kit/display.ts";
+import { HYDRAULICS } from "../kit/hydraulics.ts";
 
 /** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -89,7 +90,8 @@ const SURFACES = {
   rudderFree: ["L:DO328_RUDDER_LIMIT", "number"],
 } as const;
 
-const HYDRAULICS = {
+const PRESSURE = {
+  ...HYDRAULICS,
   brake1: ["BRAKE LEFT TEMPERATURE", "celsius"], brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
   parking: ["BRAKE PARKING POSITION", "bool"], antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
   steeringOff: ["L:DO328_NWS", "number"], mainOff: ["L:DO328_HYD_MAIN", "number"],
@@ -119,7 +121,7 @@ const AIR = {
 export function sources(side: number) {
   const mfd = side === 2 ? "MFD2" : "MFD1", place = side === 2 ? "R" : "L";
   return {
-    ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...HYDRAULICS, ...AIR,
+    ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...PRESSURE, ...AIR,
     key0: [`L:DO328_${mfd}_KEY_0`, "number"], key1: [`L:DO328_${mfd}_KEY_1`, "number"],
     key2: [`L:DO328_${mfd}_KEY_2`, "number"], key3: [`L:DO328_${mfd}_KEY_3`, "number"],
     key4: [`L:DO328_${mfd}_KEY_4`, "number"], key5: [`L:DO328_${mfd}_KEY_5`, "number"],

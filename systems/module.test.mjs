@@ -26,6 +26,11 @@ function load(given = {}) {
       const indexed = bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
       return answer(at, given[names[name - 1] + indexed]);
     },
+    fsVarsAVarSet(name, _unit, extra, value) {
+      const indexed = bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
+      given[names[name - 1] + indexed] = value;
+      return 0;
+    },
     fsEventsTriggerKeyEvent(event, extra) {
       const first = bytes().getUint32(extra + 4, true);
       events.push([event, ...Array.from({ length: bytes().getUint32(extra, true) },
@@ -81,4 +86,20 @@ test("it opens the line of a light whose bus is dead, and closes it again", () =
   assert.equal(events.length, 1);
   given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
   assert.deepEqual(events[1], [set, 9, 1]);
+});
+
+test("it holds the gear up while there is no pressure, and lets it be while there is", () => {
+  const { own, given, init, update } = load({ "SIM ON GROUND": 0, "AMBIENT TEMPERATURE": 15, "GEAR HANDLE POSITION": 0,
+    "GEAR LEFT POSITION": 0, "TURB ENG N1:1": 95, "TURB ENG N1:2": 95, "PROP MAX RPM PERCENT:1": 83,
+    "PROP MAX RPM PERCENT:2": 83, "ELECTRICAL GENERATOR SWITCH:1": 1, "ELECTRICAL GENERATOR SWITCH:2": 1,
+    "ELECTRICAL MASTER BATTERY:1": 1 });
+  init(1n, 0), own.DO328_ELEC_TRU = 1, own.DO328_HYD_VALVE = 1, own.DO328_HYD_MAIN = 1;
+  const run = seconds => { for (let i = 0; i < seconds * 20; i++) {
+    given["GEAR LEFT POSITION"] += Math.max(-1 / 120, Math.min(1 / 120, given["GEAR HANDLE POSITION"] - given["GEAR LEFT POSITION"]));
+    update(1n, 0.05);
+  } };
+  run(5), given["GEAR HANDLE POSITION"] = 1, run(10);
+  assert.ok(given["GEAR LEFT POSITION"] < 0.01 && own.DO328_HYD_PSI < 100);
+  own.DO328_HYD_MAIN = 0, run(20);
+  assert.ok(given["GEAR LEFT POSITION"] > 0.99 && own.DO328_HYD_PSI > 2800);
 });

@@ -107,6 +107,22 @@ test("HYDR: the standby pump takes over, and the priority valve keeps the spoile
   assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake2: 500 }), "amber");
 });
 
+test("HYDR: what our systems tell goes before the estimate", () => {
+  const { main, standby, press, spoilersOnly } = hydraulics(SAMPLES.leak);
+  assert.deepEqual([main, standby, press, spoilersOnly], [true, true, 2880, true]);
+  const told = (text: string) => seen(text, "HYDR", {}, "leak");
+  assert.deepEqual(["PMP CONT", "QTY LOW", "ACCU PRSS LOW", "HANDPMP COVER OPEN", "NWS FAIL", "1790", "2880"].map(told),
+    ["cyan", "amber", "amber", "amber", "amber", "amber", "white"]);
+  // without power the pump is off however its selector stands
+  assert.equal(seen("PMP OFF", "HYDR", { hydStandbyOff: 1, hydStandbyRuns: 0, standby: 1 }, "leak"), "cyan");
+  assert.equal(seen("FLAP CTRL FAIL", "FLIGHT CONTROL", {}, "leak"), "amber");
+});
+
+test("HYDR: a brake is hot from 135 degrees", () => {
+  assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake1: 120, brake2: 120 }), undefined);
+  assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake1: 130 }), "amber");       // the inner ones are warmer
+});
+
 test("ECS: no figures in manual, and air from the other side", () => {
   assert.ok(seen("---", "ECS", { cabinManual: 1 }));
   assert.equal(seen("---", "ECS"), undefined);

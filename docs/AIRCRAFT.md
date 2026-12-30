@@ -417,7 +417,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | generator overheat | 165.5 degC | manufacturer | `training-24` | In the winding; the warning goes out again at 149.5 degrees. |
 | battery endurance ifr | 30 min | secondary | `flight-1995` | After the loss of all generators, once about two dozen marked circuit breakers are pulled. |
 | battery endurance vfr | 30 min | secondary | `flight-1995` | A further 30 min after the IFR time. |
-| hydraulics | One main system. An electric AC pump on AC bus 2 feeds it; a DC pump with its own reservoir stands by, and can be kept for the roll spoilers alone by the priority valve. A hand pump with a third reservoir makes the auxiliary system. | manufacturer | `aom-2` | PDF pages 399 to 410. Accumulators: main system, normal brakes, emergency and park brake. |
+| hydraulics | One main system. An electric AC pump feeds it from AC bus 1, or from AC bus 2 when that one fails; a DC pump with its own reservoir stands by, and can be kept for the roll spoilers alone by the priority valve. A hand pump with a third reservoir makes the auxiliary system. | manufacturer | `aom-2` | PDF pages 399 to 410. Accumulators: main system, normal brakes, emergency and park brake. |
 | hydraulic pressure normal min | 1813 psi | manufacturer | `aom-2` | PDF page 405: below this the readout is amber. |
 | hydraulic pressure normal max | 3191 psi | manufacturer | `aom-2` | PDF page 405: above this the readout is amber. The working pressure itself is not in the pages read. |
 | hydraulic standby on | 1958 psi | manufacturer | `aom-2` | PDF page 399: at AUTO the DC pump starts below this. |

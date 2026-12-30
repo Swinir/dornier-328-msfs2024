@@ -1,23 +1,18 @@
 /** The cyan messages whose condition the simulator can tell; see cautions.ts. */
+import { HYDRAULIC_ADVISORIES } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { RUNS, type Plane } from "./plane.ts";
 import type { Side } from "./sources.ts";
 
-const turning = (one: Side) => one.np >= RUNS && !on(one.alternatorOff);
 /** Air for a side's pack: its own engine's, or the other one's through the open cross-bleed valve (page 123). */
 const packAir = (plane: Plane, one: Side, other: Side) => one.nh >= RUNS && on(one.bleed)
   || on(plane.crossBleed) && other.nh >= RUNS && on(other.bleed);
-const down = (plane: Plane) => Math.max(plane.gearLeft, plane.gearRight) > 99;
 
 export const ADVISORIES: readonly Message[] = [
   { words: "AUTOFEATHER ARM", held: "", page: 679, when: plane => on(plane.autofeather) },
   { words: "APU START/STOP", held: "", page: 679,                          // while it speeds up or down: estimate
     when: plane => on(plane.apu) ? plane.apuSpeed < 95 : plane.apuSpeed > 5 },
   { words: "P-BRK ON", held: "2", page: 708, when: plane => on(plane.parkingBrake) && !plane.leaving },
-  { words: "ANTI SKID INOP", held: "12", page: 707,
-    when: plane => !on(plane.antiSkid) && down(plane) && !(on(plane.ground) && plane.stopped) },
-  { words: "NWS INOP", held: "12", page: 707,
-    when: plane => on(plane.steeringOff) && !(on(plane.ground) && plane.stopped) },
   // autopilot, PDF page 154
   { words: "AP OFF-YD/FD AVAIL", held: "", page: 154,
     when: plane => !on(plane.autopilot) && on(plane.yawDamper) && on(plane.director) },
@@ -31,12 +26,7 @@ export const ADVISORIES: readonly Message[] = [
   { words: "FUEL BALANCE", held: "23", page: 373,                          // above 210 lb the amber one takes its place
     when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 160 && Math.abs(one.fuel - other.fuel) <= 210 },
   { words: "FUEL XFEED ACTIVE", held: "23", page: 374, when: plane => plane.crossFeed !== 1 },
-  // hydraulics
-  { words: "HYD MAIN PMP INOP", held: "123", page: 402,
-    when: (plane, one, other) => on(plane.hydMainOff) || !turning(one) && !turning(other) },
-  { words: "HYD STBY PMP MAN", held: "", page: 402, when: plane => plane.hydStandby === 2 || plane.hydValve === 2 },
-  { words: "HYD STBY PMP OFF", held: "1", page: 402,
-    when: (plane, one, other) => plane.hydStandby === 0 && (one.np >= RUNS || other.np >= RUNS) },
+  ...HYDRAULIC_ADVISORIES,
   // ice; the message stays for five minutes after the last ice (page 446)
   { words: "ICE DETECTED", held: "12", page: 431, stay: 300,
     when: (plane, one, other) => on(plane.iceTest)

@@ -14,7 +14,7 @@ from build_systems import number  # noqa: E402
 
 # Functions of the SDK's Vars API that systems/sim/src/vars.rs declares.
 GIVEN = {"fsVarsGetUnitId", "fsVarsRegisterLVar", "fsVarsLVarGet", "fsVarsLVarSet", "fsVarsGetAVarId", "fsVarsAVarGet",
-         "fsEventsTriggerKeyEvent"}
+         "fsVarsAVarSet", "fsEventsTriggerKeyEvent"}
 
 
 def text(data, at):

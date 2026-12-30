@@ -1,0 +1,83 @@
+//! The flaps and the roll spoilers. AOM volume 2, PDF pages 327, 336, 353, 359 and 360.
+use super::{Inputs, toward};
+use crate::faults::{Fault, Faults};
+
+/// Degrees at each place of the lever.
+pub const STOPS: [f64; 4] = [0.0, 12.0, 20.0, 32.0];
+/// Degrees a second, estimate: the simulator's own flaps have the same in `flight_model.cfg`, so that the two agree.
+const SPEED: f64 = 1.6;
+/// The least pressure with which the control unit lets the flaps out, and in: PDF pages 359 and 360.
+const PRESSURE: [f64; 2] = [2600.0, 1445.0];
+/// Degrees between the two sides at which it locks them: PDF page 327.
+const APART: f64 = 3.0;
+/// Litres for a degree of one side, estimate.
+const LITRES: f64 = 0.0125;
+/// The flaps of a parked aircraft sink as the pressure goes: PDF page 360. The psi and the degrees a second are
+/// estimates.
+const SINK: (f64, f64) = (300.0, 0.02);
+
+/// Degrees of the aileron at which its spoiler starts and at its stop, and the spoiler's own stop: PDF page 353.
+const AILERON: [f64; 2] = [4.0, 30.0];
+/// See [`AILERON`].
+pub const SPOILER: f64 = 68.0;
+/// Degrees a second of a spoiler, and the pressure for that; litres for a degree. Estimates.
+const SPOILER_SPEED: (f64, f64, f64) = (136.0, 1000.0, 0.03 / SPOILER);
+
+/// The flaps, left and right.
+#[derive(Debug, Default, Clone)]
+pub struct Flaps {
+    /// Degrees of each side.
+    pub at: [f64; 2],
+    /// Degrees a second.
+    pub rate: [f64; 2],
+    /// One side ran away from the other.
+    pub apart: bool,
+    /// The control unit does not move them though the lever asks for it.
+    pub failed: bool,
+    waiting: f64,
+}
+
+impl Flaps {
+    /// Moves them and gives the litres that this took.
+    pub fn step(&mut self, inputs: &Inputs, power: bool, psi: f64, faults: Faults, seconds: f64) -> f64 {
+        let (before, goal) = (self.at, STOPS[inputs.flaps.min(3)]);
+        let (jammed, broken) = (faults.has(Fault::FlapJam), !power || faults.has(Fault::FlapControl));
+        if (self.at[0] - self.at[1]).abs() > APART {
+            self.apart = true;
+        }
+        if self.apart && !jammed && inputs.on_ground && inputs.airspeed < 1.0 {
+            // the mechanics have set both alike and reset the unit
+            (self.apart, self.at[1]) = (false, self.at[0]);
+        }
+        let ways = self.at.map(|at| goal - at);
+        let enough = |way: f64| way == 0.0 || psi >= if way > 0.0 { PRESSURE[0] } else { PRESSURE[1] };
+        let weak = !ways.into_iter().all(enough);
+        self.waiting = if weak { self.waiting + seconds } else { 0.0 };
+        self.failed = broken || self.apart || self.waiting > 1.0;
+        if inputs.on_ground && psi < SINK.0 {
+            self.at = self.at.map(|at| toward(at, STOPS[3], SINK.1 * seconds));
+        } else if !broken && !self.apart && !weak {
+            self.at =
+                [0, 1].map(|i| if i == 1 && jammed { self.at[1] } else { toward(self.at[i], goal, SPEED * seconds) });
+        }
+        self.rate = [0, 1].map(|i| (self.at[i] - before[i]) / seconds);
+        if psi < SINK.0 { 0.0 } else { (0..2).map(|i| (self.at[i] - before[i]).abs() * LITRES).sum() }
+    }
+}
+
+/// Moves the roll spoilers after the ailerons, percent up of left and right. Without pressure the air pushes them down.
+/// Gives the litres that this took.
+pub fn spoil(at: &mut [f64; 2], ailerons: [f64; 2], psi: f64, seconds: f64) -> f64 {
+    let speed = SPOILER_SPEED.0 * (psi / SPOILER_SPEED.1).clamp(0.0, 1.0) * seconds;
+    let mut litres = 0.0;
+    for (at, up) in at.iter_mut().zip(ailerons) {
+        let part = (up / 100.0 * AILERON[1] - AILERON[0]) / (AILERON[1] - AILERON[0]);
+        let before = *at;
+        *at = toward(*at, part.clamp(0.0, 1.0) * SPOILER, speed);
+        litres += (*at - before).abs() * SPOILER_SPEED.2;
+        if psi < 200.0 {
+            *at = toward(*at, 0.0, 30.0 * seconds); // degrees a second, estimate
+        }
+    }
+    litres
+}

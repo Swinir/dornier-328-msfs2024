@@ -2,12 +2,13 @@
  * volume 2; the engine-off rules of pages 86 to 88 are part of the conditions. Where the page gives no value or our
  * model has no such part, "estimate" says so. */
 import { LOW_FEED, LOW_FUEL } from "./engine.ts";
+import { HYDRAULIC_CAUTIONS } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { type Plane, RUNS } from "./plane.ts";
 import type { Side } from "./sources.ts";
 
 const running = (one: Side) => one.nh >= RUNS;
-/** The alternators and the hydraulic pump hang on the propeller's gearbox. */
+/** The alternators hang on the propeller's gearbox. */
 const turning = (one: Side) => one.np >= RUNS;
 /** Bleed air for the de-icing boots: the engine gives it and neither button shuts it off. */
 const iceAir = (one: Side) => running(one) && on(one.bleed) && !on(one.iceBleedOff);
@@ -38,7 +39,6 @@ export const CAUTIONS: readonly Message[] = [
     when: (plane, one, other) => plane.leaving && Math.min(one.condition, other.condition) < 95 },
   { words: "P-BRK ON", held: "23", page: 708, when: plane => plane.leaving && on(plane.parkingBrake) },
   // flight controls
-  { words: "FLAP ASYM", held: "12", page: 327, when: plane => Math.abs(plane.flapLeft - plane.flapRight) > 3 },
   { words: "FLAP OVERSPEED", held: "", page: 328,
     when: plane => plane.speed > (flap(plane) > 21 ? 160 : flap(plane) > 13 ? 180 : flap(plane) > 1 ? 200 : 999) },
   { words: "RUDDER NOT LIMITED", held: "23", page: 330, when: plane => plane.speed > 160 && on(plane.rudderFree) },
@@ -75,11 +75,7 @@ export const CAUTIONS: readonly Message[] = [
     when: (plane, one) => one.extraVolts < DIRECT && (running(one) || !on(plane.ground)) },
   { words: "APU GEN FAIL", held: "123", page: 657,                         // phases: as the other generators
     when: plane => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95 },
-  // hydraulics: no such system in the model, so its pumps are told from their power and switches (estimate)
-  { words: "HYD MAIN PRSS LOW", held: "12", page: 400, wait: 5,
-    when: (plane, one, other) => plane.hydStandby === 0
-      && (on(plane.hydMainOff) || Math.max(one.phaseVolts, other.phaseVolts) < ALTERNATING) },
-  { words: "HYD PRIO VLV CLSD", held: "2", page: 401, when: plane => plane.hydValve === 2 },
+  ...HYDRAULIC_CAUTIONS,
   // ice protection
   { words: "AIRFOIL DEICE FAIL", held: "12", page: 429,
     when: (plane, one, other) => deicing(plane) && !iceAir(one) && !iceAir(other) },

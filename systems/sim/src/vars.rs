@@ -27,8 +27,12 @@ pub trait Vars {
     fn given(&mut self, name: &str, unit: &str, index: Option<u32>) -> Option<Given>;
     /// Its value, 0 when the simulator cannot say.
     fn given_value(&self, given: Given) -> f64;
+    /// Sets a variable of the simulator's, one that its documentation calls settable.
+    fn set_given(&mut self, given: Given, value: f64);
     /// Closes or opens a line of the simulator's own electrics, by its number in `systems.cfg`.
     fn connect(&mut self, line: u32, closed: bool);
+    /// Sets or releases the simulator's own parking brake.
+    fn park(&mut self, set: bool);
 }
 
 /// The simulator itself.
@@ -58,6 +62,8 @@ mod real {
     const NONE: i32 = -1;
     /// `KEY_ELECTRICAL_LINE_CONNECTION_SET` of the SDK: the line, then whether it is closed.
     const LINE_CONNECTION_SET: i32 = 0x10000 + 2082;
+    /// `KEY_PARKING_BRAKE_SET`: 1 sets it.
+    const PARKING_BRAKE_SET: i32 = 0x10000 + 1735;
 
     #[link(wasm_import_module = "env")]
     unsafe extern "C" {
@@ -67,6 +73,7 @@ mod real {
         fn fsVarsLVarSet(var: i32, unit: i32, value: f64) -> u32;
         fn fsVarsGetAVarId(name: *const c_char) -> i32;
         fn fsVarsAVarGet(var: i32, unit: i32, params: Params, result: *mut f64, target: u32) -> u32;
+        fn fsVarsAVarSet(var: i32, unit: i32, params: Params, value: f64, target: u32) -> u32;
         fn fsEventsTriggerKeyEvent(event: i32, params: Params);
     }
 
@@ -110,13 +117,31 @@ mod real {
             if error == 0 { value } else { 0.0 }
         }
 
-        fn connect(&mut self, line: u32, closed: bool) {
-            let values =
-                [line, u32::from(closed)].map(|value| Param { kind: WHOLE_NUMBER, value: [value, 0, 0, 0, 0, 0] });
-            let params = Params { size: 2, array: values.as_ptr() };
-            // SAFETY: `values` lives until the call is over.
-            unsafe { fsEventsTriggerKeyEvent(LINE_CONNECTION_SET, params) };
+        fn set_given(&mut self, given: Given, value: f64) {
+            let index = given.index.map(|index| Param { kind: WHOLE_NUMBER, value: [index, 0, 0, 0, 0, 0] });
+            let params = Params {
+                size: u32::from(index.is_some()),
+                array: index.as_ref().map_or(std::ptr::null(), std::ptr::from_ref),
+            };
+            // SAFETY: `index` lives until the call is over.
+            unsafe { fsVarsAVarSet(given.name, given.unit, params, value, USER_AIRCRAFT) };
         }
+
+        fn connect(&mut self, line: u32, closed: bool) {
+            trigger(LINE_CONNECTION_SET, &[line, u32::from(closed)]);
+        }
+
+        fn park(&mut self, set: bool) {
+            trigger(PARKING_BRAKE_SET, &[u32::from(set)]);
+        }
+    }
+
+    fn trigger(event: i32, values: &[u32]) {
+        let values: Vec<Param> =
+            values.iter().map(|&value| Param { kind: WHOLE_NUMBER, value: [value, 0, 0, 0, 0, 0] }).collect();
+        let params = Params { size: values.len() as u32, array: values.as_ptr() };
+        // SAFETY: `values` lives until the call is over.
+        unsafe { fsEventsTriggerKeyEvent(event, params) };
     }
 }
 
@@ -137,7 +162,13 @@ impl Vars for Sim {
     fn given_value(&self, _: Given) -> f64 {
         unreachable!("only the simulator has it")
     }
+    fn set_given(&mut self, _: Given, _: f64) {
+        unreachable!("only the simulator has it")
+    }
     fn connect(&mut self, _: u32, _: bool) {
+        unreachable!("only the simulator has it")
+    }
+    fn park(&mut self, _: bool) {
         unreachable!("only the simulator has it")
     }
 }
@@ -153,6 +184,8 @@ pub struct Fake {
     pub given: BTreeMap<String, f64>,
     /// How often it was told to close or open a line.
     pub told: u32,
+    /// How often one of its variables was set.
+    pub set: u32,
     names: Vec<String>,
 }
 
@@ -193,6 +226,15 @@ impl Vars for Fake {
 
     fn given_value(&self, given: Given) -> f64 {
         self.given[self.name(given.name)]
+    }
+
+    fn set_given(&mut self, given: Given, value: f64) {
+        self.set += 1;
+        self.given.insert(self.name(given.name).clone(), value);
+    }
+
+    fn park(&mut self, set: bool) {
+        self.given.insert("BRAKE PARKING POSITION".into(), f64::from(u8::from(set)));
     }
 
     fn connect(&mut self, line: u32, closed: bool) {

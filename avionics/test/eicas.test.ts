@@ -142,6 +142,18 @@ test("amber stands over cyan, the newest of each on top, END last", () => {
   assert.equal(lines().includes("INV 1 FAIL"), false);
 });
 
+test("our hydraulics tell their messages, and the switches only where they do not run", () => {
+  const seen = start("leak").lines(15);
+  for (const words of ["HYD MAIN QTY LOW", "HYD PRIO VLV CLSD", "E/P-BRK ACCU PRSS", "HYD STBY PMP CONT"]) {
+    assert.ok(seen.includes(words), `${words} in ${seen}`);
+  }
+  const { run, lines } = start("leak");
+  run(1, { hydRollOnly: 0, hydValve: 2, hydMainOff: 1, hydStandbyRuns: 3, hydStandbyFail: 1, skidInop: 1, gearLeft: 100 });
+  const now = lines(15);
+  assert.ok(now.includes("HYD STBY SYS FAIL") && now.includes("ANTI SKID INOP"), now.join());
+  assert.equal(["HYD PRIO VLV CLSD", "HYD STBY PMP CONT", "HYD MAIN PMP INOP"].some(words => now.includes(words)), false);
+});
+
 test("both sides share a line, and a second side makes it new", () => {
   const { run, answer } = start("cruise", { ecuManual1: 1 });
   run(1);

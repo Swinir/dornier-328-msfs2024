@@ -1,6 +1,7 @@
 /** What the engine display reads. Names are in the 2024 SDK, "Simulation Variables"; the variables of ours are the
  * controls of data/cockpit-controls.json (a lit button is 1 when its first word is lit: OFF, MAN or ON). */
 import type { Source, Values } from "../kit/display.ts";
+import { HYDRAULICS } from "../kit/hydraulics.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
@@ -75,6 +76,8 @@ export const ONE = {
   gearRight: ["GEAR RIGHT POSITION", "percent"],
   parkingBrake: ["BRAKE PARKING POSITION", "bool"],
   antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+  brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
+  brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
   ice: ["STRUCTURAL ICE PCT", "percent"],
   standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
   autofeather: ["PROP AUTO FEATHER ARMED:1", "bool"],
@@ -94,6 +97,7 @@ export const ONE = {
   crossFeed: own("FUEL_XFEED"),                                  // 0 LH, 1 OFF, 2 RH
   hydMainOff: own("HYD_MAIN"), hydStandby: own("HYD_STBY_PUMP"), // 0 OFF, 1 AUTO, 2 MAN
   hydValve: own("HYD_VALVE"),                                    // 0 ALL, 1 AUTO, 2 ROLL
+  ...HYDRAULICS,
   iceCycle: own("ICE_CYCLE"),                                    // 0 S, 1 OFF, 2 F
   iceSingle: own("ICE_SINGLE"), iceTest: own("ICE_DETECTOR_TEST"),
   cabinManual: own("PRESS_AUTO_MAN"), crossBleed: own("AIR_XBLEED"), // 1 LEVEL is open, PDF page 961

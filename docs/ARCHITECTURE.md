@@ -80,7 +80,8 @@ project/
 ```
 
 It has no sound or autopilot yet, and carries no passengers or baggage. It has one tank and
-one pump for each engine, manual flaps in place of hydraulic ones, and no reverse. Each has its own issue.
+one pump for each engine, and no reverse. Each has its own issue. The sim itself moves the gear and the flaps without
+hydraulics: our module adds them, see "The systems".
 
 ### Where the numbers come from
 
@@ -137,6 +138,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
+| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes, nose wheel. `notes.rs` has the conditions of the messages with their times. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
 | `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. |
@@ -167,6 +169,34 @@ For the lights that shine on something the module opens their line in the sim's 
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
 module does not run, the sim's circuit feeds them all.
 
+### The hydraulics
+
+The electrics' results feed the hydraulics: the main pump runs on either bus of alternating current, the standby pump
+on direct current. `systems/sim/src/hydraulics.rs` links them to the sim, `reads.rs` and `results.rs` beside it say
+which variable is what.
+
+**The sim owns the movement, the module corrects it.** The sim moves the gear and the flaps by their levers, in the
+times that `flight_model.cfg` gives. The module works out how far the pressure would have brought them, and sets the
+sim's position only where the two differ. So with good pressure it writes nothing, and without the module the gear and
+the flaps still move. It treats these variables of the sim so:
+
+| Variable | When the module sets it |
+|---|---|
+| `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
+| `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
+| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, or the BRAKE selector is at MAX |
+| `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
+| event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
+
+The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
+`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read
+them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
+model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+
+The cockpit model has no hand pump yet. It is ready as `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
+(1 charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 to 1, to and fro). Until then the sim's event
+`GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps.
+
 The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
 than its sources, or asks for something that the sim does not have.
 
@@ -183,7 +213,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `route.ts` (the flight plan), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |

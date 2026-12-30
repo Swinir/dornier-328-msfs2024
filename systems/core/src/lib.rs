@@ -4,4 +4,5 @@
 pub mod clock;
 pub mod electrics;
 pub mod faults;
+pub mod hydraulics;
 pub mod network;

@@ -1,5 +1,6 @@
 /** Made-up values for tests and pictures: a cruise with a flight plan, a localizer approach, the ramp, and faults. The
  * waypoints and the flight are invented. */
+import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import type { Now } from "./sources.ts";
 
 /** Both of a pair, for the values that are alike. */
@@ -40,7 +41,7 @@ const POWER = {
   ...twice("low", 26), truSwitch: 1, tru: 0,
 };
 const SYSTEMS = {
-  elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
+  ...SILENT, elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
   ...twice("flap", 0), lever: 0, rudderFree: 0,
   ...twice("brake", 40, 42), parking: 0, antiSkid: 1, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
   ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,
@@ -77,6 +78,11 @@ export const SAMPLES = {
     ...twice("alternator", 0), ...twice("phase", 0), ...twice("inverter", 1, 0), ...twice("bleed", 0),
     ...twice("packOff", 1), cabinAltitude: 1370, cabinPressure: 0, elevator: 0, ...twice("aileron", 0), rudder: 0,
     ...twice("brake", 180, 260), standby: 0, door0: 100, door1: 100, exit2: 1,
+  },
+  /** The main hydraulic system has lost its oil, and the hand pump's cover is open. */
+  leak: {
+    ...cruise, ...HEALTHY, hydPsi: 2880, hydBrakePsi: 1790, hydStandbyRuns: 3, hydRollOnly: 1, hydQtyLow: 1,
+    hydAccuLow: 1, hydCover: 1, hydProxi: 1, spoiler1: 60, steeringFail: 1, flapFail: 1,
   },
   faults: {
     ...cruise, failHeading: 1, wpId: "", route: [], ...twice("genFail", 0, 1), ...twice("amps", 420, 0),

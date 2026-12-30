@@ -57,6 +57,38 @@ faults! {
     ShortEssential = "SHORT_ESS",
     /// The relay between the main buses does not close.
     Tie = "DC_TIE",
+    /// The hydraulic main pump gives nothing.
+    HydMainPump = "HYD_MAIN_PUMP",
+    /// The standby pump.
+    HydStandbyPump = "HYD_STBY_PUMP",
+    /// The main pump's regulator lets the pressure run up.
+    HydRegulator = "HYD_REGULATOR",
+    /// The main hydraulic system loses its oil.
+    HydLeak = "HYD_LEAK",
+    /// The auxiliary reservoir loses its oil.
+    AuxLeak = "HYD_AUX_LEAK",
+    /// The priority valve does not move.
+    PriorityValve = "HYD_PRIO_VALVE",
+    /// Proximity switch A, in the main reservoir.
+    ProxiA = "PROXI_A",
+    /// B, in the main reservoir too.
+    ProxiB = "PROXI_B",
+    /// C, in the auxiliary reservoir.
+    ProxiC = "PROXI_C",
+    /// The gear's selector valve does not move.
+    GearValve = "GEAR_VALVE",
+    /// An uplock tells that it is locked while the gear is down.
+    GearUplock = "GEAR_UPLOCK",
+    /// The right flap stands still.
+    FlapJam = "FLAP_JAM",
+    /// The flap control unit.
+    FlapControl = "FLAP_CTRL",
+    /// The anti-skid system.
+    AntiSkid = "ANTI_SKID",
+    /// The nose wheel steering.
+    Steering = "NWS",
+    /// The accumulator of the emergency and parking brake loses its pressure.
+    ParkLeak = "PARK_BRAKE_LEAK",
 }
 
 /// The failures present now.
