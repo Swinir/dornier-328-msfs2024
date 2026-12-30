@@ -169,3 +169,19 @@ test("failed data gives crosses, dashes and red words, not old values", () => {
 test("a silent receiver knows a localizer by its frequency", () => {
   assert.deepEqual([109.5, 110.3, 111.95, 109.4, 113.1].map(localizer), [true, true, true, false, false]);
 });
+
+test("the TEST menu of the other screens tests this one while its key is held", () => {
+  assert.equal(fly("ground", [[{ test1: 1 }, 1]]).ball.radio?.text, "50");
+  assert.equal(fly("ground", [[{ test1: 1 }, 3]]).ball.radio?.text, "100");
+  const beside = fly("ground", [[{ test1: 1 }, 3]], 2);     // the other pilot's radio altimeter is left alone
+  assert.deepEqual([beside.ball.radio?.text, beside.test.radio], ["0", true]);
+  const slow = fly("ground", [[{ test2: 2 }, 2]], 2), fast = fly("ground", [[{ test2: 2 }, 6]], 2);
+  assert.ok(slow.speed.trend < 0 && fast.speed.trend > 0 && fast.speed.colour === "red" && fast.ball.fail);
+  assert.equal(fly("ground", [[{ test2: 2 }, 2]]).ball.fail, false);
+  const screens = fly("ground", [[{ test2: 4 }, 6]]);
+  assert.ok(screens.speed.fail && screens.altitude.fail && screens.rose.fail && screens.rose.source === "TEST");
+  assert.equal(fly("ground", [[{ test2: 4 }, 2]]).altitude.fail, false);
+  assert.equal(fly("ground", [[{ test1: 5 }, 1]], 2).ball.glide, true);
+  assert.equal(fly("ground", [[{ test1: 4 }, 6], [{ test1: 0 }, 0.1]]).altitude.fail, false);
+  assert.ok(shows(pfd(1), "ground", { test1: 2 }).includes("ATT\nTEST"));
+});

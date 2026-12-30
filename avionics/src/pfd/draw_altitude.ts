@@ -44,7 +44,7 @@ function figures(pen: Pen, tape: AltitudeTape): void {
   }
 }
 
-export function drawAltitude(pen: Pen, tape: AltitudeTape): void {
+export function drawAltitude(pen: Pen, tape: AltitudeTape, radiosApart: boolean): void {
   pen.box(L, top, R - L, HIGH, { fill: "tape", bare: true });
   if (!tape.fail) pen.window(L - 2, top, R - L + 2, HIGH, () => inside(pen, tape));
   pen.line([[R, top], [L, top], [L, bottom], [R, bottom]], { width: 2.5 });
@@ -61,6 +61,7 @@ export function drawAltitude(pen: Pen, tape: AltitudeTape): void {
       [L - 16, y + 13]], { colour: tape.minimum.colour });
   }
   if (tape.apart) boxed(pen, "ALT", 652, Y - 94, "amber");
+  if (radiosApart) boxed(pen, "RA", 652, Y + 94, "amber");
   const chosen = tape.chosen;
   if (chosen?.lit) {
     pen.text(chosen.text, R - 6, 78, { colour: chosen.colour, size: 20, align: "right" });

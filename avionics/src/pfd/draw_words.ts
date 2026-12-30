@@ -35,9 +35,10 @@ export function drawModes(pen: Pen, mode: Mode, fail: boolean): void {
   if (right) pen.line([[X + 12, 64], [X + 21, 72], [X + 12, 80]], how);
 }
 
-export function drawAround(pen: Pen, ball: Ball, mode: Mode, sources: { attitude: string; air: string }): void {
+export function drawAround(pen: Pen, ball: Ball, mode: Mode, sources: { attitude: string; air: string },
+  tested: boolean): void {
   if (mode.autopilot) pen.text("AP", 184, 128, { colour: mode.autopilot === "on" ? "green" : "red", size: 21 });
-  if (ball.fail) boxed(pen, "ATT\nFAIL", X, Y - 84, "red", 21);
+  if (ball.fail) boxed(pen, tested ? "ATT\nTEST" : "ATT\nFAIL", X, Y - 84, tested ? "amber" : "red", 21);
   pen.text(sources.attitude, 222, 88, { colour: "amber", size: 17 });
   pen.text(sources.air, 478, 88, { colour: "amber", size: 17 });
   if (ball.alert) boxed(pen, ball.alert, X - 108, Y - 58, "amber");

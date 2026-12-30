@@ -30,6 +30,10 @@ export interface Display<S extends Sources = Sources, M = unknown, P = unknown> 
   readonly power?: readonly [supply: string, unit: "supply"];
   /** Its dimmer, 0 to 100: a variable of ours. */
   readonly dimmer?: string;
+  /** A knob of ours, `variable`, that lets it show another screen's picture: by the knob's value the name of that
+   * display and its side. The supply and the dimmer stay its own. The knob rests at a value that is not listed. */
+  readonly stands?: { readonly variable: string;
+    readonly places: Readonly<Record<number, readonly [name: string, side: number]>> };
   /** What it remembers between two pictures: menu pages, timers, filtered trends. */
   start(): M;
   /** The next picture. `seconds` have gone by since the last one. It may change the memory, nothing else. */

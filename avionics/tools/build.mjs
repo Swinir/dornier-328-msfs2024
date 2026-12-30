@@ -35,7 +35,7 @@ for (const name of new Set(SCREENS.map(one => one.display))) {
   writeFileSync(join(PAGES, name + ".html"), page(name, SCREENS.find(one => one.display === name)));
   await build({
     stdin: { contents: `import { DISPLAYS } from "./src/displays.ts"; import { register } from "./src/kit/sim.ts";
-      register("${name}", DISPLAYS["${name}"]);`, resolveDir: HOME, loader: "ts" },
+      register("${name}", DISPLAYS);`, resolveDir: HOME, loader: "ts" },
     outfile: join(PAGES, name + ".js"), bundle: true, format: "iife", target: "es2017", charset: "ascii",
     legalComments: "none", banner: { js: "// Written by avionics/tools/build.mjs. Do not edit by hand." },
   });

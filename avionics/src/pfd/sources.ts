@@ -76,6 +76,7 @@ export function sources(side: number) {
     minimumPush: [`L:DO328_DH_MDA_${place}_PUSH`, "number"], baroRing: [`L:DO328_BARO_${place}_OUTER`, "number"],
     format: [`L:DO328_FMT_${place}`, "number"], bearing1: [`L:DO328_BRG_1_${place}`, "number"],
     bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+    test1: ["L:DO328_TEST_MFD1", "number"], test2: ["L:DO328_TEST_MFD2", "number"],        // see self_test.ts
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
     cancelLeft: ["L:DO328_GS_CNCL_L", "number"], cancelRight: ["L:DO328_GS_CNCL_R", "number"],
   } as const;

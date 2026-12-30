@@ -17,7 +17,7 @@ const IDLE: Now = {
   hasDme1: 0, hasDme2: 0, dme1: 0, dme2: 0, ident1: "", ident2: "", frequency1: 113.2, frequency2: 114.7,
   adf1: 0, adf2: 0, adfSignal1: 0, adfSignal2: 0,
   attSource: 1, adcSource: 1, sgSource: 1, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
-  bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, cancelLeft: 0, cancelRight: 0,
+  bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, cancelLeft: 0, cancelRight: 0,
 };
 
 const cruise: Now = {

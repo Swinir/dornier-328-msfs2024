@@ -2617,6 +2617,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   var KEYS3 = [55, 165, 260, 360, 455, 550];
   var KNOB2 = 695;
   var Controls = class {
+    // what the other screens were last told
     constructor(side2, page) {
       this.keys = [0, 1, 2, 3, 4, 5].map(() => new Press());
       this.knob = new Turn(CLICK3);
@@ -2636,6 +2637,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         else (_a = this.key(at, now)) == null ? void 0 : _a.press(now, chosen, send);
       });
       this.hold(downs, now, seconds, send);
+      const test2 = chosen.menu === "TEST" && chosen.held && this.key(chosen.held, now) ? chosen.held : 0;
+      if (test2 !== this.test) send.push([`L:DO328_TEST_MFD${this.side}`, "number", test2]);
+      this.test = test2;
       const clicks = this.knob.clicks(now.knob);
       if (clicks) this.turn(clicks, now, send);
       if (this.alert.pressed(now.alert)) {
@@ -4592,6 +4596,11 @@ LBL`, x, y, left3),
       samples: SAMPLES2,
       power: [side2 === 2 ? "BUS_2:A28 DISPLAY:A28" : "ESS:A12 DISPLAY:A12", "supply"],
       dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
+      // the knobs of the reversionary controller: quick reference handbook, PDF pages 253 and 254
+      stands: {
+        variable: "L:DO328_SOURCE_MFD" + side2,
+        places: side2 === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] }
+      },
       start: () => ({ controls: new Controls(side2, page), panel: new Chosen(side2), clock: 0 }),
       step(now, memory, seconds) {
         const { controls, panel } = memory, { chosen } = controls;
@@ -5003,9 +5012,9 @@ LBL`, x, y, left3),
     if (left5) pen.line([[X2 - 12, 64], [X2 - 21, 72], [X2 - 12, 80]], how);
     if (right3) pen.line([[X2 + 12, 64], [X2 + 21, 72], [X2 + 12, 80]], how);
   }
-  function drawAround(pen, ball2, mode2, sources8) {
+  function drawAround(pen, ball2, mode2, sources8, tested3) {
     if (mode2.autopilot) pen.text("AP", 184, 128, { colour: mode2.autopilot === "on" ? "green" : "red", size: 21 });
-    if (ball2.fail) boxed(pen, "ATT\nFAIL", X2, Y2 - 84, "red", 21);
+    if (ball2.fail) boxed(pen, tested3 ? "ATT\nTEST" : "ATT\nFAIL", X2, Y2 - 84, tested3 ? "amber" : "red", 21);
     pen.text(sources8.attitude, 222, 88, { colour: "amber", size: 17 });
     pen.text(sources8.air, 478, 88, { colour: "amber", size: 17 });
     if (ball2.alert) boxed(pen, ball2.alert, X2 - 108, Y2 - 58, "amber");
@@ -5083,7 +5092,7 @@ LBL`, x, y, left3),
       pen.text(figure3, 682, Y3 - (feet - tape2.last) * 1.15, { size: 17, narrow: 0.95 });
     }
   }
-  function drawAltitude(pen, tape2) {
+  function drawAltitude(pen, tape2, radiosApart) {
     pen.box(L2, top3, R3 - L2, HIGH4, { fill: "tape", bare: true });
     if (!tape2.fail) pen.window(L2 - 2, top3, R3 - L2 + 2, HIGH4, () => inside3(pen, tape2));
     pen.line([[R3, top3], [L2, top3], [L2, bottom2], [R3, bottom2]], { width: 2.5 });
@@ -5107,6 +5116,7 @@ LBL`, x, y, left3),
       ], { colour: tape2.minimum.colour });
     }
     if (tape2.apart) boxed(pen, "ALT", 652, Y3 - 94, "amber");
+    if (radiosApart) boxed(pen, "RA", 652, Y3 + 94, "amber");
     const chosen = tape2.chosen;
     if (chosen == null ? void 0 : chosen.lit) {
       pen.text(chosen.text, R3 - 6, 78, { colour: chosen.colour, size: 20, align: "right" });
@@ -5335,10 +5345,10 @@ LBL`, x, y, left3),
     pen.text(rose2.distance, 522, 552, { colour: rose2.distanceColour, size: 18 });
     pen.text(rose2.ident, 522, 578, { colour: rose2.distanceColour, size: 18 });
     if (rose2.approach) pen.text("APP", 142, 652, { colour: "magenta", size: 17 });
-    pen.text(rose2.source, 350, 526, { colour: "amber", size: 15 });
+    pen.text(rose2.source, 350, 526, { colour: rose2.source === "TEST" ? "red" : "amber", size: 15 });
     if (rose2.screens) boxed(pen, rose2.screens, 262, 526, "amber", 15);
   }
-  function drawCompass(pen, rose2) {
+  function drawCompass(pen, rose2, tested3) {
     scale2(pen, rose2);
     if (rose2.course) deviation(pen, rose2.course);
     bearings(pen, rose2);
@@ -5351,7 +5361,7 @@ LBL`, x, y, left3),
     }
     pen.shape([[X4, Y5 - R5 + 1], [X4 - 11, Y5 - R5 - 17], [X4 + 11, Y5 - R5 - 17]], { width: 2.5 });
     pen.line([[X4, Y5 - R5], [X4, Y5 - R5 + 24]], { width: 2.5 });
-    if (rose2.fail) boxed(pen, "HDG\nFAIL", X4, Y5 - 84, "red", 21);
+    if (rose2.fail) boxed(pen, tested3 ? "HDG\nTEST" : "HDG\nFAIL", X4, Y5 - 84, tested3 ? "amber" : "red", 21);
     names(pen, rose2);
   }
 
@@ -5532,6 +5542,8 @@ LBL`, x, y, left3),
     bearing2: 0,
     vlKey: 0,
     fmsKey: 0,
+    test1: 0,
+    test2: 0,
     cancelLeft: 0,
     cancelRight: 0
   };
@@ -5806,6 +5818,79 @@ LBL`, x, y, left3),
   });
   var SAMPLES3 = { cruise: cruise2, approach, ground: ground2, takeoff, arc, descent, failed, upset };
 
+  // src/pfd/self_test.ts
+  var RADIO = 1;
+  var UNITS = 2;
+  var SCREENS = 4;
+  var GROUND2 = 5;
+  var FIGURES2 = 4;
+  var CLIMB = 50;
+  var TREND = 40;
+  var COURSE = -51;
+  var OTHERS = -63;
+  var SelfTest = class {
+    constructor() {
+      this.key = 0;
+      this.time = 0;
+    }
+    update(now, seconds, side2) {
+      const own5 = side2 === 2 ? now.test2 : now.test1, other = side2 === 2 ? now.test1 : now.test2;
+      const key = own5 > 0.5 ? own5 : other === SCREENS || other === GROUND2 ? other : 0;
+      this.time = key === this.key ? this.time + seconds : 0;
+      this.key = key;
+      return {
+        now: this.values(now),
+        trend: key !== UNITS ? void 0 : this.time < FIGURES2 ? -TREND : TREND,
+        units: key === UNITS,
+        screens: key === SCREENS,
+        glide: key === GROUND2,
+        radio: own5 === RADIO || other === RADIO
+      };
+    }
+    values(now) {
+      const early = this.time < FIGURES2;
+      switch (this.key) {
+        case RADIO:
+          return __spreadProps(__spreadValues({}, now), { radio: Math.min(100, Math.max(0, now.radio) + this.time * CLIMB) });
+        case UNITS:
+          return __spreadProps(__spreadValues({}, now), {
+            failAttitude: 1,
+            failHeading: 1,
+            ias: early ? 100 : 275,
+            altitude1: 1e3,
+            altitude2: 1e3,
+            vertical: 5e3
+          });
+        case SCREENS:
+          return early ? __spreadProps(__spreadValues({}, now), {
+            wpId: now.wpId || "TEST",
+            wpDistance: 100,
+            wpTime: 3600,
+            groundSpeed: 250,
+            gpsCdi: OTHERS,
+            cdi1: COURSE,
+            cdi2: COURSE,
+            gsi1: OTHERS,
+            gsi2: OTHERS,
+            has1: 1,
+            has2: 1,
+            loc1: 1,
+            loc2: 1,
+            slope1: 1,
+            slope2: 1,
+            flag1: 1,
+            flag2: 1,
+            hasDme1: 1,
+            hasDme2: 1,
+            dme1: 100,
+            dme2: 100
+          }) : __spreadProps(__spreadValues({}, now), { failSpeed: 1, failAltitude: 1, failVertical: 1, failAttitude: 1, failHeading: 1, failNav: 1 });
+        default:
+          return now;
+      }
+    }
+  };
+
   // src/pfd/sources.ts
   function both3(key, name, unit2) {
     return { [key + 1]: [name + ":1", unit2], [key + 2]: [name + ":2", unit2] };
@@ -5902,6 +5987,9 @@ LBL`, x, y, left3),
       format: [`L:DO328_FMT_${place}`, "number"],
       bearing1: [`L:DO328_BRG_1_${place}`, "number"],
       bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+      test1: ["L:DO328_TEST_MFD1", "number"],
+      test2: ["L:DO328_TEST_MFD2", "number"],
+      // see self_test.ts
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
       cancelLeft: ["L:DO328_GS_CNCL_L", "number"],
@@ -6014,10 +6102,12 @@ LBL`, x, y, left3),
         attitude: new Attitude(),
         speed: new Speed(),
         altitude: new Altitude(),
-        compass: new Compass()
+        compass: new Compass(),
+        test: new SelfTest()
       }),
-      step(now, memory, seconds) {
-        const { panel } = memory;
+      step(read3, memory, seconds) {
+        var _a;
+        const { panel } = memory, test2 = memory.test.update(read3, seconds, side2), { now } = test2;
         panel.update(now, seconds);
         const mode2 = memory.guidance.update(now, seconds), primary = guide(now, panel.nav);
         const preview = panel.preview ? radio(now, side2 === 2 ? 2 : 1) : void 0;
@@ -6036,14 +6126,17 @@ LBL`, x, y, left3),
           seconds,
           panel,
           side2,
-          { heading: named2("HDG", now.attSource), screens: named2("SG", now.sgSource) }
+          { heading: test2.screens ? "TEST" : named2("HDG", now.attSource), screens: named2("SG", now.sgSource) }
         );
+        const speed = memory.speed.update(now, seconds, declutter);
+        const ball2 = memory.attitude.update(now, seconds, panel, mode2, primary, altitude.below);
         return {
           mode: mode2,
           altitude,
           rose: rose2,
-          speed: memory.speed.update(now, seconds, declutter),
-          ball: memory.attitude.update(now, seconds, panel, mode2, primary, altitude.below),
+          test: test2,
+          speed: __spreadProps(__spreadValues({}, speed), { trend: (_a = test2.trend) != null ? _a : speed.trend }),
+          ball: __spreadProps(__spreadValues({}, ball2), { glide: ball2.glide || test2.glide }),
           vertical: vertical(now, mode2.vs && !declutter),
           deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),
           sources: { attitude: named2("ATT", now.attSource), air: named2("ADC", now.adcSource) }
@@ -6052,12 +6145,12 @@ LBL`, x, y, left3),
       draw(pen, shown2) {
         drawBall(pen, shown2.ball, shown2.mode.lowBank);
         if (!shown2.ball.declutter) drawModes(pen, shown2.mode, shown2.ball.fail);
-        drawAround(pen, shown2.ball, shown2.mode, shown2.sources);
+        drawAround(pen, shown2.ball, shown2.mode, shown2.sources, shown2.test.units);
         if (shown2.deviations) drawDeviations(pen, shown2.deviations);
         drawSpeed(pen, shown2.speed);
-        drawAltitude(pen, shown2.altitude);
+        drawAltitude(pen, shown2.altitude, shown2.test.radio);
         drawVertical(pen, shown2.vertical);
-        drawCompass(pen, shown2.rose);
+        drawCompass(pen, shown2.rose, shown2.test.units);
       }
     });
   }
@@ -8300,7 +8393,7 @@ LBL`, x, y, left3),
   function show(canvas) {
     canvas.style.opacity = canvas.style.opacity === "1" ? "0.999" : "1";
   }
-  function register(name, make) {
+  function register(name, all) {
     class Screen extends BaseInstrument {
       constructor() {
         super(...arguments);
@@ -8314,11 +8407,11 @@ LBL`, x, y, left3),
         super.Update();
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (!canvas) return;
-        (_b = this.shown) != null ? _b : this.shown = make(Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1);
-        const shown2 = this.shown, gone2 = now - this.last;
-        if (gone2 >= 0 && gone2 < 1 / shown2.rate) return;
+        const own5 = (_b = this.own) != null ? _b : this.own = all[name](Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1), gone2 = now - this.last;
+        if (gone2 >= 0 && gone2 < 1 / own5.rate) return;
         this.last = now;
-        if (shown2.power && !ask(shown2.power)) {
+        const shown2 = this.choose(own5);
+        if (own5.power && !ask(own5.power)) {
           this.memory = void 0;
           paint2(canvas, shown2, void 0, 0);
           show(canvas);
@@ -8333,10 +8426,23 @@ LBL`, x, y, left3),
         }
         const picture = shown2.step(values, this.memory, seconds);
         const { send = [] } = picture != null ? picture : {};
-        for (const [name2, unit2, value2] of send) SimVar.SetSimVarValue(name2, unit2, value2);
-        const dimmer = shown2.dimmer ? Number(ask([shown2.dimmer, "number"])) : 100;
+        if (shown2 === own5 || shown2.power && !ask(shown2.power)) {
+          for (const [order, unit2, value2] of send) SimVar.SetSimVarValue(order, unit2, value2);
+        }
+        const dimmer = own5.dimmer ? Number(ask([own5.dimmer, "number"])) : 100;
         paint2(canvas, shown2, picture, brightness(dimmer));
         show(canvas);
+      }
+      /** The display that the knob asks for. Without our systems the knobs do not stand where they rest. */
+      choose(own5) {
+        var _a, _b;
+        if (!own5.stands || !running(figure2)) return (_a = this.shown) != null ? _a : this.shown = own5;
+        const place = Math.round(figure2(own5.stands.variable, "number"));
+        if (this.shown && place === this.place) return this.shown;
+        const [other, side2] = (_b = own5.stands.places[place]) != null ? _b : [];
+        this.place = place;
+        this.memory = void 0;
+        return this.shown = other && side2 ? all[other](side2) : own5;
       }
       plan(seconds) {
         var _a;
@@ -8348,5 +8454,5 @@ LBL`, x, y, left3),
   }
 
   // <stdin>
-  register("landing", DISPLAYS["landing"]);
+  register("landing", DISPLAYS);
 })();
