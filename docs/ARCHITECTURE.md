@@ -78,7 +78,8 @@ project/
       engines.cfg                           the two turboprops and their propellers
       systems.cfg                           electricity, lights and the least of the other systems
       cameras.cfg                           the pilot's eyes, and the views inside and outside
-      ai.cfg, cockpit.cfg                   mandatory, nearly empty
+      ai.cfg                                mandatory, nearly empty
+      cockpit.cfg                           three separate altimeters, horizons and airspeed indicators
     common/panel/panel.cfg                empty, but without it the sim hides the aircraft: the screens stand with
                                           the part that holds their glass (tools/model/panel_cfg.py)
     common/wasm/do328.wasm                the systems' own simulation: see "The systems"
@@ -196,6 +197,7 @@ They run after the other systems and read their red words. `systems/sim/src/warn
 | `L:DO328_WARN_<LAMP>` | The words of the red panel, named as its lamps. The systems that own BAT OVHT, OXYGEN and CAB ALT write those themselves. LAV FIRE, CARG FIRE and GAL FIRE have no cause yet. |
 | `L:DO328_MASTER_WARNING` | 1 while the red halves of the MASTER buttons flash. A button sets `L:DO328_MASTER_PRESSED` to 1, and the module takes that back. |
 | `L:DO328_SOUND_STICK_SHAKER`, `_FIRE_BELL`, `_TAKEOFF_HORN`, `_OVERSPEED`, `_GEAR_HORN`, `_TRIPLE_CHIME`, `_SINGLE_CHIME` | 1 for as long as the sound should be heard, in the order of their importance; never two at a time. No sound files hang on them yet. |
+| `L:DO328_SOUND_CLOCK_ALARM` | The alarm of the captain's clock, while the clock has power and no other sound is heard. The clock sets `L:DO328_CLOCK_ALARM_L`. |
 | `L:DO328_LAMP_GEAR_LEVER` | The lamp in the gear lever flashes, with the gear horn. |
 | `L:DO328_PHASE_TAKEOFF`, `L:DO328_TO_CONF_FLAPS`, `_TRIM`, `_PROPS`, `_BRAKE`, `_FEATHER` | The take-off phase and what is wrong for a take-off, for the engine display's messages. |
 | `L:DO328_SHAKER_LH`, `_RH`, `L:DO328_PUSHER` | The stall warning's test on the ground; the pusher from 0 to 1. |
@@ -228,9 +230,14 @@ The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there 
 them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
 model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
 
-The cockpit model has no hand pump yet. It is ready as `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
-(1 charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 to 1, to and fro). Until then the sim's event
-`GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps.
+The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
+(1 pulled up: it charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 stowed, 1 left, 2 right; each click is a
+stroke). The cover closes only over a stowed lever and a selector that is pushed down. The sim's event
+`GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps too.
+
+`L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. The gust lock, `L:DO328_GUST_LOCK`, is in
+`systems/sim/src/gust_lock.rs`: it holds the sim's ailerons in the middle and its elevators down once the crew has
+brought them there, and the throttles at flight idle or below.
 
 ### The engines and propellers
 
@@ -348,7 +355,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |

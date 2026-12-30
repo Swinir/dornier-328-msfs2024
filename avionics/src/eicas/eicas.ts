@@ -10,6 +10,7 @@ import { Cabin, flight } from "./flight.ts";
 import { Menus } from "./menus.ts";
 import { Held, Past } from "./plane.ts";
 import { SAMPLES } from "./samples.ts";
+import { tested } from "./self_test.ts";
 import { SOURCES } from "./sources.ts";
 
 /** One click of the knob, in the steps of its variable (tools/model/controls.py). */
@@ -39,7 +40,8 @@ export function eicas(_side: number) {
       const presses = memory.keys.map((key, i) => key.pressed(down[i]) ? i : -1).filter(i => i >= 0);
       const clicks = menus.step(presses, memory.knob.clicks(now.knob), now.outside, seconds);
       const answered = memory.answer.pressed(now.acknowledged);
-      const { fresh, amber, window } = memory.alerts.step(plane, answered, clicks, seconds);
+      const { fresh, amber: waiting, window: messages } = memory.alerts.step(plane, answered, clicks, seconds);
+      const { window, caution } = tested(messages, [now.test1, now.test2]), amber = waiting || caution;
 
       const send: Orders[number][] = [];
       if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);

@@ -108,11 +108,11 @@ function names(pen: Pen, rose: Rose): void {
   pen.text(rose.distance, 522, 552, { colour: rose.distanceColour, size: 18 });
   pen.text(rose.ident, 522, 578, { colour: rose.distanceColour, size: 18 });
   if (rose.approach) pen.text("APP", 142, 652, { colour: "magenta", size: 17 });
-  pen.text(rose.source, 350, 526, { colour: "amber", size: 15 });
+  pen.text(rose.source, 350, 526, { colour: rose.source === "TEST" ? "red" : "amber", size: 15 });
   if (rose.screens) boxed(pen, rose.screens, 262, 526, "amber", 15);
 }
 
-export function drawCompass(pen: Pen, rose: Rose): void {
+export function drawCompass(pen: Pen, rose: Rose, tested: boolean): void {
   scale(pen, rose);
   if (rose.course) deviation(pen, rose.course);
   bearings(pen, rose);
@@ -125,6 +125,6 @@ export function drawCompass(pen: Pen, rose: Rose): void {
   }
   pen.shape([[X, Y - R + 1], [X - 11, Y - R - 17], [X + 11, Y - R - 17]], { width: 2.5 });
   pen.line([[X, Y - R], [X, Y - R + 24]], { width: 2.5 });
-  if (rose.fail) boxed(pen, "HDG\nFAIL", X, Y - 84, "red", 21);
+  if (rose.fail) boxed(pen, tested ? "HDG\nTEST" : "HDG\nFAIL", X, Y - 84, tested ? "amber" : "red", 21);
   names(pen, rose);
 }

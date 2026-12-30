@@ -424,3 +424,10 @@ test("the speeds of the chosen part of the flight go to the flight displays, onc
   run(1);
   assert.deepEqual(sent.filter(one => one.includes("DO328_V")), []);
 });
+
+test("the TEST menu of the other screens fills the message window while its key is held", () => {
+  const words = shows(eicas(1), "cruise", { test2: 4 });
+  assert.equal(words.filter(one => one === "CAS TEST").length, 13);
+  assert.ok(words.includes("END") && !shows(eicas(1), "cruise").includes("CAS TEST"));
+  assert.ok(shows(eicas(1), "cruise", { test1: 5 }).includes("GPWS FAIL"));
+});

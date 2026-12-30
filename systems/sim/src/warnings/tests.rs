@@ -184,6 +184,15 @@ fn an_amber_message_a_lamp_test_and_a_stall_test_are_heard() {
 }
 
 #[test]
+fn the_clock_s_alarm_is_heard_with_power_and_after_the_others() {
+    let alarm = [("CLOCK_ALARM_L", 1.0)];
+    let scene = quiet().set(&alarm).run(0.5);
+    assert_eq!(on(&scene), ["SOUND_CLOCK_ALARM"]);
+    assert_eq!(on(&scene.set(&[("LAMP_TEST", 1.0)]).run(0.5)), ["SOUND_TRIPLE_CHIME"]);
+    assert_eq!(on(&quiet().set(&alarm).set(&[("BREAKER_A04", 1.0)]).run(0.5)), [""; 0]);
+}
+
+#[test]
 fn the_button_com_1_hot_gives_the_clearance_head_a_dead_aircraft_s_battery() {
     let scene = cold().start().run(2.0);
     assert_eq!(scene.own("DC_COM1_HOT_VOLTS"), 0.0);

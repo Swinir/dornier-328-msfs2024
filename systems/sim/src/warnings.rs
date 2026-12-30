@@ -15,6 +15,8 @@ pub struct Link {
     now: Warnings,
     reads: reads::Reads,
     results: Vec<Own>,
+    /// The captain's clock says that its alarm runs, and whether it is heard.
+    alarm: [Own; 2],
 }
 
 impl Link {
@@ -24,6 +26,7 @@ impl Link {
         Link {
             now: Warnings::default(),
             reads: reads::Reads::new(vars),
+            alarm: ["CLOCK_ALARM_L", "SOUND_CLOCK_ALARM"].map(|name| vars.own(&format!("DO328_{name}"))),
             results: names.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
         }
     }
@@ -36,6 +39,10 @@ impl Link {
             self.now.step(&inputs, STEP);
             (inputs.pressed, inputs.caution) = (false, false);
         }
+        // it beeps by itself, with the clock's power, and gives way to the others: estimate
+        let power = Power { electrics: now, pulled };
+        let beeps = vars.own_value(self.alarm[0]) > 0.5 && power.fed("A4") && self.now.player.heard.is_none();
+        vars.set_own(self.alarm[1], f64::from(u8::from(beeps)));
         for (&own, (_, value)) in self.results.iter().zip(results::results(&self.now)) {
             vars.set_own(own, value);
         }
