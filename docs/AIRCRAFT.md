@@ -190,7 +190,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | torque 100 percent | 11937 Nm | estimate | estimate: 1,625 kW / (1,300 rpm x 2 pi / 60) | Cross-check: the transient limit 14,331 Nm / 120 % = 11,943 Nm. |
 | nh 100 percent | 33300 rpm | estimate | estimate: HP spool limit 34,200 rpm / 102.7 % |  |
 | nl 100 percent | 27680 rpm | estimate | estimate: LP spool limit 28,900 rpm / 104.4 % |  |
-| gearbox ratio | 15.4 ratio | estimate | estimate: The PW100 family's gearboxes are between 15.4 and 17.16 to 1; an engine turning its propeller at 1,300 rpm would be at the 15.4 end if the power turbine runs at 20,000 rpm. Not in the type certificate. |  |
+| gearbox ratio | 15.38 ratio | manufacturer | `pwc-training` | Page 4.2, for the PW118 and PW119: two stages, 4.01 and 3.85 to 1. So the power turbine turns at 20,000 rpm at 100 % NP. |
 | sfc takeoff | 0.303 kg/kWh | secondary | `wikipedia-pw100` | One source only: 0.498 lb/shp/h at sea level for the PW118 class. No figure for the PW119B was found. |
 | torque ground idle | 5 percent | secondary | `flight-1995` | After start. |
 | np ground idle | 66 percent | secondary | `flight-1995` | After start. |
@@ -212,7 +212,16 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | fuel flow cruise 20000ft | 320 kg/h | secondary | `flight-1995` | Each engine, as written in the article, at 237 kt indicated and 85.5 % torque, about 11 t. |
 | torque cruise 20000ft | 85.5 percent | secondary | `flight-1995` |  |
 | fuel flow cruise 31000ft | 230 kg/h | secondary | `flight-1995` | Each engine, at 190 kt indicated, ISA, about 11 t. |
-| autofeather | Fitted. It must be armed for take-off; if not, the take-off configuration warning sounds. | secondary | `flight-1995` | The logic that triggers it was not found. |
+| autofeather | Used for take-off only. The take-off configuration warning sounds when it is not armed. | manufacturer | `training-73` | Page 73-16. Armed: its button is in, both power levers are in the take-off range and both torques are high. It goes off when one of these ends, and once it has feathered a propeller, so it never feathers both. The configuration warning is from flight-1995. |
+| autofeather torque arm | 50.4 percent | manufacturer | `training-73` | Both engines above this, within 5.1 %. |
+| autofeather torque trigger | 19.4 percent | manufacturer | `training-73` | One engine below this, within 5.1 %, while the other is above the arming torque. |
+| autofeather delay | 0.5 s | manufacturer | `training-73` | Then the propeller feathers, the feathering pump runs and the engine's NP governing is cancelled. |
+| nh overspeed cutoff | 103 percent | manufacturer | `training-73` | Page 73-15: here the electronic control switches itself off. |
+| eec awake nh | 25 percent | manufacturer | `training-73` | The electronic control is off below this and resets itself above it at the start. |
+| np governing max | 105 percent | manufacturer | `training-73` | Above 100 % NP the electronic control takes fuel away to stay within this; active above 80 % NP. |
+| fuel flow min stop | 40.8 kg/h | manufacturer | `training-73` | 90 lb/h, the lower stop of the metering valve. |
+| fuel flow max stop | 612.3 kg/h | manufacturer | `training-73` | 1,350 lb/h, the upper stop of the metering valve. |
+| starter cutout nh | 45 percent | manufacturer | `aom-2` | PDF page 264. training-24 gives 5,400 rpm, within 100, of the starter generator. |
 | power uptrim | None. | estimate | estimate: The engine data sheet's list of models with an automatic power increase leaves out the PW119B and PW119C, and the aircraft data sheet gives one take-off rating of 100 % torque. |  |
 | eec failure | If the electronic control fails, the hydro-mechanical control takes over with a preset fuel schedule. | secondary | `flight-1995` |  |
 
@@ -396,19 +405,26 @@ book or article quoting them), **estimate** (our own, with how it was made).
 |---|---|---|---|---|
 | dc voltage | 28 V | secondary | `flight-1995` |  |
 | electrical | DC from the two engine starter-generators and, if fitted, the APU generator; inverters make the AC. | secondary | `flight-1995` |  |
-| dc generator current | 400 A | secondary | `jet-cards` | Each of two. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. DLR quotes 400 A at 28 V for the cabin supply of its 328-100. |
+| dc generator current | 400 A | manufacturer | `training-24` | Each of two starter generators, 12 kW; 600 A for 2 min, 800 A for 8 s. Regulated to 28.5 V. |
 | apu generator current | 400 A | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| ac alternator voltage | 115 V | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| ac alternator rating | 30 kVA | secondary | `jet-cards` | Each of two. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| ac alternator current | 90 A | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
+| ac alternator voltage | 115 V | manufacturer | `training-24` | 115/200 V in three phases, 290 to 440 Hz with the propeller's speed. |
+| ac alternator rating | 20 kVA | manufacturer | `training-24` | Each of two, page 24-13. The jet's have 30 kVA. |
+| ac alternator current | 58 A | manufacturer | `training-24` | In each phase; 87 A for 2 min, 116 A for 5 s. |
 | deice alternators | Separate alternators of varying frequency feed the electric de-icing, with the propeller heater mats. | secondary | `flight-1995` |  |
-| batteries | 2 count | secondary | `flight-1995` | In the main gear fairings. Type and capacity were not found. |
+| batteries | 2 count | secondary | `flight-1995` | Nickel-cadmium, in the front of the main gear fairings. |
+| battery capacity | 40 Ah | manufacturer | `training-24` | Each, at 24 V: the text of page 24-41. The drawing on page 24-65 says 27 Ah. 27 Ah according to `training-24`. |
+| battery overheat | 71 degC | manufacturer | `training-24` | The warning comes on. |
+| generator overheat | 165.5 degC | manufacturer | `training-24` | In the winding; the warning goes out again at 149.5 degrees. |
 | battery endurance ifr | 30 min | secondary | `flight-1995` | After the loss of all generators, once about two dozen marked circuit breakers are pulled. |
 | battery endurance vfr | 30 min | secondary | `flight-1995` | A further 30 min after the IFR time. |
-| hydraulics | Electric pumps alone power the normal hydraulics. | secondary | `flight-1995` | The system pressure was not found. |
-| hydraulic systems | 2 count | secondary | `jet-cards` | Called A and B. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
+| hydraulics | One main system. An electric AC pump on AC bus 2 feeds it; a DC pump with its own reservoir stands by, and can be kept for the roll spoilers alone by the priority valve. A hand pump with a third reservoir makes the auxiliary system. | manufacturer | `aom-2` | PDF pages 399 to 410. Accumulators: main system, normal brakes, emergency and park brake. |
+| hydraulic pressure normal min | 1813 psi | manufacturer | `aom-2` | PDF page 405: below this the readout is amber. |
+| hydraulic pressure normal max | 3191 psi | manufacturer | `aom-2` | PDF page 405: above this the readout is amber. The working pressure itself is not in the pages read. |
+| hydraulic standby on | 1958 psi | manufacturer | `aom-2` | PDF page 399: at AUTO the DC pump starts below this. |
+| hydraulic standby off | 2888 psi | manufacturer | `aom-2` | PDF page 399: and stops from this on. |
+| hydraulic low warning | 1740 psi | manufacturer | `aom-2` | PDF page 400, 120 bar: HYD MAIN PRSS LOW. |
 | hydraulic fluid | MIL-H-5606 | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| hydraulic consumers | Flaps, roll spoilers, ground spoilers where fitted and nose-wheel steering. | secondary | `aaib-gbwir` | The landing gear and the wheel brakes are presumed hydraulic too; no source says so. |
+| hydraulic consumers | Landing gear, wheel brakes, nose-wheel steering, flaps and roll spoilers. | manufacturer | `aom-2` | PDF page 409. Ground spoilers where they are fitted: aaib-gbwir. |
 | pressurisation max differential | 46.5 kPa (6.7 psi) | secondary | `flight-1995` | 0.465 bar, 6.75 psi. |
 | cabin altitude at ceiling | 2438.4 m (8000 ft) | secondary | `flight-1995` | 8,000 ft in the cabin at 31,000 ft. |
 | air conditioning | Bleed air from the engines or from the APU feeds the air conditioning. | secondary | `flight-1995` |  |
@@ -417,8 +433,9 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | ice protection engine | Engine oil de-ices the intake strut. | type certificate | `faa-tcds` | Hence engine.oil_temp_min_icing. |
 | stall warning shift horn heat | 10 kt | secondary | `flight-1995` | With horn heat on, the stall warning comes this much earlier. |
 | icing temperature max | 9 degC | secondary | `jet-cards` | Icing conditions: this or colder, with visible moisture. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| boots min temperature | -40 degC | secondary | `jet-cards` | The boots are not used below this. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| oxygen | Stored in the main gear fairings. | secondary | `flight-1995` | Capacities were not found. |
+| boots min temperature | -40 degC | manufacturer | `aom-2` | PDF page 442: the boots are not used below this, nor above 55 degrees. |
+| oxygen | Stored in the main gear fairings. | secondary | `flight-1995` | One cylinder in the operating manual's option 350-001. |
+| oxygen capacity | 2180 L (575.9 gal) | manufacturer | `aom-2` | 77 cubic feet of gas at 1,850 psi, PDF page 943; a valve lowers it to 70 psi for the masks. |
 | apu model | AlliedSignal (Garrett) 36-150DD | type certificate | `easa-tcds` |  |
 | apu | An option, in the tail cone; it can supply bleed air and electricity in flight. | secondary | `flight-1995` |  |
 | apu start altitude max | 6096 m (20000 ft) | secondary | `jet-cards` | 20,000 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
@@ -560,6 +577,9 @@ Links only: nothing is copied from them.
 
 ## Sources
 
+- `training-24`: [Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996 (the owner's copy)](https://www.scribd.com/document/393144225/259981850-24-Electrical-pdf)
+- `training-73`: [Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995 (the owner's copy)](https://www.scribd.com/document/283141406)
+- `pwc-training`: [Pratt & Whitney Canada, small PW100 series training manual, August 2006 (the owner's copy)](https://www.scribd.com/document/668688583)
 - `easa-tcds`: [EASA Type-Certificate Data Sheet EASA.A.096, Dornier 328 Series, Issue 09, 1 March 2023](https://www.easa.europa.eu/en/downloads/7337/en)
 - `faa-tcds`: [FAA Type Certificate Data Sheet A45NM, Dornier 328-100, Revision 9, 10 February 2022 (copy hosted by Deutsche Aircraft)](https://assets.website-files.com/6100188f47c8fa044a609d7a/635144421e83f167ce7dfe85_TCDS%20FAA%20A45NM_Do328-100_Rev%209_2022-02-10.pdf)
 - `easa-engine-tcds`: [EASA Type-Certificate Data Sheet IM.E.041, PW100 series engines, Issue 07, 20 December 2023](https://www.easa.europa.eu/en/downloads/7725/en)
@@ -597,12 +617,12 @@ Links only: nothing is copied from them.
 - Fuselage outer width and height: measured from photos, data/airframe-shape.json.
 - Door positions by frame or station: to be taken from photos and the side view.
 - A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.
-- The reduction gearbox ratio, the power turbine speed and the specific fuel consumption of the PW119B itself: the ratio is estimated at 15.4 and the fuel flow is fitted to the flight test's figures.
-- The logic and arming conditions of the autofeather, and tables of take-off torque: an estimate after other PW100 installations will be needed.
-- The engine start sequence in detail (starter cut-out speed, time limits, duty cycle): only the flight test's description is known.
+- The specific fuel consumption of the PW119B itself: the fuel flow is fitted to the flight test's figures.
+- Tables of take-off torque: volume 1 of the operating manual or the flight manual should have them.
+- The time limits and the duty cycle of the engine start.
 - Long-range cruise speed and fuel flow tables, single-engine rate of climb and ceiling, take-off speeds by weight and landing distance tables: to be worked out from the few measured points.
 - Max tailwind, max demonstrated crosswind and runway slope for the turboprop: the 328JET's figures stand in.
-- Hydraulic pressure, number of pumps and accumulators; battery type and capacity; the layout of the electrical buses; oxygen capacities; the fire protection of engines, APU and cargo: estimates after similar aircraft will be needed.
+- The working pressure of the hydraulics between its two amber limits.
 - The order and place of the EICAS gauges, the names of the guidance panel's buttons, the keys of the display controllers and the RMUs and the sections of the overhead panel: to be read off the cockpit photos.
-- A complete normal checklist or operating manual for the turboprop.
+- Volume 1 of the operating manual and the quick reference handbook, with the checklists.
 - The manufacturer's data sheet of the 328-100 (behind a contact form on the manufacturer's page) and the 1991 Flight International description: the owner can ask the manufacturer for the first.

@@ -430,7 +430,7 @@
     {"clip": "CTL_AIR_PACK_RH", "object": "PANELS_AIR_PACK_RH", "kind": "button", "label": "RH PACK", "positions": []},
     {"clip": "CTL_AIR_XBLEED", "object": "PANELS_AIR_XBLEED", "kind": "button", "label": "X-BLEED", "positions": []},
     {"clip": "CTL_AIR_BLEED_LH", "object": "PANELS_AIR_BLEED_LH", "kind": "button", "label": "BLEED LH", "positions": []},
-    {"clip": "CTL_AIR_BLEED_APU", "object": "PANELS_AIR_BLEED_APU", "kind": "button", "label": "APU or external bleed", "positions": []},
+    {"clip": "CTL_AIR_BLEED_APU", "object": "PANELS_AIR_BLEED_APU", "kind": "button", "label": "BLEED APU", "positions": []},
     {"clip": "CTL_AIR_BLEED_RH", "object": "PANELS_AIR_BLEED_RH", "kind": "button", "label": "BLEED RH", "positions": []},
     {"clip": "CTL_OXY_PAX_SUPPLY", "object": "PANELS_OXY_PAX_SUPPLY", "kind": "button", "label": "PAX SUPPLY", "positions": []},
     {"clip": "CTL_OXY_PAX_SUPPLY_GUARD", "object": "PANELS_OXY_PAX_SUPPLY_GUARD", "kind": "guard", "label": "PAX SUPPLY guard", "positions": [["CLOSED", 0.0], ["OPEN", 100.0]]},
