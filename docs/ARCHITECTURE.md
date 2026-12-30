@@ -103,7 +103,9 @@ hand**. For each there is a template of the same path in `tools/package/`:
 The written line's comment names the data sheet entries in `[brackets]`. So to correct a number: change the data
 sheet (with its source), the guess in `tools/package_values.py` or the template, run the tool, and commit both.
 Positions are in feet from the type certificate's datum; `tests/make_package_test.py` checks that the wheels, nose
-and tail are where the 3D model has them.
+and tail are where the 3D model has them. Passengers and baggage are payload stations that start empty; their places
+come from the airline's loading disc, and `tests/payload_test.py` holds the centre of gravity of a full cabin to the
+limits.
 
 ### Building it
 

@@ -92,6 +92,26 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | wing loading mtow | 349.8 kg/m2 | estimate | estimate: max take-off weight 13,990 kg / wing area 40.00 m2 |  |
 | power loading mtow | 4.3 kg/kW | estimate | estimate: max take-off weight 13,990 kg / (2 x 1,625 kW) | 7.07 lb/shp. |
 
+## Payload
+
+| What | Value | Confidence | Source | Notes |
+|---|---|---|---|---|
+| passenger winter | 85.7 kg (188.9 lb) | manufacturer | `aom-1` | 189 lb, in winter. PDF page 384. |
+| passenger summer | 83.5 kg (184.1 lb) | manufacturer | `aom-1` | 184 lb, in summer. PDF page 384. |
+| rows 1 2 seats | 5 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 3 4 seats | 6 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 5 8 seats | 12 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 9 11 seats | 7 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 12 seats | 2 count | manufacturer | `aom-1` | PDF page 384. Only with 32 seats. |
+| jump seat arm | 4.633 m (15.2 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft. |  |
+| rows 1 2 arm | 6.187 m (20.3 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft. |  |
+| rows 3 4 arm | 7.833 m (25.7 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft. |  |
+| rows 5 8 arm | 10.119 m (33.2 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to nothing: the disc's zero. |  |
+| rows 9 11 arm | 12.832 m (42.1 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft. |  |
+| rows 12 arm | 14.783 m (48.5 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft. |  |
+| baggage front arm | 15.758 m (51.7 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft. |  |
+| baggage rear arm | 16.947 m (55.6 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft. |  |
+
 ## Fuel
 
 | What | Value | Confidence | Source | Notes |
