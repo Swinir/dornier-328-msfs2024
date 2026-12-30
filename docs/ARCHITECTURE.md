@@ -36,6 +36,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `data/cockpit-controls.json` | The cockpit's controls, and which variable and event of the sim stand behind them. |
 | `tools/blender/build_aircraft.py` | Builds all parts in Blender and exports them. See [From Blender to the sim](#from-blender-to-the-sim). |
 | `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py`, `tints.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
+| `tools/blender/close_ups.py` | Draws the finished cockpit from fixed places close by, by day and at night, to compare two states of the model. It shows Blender's light, not the sim's. |
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
@@ -505,6 +506,15 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
   coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the
   build runs for those that are missing or older than its scripts.
+- **What hands touch.** Yokes, columns, tiller, pedals, levers, the lever drum, the hand pump's cover and the belts'
+  buckles share one picture `TOUCHED`, on which each of their faces has a place of its own. `textures/touched.py` lays it
+  out and bakes edges and corners, `touched_look.py` paints wear, grease and dirt where they belong. Its grain is drawn
+  in space, so there are no seams. Add a thing to `WANTED` in `touched_faces.py` to put it there; all share the same
+  pixels.
+- **Smooth from close by.** The lining, the yokes and the cushions take their normals from the shape they were made of
+  (`cockpit/smooth.py`), not from their triangles, and are unrolled for an even grain.
+- **Dust where shoes get to.** `cockpit/dirt.py` lays patches of `DECAL_DIRT` at the foot of the consoles, the racks and
+  the door. They are always there: `L:DO328_DIRT` is for the outside.
 - **Paint and dirt are apart.** `livery.py` draws the clean paint in one of the schemes of `design.py`: `blank`, all
   white, is what the aircraft wears without a livery, `house` is an example with colours. The dirt of `wear.py` is a
   picture of its own on the same texture coordinates, so that it fits every livery. It lies 0.3 mm over the paint as

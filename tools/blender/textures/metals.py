@@ -7,13 +7,13 @@ from blender.textures.tile import mix, shade
 
 def sheet(t, base, rough):
     """Aluminium sheet: faint lines of the rolling mill, hand polishing, dull oxide in patches."""
-    rolled = t.cloud("rolled", 40, t.dense / 3, 0.35, (14, 1))
+    rolled = t.cloud("rolled", 110, t.dense / 3, 0.35, (26, 1))
     polish = t.scratches("polish", 3000, 0.16, 0.5)
     oxide = noise.step(t.cloud("oxide", 4, 90, 1.7), -0.6, 3.0)
     pits = t.specks("pits", 160, 0.0004, 0.0013)
-    rgb = mix(shade(base, (rolled, 0.022)), np.asarray(base) * 0.72, oxide * 0.55 + pits * 0.5)
-    dull = rough + 0.03 * rolled + 0.10 * polish + 0.20 * oxide + 0.2 * pits
-    height = t.relief(rolled, 0.011) - 0.00001 * polish - 0.00002 * pits
+    rgb = mix(shade(base, (rolled, 0.014)), np.asarray(base) * 0.72, oxide * 0.55 + pits * 0.5)
+    dull = rough + 0.012 * rolled + 0.10 * polish + 0.20 * oxide + 0.2 * pits
+    height = t.relief(rolled, 0.002) - 0.00001 * polish - 0.00002 * pits
     return dict(rgb=rgb, rough=np.clip(dull, 0.08, 1), metal=1 - 0.25 * oxide - 0.4 * pits, height=height,
                 occlusion=1 - 0.3 * pits)
 

@@ -6,22 +6,23 @@ from blender.textures.tile import mix, shade
 
 
 def panel(t, base, rough):
-    """Instrument panel paint: a fine crackle finish baked on metal, polished by hands, with dust in its valleys."""
-    folds = 1 - np.abs(t.cloud("folds", 420, 1300, 0.5)) * 1.3
+    """Instrument panel paint: a fine satin texture sprayed on metal, felt by a finger rather than seen, polished by
+    hands, with a trace of dust in its valleys."""
+    folds = 1 - np.abs(t.cloud("folds", 1300, 3200, 0.4)) * 1.3
     wander = t.cloud("wander", 120, 500, 0.8)
     crackle = np.clip(folds + 0.10 * wander, -1, 1)
     broad = t.cloud("broad", 4, 18, 1.2)
     hands = t.touches(26)
     lines = t.scratches("lines", 700, 0.05)
-    nicks = t.specks("nicks", 60, 0.0003, 0.0011)
+    nicks = t.specks("nicks", 30, 0.0002, 0.0007)
     valley = noise.step(-crackle, -0.4, 0.7)
-    rgb = shade(base, (broad, 0.015), (crackle, 0.045), (hands, -0.07))
-    rgb = mix(rgb, (0.42, 0.40, 0.36), valley * t.dust(0.16))
+    rgb = shade(base, (broad, 0.020), (crackle, 0.018), (hands, -0.07))
+    rgb = mix(rgb, (0.42, 0.40, 0.36), valley * t.dust(0.06))
     rgb = mix(rgb, np.asarray(base) * 1.5 + 0.03, lines * 0.35)
     rgb = mix(rgb, (0.50, 0.50, 0.48), nicks * 0.8)
     dull = rough + 0.05 * valley - 0.17 * hands - 0.03 * broad + 0.06 * lines
     return dict(rgb=rgb, rough=np.clip(dull, 0.15, 1), metal=nicks * 0.6,
-                height=t.relief(crackle, 0.075) - 0.00002 * nicks, occlusion=1 - 0.16 * valley)
+                height=t.relief(crackle, 0.030) - 0.00002 * nicks, occlusion=1 - 0.05 * valley)
 
 
 def plastic(t, base, rough):
@@ -39,16 +40,16 @@ def plastic(t, base, rough):
 
 
 def trim(t, base, rough):
-    """Light cabin and cockpit lining: pebbled vinyl over board, a little yellowed and greyed."""
-    bend = t.bend(40, 200, 0.0010)
-    _, edge, mark = t.cells("pebble", 420, 0.9, bend)
+    """Light cabin and cockpit lining: finely grained vinyl over board, a little yellowed and greyed."""
+    bend = t.bend(80, 500, 0.0005)
+    _, edge, mark = t.cells("pebble", 1100, 0.9, bend)
     pebble = noise.step(edge, 0.02, 0.34)
     aged = t.cloud("aged", 3, 18, 1.3)
     smear = noise.step(t.cloud("smear", 4, 40, 2.0), 0.0, 3.8)
-    rgb = shade(base, (pebble - 0.7, 0.06), (mark - 0.5, 0.012), (aged, 0.012))
+    rgb = shade(base, (pebble - 0.7, 0.018), (mark - 0.5, 0.006), (aged, 0.012))
     rgb = mix(rgb, np.asarray(base) * (0.80, 0.76, 0.66), smear * 0.35)
     return dict(rgb=rgb, rough=np.clip(rough - 0.07 * pebble + 0.04 * aged - 0.10 * smear, 0.2, 1), metal=0.0,
-                height=t.relief(pebble, 0.085), occlusion=0.86 + 0.14 * pebble)
+                height=t.relief(pebble, 0.032), occlusion=0.96 + 0.04 * pebble)
 
 
 def glareshield(t, base, rough):

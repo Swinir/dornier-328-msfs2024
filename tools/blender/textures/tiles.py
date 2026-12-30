@@ -6,7 +6,7 @@ from blender.textures import cloth, metals, paints, pictures, plastics
 from blender.textures.tile import Tile
 
 MAKERS = {**paints.MAKERS, **metals.MAKERS, **cloth.MAKERS, **plastics.MAKERS}
-SIZES = {"FABRIC": 2048, "LEATHER": 2048}    # pixels, 1024 for the others
+SIZES = {"FABRIC": 2048, "LEATHER": 2048, "PANEL": 2048, "TRIM_LIGHT": 2048}    # pixels, 1024 for the others
 
 
 def make(name):

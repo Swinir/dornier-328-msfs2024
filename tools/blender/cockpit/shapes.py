@@ -10,7 +10,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from blender import kit
+from blender.cockpit import smooth
 from blender.cockpit.rings import inset, inside_out, tube_rings
+
+
+ERROR = 0.00025     # metres: a pixel or less, seen from 30 cm
+VISIBLE = 0.0028    # metres: a rounded edge of this size shows its facets to a pilot who leans towards it
 
 
 def place(at=(0, 0, 0), x=0.0, y=0.0, z=0.0):
@@ -31,16 +36,30 @@ def frame(at, out, up=(0, 0, 1)):
     return Matrix.Translation(at) @ turn.to_4x4()
 
 
+def round_steps(radius, steps):
+    """How many corners a round part has: at least `steps`, and so many that none stands out more than ERROR.
+    Fewer than eight are meant to be seen, as on a nut."""
+    if steps < 8 or radius < 1e-6:
+        return steps
+    return max(steps, min(56, math.ceil(math.pi / math.acos(max(0.0, 1 - ERROR / radius)))))
+
+
 class Solid:
     """Pieces that become one object."""
 
     def __init__(self):
         self.points, self.faces, self.names, self.slots, self.pairs = [], [], [], [], []
+        self.facing = {}     # point -> the way out of the shape there, where it is known better than from the faces
 
-    def add(self, points, faces, material, at=None, uv=None, slots=None):
-        """Adds a piece. `uv` has a pair per face corner; `slots` a material name per face instead of `material`."""
+    def add(self, points, faces, material, at=None, uv=None, slots=None, normals=None):
+        """Adds a piece. `uv` has a pair per face corner, `slots` a material name per face instead of `material`,
+        `normals` the way out at each point."""
         start = len(self.points)
         at = at or Matrix()
+        if normals is not None:
+            turn = at.to_3x3().inverted().transposed()
+            ways = [(turn @ Vector(map(float, one))).normalized() for one in normals]
+            self.facing.update(enumerate(ways, start))
         self.points += [at @ Vector(map(float, point)) for point in points]
         flip = (at.to_3x3().determinant() < 0) != inside_out(points, faces)
         corner = 0
@@ -57,7 +76,8 @@ class Solid:
         return self
 
     def box(self, size, material, at=None, bevel=0.003, steps=2):
-        """A box with rounded edges round the origin."""
+        """A box with rounded edges round the origin. An edge that one can see from close by is never a single cut."""
+        steps = max(steps, 2) if bevel >= VISIBLE else steps
         work = bmesh.new()
         bmesh.ops.create_cube(work, size=1.0, matrix=Matrix.Diagonal((*size, 1)))
         if bevel:
@@ -76,13 +96,21 @@ class Solid:
         self.add([v.co.copy() for v in work.verts], [[v.index for v in f.verts] for f in work.faces], material, at)
         work.free()
 
-    def lathe(self, profile, material, at=None, steps=20, slots=None):
-        """A turned part about z from (radius, height) pairs, going up its outside. Radius 0 closes an end."""
+    def lathe(self, profile, material, at=None, steps=20, slots=None, soft=False):
+        """A turned part about z from (radius, height) pairs, going up its outside. Radius 0 closes an end.
+        `soft` rounds it off over all its edges, which a small stamped part has and which costs the fewest points."""
+        if not slots:
+            steps = round_steps(max(r for r, _ in profile), steps)
         rings = [[(r * math.cos(a), r * math.sin(a), z) for a in np.arange(steps) * math.tau / steps]
                  for r, z in profile]
-        return self.loft(rings, material, at, caps=(False, False), slots=slots)
+        ways = []
+        for i, (radius, _) in enumerate(profile if soft else ()):
+            (r, z), (s, w) = profile[max(i - 1, 0)], profile[min(i + 1, len(profile) - 1)]
+            ways += [(0, 0, 1)] if radius < 1e-6 else [
+                ((w - z) * math.cos(a), (w - z) * math.sin(a), r - s) for a in np.arange(steps) * math.tau / steps]
+        return self.loft(rings, material, at, caps=(False, False), slots=slots, normals=ways or None)
 
-    def loft(self, rings, material, at=None, caps=(True, True), closed=True, slots=None, uv=False):
+    def loft(self, rings, material, at=None, caps=(True, True), closed=True, slots=None, uv=False, normals=None):
         """A skin over rings of the same number of points, given counter-clockwise round the way they go. A ring
         that has shrunk to a point closes the end. `slots` has a material per band, or per band and side."""
         points, starts, faces, names, pairs = [], [], [], [], []
@@ -122,10 +150,14 @@ class Solid:
                 pairs += [(points[n][0], points[n][1]) for n in faces[-1]]
                 band = (slots[end] if slots else material)
                 names.append(band if isinstance(band, str) else band[0])
-        return self.add(points, faces, material, at, pairs if uv else None, names)
+        if normals:
+            pairs, uv = [tuple(points[n][:2]) for face in faces for n in face], True
+        return self.add(points, faces, material, at, pairs if uv else None, names, normals)
 
     def tube(self, path, radius, material, at=None, sides=10, caps=True, closed=False):
         """A round bar along a path. `radius` is a number or one per point, or (across, along the up) pairs."""
+        one = radius[0] if isinstance(radius, (list, tuple)) else radius
+        sides = round_steps(max(one) if isinstance(one, (list, tuple)) else one, sides)
         rings = tube_rings(path, radius, sides, closed)
         if closed:
             return self.loft(rings + [rings[0]], material, at, caps=(False, False), uv=True)
@@ -134,6 +166,7 @@ class Solid:
     def plate(self, outline, thick, material, at=None, bevel=0.0, steps=2, side=None, back=False):
         """A flat plate from an outline (counter-clockwise seen from +z) with its top at z = 0 and a rounded top
         edge. `side` is another material for the edge; `back` closes the underside where one can see it."""
+        steps = max(steps, 2) if bevel >= VISIBLE else steps
         rings = [[(x, y, -thick) for x, y in outline]]
         names = [side or material]
         for step in range(steps + 1 if bevel else 1):
@@ -155,6 +188,8 @@ class Solid:
         for i, pair in enumerate(self.pairs):
             if pair is not None:
                 layer[i].uv = pair
+        if self.facing:
+            smooth.moulded(made, self.facing)
         if detail:
             made["detail"] = detail
         return made

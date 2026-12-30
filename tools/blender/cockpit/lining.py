@@ -4,13 +4,13 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 from blender.body import openings, surface
-from blender.cockpit import wall
+from blender.cockpit import smooth, wall
 from blender.cockpit.names import LINING
 from blender.cockpit.shapes import Solid
 
 PANES = (("FRONT", -1), ("FRONT", 1), ("SIDE", -1), ("SIDE", 1))
 FLOOR = -1.02          # the panels part's layout
-STEP = 0.050
+STEP = 0.040
 SEAL = 0.026           # where the inner glass lies, below the skin: estimate
 CLEAR = 0.056          # here the reveal is past the frame that the body has round each pane, 50 mm deep
 
@@ -21,7 +21,7 @@ def flat(place):
 
 def outline(name, side, grow=0.0):
     """A pane's edge on the sheet, moved outwards on the skin by `grow`, counter-clockwise in the flat."""
-    line = openings.pane(name, side)
+    line = openings.pane(name, side, steps=12)
     points = [surface.place(*spot) for spot in line]
     moved = []
     for i, here in enumerate(points):
@@ -65,7 +65,9 @@ def fill(ring, holes, lines, step):
     rows = [(x + (step / 2 if j % 2 else 0), y) for j, y in enumerate(np.arange(low[1], high[1], step * 0.87))
             for x in np.arange(low[0], high[0], step)]
     free = np.array(rows)
-    free = free[within(free, ring) & (away(free, points) > step * 0.45)]
+    # none between two points of a line either: such a one makes teeth along it
+    near = points + [spot for line in lines for spot in fine_ring(line).tolist()]
+    free = free[within(free, ring) & (away(free, near) > step * 0.45)]
     for hole in holes:
         free = free[~within(free, hole)]
     result = delaunay_2d_cdt([Vector(p) for p in points] + [Vector(p) for p in free], edges, [], 0, 1e-6)
@@ -88,9 +90,9 @@ def border():
 
 def lip_rows():
     """Lines along the belt's lip, close together where it turns."""
-    backs = np.arange(1.62, 2.62, 0.045)
+    backs = np.arange(1.62, 3.10, 0.030)
     rows = []
-    for off in (-0.001, 0.003, 0.006, 0.012, 0.030):
+    for off in (-0.012, 0.0, 0.003, 0.006, 0.0085, 0.0100, 0.0108, 0.0114, 0.0118, 0.0121, 0.0135, 0.020, 0.036, 0.060):
         for side in (-1, 1):
             rows.append([flat((back, side * (wall.lip(back) - off / wall.ROUND_METRES))) for back in backs])
     return rows
@@ -100,17 +102,41 @@ def cover_rows():
     """Lines along the top of the front panes, where the lining steps up from the frame to the overhead panel."""
     rows = []
     for side in (-1, 1):
-        for grow in (wall.COVER_WIDE, wall.COVER_WIDE + 0.014):
+        for grow in (wall.COVER_WIDE + 0.014 * i / 4 for i in range(5)):
             spots = [spot for spot in openings.fine(outline("FRONT", side, grow), 0.03)
                      if spot[0] < 2.4 and wall.recess(*spot) < wall.COVER]
             rows.append([flat(spot) for spot in sorted(spots)])
     return rows
 
 
+def outside(lines, holes, gap=0.012):
+    """The pieces of the lines that keep away from the holes, whose edges must stay as they are."""
+    pieces = []
+    for line in lines:
+        spots = np.array(line)
+        free = np.ones(len(spots), bool)
+        for hole in holes:
+            free &= ~within(spots, hole) & (away(spots, fine_ring(hole)) > gap)
+        run = []
+        for spot, good in zip(line + [None], [*free, False]):
+            if good:
+                run.append(spot)
+            else:
+                pieces += [run] if len(run) > 1 else []
+                run = []
+    return pieces
+
+
+def fine_ring(ring, parts=4):
+    """A closed line with more points on it."""
+    a, b = np.array(ring), np.roll(np.array(ring), -1, 0)
+    return np.concatenate([a + (b - a) * i / parts for i in range(parts)])
+
+
 def build(into):
     """The lining as one object, and the reveals round the panes with their seals."""
     holes = [[flat(spot) for spot in outline(name, side, 0.020)] for name, side in PANES]
-    spots, faces = fill(border(), holes, lip_rows() + cover_rows(), STEP)
+    spots, faces = fill(border(), holes, outside(lip_rows() + cover_rows(), holes), STEP)
     points = [wall.point(back, around / wall.ROUND_METRES) for back, around in spots]
     middle = Vector((0, -2.6, -0.1))
     faces = [tuple(face) for face in faces]
@@ -118,7 +144,9 @@ def build(into):
     if (b - a).cross(c - a).dot(middle - a) < 0:
         faces = [face[::-1] for face in faces]
     skin = Solid().add(points, faces, LINING)
-    skin.thing("COCKPIT_LINING", into, sharp=50)
+    made = skin.thing("COCKPIT_LINING", into, sharp=50)
+    smooth.lining(made, spots)
+    smooth.unfold(made)
     for name, side in PANES:
         reveal(name, side, into)
 

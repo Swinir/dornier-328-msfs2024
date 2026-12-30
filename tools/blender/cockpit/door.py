@@ -8,7 +8,8 @@ and louvres is an estimate. The cabin part builds the frame on its side of the o
 from mathutils import Vector
 
 from blender import kit
-from blender.cockpit.details import DARK, text
+from blender.cockpit import fit
+from blender.cockpit.details import DARK, screw, text
 from blender.cockpit.names import LINING
 from blender.cockpit.places import CEILING_DOOR, DOORWAY, FLOOR, SIDES, WALL_Y
 from blender.cockpit.rings import inset
@@ -61,13 +62,21 @@ def faces_of(solid, at, material):
     the right as one looks at the face, y up and z out of it; `mirror` says which way the aircraft's x runs."""
     mirror = at.to_3x3().col[0].x
     left, right, foot, head = WINDOW
-    outer, wide = 0.038, 0.004
-    pieces = (((left + right) / 2, head + outer / 2, right - left + 2 * outer, outer),
-              ((left + right) / 2, foot - outer / 2, right - left + 2 * outer, outer),
-              (left - outer / 2, (foot + head) / 2, outer, head - foot), (right + outer / 2, (foot + head) / 2, outer,
-                                                                           head - foot))
-    for x, z, long, high in pieces:
-        solid.box((long, high, wide), "BARE_METAL", at @ place((mirror * x, z, wide / 2 - 0.001)), 0.0008, 1)
+    middle = at @ place((mirror * (left + right) / 2, (foot + head) / 2, 0))
+    half = ((right - left) / 2, (head - foot) / 2)
+
+    def around(grow, soft):
+        """The window's outline, made larger, with round corners."""
+        wide, high = half[0] + grow, half[1] + grow
+        return fit.rounded([(-wide, -high), (wide, -high), (wide, high), (-wide, high)], soft, 6)
+    rows = ((0.0380, 0.0160, -0.001), (0.0380, 0.0160, 0.0026), (0.0376, 0.0156, 0.0036), (0.0366, 0.0146, 0.0042),
+            (0.0020, 0.0060, 0.0042), (0.0008, 0.0048, 0.0036), (0.0000, 0.0040, 0.0022), (0.0000, 0.0040, -0.0100))
+    solid.loft([[(x, y, z) for x, y in around(grow, soft)] for grow, soft, z in rows], "BARE_METAL", middle,
+               caps=(False, False))
+    for x in (-1, 0, 1):
+        for y in (-1, 1):
+            spot = place((x * (half[0] + 0.024), y * (half[1] + 0.019), 0.0042))
+            screw(solid, middle @ spot, 0.0030, turn=70 * x + 25)
     x0, x1, z0, z1 = LOUVRES
     solid.box((x1 - x0 + 0.024, z1 - z0 + 0.030, 0.002), "TRIM_LIGHT",
               at @ place((mirror * (x0 + x1) / 2, (z0 + z1) / 2, 0)), 0.0005, 1)
@@ -76,12 +85,13 @@ def faces_of(solid, at, material):
         middle = mirror * ((x0 + x1) / 2 + way * column / 2)
         solid.mark(column - 0.014, z1 - z0, "PANEL_DARK", at @ place((middle, (z0 + z1) / 2, 0.0014)))
         for i in range(SLATS):
-            solid.mark(column - 0.014, step * 0.80, material,
-                       at @ place((middle, z0 + step * (i + 0.5), 0.0032), x=-5))
+            solid.box((column - 0.014, step * 0.90, 0.0030), material,
+                      at @ place((middle, z0 + step * (i + 0.5), 0.0030), x=-7), 0.0011, 2)
     knob = at @ place((mirror * KNOB[0], KNOB[1], 0))
-    ring = [(0.034 * a, 0.055 * b) for a, b in ((1, -0.6), (1, 0.6), (0.5, 1), (-0.5, 1), (-1, 0.6), (-1, -0.6),
-                                                (-0.5, -1), (0.5, -1))]
-    solid.plate(ring, 0.002, "BARE_METAL", knob @ place((0, 0, 0.0018)), 0.0006, 1)
+    ring = fit.rounded([(-0.030, -0.052), (0.030, -0.052), (0.030, 0.052), (-0.030, 0.052)], 0.026, 9)
+    solid.plate(ring, 0.003, "BARE_METAL", knob @ place((0, 0, 0.0018)), 0.0010, 2)
+    for y in (-0.041, 0.041):
+        screw(solid, knob @ place((0, y, 0.0018)), 0.0030)
     solid.lathe([(0.0100, 0.001), (0.0100, 0.006), (0.0165, 0.009), (0.0175, 0.012), (0.0165, 0.017), (0.0120, 0.019),
                  (0.0050, 0.0185), (0, 0.0185)], "CHROME", knob, 20)
 

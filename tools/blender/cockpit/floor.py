@@ -1,5 +1,7 @@
 """The floor: carpet, black heel plates, the boxes between the rudder pedals that hold the column's linkage, the wall in
 front of the feet. Places from photos 031 and 035 through their cameras; what is hidden there is an estimate."""
+import math
+
 from blender.cockpit import wall
 from blender.cockpit.details import screw, text
 from blender.cockpit.names import BLUE, LINING
@@ -102,14 +104,17 @@ def well_covers(solid):
 
 def linkage_box(solid, side):
     """The blue box between a pilot's pedals. In plan it narrows and leans towards the middle as it comes back."""
-    def ring(y, x0, x1, top, soft):
-        line = [(x0, FLOOR), (x1, FLOOR), (x1, top - soft), (x1 - soft * 0.3, top - soft * 0.3), (x1 - soft, top),
-                (x0 + soft, top), (x0 + soft * 0.3, top - soft * 0.3), (x0, top - soft)]
+    quarter = [math.pi / 2 * i / 7 for i in range(8)]
+
+    def ring(y, x0, x1, top, soft=0.026):
+        line = [(x0, FLOOR), (x1, FLOOR)]
+        line += [(x1 - soft + soft * math.cos(turn), top - soft + soft * math.sin(turn)) for turn in quarter]
+        line += [(x0 + soft - soft * math.sin(turn), top - soft + soft * math.cos(turn)) for turn in quarter]
         points = [(side * x, y, z) for x, z in line]
         return points if side < 0 else points[::-1]
-    rows = [(-1.215, 0.440, 0.630, -0.600, 0.012), (-1.500, 0.415, 0.560, -0.600, 0.012),
-            (-1.770, 0.375, 0.525, -0.602, 0.012), (-1.812, 0.372, 0.520, -0.612, 0.012),
-            (-1.838, 0.370, 0.518, -0.636, 0.012), (-1.848, 0.370, 0.517, -0.670, 0.012)]
+    rows = [(-1.215, 0.440, 0.630, -0.600), (-1.500, 0.415, 0.560, -0.600)]
+    rows += [(-1.770 - 0.078 * math.sin(turn), 0.375 - 0.005 * math.sin(turn), 0.525 - 0.008 * math.sin(turn),
+              -0.602 - 0.068 * (1 - math.cos(turn))) for turn in quarter]
     solid.loft([ring(*row) for row in rows][::-1], BLUE, caps=(True, True))
     # the pedal adjuster at the rear: a round cover with a crank in it
     face = frame((side * 0.480, -1.848, -0.780), (0, -1, 0))
@@ -156,8 +161,8 @@ def build(into):
         tag, box = "L" if side < 0 else "R", Solid()
         linkage_box(box, side)
         box.thing("COCKPIT_LINKAGE_BOX_" + tag, into, sharp=50)
-        lean = frame((side * 0.450, -1.8435, -0.655), (0, -1, 0.30))
-        text(into, "PEDAL_ADJ_" + tag, "PEDAL ADJ\nFWD   AFT", 0.0085, lean, style="boxed")
+        face = frame((side * 0.450, -1.8485, -0.693), (0, -1, 0))
+        text(into, "PEDAL_ADJ_" + tag, "PEDAL ADJ\nFWD   AFT", 0.0085, face, style="boxed")
     trim = Solid()
     for side in SIDES:
         trim.box((KNEE - 0.270, 0.006, 0.010), LINING,

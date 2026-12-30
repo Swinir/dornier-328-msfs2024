@@ -11,6 +11,7 @@ from blender.panels.places import (AFT, AFT_LENGTH, COVER_REAR, DRUM_CENTRE, DRU
 from blender.panels.solids import Solid
 
 FLANGE = 0.0100             # the pale edge that stands beside the panels
+SOFT, TURNS = 0.0030, [math.radians(22.5 * i) for i in range(5)]      # its rounded edges
 PROUD = 0.0080              # and how far it stands above them
 STEP, ROUND = 0.012, 4      # metres between its points, and over how many of them its corners are rounded
 
@@ -59,16 +60,19 @@ def side(way):
     for y, z, wide in line:
         top = z + PROUD
         sill = FLOOR if y < -1.95 else FLOOR + 0.10
-        solid.points += [(way * wide * 0.96, y, sill), (way * wide, y, top - 0.0650), (way * wide, y, top - 0.0020),
-                         (way * (wide - 0.0020), y, top), (way * (wide - FLANGE), y, top),
-                         (way * (wide - FLANGE), y, top - 0.050)]
+        section = [(0.04 * wide, sill), (0.0, top - 0.0650)]
+        section += [(SOFT - SOFT * math.cos(turn), top - SOFT + SOFT * math.sin(turn)) for turn in TURNS]
+        section += [(FLANGE - SOFT + SOFT * math.sin(turn), top - SOFT + SOFT * math.cos(turn)) for turn in TURNS]
+        section.append((FLANGE, top - 0.050))
+        count = len(section)
+        solid.points += [(way * (wide - off), y, z) for off, z in section]
     for i in range(len(line) - 1):
-        for j in range(5):
-            a, b = i * 6 + j, (i + 1) * 6 + j
+        for j in range(count - 1):
+            a, b = i * count + j, (i + 1) * count + j
             solid.faces.append((a, b, b + 1, a + 1) if way < 0 else (a, a + 1, b + 1, b))
             solid.paints.append(paints.SIDES)
-    last = len(solid.points) - 6                            # the rear end of the folded edge is closed
-    solid.faces.append(tuple(range(last + 1, last + 6))[::way])
+    last = len(solid.points) - count                            # the rear end of the folded edge is closed
+    solid.faces.append(tuple(range(last + 1, last + count))[::way])
     solid.paints.append(paints.SIDES)
     return solid
 
@@ -118,5 +122,5 @@ def _deck(angle, below=0.020):
 def build(into):
     """The sides and front of the pedestal."""
     for way, name in ((-1, "L"), (1, "R")):
-        make("PANELS_PEDESTAL_SIDE_" + name, side(way), into, sharp=30)
+        make("PANELS_PEDESTAL_SIDE_" + name, side(way), into, sharp=50)
     make("PANELS_PEDESTAL_PLATES", between(), into)

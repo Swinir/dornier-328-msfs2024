@@ -1,6 +1,7 @@
 """The data sheet (data/do328-110.json) is well formed, its reader converts units, and docs/AIRCRAFT.md is what
 tools/make_aircraft_doc.py writes from it now."""
 import pathlib
+import re
 import sys
 import unittest
 
@@ -79,6 +80,18 @@ class Page(unittest.TestCase):
         text = make_aircraft_doc.page(sheet)
         self.assertIn("| An airline | Chile | 1999 | Two / three. | `book` |", text)
         self.assertIn("- [A drawing](<https://example.org/a_(b).svg>)", text)
+
+
+class SpeedCard(unittest.TestCase):
+    def test_the_cockpit_s_card_shows_limits_of_the_data_sheet_in_its_units(self):
+        """The card says KIAS and M; its script only runs in Blender, so its text is read here."""
+        script = (ROOT / "tools" / "blender" / "cockpit" / "cards.py").read_text(encoding="utf-8")
+        names = re.findall(r'fact\("([^"]+)"\)', script)
+        self.assertGreater(len(names), 8)
+        for name in names:
+            entry = datasheet.load()["values"][name]
+            self.assertIn(entry["unit"], ("kt", "mach"), name)
+            self.assertEqual(entry["value"] < 1, entry["unit"] == "mach", name)
 
 
 if __name__ == "__main__":

@@ -1,14 +1,21 @@
 """Belts that lie on what is under them: webbing along a path pressed onto a cushion, with its metal ends."""
+import math
+
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+from blender.cockpit.belt_metal import buckle, lug, slide, tongue
 from blender.cockpit.cushions import SEAT_TOP, from_back
+from blender.cockpit.sewing import stitch
 from blender.cockpit.shapes import Solid, place
 from blender.cockpit.soft import smooth_path
 
-WIDE, THICK = 0.044, 0.0022  # webbing of a crew harness, usual size
+WIDE = 0.044   # webbing of a crew harness, usual size
 CLEAR = 0.0030
+# the strap's section, across in shares of its width and up in metres: thicker where the weave turns back at both edges
+SECTION = [(-0.500, 0.0004), (-0.490, 0.0014), (-0.465, 0.0014), (-0.450, 0.0010), (0.0, 0.0011), (0.450, 0.0010),
+           (0.465, 0.0014), (0.490, 0.0014), (0.500, 0.0004), (0.490, -0.0014), (0.0, -0.0011), (-0.490, -0.0014)]
 
 
 def tree_of(*things):
@@ -37,18 +44,42 @@ def lie(tree, path, free=()):
     return spots, [up.normalized() for up in ups]
 
 
-def webbing(solid, spots, ups, wide=WIDE, curl=0.0):
-    """The strap itself, with its edges bent by `curl`."""
+def webbing(solid, spots, ups, wide=WIDE, curl=0.0, sewn=True):
+    """The strap itself, with its edges bent by `curl` and its end `sewn` back on itself."""
     rings = []
     for i, (spot, up) in enumerate(zip(spots, ups)):
         ahead = spots[min(i + 1, len(spots) - 1)] - spots[max(i - 1, 0)]
         side = up.cross(ahead).normalized()
         up = ahead.cross(side).normalized()
-        line = [(x, curl * abs(2 * x) ** 2) for x in (-0.5, -0.25, 0.25, 0.5)]
-        rings.append([spot + side * x * wide + up * (z + THICK / 2) for x, z in line]
-                     + [spot + side * x * wide + up * (z - THICK / 2) for x, z in line[::-1]])
+        rings.append([spot + side * x * wide + up * (z + curl * abs(2 * x) ** 2) for x, z in SECTION])
     solid.loft(rings, "BELT", uv=True)
-    return end_frame(spots[-1], spots[-1] - spots[-3], ups[-1])
+    end = end_frame(spots[-1], spots[-1] - spots[-3], ups[-1])
+    if sewn:
+        turned_back(solid, spots, ups, wide)
+    return end
+
+
+def turned_back(solid, spots, ups, wide, long=0.042):
+    """The end of the strap, turned back through the metal and sewn down in a box with a cross in it."""
+    way = np.concatenate([[0], np.cumsum([(a - b).length for a, b in zip(spots[::-1], spots[-2::-1])])])
+    count = 7
+
+    def at(along, across, lift):
+        place = [np.interp(along, way, [one[i] for one in spots[::-1]]) for i in range(3)]
+        up = Vector([np.interp(along, way, [one[i] for one in ups[::-1]]) for i in range(3)]).normalized()
+        ahead = (spots[-1] - spots[-3]).normalized()
+        return Vector(place) + up.cross(ahead).normalized() * across + up * lift
+    rings = [[at(along, x * (wide - 0.0016), z + 0.0021) for x, z in SECTION]
+             for along in np.linspace(0.002, long, count)]
+    solid.loft(rings, "BELT", uv=True)
+    half, near, far = wide / 2 - 0.0055, 0.0075, long - 0.0045
+    a, b, c, d = (near, -half), (near, half), (far, half), (far, -half)
+    for one, other in ((a, b), (b, c), (c, d), (d, a), (a, c), (b, d)):
+        parts = max(3, round(math.dist(one, other) / 0.0036))
+        for i in range(parts):
+            start, stop = (at(*(p + (q - p) * (i + share) / parts for p, q in zip(one, other)), 0.0033)
+                           for share in (0.1, 0.9))
+            stitch(solid, start, stop, ups[-1], 0.0005)
 
 
 def end_frame(at, ahead, up):
@@ -57,23 +88,6 @@ def end_frame(at, ahead, up):
     side = ahead.cross(up).normalized()
     turn = Matrix((side, ahead, side.cross(ahead))).transposed()
     return Matrix.Translation(at) @ turn.to_4x4()
-
-
-def tongue(solid, at):
-    """A metal end that goes into the buckle: a slotted loop with a flat tongue."""
-    outline = [(-0.026, -0.012), (0.026, -0.012), (0.026, 0.008), (0.011, 0.020), (0.011, 0.044), (0.007, 0.049),
-               (-0.007, 0.049), (-0.011, 0.044), (-0.011, 0.020), (-0.026, 0.008)]
-    solid.plate(outline, 0.0026, "CHROME", at @ place((0, 0, 0.004)), 0.0007, 1)
-    solid.box((0.034, 0.005, 0.0045), "PLASTIC_BLACK", at @ place((0, 0.001, 0.0035)), 0.001, 1)
-
-
-def buckle(solid, at):
-    """The round buckle all belts meet in, with its turning knob on top."""
-    solid.lathe([(0, -0.004), (0.029, -0.004), (0.031, -0.001), (0.031, 0.010), (0.028, 0.013), (0.0245, 0.0135),
-                 (0.0245, 0.0155), (0.0235, 0.018), (0.018, 0.0195), (0, 0.0195)], "STEEL", at, 28)
-    solid.box((0.040, 0.0085, 0.008), "RED", at @ place((0, 0, 0.021)), 0.0025)
-    for turn in (0, 72, 144, 216, 288):
-        solid.box((0.020, 0.016, 0.007), "PLASTIC_BLACK", at @ place(z=turn) @ place((0, 0.030, 0.0035)), 0.002, 1)
 
 
 def harness(name, seat, back, into, parent):
@@ -87,7 +101,7 @@ def harness(name, seat, back, into, parent):
             (0.090 + 0.012 * side, 0.060, 0.28 + 0.02 * side))]
         end = webbing(solid, *lie(tree, over))
         tongue(solid, end @ place((0, 0.008, 0)))
-        solid.box((0.050, 0.030, 0.006), "STEEL", end @ place((0, -0.075, 0.002)), 0.0015, 1)
+        slide(solid, end @ place((0, -0.070, 0.0004)))
     top, hip = SEAT_TOP, SEAT_TOP - 0.085
     lap = [(0.262, -0.035, hip), (0.256, 0.000, top - 0.03), (0.225, 0.045, top), (0.16, 0.085, top),
            (0.09, 0.115, top)]
@@ -98,10 +112,8 @@ def harness(name, seat, back, into, parent):
     tongue(solid, webbing(solid, *lie(tree, lap, free=(0, 1)), curl=0.002) @ place((0, 0.008, 0)))
     middle = [(0.0, 0.300, top - 0.085), (0.0, 0.292, top - 0.03), (-0.004, 0.258, top), (-0.014, 0.205, top)]
     tongue(solid, webbing(solid, *lie(tree, middle, free=(0,)), 0.036) @ place((0, 0.008, 0)))
-    for side in (-1, 1):   # where the lap straps are bolted on
-        solid.box((0.006, 0.030, 0.060), "STEEL", place((side * 0.262, -0.036, hip - 0.018), x=-18), 0.002, 1)
-        solid.lathe([(0.011, 0), (0.011, 0.004), (0.006, 0.007), (0, 0.007)], "STEEL",
-                    place((side * 0.265, -0.040, hip - 0.035), y=90 * side), 10)
+    for side in (-1, 1):
+        lug(solid, side, -0.036, hip - 0.018)
     return solid.thing(name + "_HARNESS", into, parent, sharp=50)
 
 
