@@ -51,6 +51,12 @@ export function paint(canvas: HTMLCanvasElement, shown: Any, picture: unknown, l
   if (light < 1) pen.cover(shown.width, shown.height, "black", 1 - light);
 }
 
+/** Makes the simulator take the new picture. What is painted on a canvas does not count as a change of the page there:
+ * the glass kept an old picture for minutes (seen on 2026-12-30), until a style changed. Nobody sees this one. */
+function show(canvas: HTMLCanvasElement): void {
+  canvas.style.opacity = canvas.style.opacity === "1" ? "0.999" : "1";
+}
+
 export function register(name: string, make: (side: number) => Any): void {
   class Screen extends BaseInstrument {
     private shown?: Any;
@@ -73,6 +79,7 @@ export function register(name: string, make: (side: number) => Any): void {
       if (shown.power && !ask(shown.power)) {
         this.memory = undefined;                            // a unit that comes back on starts afresh
         paint(canvas, shown, undefined, 0);
+        show(canvas);
         return;
       }
       this.memory ??= shown.start();
@@ -87,6 +94,7 @@ export function register(name: string, make: (side: number) => Any): void {
       for (const [name, unit, value] of send) SimVar.SetSimVarValue(name, unit, value);
       const dimmer = shown.dimmer ? Number(ask([shown.dimmer, "number"])) : 100;
       paint(canvas, shown, picture, brightness(dimmer));
+      show(canvas);
     }
 
     private plan(seconds: number): readonly Fix[] {

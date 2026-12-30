@@ -11,9 +11,10 @@ class BaseInstrument {
   urlConfig = { index: 2 };
   Update() {}
   canvas = Object.assign(fake(), { width: 100, height: 50 });
+  style = { opacity: "" };
   querySelector() {
     const { pen, calls } = this.canvas;
-    return { width: 100, height: 50, getContext: () => Object.assign((pen as any).on, { calls }) };
+    return { width: 100, height: 50, style: this.style, getContext: () => Object.assign((pen as any).on, { calls }) };
   }
 }
 Object.assign(globalThis, {
@@ -28,7 +29,7 @@ test("values that are not there count as nothing", () => {
 });
 
 test("a screen reads, remembers, sends and goes dark without supply", () => {
-  const seen: unknown[] = [];
+  const seen: unknown[] = [], styles: string[] = [];
   register("test", side => display({
     width: 100, height: 50, rate: 1e6, sources: { speed: ["SPEED", "knots"] }, samples: { one: { speed: 1 } },
     power: ["ESS:A11", "supply"],
@@ -43,7 +44,9 @@ test("a screen reads, remembers, sends and goes dark without supply", () => {
     world["L:DO328_DC_ESS_VOLTS"] = volts;
     wait();
     screen.Update();
+    styles.push(screen.style.opacity);
   }
   assert.deepEqual(seen, [[2, 100, 1], [2, 100, 2], [2, 100, 1]]);
   assert.deepEqual(sent, [["K:X", "number", 3]]);
+  styles.forEach((style, i) => assert.notEqual(style, styles[i - 1] ?? "", "each picture, a dark one too, has to show"));
 });

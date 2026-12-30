@@ -10,20 +10,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build_systems  # noqa: E402
 import cfg  # noqa: E402
+from build_systems import number  # noqa: E402
 
 # Functions of the SDK's Vars API that systems/sim/src/vars.rs declares.
 GIVEN = {"fsVarsGetUnitId", "fsVarsRegisterLVar", "fsVarsLVarGet", "fsVarsLVarSet", "fsVarsGetAVarId", "fsVarsAVarGet",
          "fsEventsTriggerKeyEvent"}
-
-
-def number(data, at):
-    """An unsigned LEB128 number of the binary format, and the place after it."""
-    value = shift = 0
-    while True:
-        value |= (data[at] & 127) << shift
-        shift, at = shift + 7, at + 1
-        if data[at - 1] < 128:
-            return value, at
 
 
 def text(data, at):
@@ -137,6 +128,15 @@ class Systems(unittest.TestCase):
         self.assertEqual(newer(bytes([0x41, 0x00, 0xC0, 0x0B])), ["instruction 0xc0 at 2"])      # i32.extend8_s
         self.assertEqual(newer(bytes([0x11, 0x02, 0x80, 0x80, 0x00, 0x0B])), ["call_indirect with a long table number "
                                                                               "at 0"])
+
+    def test_it_has_no_part_that_the_simulator_stumbles_over(self):
+        for part in build_systems.UNWANTED:
+            self.assertNotIn(bytes([len(part)]) + part, self.module)
+
+    def test_only_unwanted_parts_are_cut(self):
+        head, wanted, code = b"\0asm\1\0\0\0", b"\0\4\3abc", b"\x0a\1\0"
+        unwanted = b"\0\6\4name\7", b"\0\x13\x11StackSizesSection\1"
+        self.assertEqual(build_systems.cleaned(head + unwanted[0] + wanted + unwanted[1] + code), head + wanted + code)
 
     def test_it_does_not_name_folders_of_the_computer_that_built_it(self):
         self.assertIsNone(re.search(rb"(?<![A-Za-z])[A-Za-z]:[\\/]|/home/|/Users/", self.module))

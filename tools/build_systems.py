@@ -17,7 +17,6 @@ out of date.
 import hashlib
 import os
 import pathlib
-import shutil
 import subprocess
 import sys
 
@@ -26,6 +25,10 @@ HOME = ROOT / "systems"
 MODULE = ROOT / "project/PackageSources/SimObjects/Airplanes/Do328-110/common/wasm/do328.wasm"
 BUILT = HOME / "built.txt"
 TARGET = "wasm32-wasip1"
+# Parts of the linked file that the simulator stumbles over, seen in its console on 2026-12-30. StackSizesSection comes
+# from the kit's own library and only the kit's linker can carry it over: ERR_FATAL_SECTION_SIZE_MISMATCH. In "name"
+# Rust's linker writes a name for the module, under which the simulator then does not look: "Error getting memory".
+UNWANTED = (b"StackSizesSection", b"name")
 EXPORTS = ("malloc", "free", "__wasm_call_ctors", "mallinfo", "mchunkit_begin", "mchunkit_next", "get_pages_state",
            "mark_decommit_pages", "GetSimConnectVersion", "GetExtensionVersion", "GetExtensionVersionBuffer")
 
@@ -56,6 +59,28 @@ def flags(kit):
             *("-Clink-arg=" + one for one in linker)]
 
 
+def number(data, at):
+    """An unsigned LEB128 number of the binary format, and the place after it."""
+    value = shift = 0
+    while True:
+        value |= (data[at] & 127) << shift
+        shift, at = shift + 7, at + 1
+        if data[at - 1] < 128:
+            return value, at
+
+
+def cleaned(module):
+    """The module without its custom sections that are UNWANTED."""
+    kept, at = module[:8], 8
+    while at < len(module):
+        size, start = number(module, at + 1)
+        length, name = number(module, start)
+        if module[at] != 0 or module[name:name + length] not in UNWANTED:
+            kept += module[at:start + size]
+        at = start + size
+    return kept
+
+
 def main(args):
     kit = pathlib.Path(args[0] if args else os.environ.get("MSFS2024_SDK", ""))
     if not (kit / "WASM/wasi-sysroot").is_dir():
@@ -66,8 +91,8 @@ def main(args):
     subprocess.run(["cargo", "build", "--locked", "--release", "--package", "do328-sim", "--target", TARGET,
                     "-Zbuild-std=std,panic_abort"], cwd=HOME, env=settings, check=True)
     MODULE.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(HOME / "target" / TARGET / "release/do328.wasm", MODULE)
-    module = MODULE.read_bytes()
+    module = cleaned((HOME / "target" / TARGET / "release/do328.wasm").read_bytes())
+    MODULE.write_bytes(module)
     BUILT.write_text("%s sources\n%s module\n" % (sources(), hashlib.sha256(module).hexdigest()), newline="\n")
     print("%s: %d kB" % (MODULE.relative_to(ROOT).as_posix(), len(module) / 1000))
     return 0

@@ -165,11 +165,13 @@ For the lights that shine on something the module opens their line in the sim's 
 module does not run, the sim's circuit feeds them all.
 
 The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
-than its sources, or asks for something that the sim does not have. The sim compiles
-the module once more, with a compiler that is older than Rust's: the first one we gave it had newer instructions and was
-refused without a word, but for a line `Failed` under `[Wasm_Modules]` in its `AsoboReport-RunningSession.txt`. So
-`tools/build_systems.py` asks for old instructions only, and `tests/systems_test.py` looks for newer ones. Nobody has
-seen the new one load yet: the sign that it runs is the variable `L:DO328_SYSTEMS_STEPS`, which grows by 20 a second.
+than its sources, or asks for something that the sim does not have.
+
+The sim compiles the module once more, with a compiler that is older than Rust's. It stumbled over three things, one
+after the other, which `tools/build_systems.py` now avoids and `tests/systems_test.py` looks for: instructions that are
+newer than the first WebAssembly, the part `StackSizesSection` from the kit's library, and a name for the module that
+Rust's linker writes. The sim's console tells what is wrong: search it for `WASM`. It has to end with `Module
+do328.wasm initialized`, and the variable `L:DO328_SYSTEMS_STEPS` then grows by 20 a second. Seen on 2026-12-30.
 
 ## The screens
 
@@ -199,8 +201,9 @@ npm run build                              # checks the types and writes the pag
 ```
 
 The built pages are in git, so the aircraft builds without Node. `tests/avionics_test.py` compares the sum in their
-`sources.txt` with today's sources and fails when they are out of date. The screens draw in the sim, seen on
-2026-12-30 on the sim's own power.
+`sources.txt` with today's sources and fails when they are out of date. All fourteen screens draw in the sim on
+our own power, seen on 2026-12-30. The sim takes a new picture of a page only when a style or an element of it changes:
+paint on a canvas does not count, so `kit/sim.ts` changes a style after each picture.
 
 ## Numbers of the real aircraft
 
