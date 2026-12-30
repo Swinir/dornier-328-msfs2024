@@ -11,8 +11,8 @@ OFF_ON = {"places": ["OFF", "ON"], "words": [(11.5, -6), (11.5, 6)]}
 THREE = {"words": [(12.0, -6.5), (12.0, 0), (12.0, 6.5)]}
 SEL = {"shape": "selector", "fine": 2.3}
 
-START = {"at": (0, 14.6), "sure": False, "note": "AOM 2, PDF page 977: START is proven, IG1 and IG2 were read at the "
-         "limit, colours are not given", "legends": [("START", GREEN, 3.4, 2.4), (
+START = {"at": (0, 14.6), "note": "AOM 2, PDF page 977 and 1014: START, and two ignition exciters; the 328JET's button "
+         "names them IG1 and IG2; colours are not given", "legends": [("START", GREEN, 3.4, 2.4), (
              "IG1", WHITE, -3.4, 2.2, {"aside": -3.9, "boxed": True}), ("IG2", WHITE, -3.4, 2.2, {"aside": 3.9,
                                                                                                 "boxed": True})]}
 ENGINE = [
