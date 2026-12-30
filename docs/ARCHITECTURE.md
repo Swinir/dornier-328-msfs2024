@@ -23,6 +23,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
+| `tools/package_ground.py` | Where doors, fuel hose and ground power cable are, from the 3D model: the simulator's vehicles drive there. |
 | `tools/package_cameras.py` | The aircraft's cameras: where each one stands and what it looks at. Writes `cameras.cfg`. |
 | `tools/package/` | The templates of the config files. |
 | `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
@@ -357,16 +358,17 @@ paint on a canvas does not count, so `kit/sim.ts` changes a style after each pic
 ## The tablet
 
 The app "Do 328 systems" shows on the sim's own tablet (EFB) what the systems do. It works nothing out itself: every
-state and number is a variable that `systems/sim/` writes.
+state and number is a variable that `systems/sim/` writes. Only the page for the ground shows states of the simulator's
+own (`GIVEN` in `ground.ts`).
 
 | Path | What it holds |
 |---|---|
 | `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
 | `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
 | `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `letters.ts` (what fits into a box), `breakers.ts` (the breakers, and what has power), `sides.ts` (left and right as in a mirror), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
-| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `aircraft.ts` is the choice between clean and dirty. |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `aircraft.ts` is the choice between clean and dirty. |
 | `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
-| `tablet/test/` | The tests. `scenes.json` has made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
+| `tablet/test/` | The tests. `stands.ts` has made-up stands for the page about the ground, `scenes.json` made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
 
 **A new page** is a schematic as data: parts with their place on a grid, wires with their corners, and for each the
 variables that tell its state. Write it as `tablet/src/pages/fuel.ts` does and give it to its page in
@@ -378,6 +380,11 @@ yet goes into that system's `results.rs` in `systems/sim/src/`: the app must not
 three (`words`). In fuel, oil and air (`flows`) a line is live only when something moves through it. What has no
 electric power is off, not broken, whatever the lit words in the cockpit say. The app also says when the module does
 not run (`L:DO328_SYSTEMS_STEPS` is 0) or stands still.
+
+**The ground.** A button gives the simulator an order: the doors by `INTERACTIVE POINT GOAL`, vehicles by its events.
+Which vehicles may come stands in `[SERVICES]` of `aircraft.cfg`: one that is not named there never does. There are no
+jetway and no steps, since the passenger door has its own stairs. The simulator does not say where fuel truck, baggage
+loader and catering are, so the page shows a call for two minutes and then forgets it.
 
 **Clean or dirty** is `L:DO328_DIRT`, 0 or 1. The app writes it, and stores the choice in the sim under `do328.dirt`. It
 sets it when the tablet starts, not only when somebody opens the app.
