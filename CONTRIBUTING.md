@@ -119,7 +119,7 @@ and tell the person what you have.
 ## Setup
 
 1. Python 3.10 or newer, git and bash (Git Bash on Windows). Nothing to install. For the cockpit's screens
-   (`avionics/`) also Node 24 or newer.
+   (`avionics/`) also Node 24 or newer, for the systems (`systems/`) also Rust.
 2. Run all tests in one go: `bash tests/ci.sh`. It fails on any failure or time-out.
    - Name suites to run only those: `bash tests/ci.sh python`.
    - GitHub Actions runs the same on every push to `main` and on every pull request (`.github/workflows/`).

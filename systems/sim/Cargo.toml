@@ -1,0 +1,16 @@
+[package]
+name = "do328-sim"
+description = "The module that the simulator loads: it reads the sim's values, steps the core and writes the results."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "do328"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+do328-core = { path = "../core" }
+
+[lints]
+workspace = true
