@@ -38,6 +38,7 @@ PROJECT_FILES = [
 MERGED_FILES = [
     ("config/aircraft.cfg", CFG + "aircraft.cfg/"),
     ("config/ai.cfg", CFG + "ai.cfg/"),
+    ("config/cameras.cfg", CFG + "cameras.cfg/"),  # called optional, but the pilot's eyes are under the ground without
     ("config/cockpit.cfg", CFG + "cockpit.cfg/"),
     ("config/engines.cfg", CFG + "engines.cfg/"),
     ("config/systems.cfg", CFG + "systems.cfg/"),
@@ -66,6 +67,7 @@ SECTIONS = [
         "icao_model", "icao_engine_type", "icao_engine_count", "icao_wtc"), CFG + "aircraft.cfg/#general"),
     ("config/aircraft.cfg", "FLTSIM.*", ("title", "targeted_specializations", "ui_certified_ceiling"),
      CFG + "aircraft.cfg/#fltsimn"),
+    ("config/cameras.cfg", "VIEWS", ("eyepoint",), CFG + "cameras.cfg/#views"),
     ("config/engines.cfg", "GENERALENGINEDATA", (
         "engine_type", "fuel_flow_scalar", "min_throttle_limit", "max_contrail_temperature", "Engine.*"),
      CFG + "engines.cfg/#generalenginedata"),
@@ -109,6 +111,12 @@ REFERENCES = ("Source", "Destination", "DestinationLine", "Connection", "Supplie
 ELECTRICS = CFG + "system/modular-electrical-system-information/"
 SUPPLIER_KEYS = {"AC": ("Vrms", "PowerRating", "GovernedRPM"), "DC": ("Voltage",), "BATTERY": ()}
 CONSUMER_KEYS = ("Amperage", "Voltage", "Wattage", "Resistance")
+
+# The cameras: the keys that each CAMERADEFINITION.N must have, and the views in the cockpit that must be there.
+CAMERAS = CFG + "cameras.cfg/"
+CAMERA_KEYS = ("Title", "GUID", "Description", "Category", "SubCategory", "SubCategoryItem", "InitialXyz", "InitialPbh")
+CAMERA_GUIDE = CFG + "camera/implementing-cameras/"
+CAMERA_ITEMS = ("DefaultPilot", "ClosePilot", "LandingPilot", "CoPilot") + tuple("QuickView%d" % i for i in range(1, 9))
 
 # The lights of systems.cfg: the keys that each lightdef.N must have, and which circuits its Type stands for. Type 13,
 # an ambient light, has none (SYSTEMS, "[LIGHTS]").
