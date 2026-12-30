@@ -6,13 +6,15 @@ use crate::guidance::feel::{GRAVITY, KNOT};
 use crate::guidance::inputs::Inputs;
 use crate::guidance::limits::toward;
 
-/// The data sheet's wing area in square metres; drag and lift as flight_model.cfg has them: the drag without lift, what
-/// it grows by with the lift squared, and lift without angle of attack and for each degree of it.
+/// The data sheet's wing area in square metres; drag and lift as flight_model.cfg has them: the least drag, what it grows
+/// by, the lift at the least drag, and lift without angle of attack and for each degree of it. The drag is within 2 % of
+/// what tools/performance/ works out from the same file.
 const WING: f64 = 40.0;
-const DRAG: (f64, f64) = (0.024, 0.0362);
+const DRAG: (f64, f64, f64) = (0.024, 0.0362, 0.1);
 const LIFT: (f64, f64) = (0.25, 0.0914);
-/// Watt of both engines at 100 % torque and climb speed, and what the propellers make of it. Estimates.
-const POWER: f64 = 2.0 * 1_380_000.0 * 0.85;
+/// Watt that both propellers make of all the power, at any height. Estimate: it gives the published climbs of the data
+/// sheet at sea level, 15,000 ft and 22,000 ft within 5 %.
+pub const POWER: f64 = 1_950_000.0;
 /// Degrees a second at most in pitch and in roll.
 const FOLLOWS: [f64; 2] = [5.0, 12.0];
 
@@ -47,7 +49,7 @@ impl Aircraft {
             Aircraft { mass, power: 0.0, lag: 0.7, pitch: 0.0, bank: 0.0, heading: 0.0, altitude, speed, path: 0.0 };
         let lift = mass * GRAVITY / new.pressure();
         new.pitch = (lift - LIFT.0) / LIFT.1;
-        new.power = new.drag(lift) * speed / new.watts();
+        new.power = new.drag(lift) * speed / POWER;
         new
     }
 
@@ -57,11 +59,7 @@ impl Aircraft {
     }
 
     fn drag(&self, lift: f64) -> f64 {
-        (DRAG.0 + DRAG.1 * lift * lift) * self.pressure()
-    }
-
-    fn watts(&self) -> f64 {
-        POWER * air(self.altitude).0.powf(0.7)
+        (DRAG.0 + DRAG.1 * (lift - DRAG.2).powi(2)) * self.pressure()
     }
 
     pub fn airspeed(&self) -> f64 {
@@ -85,7 +83,7 @@ impl Aircraft {
         let lift = LIFT.0 + LIFT.1 * (self.pitch - self.path);
         let (up, weight) = (lift * self.pressure(), self.mass * GRAVITY);
         let (bank, path) = (self.bank.to_radians(), self.path.to_radians());
-        let push = self.power * self.watts() / self.speed - self.drag(lift) - weight * path.sin();
+        let push = self.power * POWER / self.speed - self.drag(lift) - weight * path.sin();
         self.path += ((up * bank.cos() - weight * path.cos()) / (self.mass * self.speed)).to_degrees() * seconds;
         self.heading += (up * bank.sin() / (self.mass * self.speed * path.cos())).to_degrees() * seconds;
         self.heading = self.heading.rem_euclid(360.0);

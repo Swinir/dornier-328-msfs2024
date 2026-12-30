@@ -11,7 +11,7 @@ pub const GRAVITY: f64 = 9.80665;
 /// Degrees of the angle of attack without lift: the lift table of flight_model.cfg.
 const NO_LIFT: f64 = -2.7;
 /// Knots under which the true airspeed is not believed. Estimate.
-const SLOWEST: f64 = 60.0;
+pub const SLOWEST: f64 = 60.0;
 /// Seconds over which the angle of attack and the power are evened out. Estimates: shorter ones let the pitch swing.
 const EVEN: [f64; 2] = [4.0, 3.0];
 

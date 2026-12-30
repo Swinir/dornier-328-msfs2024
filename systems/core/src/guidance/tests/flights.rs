@@ -133,6 +133,34 @@ fn hdg_turns_to_the_bug_by_the_short_way() {
 }
 
 #[test]
+fn the_aircraft_climbs_as_published() {
+    // the data sheet's performance.*: kg, ft, kt and ft/min; the weights up there and the speed at sea level as in
+    // data/performance-targets.json
+    let climbs =
+        [(13_990.0, 0.0, 155.0, 2_060.0), (11_500.0, 15_000.0, 200.0, 1_750.0), (11_400.0, 22_000.0, 200.0, 1_550.0)];
+    for (mass, altitude, airspeed, published) in climbs {
+        let level = Aircraft::level(mass, altitude, airspeed);
+        let climb = (1.0 - level.power) * aircraft::POWER / (mass * feel::GRAVITY) / feel::FOOT_MINUTE;
+        assert!((climb / published - 1.0).abs() < 0.05, "{climb}, not {published}");
+    }
+}
+
+#[test]
+fn it_knows_the_angle_of_attack_of_another_speed() {
+    let sensed = |airspeed: f64| {
+        let mut inputs = Inputs::default();
+        Aircraft::level(12_500.0, 8_000.0, airspeed).tell(&mut inputs);
+        inputs
+    };
+    let mut feel = feel::Feel::default();
+    feel.step(&sensed(200.0), STEP);
+    for airspeed in [140.0, 200.0, 250.0] {
+        let slower = sensed(airspeed);
+        assert!((feel.attack(&slower) - slower.pitch).abs() < 0.1, "{airspeed}: {}", feel.attack(&slower));
+    }
+}
+
+#[test]
 fn each_side_has_its_bug() {
     let mut flight = Flight::on(12_500.0, 8_000.0, 200.0);
     flight.inputs.bugs = [30.0, 330.0];
@@ -233,7 +261,7 @@ fn flch_climbs_at_its_speed_and_levels_off() {
         flight.aircraft.lag = lag;
         flight.inputs.selected = 10_000.0;
         flight.press(Button::LevelChange);
-        // quicker, and it gets up to 9 kt too fast for a while: the nose may only rise 0.644 degrees a second
+        // quicker, and it gets about 7 kt too fast for a while: the nose may only rise 0.644 degrees a second
         flight.power(1.0, 12.0, 12.0);
         assert!((flight.aircraft.airspeed() - 180.0).abs() < 5.0, "{}", flight.aircraft.airspeed());
         let seen = flight.run(100.0);
@@ -330,6 +358,22 @@ fn the_wheel_sets_round_figures() {
     flight.inputs.wheel += 1;
     flight.run(STEP);
     assert_eq!(flight.now.modes.vertical.climb, (held / 100.0).round() * 100.0 + 100.0);
+}
+
+#[test]
+fn the_wheel_pulls_gently_in_pitch_hold() {
+    // 0.3 times gravity at most, which is slower than 3 degrees a second when it is fast: jet, page 25
+    let mut flight = Flight::on(12_500.0, 8_000.0, 240.0);
+    flight.inputs.wheel += 16;
+    let mut most: f64 = 0.0;
+    for _ in 0..60 {
+        let last = flight.now.modes.wanted.pitch;
+        flight.run(STEP);
+        most = most.max((flight.now.modes.wanted.pitch - last) / STEP);
+    }
+    let load = most.to_radians() * flight.inputs.true_speed * feel::KNOT / feel::GRAVITY;
+    assert!((load - 0.3).abs() < 0.01, "{load}");
+    assert_eq!((limits::pitch_rate(true, 80.0), limits::pitch_rate(false, 80.0)), (3.0, 0.644));
 }
 
 #[test]

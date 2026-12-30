@@ -40,6 +40,26 @@ class Shape(unittest.TestCase):
         for reference in sheet["references"]:
             self.assertTrue(reference["what"] and reference["url"].startswith("https://"), reference)
 
+    def test_what_is_known_of_the_jet_alone_says_so(self):
+        sheet = datasheet.load()
+        jets = {name: entry for name, entry in sheet["values"].items() if entry.get("source") == "training-22-jet"}
+        self.assertGreater(len(jets), 10)
+        for name, entry in jets.items():
+            self.assertEqual(entry["confidence"], "secondary", name)
+            self.assertIn("jet only", entry["note"].lower(), name)
+
+    def test_the_autopilots_limits_agree_with_each_other(self):
+        def get(name, unit):
+            return datasheet.get("autopilot." + name, unit)
+        self.assertLess(get("bank_heading_low", "deg"), get("bank_heading", "deg"))
+        self.assertLess(get("bank_heading", "deg"), get("bank_max", "deg"))
+        self.assertLess(get("heading_hold_bank", "deg"), get("roll_hold_bank_min", "deg"))
+        self.assertAlmostEqual(get("min_height_ils", "ft"), 80, places=6)
+        self.assertAlmostEqual(get("depth_below_mda_max", "ft"), 50, places=6)
+        self.assertAlmostEqual(get("min_height_other", "ft"), 500, places=6)
+        self.assertGreater(get("min_height_ils_one_attitude", "ft"), get("min_height_ils", "ft"))
+        self.assertGreater(get("min_height_other_one_attitude", "ft"), get("min_height_other", "ft"))
+
 
 class Reading(unittest.TestCase):
     def test_units_convert(self):

@@ -71,7 +71,8 @@ impl Modes {
         let most = limits::roll_rate(self.wanted.bank, slow) * seconds;
         self.wanted.bank = limits::toward(self.wanted.bank, bank, most);
         let pitch = self.vertical.step(inputs, news, &self.feel, seconds);
-        let most = limits::PITCH_RATES[usize::from(self.vertical.mode != vertical::Mode::Pitch)] * seconds;
+        let held = self.vertical.mode == vertical::Mode::Pitch;
+        let most = limits::pitch_rate(held, inputs.true_speed) * seconds;
         self.wanted.pitch = limits::toward(self.wanted.pitch, pitch, most);
     }
 }

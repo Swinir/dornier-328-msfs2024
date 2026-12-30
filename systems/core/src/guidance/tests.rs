@@ -174,7 +174,8 @@ fn it_never_moves_faster_than_allowed() {
     let mut scene = Scene::on().steer(15.0, 30.0).press(Button::Standby);
     scene.inputs.wheel -= 60;
     let mut last = scene.now.modes.wanted;
-    for _ in 0..200 {
+    // 30 degrees with 0.3 times gravity take 18 seconds at 200 kt
+    for _ in 0..400 {
         scene.step();
         let now = scene.now.modes.wanted;
         assert!(

@@ -1,5 +1,7 @@
 //! How far and how fast the guidance may tilt the aircraft. The numbers are in the data sheet, under autopilot.
 
+use super::feel::{GRAVITY, KNOT, SLOWEST};
+
 /// Degrees of bank at most. AOM volume 2, PDF page 160, as the next one.
 pub const BANK: f64 = 35.0;
 /// In HDG and in heading hold; and in HDG with the BANK button.
@@ -9,7 +11,9 @@ pub const PITCH: f64 = 20.0;
 /// See [`PITCH`].
 pub const PITCH_TCS: f64 = 30.0;
 /// Degrees a second in pitch hold, and in the other modes. Jet, page 25.
-pub const PITCH_RATES: [f64; 2] = [3.0, 0.644];
+const PITCH_RATES: [f64; 2] = [3.0, 0.644];
+/// Times gravity that the pitch wheel may add or take. Jet, page 25.
+const WHEEL_LOAD: f64 = 0.3;
 /// Degrees a second in roll: at most, for the way back from too much bank; in HDG; in HDG with the BANK button. Jet, pages
 /// 21 and 43. That the basic modes roll as fast as HDG is an estimate.
 const ROLL_RATES: [f64; 3] = [7.5, 4.0, 2.0];
@@ -19,6 +23,12 @@ const FASTEST: (f64, f64, f64) = (270.0, 0.59, 200.0);
 /// Degrees a second to roll with at this bank.
 pub fn roll_rate(bank: f64, low: bool) -> f64 {
     if bank.abs() > BANK { ROLL_RATES[0] } else { ROLL_RATES[1 + usize::from(low)] }
+}
+
+/// Degrees a second to pitch with, in pitch hold (`held`) or in another mode: a fast aircraft feels the same rate more.
+pub fn pitch_rate(held: bool, true_speed: f64) -> f64 {
+    let load = (WHEEL_LOAD * GRAVITY / (true_speed.max(SLOWEST) * KNOT)).to_degrees();
+    if held { load.min(PITCH_RATES[0]) } else { PITCH_RATES[1] }
 }
 
 /// Knots indicated that must not be passed now. The speed tape shows the same: `highest` in avionics/src/pfd/speed.ts.

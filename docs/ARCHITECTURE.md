@@ -17,6 +17,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/make_aircraft_doc.py` | Writes `docs/AIRCRAFT.md` from the data sheet; `--check` says whether it is up to date. |
 | `tools/cfg.py` | Reads the simulator's `.cfg` files: sections, keys, lists, tables and numbered entries, with their lines. |
 | `tools/checks.py` | Checks the aircraft project's files without the simulator: `python tools/checks.py` lists what is wrong. |
+| `tools/check_performance.py` | Works out from the config files what the aircraft can do and compares it with the published figures. See [Checking the performance](#checking-the-performance). |
+| `tools/performance/` | The sums behind it: `air.py` (the standard atmosphere), `aircraft.py` (lift, drag, power and thrust as the files give them), `flight.py` (stall, level flight, climb, take-off), `figures.py` (one function for each figure), `seen.py` (what was read in the sim). |
+| `data/performance-targets.json` | The figures of that check, their tolerances, the ones known to be off, the assumptions, and what was read in the sim. |
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
@@ -412,6 +415,35 @@ it takes a support and a node in the 3D model, and the sim's own tablet attached
 A number that describes the real aircraft is typed once, in `data/do328-110.json`, with its unit (SI), its
 source and its confidence. Everything else reads it through `tools/datasheet.py`, which converts to the unit a
 config file wants. `tests/datasheet_test.py` checks the file's shape and that `docs/AIRCRAFT.md` is up to date.
+
+## Checking the performance
+
+`python tools/check_performance.py` reads `flight_model.cfg` and `engines.cfg`, works out the figures a pilot would
+notice (stall, cruise, climb, ceiling, fuel flow, range, take-off) and prints each beside the published one, in about a
+second. **It is not the simulator:** it shares the simulator's inputs, not its physics.
+
+- **To try a number** without changing a file, write it behind the command as `SECTION/key=value`:
+  `python tools/check_performance.py AERODYNAMICS/drag_coef_zero_lift=0.03`. More than one is fine.
+- **For a pull request** that tunes numbers, `--markdown` prints the table to paste under "Tuning", before and after.
+
+`data/performance-targets.json` holds what it compares:
+
+| Part | What it holds |
+|---|---|
+| `figures` | The figures. `target` is a name in the data sheet, where the value and its source are; without one there is nothing published to compare with. `tolerance` is in percent. Each figure is worked out at the weight, speed and propeller setting of the published one. |
+| `known_off` | The figures that are known to be outside their tolerance, each with the issue it belongs to and the reason. `tests/performance_test.py` fails when a figure goes out that is not here, and when one that is here comes back in. A tolerance is not widened to get rid of an entry. |
+| `assumptions` | What neither the config files nor the SDK's pages give, each with how it was estimated. |
+| `sim` | What was read in the sim, to see how far the check can be trusted. If the two disagree, the sim is right, and the check is what must change. |
+
+What the check knows and does not know:
+
+- **Engine:** the SDK's formula for the torque of a turboprop, with the tables and scalars of `engines.cfg`, or the
+  SDK's defaults where a key is missing. Fuel is one assumed amount for each hp and hour.
+- **Propeller:** `engines.cfg` has no table of its efficiency, and the SDK does not give the formula that the sim uses
+  without one. So it is the ideal propeller of momentum theory with assumed losses. With `prop_uselegacytables` the
+  check stops and says that it cannot read those tables.
+- **Left out:** trim drag, the drag of a feathered propeller, the propellers' wash over the wing, wind, and the distance
+  to stop in a take-off that is broken off.
 
 ## Checks for the config files
 
