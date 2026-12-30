@@ -44,8 +44,7 @@ def _pan(part, grid):
     start = 9 * size
     for k, (one, other) in enumerate(zip(rim, rim[1:] + rim[:1])):
         faces.append((one[0] * size + one[1], other[0] * size + other[1], start + (k + 1) % len(rim), start + k))
-    faces.append(tuple(range(start, start + len(rim)))[::-1])
-    part.use("PAINT_GREY").add([point for row in inner for point in row] + foot, faces)
+    part.use("PAINT_GREY").sheet([point for row in inner for point in row] + foot, faces)
 
 
 class NoseDoor:

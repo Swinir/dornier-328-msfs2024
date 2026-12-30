@@ -36,7 +36,8 @@ def under_glareshield(solid, side):
     points = [p + out * lift for p in (a, b, c, d) for lift in (0.0, 0.0015)]
     top, low = [1, 3, 5, 7], [0, 2, 4, 6]
     faces = [top] + [(low[i], low[(i + 1) % 4], top[(i + 1) % 4], top[i]) for i in range(4)]
-    solid.add(points, [low[::-1]] + faces, UNDER_COLOUR)
+    # both sides begin at the same corner: the plate is a little twisted, and is split along one diagonal then
+    solid.add(points, [(low[0], *low[:0:-1])] + faces, UNDER_COLOUR)
     along, across = (b - a).normalized(), (d - a).normalized()
     at = frame(a + along * 0.085 + across * 0.135 + out * 0.0019, out, -across)
     for i in range(16):

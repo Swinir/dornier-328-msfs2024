@@ -80,7 +80,7 @@ def rocker(width=0.0100, height=0.0180, across=False):
         y = -height / 2 + height * i / 8
         line.append((y, 0.0060 + 0.0042 * (2 * y / height) ** 2))
     side = [(0.0, 0.0), (-height / 2, 0.0020)] + line + [(height / 2, 0.0020)]
-    solid = loft([[(-width / 2, y, z) for y, z in side], [(width / 2, y, z) for y, z in side]], paints.KNOB, True, True)
+    solid = loft([[(end * width / 2, y, z) for y, z in side] for end in (1, -1)], paints.KNOB, True, True)
     dots = [lathe([(0.0011, 0.0), (0.0011, 0.0005)], paints.GREY, 8).moved(0, y, 0.0062) for y in (-0.0030, 0.0030)]
     solid = total([solid] + dots)
     return solid.turned("Z", 90) if across else solid

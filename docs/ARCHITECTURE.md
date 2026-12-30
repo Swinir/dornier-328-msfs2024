@@ -552,6 +552,8 @@ real model. Git ignores that folder: the pictures are far bigger than all the re
 make them again. `project/` keeps the placeholder. Only the model's own files are replaced: glTF files, pictures, their
 XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes, by the lines that name the propellers.
 
+- The simulator draws only the side that a face looks to, Blender's pictures show both. The build therefore counts
+  closed shapes that are inside out (`tools/blender/look.py`); open sheets it cannot judge.
 - **One model per part.** The sim picks a level of detail by its number of vertices, so a heavy aircraft in one file
   would show its best level only when it fills the screen. Each part (body, wing, tail, nacelle, propeller, gear,
   cockpit, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
