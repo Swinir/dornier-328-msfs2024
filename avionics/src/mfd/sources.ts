@@ -1,7 +1,8 @@
 /** What the multifunction display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
  * L:DO328_... are held by the model's knobs, keys and switches, data/cockpit-controls.json: a lit button is 1 when its
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
-import type { Values } from "../kit/display.ts";
+import type { Source, Values } from "../kit/display.ts";
+import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { ours } from "../kit/supply.ts";
 
@@ -21,6 +22,12 @@ function engine<const K extends string>(key: K, name: string, otherwise: string,
     [key + 2]: ours(`ENG_${name}_RH`, otherwise + ":2", unit) } as unknown as
     { readonly [P in `${K}${1 | 2}`]: readonly [string, "number"] };
 }
+
+/** One variable of the fuel system for each side. */
+function twice<const K extends string>(key: K, make: (n: 1 | 2) => Source) {
+  return { [key + 1]: make(1), [key + 2]: make(2) } as unknown as { readonly [P in `${K}${1 | 2}`]: Numbers };
+}
+type Numbers = readonly [string, "number", readonly Source[]];
 
 const FLIGHT = {
   lat: ["PLANE LATITUDE", "degrees"], lon: ["PLANE LONGITUDE", "degrees"],
@@ -64,10 +71,19 @@ const ENGINES = {
   ...engine("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
   ...both("blade", "PROP BETA", "degrees"), ...both("flow", "ENG FUEL FLOW PPH", "pounds per hour"),
   ...both("used", "GENERAL ENG FUEL USED SINCE START", "kilograms"),
-  ...both("valve", "GENERAL ENG FUEL VALVE", "bool"), ...both("feed", "FUELSYSTEM ENGINE PRESSURE", "psi"),
-  // tank 1 is the left wing's and 2 the right wing's; pumps 3 and 4 are the electric ones
-  ...both("fuel", "FUELSYSTEM TANK WEIGHT", "kilograms"),
-  pump1: ["FUELSYSTEM PUMP SWITCH:3", "bool"], pump2: ["FUELSYSTEM PUMP SWITCH:4", "bool"],
+  // the fuel system is ours: systems/sim/src/fuel/results.rs
+  ...twice("valve", shutOff), ...twice("valveFail", n => result("SOV_#_FAIL", n)), ...twice("feed", inlet),
+  ...twice("fuel", n => quantity(n, "kilograms")), ...twice("fuelShown", n => result("QTY_#_SHOWN", n)),
+  ...twice("inner", n => tank("inner", n, "kilograms")), ...twice("outer", n => tank("outer", n, "kilograms")),
+  ...twice("feeder", n => tank("feeder", n, "kilograms")), ...twice("fuelInexact", n => result("QTY_#_ACCUR", n)),
+  ...twice("fuelLow", n => result("LEVEL_LOW_#", n)), ...twice("filter", n => result("FILTER_#", n)),
+  ...twice("pump", electric), ...twice("pumpFail", n => result("ELPMP_#_FAIL", n)),
+  ...twice("pumpAcross", n => result("ELPMP_#_XFEED", n)), ...twice("jetFail", n => result("JETPMP_#_FAIL", n)),
+  ...twice("jetAcross", n => result("JETPMP_#_XFEED", n)),
+  ...twice("tankHeat", n => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"])),
+  ...twice("feedHeat", n => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"])),
+  crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"], crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
+  chosen: ["L:DO328_FUEL_PRESEL_KG", "number"],
   ...sides("jetOff", "FUEL_JETPMP"), crossFeed: ["L:DO328_FUEL_XFEED", "number"],        // 0 LH, 1 OFF, 2 RH
   apu: ["APU SWITCH", "bool"],
   // ours, sent by the FUEL SET menu and shared by both screens: see menu.ts

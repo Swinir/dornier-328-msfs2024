@@ -73,6 +73,7 @@ test("it opens the line of a light whose bus is dead, and closes it again", () =
   const { given, events, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 0, "SIM ON GROUND": 1,
     "AMBIENT TEMPERATURE": 15, "LINE CONNECTION ON:9": 1 });
   const set = 0x10000 + 2082;                                                      // ELECTRICAL_LINE_CONNECTION_SET
+  const lines = () => events.filter(([event]) => event === set);
   init(1n, 0);
   const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
   const lines = () => events.filter(([event]) => event === set);
@@ -116,4 +117,23 @@ test("it holds the gear up while there is no pressure, and lets it be while ther
   assert.ok(given["GEAR LEFT POSITION"] < 0.01 && own.DO328_HYD_PSI < 100);
   own.DO328_HYD_MAIN = 0, run(20);
   assert.ok(given["GEAR LEFT POSITION"] > 0.99 && own.DO328_HYD_PSI > 2800);
+});
+
+test("it switches the simulator's fuel pumps and valves, and fills its tanks", () => {
+  const given = { "ELECTRICAL MASTER BATTERY:1": 1, "ELECTRICAL MASTER BATTERY:2": 1, "SIM ON GROUND": 1,
+    "FUEL WEIGHT PER GALLON": 6.7 };
+  for (let n = 1; n <= 6; n++) given["FUELSYSTEM TANK QUANTITY:" + n] = 20;
+  const { own, events, init, update } = load(given);
+  const pump = 0x10000 + 1656, valve = 0x10000 + 1660;                 // FUELSYSTEM_PUMP_SET, FUELSYSTEM_VALVE_SET
+  const run = seconds => { for (let i = 0; i < seconds * 20; i++) update(1n, 0.05); };
+  init(1n, 0), Object.assign(own, { DO328_FUEL_XFEED: 1, DO328_REFUEL_QTY: 1, DO328_CONDITION_L: 76.7 });
+  run(3);
+  const told = event => new Set(events.filter(one => one[0] === event).map(one => one.slice(1).join()));
+  assert.deepEqual([...told(pump)].sort(), ["3,1", "4,1"]);
+  assert.deepEqual([...told(valve)], ["3,1"]);
+  assert.equal(given["FUELSYSTEM TANK QUANTITY:5"], 20);
+  own.DO328_REFUEL_QTY = 2, run(20), own.DO328_REFUEL_QTY = 1;
+  Object.assign(own, { DO328_REFUEL_MASTER: 1, DO328_REFUEL_TRUCK: 1, DO328_REFUEL_VALVE_LH: 1 });
+  run(10);
+  assert.ok(given["FUELSYSTEM TANK QUANTITY:5"] > 25 && given["FUELSYSTEM TANK QUANTITY:6"] === 20);
 });

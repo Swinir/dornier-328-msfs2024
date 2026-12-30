@@ -1,5 +1,6 @@
 /** Everything on the left: the gauges of both engines, the lights between them, oil and fuel. */
 import type { Colour } from "../kit/colours.ts";
+import { CALCULATED, NOTHING } from "../kit/fuel.ts";
 import { clamp } from "../kit/numbers.ts";
 import { type Gauge, generator, heat, propeller, synchronised, torque } from "./gauges.ts";
 import { type Held, KILO, type Plane, RUNS } from "./plane.ts";
@@ -23,9 +24,9 @@ export interface Engines { readonly sides: readonly [Engine, Engine]; readonly s
 /** Ends of the flat scales: degrees Celsius (PDF page 635) and psi (page 636; its upper end is an estimate). */
 export const OIL_HEAT = { low: -54, cold: 45, warm: 115, hot: 125, high: 150 } as const;
 export const OIL_PRESS = { low: 0, least: 40, good: 55, much: 65, high: 70 } as const;
-/** Pounds in a wing: below these the fuel figure turns amber with the messages FUEL LEVEL LOW, after 10 seconds, and
- * FEED TANK LOW (pages 375 and 374). */
-export const LOW_FUEL = 250, LOW_FEED = 170;
+/** Pounds in a feeder tank: below this FEED TANK LOW comes (page 374). With it, and with FUEL LEVEL LOW, the fuel
+ * figure turns amber. */
+export const LOW_FEED = 170;
 /** Below this blade angle the propeller is in the beta range: data/do328-110.json. */
 export const BETA = 12.5;
 const share = (value: number, { low, high }: { low: number; high: number }) =>
@@ -46,7 +47,7 @@ function oilPress({ oilPress: value, nh }: Side, held: Held, name: string, secon
 export function engines(plane: Plane, held: Held, seconds: number, clock: number, target?: number): Engines {
   const made = plane.sides.map((one, i): Engine => {
     const other = plane.sides[1 - i], name = String(i);
-    const little = held.time(name + "fuel", one.fuel < LOW_FUEL, seconds) > 10 || one.fuel < LOW_FEED;
+    const little = one.fuelLow > 0.5 || one.feeder < LOW_FEED;
     return {
       gauges: [torque(one, held, name, seconds, target, clock % 1 >= 0.5), propeller(one, other),
         heat(one, held, name, seconds), generator(one)],
@@ -55,8 +56,10 @@ export function engines(plane: Plane, held: Held, seconds: number, clock: number
       low: one.nh < RUNS ? "amber" : one.nh > 102.7 ? "red" : undefined,   // NL itself is not simulated: estimate
       oilHeat: oilHeat(one, held, name, seconds), oilPress: oilPress(one, held, name, seconds),
       flow: String(Math.round(clamp(one.flow * KILO, 0, 9990) / 10) * 10),
-      fuel: String(Math.round(clamp(one.fuel * KILO, 0, 9990) / 10) * 10),
-      fuelColour: little ? "amber" : "white",
+      // a failed gauge leaves dashes or, with a C, what is worked out (page 375)
+      fuel: one.fuelShown === NOTHING ? "----"
+        : Math.round(clamp(one.fuel * KILO, 0, 9990) / 10) * 10 + (one.fuelShown === CALCULATED ? "C" : ""),
+      fuelColour: little || one.fuelShown > 0 ? "amber" : "white",
     };
   });
   return { sides: [made[0], made[1]], sync: synchronised(plane.sides[0], plane.sides[1]) };

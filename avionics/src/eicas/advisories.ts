@@ -25,7 +25,8 @@ export const ADVISORIES: readonly Message[] = [
   // fuel
   { words: "FUEL BALANCE", held: "23", page: 373,                          // above 210 lb the amber one takes its place
     when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 160 && Math.abs(one.fuel - other.fuel) <= 210 },
-  { words: "FUEL XFEED ACTIVE", held: "23", page: 374, when: plane => plane.crossFeed !== 1 },
+  { words: "FUEL XFEED ACTIVE", held: "23", page: 374, when: plane => on(plane.crossFeed) },
+  { words: "# FUEL QTY ACCUR", each: "LR", held: "23", page: 375, when: (_plane, one) => on(one.fuelInexact) },
   ...HYDRAULIC_ADVISORIES,
   // ice; the message stays for five minutes after the last ice (page 446)
   { words: "ICE DETECTED", held: "12", page: 431, stay: 300,

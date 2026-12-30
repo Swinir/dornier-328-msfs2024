@@ -183,6 +183,29 @@ class Systems(unittest.TestCase):
         self.assertEqual(given, {"low_idle_n1": ours["IDLE"], "high_idle_n1": ours["IDLE"], "high_n1": ours["FULL"],
                                  "min_throttle_limit": ours["REVERSE"] / 100})
 
+    def test_the_parts_of_the_fuel_system_are_those_of_flight_model_cfg(self):
+        config = cfg.read(build_systems.MODULE.parents[1] / "config/flight_model.cfg")
+        code = (ROOT / "systems/sim/src/fuel.rs").read_text(encoding="utf-8")
+        numbers = {name: [int(n) for n in re.findall(r"\d+", value)]
+                   for name, value in re.findall(r"^const (\w+): (?:\[u32; 2\]|u32) = (.*);", code, re.M)}
+        name = {kind: {n: config.hashmap("FUEL_SYSTEM", "%s.%d" % (kind, n))["Name"]
+                       for n, _ in config.numbered("FUEL_SYSTEM", kind)} for kind in ("Tank", "Pump", "Valve")}
+        for const, kind, part in (("ELECTRIC", "Pump", "ElectricPump"), ("JET", "Valve", "JetValve"),
+                                  ("SHUT_OFF", "Valve", "ShutOff")):
+            self.assertEqual([name[kind][n] for n in numbers[const]], ["Left" + part, "Right" + part])
+        self.assertEqual([name["Valve"][n] for n in numbers["CROSSFEED"]], ["Crossfeed"])
+        # systems/sim/src/fuel/reads.rs and avionics/src/kit/fuel.ts count them in this order
+        self.assertEqual([name["Tank"][n] for n in range(1, 7)],
+                         [side + kind for kind in ("Inner", "Outer", "Feeder") for side in ("Left", "Right")])
+
+    def test_the_electric_fuel_pumps_have_their_circuits(self):
+        folder = build_systems.MODULE.parents[1] / "config"
+        fuel, power = (cfg.read(folder / name) for name in ("flight_model.cfg", "systems.cfg"))
+        circuits = [power.hashmap("ELECTRICAL", "circuit.%d" % n) for n, _ in power.numbered("ELECTRICAL", "circuit")]
+        pumps = [fuel.hashmap("FUEL_SYSTEM", "Pump.%d" % n) for n in (3, 4)]
+        self.assertEqual([one["Name"] for one in circuits if one["Type"] == "CIRCUIT_FUEL_PUMP"],
+                         [one["Index"] for one in pumps])
+
 
 if __name__ == "__main__":
     unittest.main()

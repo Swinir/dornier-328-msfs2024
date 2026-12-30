@@ -108,8 +108,26 @@ test("fuel in kilograms, amber when a wing runs low", () => {
   const { run } = start("cruise", { fuel1: 2204.6, flow1: 220.46 });
   const { fuel, flow, fuelColour } = run(0.1).engines.sides[0];
   assert.deepEqual([fuel, flow, fuelColour], ["1000", "100", "white"]);
-  assert.equal(run(9, { fuel1: 240 }).engines.sides[0].fuelColour, "white");
-  assert.equal(run(2).engines.sides[0].fuelColour, "amber");
+  assert.equal(run(1, { fuelLow1: 1 }).engines.sides[0].fuelColour, "amber");
+  assert.equal(run(1, { fuelLow1: 0, feeder1: 165 }).engines.sides[0].fuelColour, "amber");
+});
+
+test("a failed fuel gauge leaves the calculated figure or dashes", () => {
+  const { run, lines } = start("cruise", { fuel1: 2204.6, fuelShown1: 1, fuelFail1: 1 });
+  const { fuel, fuelColour } = run(0.1).engines.sides[0];
+  assert.deepEqual([fuel, fuelColour], ["1000C", "amber"]);
+  assert.equal(run(1, { fuelShown1: 2 }).engines.sides[0].fuel, "----");
+  assert.ok(lines().includes("L FUEL QTY FAIL"));
+});
+
+test("the fuel system's own conditions become messages", () => {
+  const told = (changed: Partial<Seen>, sample = "cruise") => start(sample, changed).lines(6);
+  assert.deepEqual(told({ pumpFail2: 1, jetFail1: 1 }), ["FUEL JETPMP FAIL", "FUEL ELPMP FAIL", "END"]);
+  assert.deepEqual(told({ crossFeed: 1, crossFail: 1 }), ["FUEL XFEED FAIL", "FUEL XFEED ACTIVE", "END"]);
+  assert.deepEqual(told({ feedHeat1: 2, tankHeat2: -39 }), ["FUEL TANK TEMP", "FUEL FEED TEMP", "END"]);
+  assert.deepEqual(told({ feed1: 3, valveFail2: 1 }), ["L FUEL PRSS LOW", "R FUEL SOV FAIL", "END"]);
+  // page 87: a stopped engine's pumps are no news in flight
+  assert.ok(!told({ nh1: 5, jetFail1: 1, feed1: 0 }).some(text => /JETPMP|PRSS/.test(text)));
 });
 
 test("the message tables: 40 and more, short enough, each once, with a page", () => {
@@ -230,15 +248,15 @@ test("the landing phase holds back until the aircraft has slowed down", () => {
   const { run, lines } = start("cruise", { tq1: 20, tq2: 20, height: 200, speed: 110, gearLeft: 100, gearNose: 100,
     gearRight: 100, autofeather: 1 });
   run(1);
-  run(1, { fuel1: 1300, crossFeed: 0 });
+  run(1, { fuel1: 1300, crossFeed: 1 });
   assert.deepEqual(lines(5).filter(text => text.startsWith("FUEL")), []);
   run(1, { ground: 1, speed: 60, height: 0 });
   assert.ok(lines(0.5).length > 4);
 });
 
 test("a message can wait and can stay", () => {
-  const { run, lines } = start("cruise", { fuel1: 240, fuel2: 240 });
-  run(9);
+  const { run, lines } = start("cruise", { valve1: 0, valve2: 0 });
+  run(4);
   assert.equal(lines()[0], "END");
   run(2);
   assert.equal(lines(1).length, 2);

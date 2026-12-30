@@ -7,6 +7,7 @@ use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
 mod engines;
+mod fuel;
 mod hydraulics;
 mod lines;
 mod reads;
@@ -27,6 +28,7 @@ struct Running {
     electrics: Electrics,
     hydraulics: hydraulics::Link,
     engines: engines::Link,
+    fuel: fuel::Link,
 }
 
 impl Running {
@@ -42,6 +44,7 @@ impl Running {
             electrics: Electrics::default(),
             hydraulics: hydraulics::Link::new(vars),
             engines: engines::Link::new(vars),
+            fuel: fuel::Link::new(vars),
         }
     }
 
@@ -60,6 +63,7 @@ impl Running {
         }
         self.hydraulics.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.engines.send(vars, due);
+        self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.writes.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);

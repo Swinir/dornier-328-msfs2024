@@ -35,6 +35,10 @@ pub trait Vars {
     fn park(&mut self, set: bool);
     /// Sends one of the simulator's key events, by its number in the SDK's list less 0x10000, with its values.
     fn event(&mut self, event: u16, values: &[u32]);
+    /// Switches a pump of the simulator's fuel system, by its number in `flight_model.cfg`.
+    fn fuel_pump(&mut self, pump: u32, on: bool);
+    /// Opens or closes a valve of it.
+    fn fuel_valve(&mut self, valve: u32, open: bool);
 }
 
 /// The simulator itself.
@@ -66,6 +70,10 @@ mod real {
     const LINE_CONNECTION_SET: i32 = 0x10000 + 2082;
     /// `KEY_PARKING_BRAKE_SET`: 1 sets it.
     const PARKING_BRAKE_SET: i32 = 0x10000 + 1735;
+    /// `KEY_FUELSYSTEM_PUMP_SET`: the pump, then 1 for on.
+    const PUMP_SET: i32 = 0x10000 + 1656;
+    /// `KEY_FUELSYSTEM_VALVE_SET`: the valve, then 1 for open.
+    const VALVE_SET: i32 = 0x10000 + 1660;
 
     #[link(wasm_import_module = "env")]
     unsafe extern "C" {
@@ -140,6 +148,14 @@ mod real {
         fn event(&mut self, event: u16, values: &[u32]) {
             trigger(0x10000 + i32::from(event), values);
         }
+
+        fn fuel_pump(&mut self, pump: u32, on: bool) {
+            trigger(PUMP_SET, &[pump, u32::from(on)]);
+        }
+
+        fn fuel_valve(&mut self, valve: u32, open: bool) {
+            trigger(VALVE_SET, &[valve, u32::from(open)]);
+        }
     }
 
     fn trigger(event: i32, values: &[u32]) {
@@ -179,6 +195,13 @@ impl Vars for Sim {
     }
 
     fn event(&mut self, _: u16, _: &[u32]) {
+        unreachable!("only the simulator has it")
+    }
+
+    fn fuel_pump(&mut self, _: u32, _: bool) {
+        unreachable!("only the simulator has it")
+    }
+    fn fuel_valve(&mut self, _: u32, _: bool) {
         unreachable!("only the simulator has it")
     }
 }
@@ -251,6 +274,16 @@ impl Vars for Fake {
 
     fn event(&mut self, event: u16, values: &[u32]) {
         self.events.push((event, values.into()));
+    }
+
+    fn fuel_pump(&mut self, pump: u32, on: bool) {
+        self.told += 1;
+        self.given.insert(format!("FUELSYSTEM PUMP SWITCH:{pump}"), f64::from(u8::from(on)));
+    }
+
+    fn fuel_valve(&mut self, valve: u32, open: bool) {
+        self.told += 1;
+        self.given.insert(format!("FUELSYSTEM VALVE SWITCH:{valve}"), f64::from(u8::from(open)));
     }
 
     fn connect(&mut self, line: u32, closed: bool) {

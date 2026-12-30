@@ -43,7 +43,12 @@ ENGINE = "propeller's plane %.2f m behind the spinner's tip, which is placed fro
 DOOR = "placed from photos, as the door of the 3D model"
 SPRING = "; legs give %(nose).2f ft (nose) and %(main).2f ft (main) at rest, from photos" % TRAVEL
 SLOPE = "aircraft at rest %.3f m nearer to the ground at the nose wheels, from photos" % NOSE_DOWN
-TANK = "fuel taken to lie at 40 % MAC and 30 % of the half span, in the wing"
+TANK = "fuel taken to lie at 40 % MAC, in the wing"
+# The middle of each tank as a share of the half span: the tanks as wide as the FUEL page draws them (AOM volume 2, PDF
+# page 593), the outermost ending at 80 %.
+TANKS = {"inner": ("fuel.tank_inner_wing", 0.18), "outer": ("fuel.tank_outer_wing", 0.47),
+         "feeder": ("fuel.tank_feeder", 0.70)}
+SPREAD = "%d %% of the half span, by the drawing of the FUEL page, with the tanks taken to end at 80 %%"
 
 
 def mac(g, part):
@@ -174,9 +179,7 @@ VALUES = {
     "engine_x": (lambda g: g("geometry.engine_axes_distance") / 2 * M, None),
     "engine_y": (lambda g: (ground(g) + g("geometry.propeller_ground_clearance") + g("propeller.diameter") / 2) * M,
                  HEIGHT),
-    "tank_gal": (lambda g: g("fuel.tanks_per_wing_total") / g("fuel.density") / 3.785411784, None),
     "tank_z": (lambda g: -mac(g, 0.40) * M, TANK),
-    "tank_x": (lambda g: 0.30 * g("geometry.wingspan") / 2 * M, TANK),
     "lift_table": (lift_table, "most lift carries the max take-off weight at the clean stall speed; slope "
                    "is Helmbold's for the aspect ratio; 0.25 at no angle of attack and the shape past the stall "
                    "are guesses"),
@@ -190,4 +193,7 @@ VALUES = {
                  "the SDK's default formula, 0.7 x blades x (radius in ft) cubed"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),
 }
+for _name, (_key, _share) in TANKS.items():
+    VALUES["%s_gal" % _name] = (lambda g, key=_key: g(key) / g("fuel.density") / 3.785411784, None)
+    VALUES["%s_x" % _name] = (lambda g, share=_share: share * g("geometry.wingspan") / 2 * M, SPREAD % (_share * 100))
 VALUES.update({"%s_%s" % (name, axis): (door(name, axis), DOOR) for name in DOORS for axis in "zxy"})

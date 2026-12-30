@@ -1,6 +1,7 @@
 /** The two engine pages of a radio management unit, for when the engine screen is dark (AOM volume 2, PDF pages 685 to
  * 688). The limits are those of the engine screen. */
 import type { Colour } from "../kit/colours.ts";
+import { NOTHING } from "../kit/fuel.ts";
 import { clamp } from "../kit/numbers.ts";
 import type { Pen } from "../kit/pen.ts";
 import { type Now, of, type Two } from "./rmu_sources.ts";
@@ -17,6 +18,15 @@ function row(name: string, now: Now, key: Name, places: number, limit = Infinity
   return { name, left: write(left), right: write(right), leftColour: colour(left), rightColour: colour(right) };
 }
 
+/** The fuel, amber when a gauge has failed: with a C when it is worked out, dashes when it is not known. */
+function fuel(now: Now): Row {
+  const known = row("FQ", now, "fuel", 0, Infinity, 10), [one, two] = BOTH.map(n => of(now, "fuelShown", n));
+  const told = (text: string, shown: number) => shown === NOTHING ? "----" : text + (shown ? "C" : "");
+  const colour = (shown: number): Colour => shown ? "amber" : "white";
+  return { ...known, left: told(known.left, one), right: told(known.right, two), leftColour: colour(one),
+    rightColour: colour(two) };
+}
+
 export function enginesOf(now: Now, sheet: 1 | 2) {
   // For the other lines of the page there is no value.
   const cautions = [
@@ -27,7 +37,7 @@ export function enginesOf(now: Now, sheet: 1 | 2) {
   const cabin = String(Math.round(clamp(now.cabin, -9990, 99990) / 10) * 10);
   const rows = sheet === 1 ? [
     row("NP", now, "np", 1, 102.5), row("ITT", now, "itt", 0, 800), row("NH", now, "nh", 1, 102.7),
-    row("FQ", now, "fuel", 0, Infinity, 10),
+    fuel(now),
     { name: "ALT DP", left: cabin, right: clamp(now.pressure, -9, 99).toFixed(2),
       leftColour: "white", rightColour: "white" } satisfies Row,
   ] : [row("FF", now, "flow", 0, Infinity, 10), row("OIL TEMP", now, "oilHeat", 0), row("OIL PRS", now, "oilPress", 0)];

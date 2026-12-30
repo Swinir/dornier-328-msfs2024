@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DISPLAYS } from "../src/displays.ts";
-import { chosen, fed, ours } from "../src/kit/supply.ts";
+import { fed, ours, running } from "../src/kit/supply.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const RUNS = { "L:DO328_SYSTEMS_STEPS": 100 };
@@ -28,6 +28,7 @@ test("one with two feeds lives on either", () => {
 test("without our systems the simulator's circuit decides", () => {
   assert.equal(fed("ESS:A11", in_({ "CIRCUIT GENERAL PANEL ON": 1 })), 1);
   assert.equal(fed("ESS:A11", in_({})), 0);
+  assert.deepEqual([running(in_(RUNS)), running(in_({}))], [true, false]);
 });
 
 test("a lost bus 2 takes the first officer's screens, a lost essential bus the captain's", () => {
@@ -59,9 +60,7 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   }
 });
 
-test("a value of ours is read while our systems run, and the simulator's while they do not", () => {
+test("a value of ours names what is read of the simulator while our systems do not run", () => {
   const heat = ours("ENG_ITT_LH", "TURB ENG ITT:1", "celsius");
-  assert.deepEqual(chosen(heat, in_(RUNS)), ["L:DO328_ENG_ITT_LH", "number"]);
-  assert.deepEqual(chosen(heat, in_({})), ["TURB ENG ITT:1", "celsius"]);
-  assert.deepEqual(chosen(["TURB ENG N1:1", "percent"], in_(RUNS)), ["TURB ENG N1:1", "percent"]);
+  assert.deepEqual(heat, ["L:DO328_ENG_ITT_LH", "number", [["TURB ENG ITT:1", "celsius"]]]);
 });
