@@ -10,6 +10,7 @@ The checks read the files. They cannot say that the simulator accepts them.
     traps(project)              nothing the simulator ignores or that hides the aircraft      (check_traps.py)
     lights(project)             each light is on a circuit that is there, by its number        (check_lights.py)
     electrics(project)          each source and load has the numbers that it needs      (check_electrics.py)
+    cameras(project)            the pilot's eyes have a place, and the views are there   (check_cameras.py)
     names(project)              each tank, pump and bus has its own name, and names join up  (check_names.py)
     mirrored(project)           what is on the left is on the right too                      (check_names.py)
     consistent(project)         what is written in several places is the same in all
@@ -26,6 +27,7 @@ sys.path.insert(0, str(TOOLS))
 import cfg  # noqa: E402
 import check_tables as tables  # noqa: E402
 import datasheet  # noqa: E402
+from check_cameras import cameras  # noqa: E402
 from check_electrics import electrics  # noqa: E402
 from check_files import complete, problem, sections, short, well_formed  # noqa: E402
 from check_lights import lights  # noqa: E402
@@ -89,8 +91,8 @@ def generated_current(project=None, generated=tables.GENERATED, tools=TOOLS):
     return found
 
 
-CHECKS = (well_formed, complete, traps, lights, electrics, names, mirrored, consistent, true_to_aircraft,
-          generated_current)
+CHECKS = (well_formed, complete, traps, lights, electrics, cameras, names, mirrored, consistent,
+          true_to_aircraft, generated_current)
 
 
 def run(project=PROJECT):

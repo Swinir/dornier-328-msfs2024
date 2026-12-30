@@ -20,10 +20,12 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
+| `tools/package_cameras.py` | The aircraft's cameras: where each one stands and what it looks at. Writes `cameras.cfg`. |
 | `tools/package/` | The templates of the config files. |
 | `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
 | `tools/check_traps.py` | The check for what the sim takes without a word and then does not show. |
 | `tools/check_lights.py` | The check that each light is on a circuit of its own type. |
+| `tools/check_cameras.py` | The check that the pilot's eyes have a place and that the views a cockpit must have are there. |
 | `tools/check_names.py` | The checks on named parts (tanks, pumps, buses) and on left mirroring right. |
 | `tools/check_files.py` | The two checks on the files as they stand: each one parses, and what is mandatory is there. |
 | `tools/check_tables.py` | What the checks ask for, as tables. One more thing to check is one more row. |
@@ -67,6 +69,7 @@ project/
       flight_model.cfg                      weights, wheels, fuel tanks, geometry, aerodynamics, flaps, speeds
       engines.cfg                           the two turboprops and their propellers
       systems.cfg                           electricity, lights and the least of the other systems
+      cameras.cfg                           the pilot's eyes, and the views inside and outside
       ai.cfg, cockpit.cfg                   mandatory, nearly empty
     common/panel/panel.cfg                empty, but without it the sim hides the aircraft: the screens stand with
                                           the part that holds their glass (tools/model/panel_cfg.py)

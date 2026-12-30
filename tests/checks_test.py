@@ -60,6 +60,7 @@ title = "Swinir Do 328-110"
 ui_certified_ceiling = 31000 ; ft
 """,
     COMMON + "config/ai.cfg": VERSION,
+    COMMON + "config/cameras.cfg": VERSION + "[VIEWS]\neyepoint = -13, -1.5, 10\n",
     COMMON + "config/cockpit.cfg": VERSION,
     ENGINES_CFG: VERSION + "[GENERALENGINEDATA]\nengine_type = 5\nfuel_flow_scalar = 1\nmin_throttle_limit = -0.25\n"
                            "max_contrail_temperature = -39.7\nEngine.0 = 5.1, -11.4, 3.0\n"
@@ -161,7 +162,7 @@ class Complete(Fixture):
     def test_each_mandatory_file_is_missed(self):
         optional = ("attached_objects.cfg", "exterior.xml", "aircraft.cfg")  # aircraft.cfg: see the next test
         mandatory = [name for name in GOOD if not name.endswith(optional)]
-        self.assertEqual(len(mandatory), 12)
+        self.assertEqual(len(mandatory), 13)
         for name in mandatory:
             found = checks.complete(self.build(remove=[name]))
             self.one(found, "project/%s: found no such file, wanted" % name, "https://")
@@ -344,6 +345,44 @@ circuit.3 = Name:LandingRight #Type:CIRCUIT_LIGHT_LANDING
         gear = tables.AIRCRAFT + "/attachments/swinir/Gear/config/systems.cfg"
         self.assertEqual(self.found(more={gear: VERSION + "[LIGHTS]\n" + self.LEFT}), [])
         self.one(self.found(more={gear: VERSION + "[LIGHTS]\n" + self.LEFT.replace("Index:1", "Index:3", 1)}), gear)
+
+
+class Cameras(Fixture):
+    """The pilot's eyes and the views. In the first flight there were none, and the pilot looked from under the map."""
+    FILE = COMMON + "config/cameras.cfg"
+    TEXT = VERSION + "[VIEWS]\neyepoint = -13, -1.5, 10\n" + "".join("""
+[CAMERADEFINITION.%d]
+Title = "View %d"
+GUID = "{%d}"
+Description = ""
+Category = "Cockpit"
+SubCategory = "%s"
+SubCategoryItem = "%s"
+InitialXyz = 0, 0.5, -1
+InitialPbh = -8, 0, 0
+""" % (i, i, i, "QuickView" if "Quick" in item else "Pilot", item) for i, item in enumerate(tables.CAMERA_ITEMS))
+
+    def found(self, old="", new=""):
+        self.assertIn(old, self.TEXT)
+        return checks.cameras(self.build({self.FILE: self.TEXT.replace(old, new, 1)}))
+
+    def test_good_cameras_pass(self):
+        self.assertEqual(self.found(), [])
+
+    def test_the_eyes_have_a_place(self):
+        self.one(self.found("-13, -1.5, 10", "-13, -1.5"), "[VIEWS] eyepoint: found -13, -1.5, wanted three numbers")
+        self.assertTrue(checks.complete(self.build({self.FILE: VERSION})))
+
+    def test_a_view_that_is_not_there_is_named(self):
+        self.one(self.found('"QuickView3"', '"None"'), "found no camera for QuickView3")
+
+    def test_the_first_camera_is_the_pilot_s(self):
+        self.one(self.found('"Pilot"', '"Instrument"'), "[CAMERADEFINITION.0] Category: found Cockpit and Instrument")
+
+    def test_each_camera_is_whole_and_has_its_own_names(self):
+        self.one(self.found('GUID = "{1}"\n', ""), "[CAMERADEFINITION.1] GUID: found none")
+        self.one(self.found('"{1}"', '"{0}"'), "GUID: found the one of CAMERADEFINITION.0")
+        self.one(self.found("0, 0.5, -1", "0, 0.5"), "InitialXyz: found 0, 0.5, wanted three numbers")
 
 
 class Electrics(Fixture):
