@@ -105,6 +105,14 @@ SAME = [
 # In a named part (Name:LeftPump #Source:LeftWing), the fields that hold the names of other parts of the section.
 REFERENCES = ("Source", "Destination", "DestinationLine", "Connection", "SupplierCfg", "ConsumerCfg")
 
+# The lights of systems.cfg: the keys that each lightdef.N must have, and which circuits its Type stands for. Type 13,
+# an ambient light, has none (SYSTEMS, "[LIGHTS]").
+SYSTEMS = CFG + "systems.cfg/#lights"
+LIGHT_KEYS = ("Name", "Type", "LocalPosition", "LocalRotation", "EffectFile", "PotentiometerIndex")
+LIGHT_CIRCUITS = {1: "BEACON", 2: "STROBE", 3: "NAV", 4: "PANEL", 5: "LANDING", 6: "TAXI", 7: "RECOGNITION", 8: "WING",
+                  9: "LOGO", 10: "CABIN", 11: "PEDESTAL", 12: "GLARESHIELD"}
+AMBIENT = 13
+
 # What must be on both sides of the aircraft: (files of the aircraft, section, key of key.N, the field of a named
 # part that holds the position or None for the whole value, how many numbers come before z, x, y).
 PLACES = [
@@ -112,6 +120,7 @@ PLACES = [
     ("/**/config/flight_model.cfg", "CONTACT_POINTS", "point", "Properties", 1),
     ("/**/config/flight_model.cfg", "FUEL_SYSTEM", "Tank", "Position", 0),
     ("/**/config/engines.cfg", "GENERALENGINEDATA", "Engine", None, 0),
+    ("/common/config/systems.cfg", "LIGHTS", "lightdef", "LocalPosition", 0),  # those of a part count from its node
 ]
 
 # Values that the data sheet (data/do328-110.json) holds: (files, section, key, data sheet name, unit of the

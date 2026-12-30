@@ -29,13 +29,15 @@ LETTERS = {"U": ["#...#"] * 6 + [".###."], "P": ["####.", "#...#", "#...#", "###
 
 def measures(sheet=None):
     """The sizes every part is placed by."""
-    length, span, height, area, propeller = (datasheet.get(name, sheet=sheet) for name in (
-        "geometry.length", "geometry.wingspan", "geometry.height", "geometry.wing_area", "propeller.diameter"))
+    length, span, height, area, engines, chord, chord_at, nose_at = (datasheet.get(name, sheet=sheet) for name in (
+        "geometry.length", "geometry.wingspan", "geometry.height", "geometry.wing_area",
+        "geometry.engine_axes_distance", "geometry.mac_length", "geometry.mac_leading_edge_station",
+        "geometry.nose_station"))
     radius = 0.057 * length
-    ground = -(radius + 0.7)
+    ground = -(radius + 0.72)
     return SimpleNamespace(length=length, span=span, height=height, area=area, radius=radius, ground=ground,
-                           top=ground + height, nose=0.44 * length, tile=length / ACROSS,
-                           nacelle_x=radius + 0.5 + propeller / 2)
+                           top=ground + height, nose=chord_at + 0.25 * chord - nose_at, tile=length / ACROSS,
+                           nacelle_x=engines / 2)
 
 
 def from_the_side(m):

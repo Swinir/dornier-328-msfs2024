@@ -16,31 +16,33 @@ RHO, G = 1.225, 9.80665  # sea level air density in kg/m3, gravity in m/s2
 
 ORIGIN = 0.25  # of the MAC: where the model's origin is along the fuselage, at the height of its centre line
 WALL = 0.12  # m, fuselage wall on each side of the cabin
-BELLY = 0.70  # m, from the ground to the fuselage's underside
-WING_AT = 0.44  # of the length: how far behind the nose 25 % of the MAC lies
-MAIN_GEAR = 0.55  # of the MAC: where the main wheels stand
+BELLY = 0.72  # m, from the ground to the fuselage's underside
+EYE = 2.5  # m, from the nose to the pilots' heads
 EMPTY_CG = 0.25  # of the MAC: where the empty aircraft balances
 CG_HEIGHT = 0.30  # m above the fuselage centre line, for the high wing and the engines
-SPINNER, PROP_GAP, NACELLE_DROP = 0.30, 0.50, 0.38  # m
+SPINNER = 0.45  # m, from the spinner's tip to the propeller's plane
 INNER_WING = 0.35  # of the half span has a constant chord
+TAIL_TRAILS = (0.375, 1.6)  # m, how far ahead of the tail's end the trailing edges of tailplane and fin start
 GYRATION = {"roll": 0.24, "pitch": 0.36, "yaw": 0.42}  # radii of gyration over half the span, length, their mean
-TAIL_VOLUME = (1.0, 0.08)  # tailplane area x arm / (wing area x MAC), fin area x arm / (wing area x span)
 CREW = 85  # kg
-TRAVEL = {"nose": 0.4, "main": 0.5}  # ft that a leg gives under the aircraft at rest
+# door: side (-1 left), m from the nose to its middle, m from the centre line down to its sill; as in the 3D model
+DOORS = {"entrance": (-1, 4.008, 0.783), "cargo": (-1, 14.310, 0.728), "service": (1, 12.558, 0.818)}
+# As the legs of the 3D model (tools/blender/gear/sizes.py), so that its wheels stand on the ground:
+TRAVEL = {"nose": 0.72, "main": 0.81}  # ft that a leg gives under the aircraft at rest
+NOSE_DOWN = 0.062  # m that the ground under the nose wheels is nearer to the centre line than under the main ones
 
 MODEL = ("the model's origin is taken at %d %% MAC on the fuselage centre line; the model of #6 must agree"
          % (ORIGIN * 100))
 HEIGHT = ("fuselage taken as the cabin's width + 2 x %.2f m of wall, its underside %.2f m above the ground"
           % (WALL, BELLY))
-NOSE = "25 %% MAC taken at %d %% of the length behind the nose" % (WING_AT * 100)
-GEAR = ("main wheels put at %d %% MAC, behind the aft CG limit, about 8 %% of the weight on the nose wheel"
-        % (MAIN_GEAR * 100))
+GEAR = "main wheels placed from photos: gear.main_wheels_behind_nose"
 MOI = ("radii of gyration %(roll).2f x half span (roll), %(pitch).2f x half length (pitch), %(yaw).2f x their mean "
        "(yaw), about Roskam's figures for twin turboprops" % GYRATION)
-TAIL = "tail volume %s, common for a turboprop airliner"
-ENGINE = ("propeller put the engine's length + %.2f m of spinner ahead of the wing, its tips %.2f m from the "
-          "fuselage, its axis %.2f m below the fuselage's top" % (SPINNER, PROP_GAP, NACELLE_DROP))
-SPRING = "; legs taken to give %(nose).1f ft (nose) and %(main).1f ft (main) at rest" % TRAVEL
+TAIL = "its trailing edge at the root taken from photos, %.2f m ahead of the tail's end"
+ENGINE = "propeller's plane %.2f m behind the spinner's tip, which is placed from photos" % SPINNER
+DOOR = "placed from photos, as the door of the 3D model"
+SPRING = "; legs give %(nose).2f ft (nose) and %(main).2f ft (main) at rest, from photos" % TRAVEL
+SLOPE = "aircraft at rest %.3f m nearer to the ground at the nose wheels, from photos" % NOSE_DOWN
 TANK = "fuel taken to lie at 40 % MAC and 30 % of the half span, in the wing"
 
 
@@ -62,7 +64,7 @@ def ground(g):
 
 
 def nose(g):
-    return mac(g, 0.25) - WING_AT * g("geometry.length")
+    return g("geometry.nose_station")
 
 
 def tail_end(g):
@@ -75,14 +77,19 @@ def root_chord(g):
     return g("geometry.wing_area") / (g("geometry.wingspan") * (INNER_WING + outer))
 
 
-def tail_h_area(g):
-    arm = tail_end(g) - 1.0 - mac(g, 0.25)
-    return TAIL_VOLUME[0] * g("geometry.wing_area") * g("geometry.mac_length") / arm
+def main_wheels(g):
+    return nose(g) + g("gear.main_wheels_behind_nose")
 
 
-def tail_v_area(g):
-    arm = tail_end(g) - 3.0 - mac(g, 0.25)
-    return TAIL_VOLUME[1] * g("geometry.wing_area") * g("geometry.wingspan") / arm
+def door(name, axis):
+    """How a door's place is worked out: the middle of its sill, on the skin of a round fuselage."""
+    side, back, down = DOORS[name]
+    return {"z": lambda g: -(nose(g) + back) * M, "y": lambda g: (centre(g) - down) * M,
+            "x": lambda g: side * math.sqrt((top(g) - centre(g)) ** 2 - down ** 2) * M}[axis]
+
+
+def fin_span(g):
+    return math.sqrt(g("geometry.vertical_tail_aspect_ratio") * g("geometry.vertical_tail_area"))
 
 
 def moi(g, axis):
@@ -128,40 +135,45 @@ VALUES = {
     "moi_roll": (lambda g: moi(g, "roll"), MOI),
     "moi_yaw": (lambda g: moi(g, "yaw"), MOI),
     "crew_lb": (lambda g: CREW * KG, "%d kg, the standard mass of a crew member in European rules" % CREW),
-    "crew_z": (lambda g: -(mac(g, MAIN_GEAR) - g("gear.cockpit_to_main_gear")) * M, GEAR),
-    "main_z": (lambda g: -mac(g, MAIN_GEAR) * M, GEAR),
-    "nose_z": (lambda g: -(mac(g, MAIN_GEAR) - g("gear.wheelbase")) * M, GEAR),
+    "crew_z": (lambda g: -(nose(g) + EYE) * M, "pilots' heads taken %.1f m behind the nose, from photos of the "
+               "cockpit" % EYE),
+    "main_z": (lambda g: -main_wheels(g) * M, GEAR),
+    "nose_z": (lambda g: -(main_wheels(g) - g("gear.wheelbase")) * M, GEAR),
     "main_x": (lambda g: g("gear.track") / 2 * M, None),
     "main_y": (lambda g: ground(g) * M - TRAVEL["main"], HEIGHT + SPRING),
-    "nose_y": (lambda g: ground(g) * M - TRAVEL["nose"], HEIGHT + SPRING),
+    "nose_y": (lambda g: (ground(g) + NOSE_DOWN) * M - TRAVEL["nose"], HEIGHT + SPRING + "; " + SLOPE),
+    "rest_pitch": (lambda g: -math.degrees(math.atan(NOSE_DOWN / g("gear.wheelbase"))), SLOPE),
     "main_travel": (lambda g: TRAVEL["main"], SPRING[2:]),
     "nose_travel": (lambda g: TRAVEL["nose"], SPRING[2:]),
     "belly_y": (lambda g: (ground(g) + BELLY) * M, HEIGHT),
-    "nose_tip_z": (lambda g: -nose(g) * M, NOSE),
-    "tail_z": (lambda g: -tail_end(g) * M, NOSE),
+    "nose_tip_z": (lambda g: -nose(g) * M, None),
+    "tail_z": (lambda g: -tail_end(g) * M, None),
     "tail_y": (lambda g: (ground(g) + math.tan(math.radians(g("limits.touchdown_pitch_max")))
-                          * (tail_end(g) - mac(g, MAIN_GEAR))) * M, "tail's end put where it meets the ground at "
+                          * (tail_end(g) - main_wheels(g))) * M, "tail's end put where it meets the ground at "
                "the pitch of a tail strike"),
     "main_radius": (lambda g: g("gear.main_tyre_diameter") / 2 * M, None),
     "nose_radius": (lambda g: g("gear.nose_tyre_diameter") / 2 * M, None),
     "cg_height": (lambda g: (centre(g) + CG_HEIGHT - ground(g)) * M, HEIGHT),
     "root_chord": (lambda g: root_chord(g) * M, "constant chord over the inner %d %% of the half span, then the "
                    "outer wing's taper, so that the area is the wing's" % (INNER_WING * 100)),
-    "top_y": (lambda g: top(g) * M, HEIGHT + "; wing and fin stand on it"),
-    "htail_area": (lambda g: tail_h_area(g) * M ** 2, TAIL % TAIL_VOLUME[0]),
-    "htail_z": (lambda g: -(tail_end(g) - 1.5) * M, NOSE + "; tailplane from 1.5 m ahead of the tail's end"),
-    "htail_y": (lambda g: (ground(g) + g("geometry.height")) * M, HEIGHT + "; tailplane at the top of the tail"),
-    "vtail_area": (lambda g: tail_v_area(g) * M ** 2, TAIL % TAIL_VOLUME[1]),
-    "vtail_span": (lambda g: (ground(g) + g("geometry.height") - top(g)) * M,
-                   HEIGHT + "; fin from there to the top of the tail"),
-    "vtail_z": (lambda g: -(tail_end(g) - 4.5) * M, NOSE + "; fin from 4.5 m ahead of the tail's end"),
-    "elevator_area": (lambda g: 0.30 * tail_h_area(g) * M ** 2, "30 % of the tailplane, a common share"),
-    "rudder_area": (lambda g: 0.35 * tail_v_area(g) * M ** 2, "35 % of the fin, a common share"),
+    "top_y": (lambda g: top(g) * M, HEIGHT + "; the wing lies on it"),
+    "htail_z": (lambda g: -(tail_end(g) - TAIL_TRAILS[0] - g("geometry.horizontal_tail_root_chord")) * M,
+                TAIL % TAIL_TRAILS[0]),
+    "htail_y": (lambda g: (ground(g) + g("geometry.horizontal_tail_height")) * M, HEIGHT),
+    "vtail_span": (lambda g: fin_span(g) * M, None),
+    "vtail_z": (lambda g: -(tail_end(g) - TAIL_TRAILS[1] - g("geometry.vertical_tail_root_chord")) * M,
+                TAIL % TAIL_TRAILS[1]),
+    "vtail_y": (lambda g: (ground(g) + g("geometry.height") - fin_span(g)) * M, HEIGHT + "; fin from its span below "
+                "the top of the tail"),
+    "elevator_area": (lambda g: 0.30 * g("geometry.horizontal_tail_area") * M ** 2, "30 % of the tailplane, a common "
+                      "share"),
+    "rudder_area": (lambda g: 0.35 * g("geometry.vertical_tail_area") * M ** 2, "35 % of the fin, a common share"),
     "aileron_area": (lambda g: 0.05 * g("geometry.wing_area") * M ** 2, "5 % of the wing, a common share"),
-    "fuselage_z": (lambda g: -(nose(g) + g("geometry.length") / 2) * M, NOSE),
-    "engine_z": (lambda g: -(mac(g, 0) - g("engine.length") - SPINNER) * M, ENGINE),
-    "engine_x": (lambda g: (top(g) - centre(g) + PROP_GAP + g("propeller.diameter") / 2) * M, ENGINE),
-    "engine_y": (lambda g: (top(g) - NACELLE_DROP) * M, ENGINE),
+    "fuselage_z": (lambda g: -(nose(g) + g("geometry.length") / 2) * M, None),
+    "engine_z": (lambda g: -(nose(g) + g("geometry.spinner_behind_nose") + SPINNER) * M, ENGINE),
+    "engine_x": (lambda g: g("geometry.engine_axes_distance") / 2 * M, None),
+    "engine_y": (lambda g: (ground(g) + g("geometry.propeller_ground_clearance") + g("propeller.diameter") / 2) * M,
+                 HEIGHT),
     "tank_gal": (lambda g: g("fuel.tanks_per_wing_total") / g("fuel.density") / 3.785411784, None),
     "tank_z": (lambda g: -mac(g, 0.40) * M, TANK),
     "tank_x": (lambda g: 0.30 * g("geometry.wingspan") / 2 * M, TANK),
@@ -178,3 +190,4 @@ VALUES = {
                  "the SDK's default formula, 0.7 x blades x (radius in ft) cubed"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),
 }
+VALUES.update({"%s_%s" % (name, axis): (door(name, axis), DOOR) for name in DOORS for axis in "zxy"})

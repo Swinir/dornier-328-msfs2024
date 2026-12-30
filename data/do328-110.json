@@ -105,6 +105,14 @@
       "title": "Dornier 328-300 training manual, ATA 06 Dimensions and areas: public abstract on Scribd only, the pages need a login and were not read",
       "url": "https://www.scribd.com/document/53486525/06"
     },
+    "aom-2": {
+      "title": "Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)",
+      "url": "https://www.scribd.com/document/629194030"
+    },
+    "hartzell-159": {
+      "title": "Hartzell propeller application guide 159, entry of the HD-E6C-3B on the Dornier 328-110 (read 2026-12-29)",
+      "url": "https://hartzellprop.com/MANUALS/159-0000-A.pdf"
+    },
     "ch-aviation": {
       "title": "ch-aviation, Scotland's Loganair ends Do328 operations (2019)",
       "url": "https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations"
@@ -149,6 +157,10 @@
       "value": 9.378, "unit": "m", "source": "faa-tcds", "confidence": "type certificate",
       "note": "Where 0 % of the mean aerodynamic chord lies, aft of the datum (station 9378 mm, 369.213 in)."
     },
+    "geometry.nose_station": {
+      "value": 1.5, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "note": "The tip of the nose lies this far aft of the datum. Section 02-01-00, page 4, as all of this source's sizes."
+    },
     "geometry.datum_ahead_of_frame_23": {
       "value": 9.535, "unit": "m", "source": "faa-tcds", "confidence": "type certificate",
       "note": "The reference datum is 375.39 in ahead of fuselage frame 23, on the aircraft's centre line."
@@ -167,8 +179,36 @@
       "note": "One source only, and not read first-hand: a search summary of the 328-300 manual lists taper 1.00 and 0.60, read here as a constant-chord inner wing and an outer wing tapering to 0.60. The 328-300 has the same wing."
     },
     "geometry.horizontal_tail_span": {
-      "value": 6.7, "unit": "m", "source": "scribd-ata06", "confidence": "secondary",
-      "note": "One source only: the abstract of the 328-300 manual. The same tail is assumed for the 328-110."
+      "value": 6.7, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "also": [{"value": 6.7, "source": "scribd-ata06"}]
+    },
+    "geometry.horizontal_tail_area": {"value": 9.03, "unit": "m2", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.horizontal_tail_root_chord": {"value": 1.81, "unit": "m", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.horizontal_tail_tip_chord": {"value": 0.905, "unit": "m", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.horizontal_tail_height": {
+      "value": 6.511, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Above the ground; about, it depends on the load."
+    },
+    "geometry.vertical_tail_area": {
+      "value": 11.06, "unit": "m2", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Without the dorsal fin."
+    },
+    "geometry.vertical_tail_root_chord": {"value": 3.449, "unit": "m", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.vertical_tail_tip_chord": {"value": 1.702, "unit": "m", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.vertical_tail_aspect_ratio": {"value": 1.69, "unit": "ratio", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.dorsal_fin_area": {"value": 2.09, "unit": "m2", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.engine_axes_distance": {
+      "value": 7.112, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Between the two propellers' axes."
+    },
+    "geometry.propeller_to_fuselage": {"value": 0.685, "unit": "m", "source": "aom-2", "confidence": "manufacturer"},
+    "geometry.propeller_ground_clearance": {
+      "value": 1.05, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "note": "About, it depends on the load."
+    },
+    "geometry.spinner_behind_nose": {
+      "value": 5.0, "unit": "m", "source": "photos", "confidence": "estimate",
+      "how": "the spinner's tip, solved from photos by tools/fit_airframe.py: data/airframe-shape.json"
     },
     "geometry.fin_details": {
       "value": "The -110 standard added a dorsal extension ahead of the fin and ventral strakes; two vortex generators sit near the top front of the fin.",
@@ -775,8 +815,14 @@
       "note": "Below this the EICAS shows BETA."
     },
     "propeller.blade_angle_ground_idle": {
-      "value": -5.1, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary",
-      "note": "Feather and full reverse angles were not found."
+      "value": -5.1, "unit": "deg", "source": "bfu-dctob", "confidence": "secondary"
+    },
+    "propeller.blade_angle_feather": {
+      "value": 77.0, "unit": "deg", "source": "hartzell-159", "confidence": "manufacturer",
+      "note": "Within 0.5, at the 54 in station, as the reverse angle."
+    },
+    "propeller.blade_angle_reverse": {
+      "value": -15.1, "unit": "deg", "source": "hartzell-159", "confidence": "manufacturer"
     },
     "propeller.control_unit": {
       "value": "A Hartzell propeller control unit, moved by the power and condition levers, changes the blade pitch with engine oil.",
@@ -1110,16 +1156,22 @@
       "note": "Nominal: 6.75 in."
     },
     "gear.wheelbase": {
-      "value": 7.62, "unit": "m", "source": "faa-acdb", "confidence": "secondary",
-      "note": "25.0 ft, rounded to 0.1 ft. One source only."
+      "value": 7.413, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "also": [{"value": 7.62, "source": "faa-acdb"}],
+      "note": "The FAA database's figure is rounded."
     },
     "gear.main_gear_width_outer": {
       "value": 4.54, "unit": "m", "source": "faa-acdb", "confidence": "secondary",
       "note": "14.9 ft, between the outer edges of the main tyres. One source only."
     },
     "gear.track": {
-      "value": 4.0, "unit": "m", "source": "flight-1995", "confidence": "secondary",
-      "note": "About, as the flight test gives it."
+      "value": 3.22, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "also": [{"value": 4.0, "source": "flight-1995"}],
+      "note": "Between the middles of the two main legs' wheel pairs. The flight test's is an about."
+    },
+    "gear.main_wheels_behind_nose": {
+      "value": 9.275, "unit": "m", "source": "photos", "confidence": "estimate",
+      "how": "solved from side views of parked aircraft; the nose wheels, measured by themselves, agree to 0.03 m"
     },
     "gear.cockpit_to_main_gear": {
       "value": 7.62, "unit": "m", "source": "faa-acdb", "confidence": "secondary",
@@ -1845,12 +1897,9 @@
   ],
   "missing": [
     "Wing root chord, tip chord, sweep, dihedral and incidence, and a first-hand taper ratio: to be estimated from the span, the area and the three-view drawings.",
-    "Horizontal tail area, vertical tail area and fin height: to be scaled from the three-view drawings.",
-    "Fuselage outer width and height, propeller ground clearance and the engines' distance from the centre line: to be scaled from the three-view drawings.",
-    "An exact wheel track and wheelbase (about 4 m and a rounded 7.62 m are known): the model uses those two.",
+    "Fuselage outer width and height: measured from photos, data/airframe-shape.json.",
     "Door positions by frame or station: to be taken from photos and the side view.",
     "A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.",
-    "The propeller's type certificate data sheet (FAA P34NE): feather and full reverse blade angles and the pitch range will be estimates from similar six-blade propellers.",
     "The reduction gearbox ratio, the power turbine speed and the specific fuel consumption of the PW119B itself: the ratio is estimated at 15.4 and the fuel flow is fitted to the flight test's figures.",
     "The logic and arming conditions of the autofeather, and tables of take-off torque: an estimate after other PW100 installations will be needed.",
     "The engine start sequence in detail (starter cut-out speed, time limits, duty cycle): only the flight test's description is known.",

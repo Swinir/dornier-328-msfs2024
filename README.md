@@ -37,6 +37,13 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). The tests need Python only:
 bash tests/ci.sh
 ```
 
+The aircraft itself is made by scripts too: shapes, pictures, animations and the sim's files. A fresh clone and
+[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about ten minutes and fills `build/project/`:
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraft.py -- --install
+```
+
 Building and flying the package needs Microsoft Flight Simulator 2024 on Windows, with Developer Mode and the
 SDK. The tests cannot do that, so those checks are issues with the `needs sim` label.
 

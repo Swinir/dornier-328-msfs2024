@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import cfg  # noqa: E402
 import datasheet  # noqa: E402
 import make_package  # noqa: E402
+import package_values  # noqa: E402
 from model import reader  # noqa: E402
 
 FT = 0.3048
@@ -98,9 +99,10 @@ class TheModelAgrees(unittest.TestCase):
         self.assertAlmostEqual(self.point(4)[0][0], self.low[2], delta=0.02)
 
     def test_the_wheels_stand_on_the_ground_when_the_legs_have_given(self):
-        for number in range(3):
+        """The placeholder stands level, the aircraft of the photos lower at the nose: tests/legs_test.py."""
+        for number, nearer in enumerate((package_values.NOSE_DOWN, 0, 0)):
             place, travel = self.point(number)
-            self.assertAlmostEqual(place[2] + travel, self.low[1], delta=0.02)
+            self.assertAlmostEqual(place[2] + travel - nearer, self.low[1], delta=0.02)
 
 
 if __name__ == "__main__":
