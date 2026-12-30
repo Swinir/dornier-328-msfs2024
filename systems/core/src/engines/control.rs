@@ -44,7 +44,7 @@ pub struct Control {
     held: f64,
 }
 
-/// Percent NP that the electronic control holds with fuel while the blades cannot: at idle and in reverse.
+/// Percent NP that the electronic control holds with fuel while the lever has the blades: up to flight idle.
 fn least_np(one: &One) -> f64 {
     let fast = along(&[(levers::HIGH_TAXI, 0.0), (levers::MAX, 1.0)], one.condition);
     let reverse = (one.power / levers::REVERSE).clamp(0.0, 1.0);
@@ -73,7 +73,7 @@ impl Control {
         let freezes = broken && powered && !one.manual && levers::take_off(one.power);
         self.frozen = if freezes { Some(self.frozen.unwrap_or(one.nh)) } else { None };
 
-        let idles = one.power < 5.0 && one.condition >= levers::MIN && one.np > TURNS && one.nh > IDLE - 10.0;
+        let idles = one.power <= levers::BETA && one.condition >= levers::MIN && one.np > TURNS && one.nh > IDLE - 10.0;
         let error = if self.on && !cancelled && idles { least_np(one) - one.np } else { 0.0 };
         self.held =
             if error == 0.0 { towards(self.held, 0.0, 3.0, seconds) } else { self.held + error * GAIN * seconds };

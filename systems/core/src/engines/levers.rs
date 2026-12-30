@@ -13,6 +13,11 @@ pub const HIGH_TAXI: f64 = 76.7;
 pub const MAX: f64 = 100.0;
 /// Percent of the power lever in full reverse, as `min_throttle_limit` of `engines.cfg`.
 pub const REVERSE: f64 = -25.0;
+/// Percent of the power lever up to which it sets the angle of the blades itself, as `min_flight_beta_throttle_pos` of
+/// `engines.cfg`: from ground idle, 0, to here. Estimate: the simulator leaves the place open.
+pub const BETA: f64 = 10.0;
+/// Its stop at flight idle, where the governor has the blades already.
+pub const FLIGHT_IDLE: f64 = 10.5;
 /// Percent of the power lever above which it is in the take-off range. Estimate: the mark NORM T/O is at 93.
 const TAKE_OFF: f64 = 88.0;
 

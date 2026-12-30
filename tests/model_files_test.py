@@ -360,8 +360,14 @@ class LooksTest(unittest.TestCase):
     def test_the_dirt_over_the_paint_is_shown_by_the_choice_on_the_tablet(self):
         text = "\n".join(behaviours.code("exterior", [], nodes=["BODY_STATIC", "BODY_STATIC_WORN"]))
         self.assertIn("<NODE_ID>BODY_STATIC_WORN</NODE_ID>", text)
-        self.assertEqual(text.count("ASOBO_GT_Visibility_Code"), 1)
+        self.assertEqual(text.count("ASOBO_GT_Component_Visibility_Template"), 1)
         self.assertIn("(L:DO328_DIRT)", text)
+
+    def test_the_simulator_s_templates_are_those_of_the_library_that_is_included(self):
+        # all names of ASOBO_EX1 end so; those of the older library, which the package tool then does not find, do not
+        text = "\n".join(behaviours.code("exterior", [], nodes=["BODY_STATIC_WORN"]))
+        for name in re.findall(r'Use(?:Template|ParametersFn) Name="(\w+)"', text):
+            self.assertRegex(name, "_(Template|Helper|Parameters)$")
 
     def test_the_propeller_s_kind_is_in_its_extras(self):
         made = self.entry("PROPELLER")

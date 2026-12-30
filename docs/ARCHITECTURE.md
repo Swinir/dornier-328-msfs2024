@@ -217,16 +217,27 @@ something else, and again after a second if nothing came of it (`systems/sim/src
 |---|---|
 | Starter off (the buttons on the panel start it) | `STARTER1_SET` 0, `SET_STARTER1_HELD` 0 |
 | Ignition | `TURBINE_IGNITION_SWITCH_SET1` |
-| Fuel on, once the engine has lit, and off | `CONDITION_LEVER_1_SET`; the fuel valve is not touched |
+| Fuel on, once the engine has lit, and off | `TURB ENG CONDITION LEVER POSITION`, written; the sim takes no notice of `CONDITION_LEVER_1_SET`. The fuel valve is not touched |
 | Feather and back | `TOGGLE_FEATHER_SWITCH_1` |
 | NH, only while it is not what the sim's linear law gives | `TURB ENG COMMANDED N1 OVERRIDE ACTIVE` and `TURB ENG COMMANDED N1` |
 | Blade angle, only for the pitch lock, the overspeed governor and the guard against low pitch in flight | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
 | Both propellers at one speed | `TOGGLE_PROP_SYNC` |
+| Power lever, only in the air below flight idle, where its latch stops it | `GENERAL ENG THROTTLE LEVER POSITION` |
 
 While `L:DO328_SYSTEMS_STEPS` is 0 the condition levers, the feather and fire buttons and the start selectors in
 `data/cockpit-controls.json` send the sim's events themselves, so the engines start without the module too. A condition
-lever that a key or the sim's own start moves takes ours along. Ground idle, full NH and full reverse stand in
-`engines.cfg` and in the module; `tests/systems_test.py` compares them.
+lever that a key or the sim's own start moves takes ours along. Ground idle, full NH, full reverse and the end of the
+lever's range that sets the blades stand in `engines.cfg` and in the module; `tests/systems_test.py` compares them.
+
+A flight that begins on the runway or in the air is loaded cold, and a moment later the sim sets its engines running with
+its own condition levers at 0. The module takes such engines over as they are, with their fuel valves open. Three things in
+`engines.cfg` were found in the sim (1.9.37.0) and not in its pages: without `DisableMixtureControls` the condition levers
+give no fuel, without `oil_press_max` the engines run down although they burn, and without `min_flight_beta_throttle_pos`
+the blades stay at ground idle on the ground and push backwards at any power.
+
+`flight_model.cfg` has 71 keys of the simulator's old flight model, all neutral. The modern flight model does not use
+them, but without them the sim (1.9.37.0) throws the lift table away without a word: `LINEAR CL ALPHA` reads 0, the tail
+makes no force and the aircraft stays on the runway at any speed. `tests/make_package_test.py` has the list.
 
 ### Air, ice protection and oxygen
 

@@ -145,7 +145,7 @@ impl Propeller {
             self.floor = None;
         }
         // the solenoid drives the blades out of the ground range while the lever is above flight idle
-        let flies = !around.on_ground && one.power > 1.0 && one.np > 20.0;
+        let flies = !around.on_ground && one.power > levers::BETA && one.np > 20.0;
         let edge = if self.guarding { FLIGHT_IDLE } else { FLIGHT_IDLE - 2.0 };
         self.guarding = around.powered && (flies || one.idle_test) && one.blade < edge;
         self.guarding.then_some(FLIGHT_IDLE + 0.5)

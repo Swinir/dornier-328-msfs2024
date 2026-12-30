@@ -131,7 +131,8 @@ fn engine(one: &mut One, order: Orders) {
         governed.min(60.0 + (one.nh - 74.0) * 4.0).max(0.0) - order.blade.map_or(0.0, |blade| (blade - 30.0).max(0.0))
     };
     one.np = go(one.np, fast, 12.0);
-    let blade = if order.feather { 77.0 } else { order.blade.unwrap_or(if one.power > 5.0 { 30.0 } else { -5.1 }) };
+    let blade =
+        if order.feather { 77.0 } else { order.blade.unwrap_or(if one.power > levers::BETA { 30.0 } else { -5.1 }) };
     one.blade = go(one.blade, blade, 15.0);
     one.itt = 465.0 + one.power.max(0.0) * 3.0;
 }
@@ -245,7 +246,7 @@ fn the_simulator_s_own_flame_out_is_believed() {
     let mut scene = Scene::cruise();
     scene.inputs.each[0].burns = false;
     now.each = scene.now.each.clone();
-    now.begun = true;
+    now.begun = [true; 2];
     for _ in 0..400 {
         now.step(&scene.inputs, &scene.electrics, &Pulled::default(), Faults::default(), STEP);
     }
@@ -253,15 +254,15 @@ fn the_simulator_s_own_flame_out_is_believed() {
 }
 
 #[test]
-fn a_flight_that_begins_in_the_air_keeps_its_engines() {
-    let mut scene = Scene::cruise();
-    scene.now = Engines::default();
-    scene.inputs.each.iter_mut().for_each(|one| one.condition = 0.0);
-    let mut scene = scene.run(1.0);
+fn engines_that_run_when_they_are_taken_over_keep_running() {
+    let (warm, mut scene) = (Scene::cruise().inputs, Scene::cold().run(1.0));
+    assert!(scene.now.orders().iter().all(|orders| !orders.fuel));
+    scene.inputs = warm;
+    [0, 1].iter().for_each(|&side| scene.now.take_over(side));
+    let scene = scene.run(1.0);
     assert!(scene.now.orders().iter().all(|orders| orders.fuel && !orders.feather));
-    scene.inputs.each.iter_mut().for_each(|one| one.condition = 100.0);
-    let scene = scene.run(1.0).with(|inputs| inputs.each[0].condition = 0.0);
-    assert_eq!(scene.now.orders().map(|orders| orders.fuel), [false, true], "from then on the lever counts");
+    let scene = scene.with(|inputs| inputs.each[0].condition = 0.0);
+    assert_eq!(scene.now.orders().map(|orders| orders.fuel), [false, true]);
 }
 
 #[test]

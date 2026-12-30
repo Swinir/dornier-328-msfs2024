@@ -107,10 +107,8 @@ def groups(table, clips, lamps, nodes, cockpit):
         found.setdefault("LAMPS", []).extend(dimmed(number, code))
     for node in sorted(node for node in nodes if node.endswith(table["dirt"]["nodes"])):
         found.setdefault("DIRT", []).extend([
-            '\t\t\t<Component ID="%s" Node="%s">' % (node, node),
-            '\t\t\t\t<UseTemplate Name="ASOBO_GT_Visibility_Code">', controls.tag("NODE_ID", node, 5),
-            controls.tag("VISIBILITY_CODE", controls.escaped(table["dirt"]["code"]), 5),
-            "\t\t\t\t</UseTemplate>", "\t\t\t</Component>"])
+            '\t\t\t<UseTemplate Name="ASOBO_GT_Component_Visibility_Template">', controls.tag("NODE_ID", node, 4),
+            controls.tag("VISIBILITY_CODE", controls.escaped(table["dirt"]["code"]), 4), "\t\t\t</UseTemplate>"])
     for row in table["propellers"]:
         if row["slow"] in nodes and row["fast"] in nodes:
             found.setdefault("PROPELLER_VISIBILITY", []).extend([

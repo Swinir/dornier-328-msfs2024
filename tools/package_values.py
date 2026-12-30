@@ -189,6 +189,7 @@ VALUES = {
     "rated_n2": (lambda g: g("propeller.rpm_100_percent") * g("engine.gearbox_ratio"), None),
     "min_gov_rpm": (lambda g: g("propeller.np_min_governing") / 100 * g("propeller.rpm_100_percent"), None),
     "torque_table": (torque_table, None),
+    "full_fuel_flow": (lambda g: g("engine.sfc_takeoff") * g("engine.takeoff_power") / 0.45359237, "of the PW118"),
     "prop_moi": (lambda g: 0.7 * g("propeller.blades") * (g("propeller.diameter") / 2 * M) ** 3,
                  "the SDK's default formula, 0.7 x blades x (radius in ft) cubed"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),
