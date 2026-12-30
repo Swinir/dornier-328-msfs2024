@@ -105,6 +105,10 @@ sheet (with its source), the guess in `tools/package_values.py` or the template,
 Positions are in feet from the type certificate's datum; `tests/make_package_test.py` checks that the wheels, nose
 and tail are where the 3D model has them.
 
+Besides the wheels, the nose and the tail, `flight_model.cfg` has scrape points at the propeller tips, the wing tips
+and the belly between the main wheels, so that a leg that is up or a wing dipped too far ends on something.
+`tests/scrape_points_test.py` tips the aircraft about its wheels and holds the order of touching to the handbook.
+
 ### Building it
 
 This needs Microsoft Flight Simulator 2024 on Windows with Developer Mode on. The steps are the SDK's
