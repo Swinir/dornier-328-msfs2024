@@ -39,6 +39,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
+| `tablet/` | The app for the sim's tablet, in TypeScript. See [The tablet](#the-tablet). |
+| `tools/make_tablet_breakers.py` | Writes the app's list of circuit breakers, `tablet/src/pages/electrics/breakers.json`, from the systems and the 3D panels. |
+| `project/PackageSources/Copys/Do328Systems/` | The built app. Written by `npm run build` in `tablet/`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
 | `systems/` | The aircraft's systems, in Rust. See [The systems](#the-systems). |
@@ -79,8 +82,8 @@ project/
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-It has no sound or autopilot yet, and carries no passengers or baggage. It has one tank and
-one pump for each engine, manual flaps in place of hydraulic ones, and no reverse. Each has its own issue.
+It has no sound or autopilot yet, and carries no passengers or baggage. Each has its own issue. The sim itself moves the
+gear and the flaps without hydraulics: our module adds them, see "The systems".
 
 ### Where the numbers come from
 
@@ -115,14 +118,14 @@ What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is igno
 
 ## Tests
 
-`tests/ci.sh` runs suites; each suite is a name and a command in its `RUNS` table. Today there are two:
+`tests/ci.sh` runs suites; each suite is a name and a command in its `RUNS` table:
 
 | Suite | What it runs |
 |---|---|
 | `python` | Every `tests/*_test.py`, with `python -m unittest`. |
 | `avionics` | Every `avionics/test/*.test.ts`, with Node's own test runner. Needs Node 24 or newer and nothing from npm; without Node it is left out and `ci.sh` says so, except on GitHub, where that is an error. |
-
-| `module` | `systems/module.test.mjs`: loads the built module with a made-up sim and runs it. Needs Node, as above. |
+| `tablet` | Every `tablet/test/*.test.ts`, in the same way. |
+| `module` | `systems/module.test.mjs`: loads the built module with a made-up sim and runs it, and checks that it has every variable the tablet asks for. Needs Node, as above. |
 | `systems` | `systems/test.sh`: the form of the Rust sources, clippy's warnings, every Rust test. Needs Rust; without it it is left out in the same way. |
 
 When all suites pass, `ci.sh` stamps the files it tested (`.claude/hooks/guard.py stamp`). The commit hook
@@ -137,9 +140,16 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
+| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes, nose wheel. `notes.rs` has the conditions of the messages with their times. |
+| `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `parts.rs` has the inputs and the breakers. |
+| `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
+| `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
+| `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
+| `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
+| `systems/core/src/power.rs` | Asks for a system whether a breaker's place, a bus or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics. |
 | `systems/module.test.mjs` | Runs the built module without the sim. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
 
@@ -154,7 +164,7 @@ python tools/build_systems.py              # or with the kit's folder as its arg
 The systems read the switches and the sim's engines, and write variables of ours: `L:DO328_DC_ESS_VOLTS` and the like for
 the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting `L:DO328_FAIL_<NAME>` to 1, with a name
 from `faults.rs`, makes that part fail. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
-for what it must know itself: its lights and its starters.
+for what it must know itself: its lights, its starters and its electric fuel pumps.
 
 Each of the 182 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Those of the
 inverters, of the second generator's control unit, of the small buses and of the bars in the DC TIE and NON ESS buttons
@@ -167,6 +177,87 @@ For the lights that shine on something the module opens their line in the sim's 
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
 module does not run, the sim's circuit feeds them all.
 
+### The hydraulics
+
+The electrics' results feed the hydraulics: the main pump runs on either bus of alternating current, the standby pump
+on direct current. `systems/sim/src/hydraulics.rs` links them to the sim, `reads.rs` and `results.rs` beside it say
+which variable is what.
+
+**The sim owns the movement, the module corrects it.** The sim moves the gear and the flaps by their levers, in the
+times that `flight_model.cfg` gives. The module works out how far the pressure would have brought them, and sets the
+sim's position only where the two differ. So with good pressure it writes nothing, and without the module the gear and
+the flaps still move. It treats these variables of the sim so:
+
+| Variable | When the module sets it |
+|---|---|
+| `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
+| `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
+| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, or the BRAKE selector is at MAX |
+| `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
+| event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
+
+The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
+`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read
+them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
+model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+
+The cockpit model has no hand pump yet. It is ready as `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
+(1 charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 to 1, to and fro). Until then the sim's event
+`GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps.
+
+### The engines and propellers
+
+The engines are the sim's: thrust, torque, the speeds NH (its N1) and NP, fuel flow. Our module gives them orders, and
+works out what the sim's simple engine cannot show, in `L:DO328_ENG_...`: the temperature until NH is past 72 %, oil
+pressure and temperature, ignition, the propellers' oil. The screens read those and fall back to the sim's values while
+the module does not run (`ours` in `avionics/src/kit/supply.ts`). Each order goes out only when the sim's engine does
+something else, and again after a second if nothing came of it (`systems/sim/src/engines/tell.rs`):
+
+| Order | How |
+|---|---|
+| Starter off (the buttons on the panel start it) | `STARTER1_SET` 0, `SET_STARTER1_HELD` 0 |
+| Ignition | `TURBINE_IGNITION_SWITCH_SET1` |
+| Fuel on, once the engine has lit, and off | `CONDITION_LEVER_1_SET`; the fuel valve is not touched |
+| Feather and back | `TOGGLE_FEATHER_SWITCH_1` |
+| NH, only while it is not what the sim's linear law gives | `TURB ENG COMMANDED N1 OVERRIDE ACTIVE` and `TURB ENG COMMANDED N1` |
+| Blade angle, only for the pitch lock, the overspeed governor and the guard against low pitch in flight | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
+| Both propellers at one speed | `TOGGLE_PROP_SYNC` |
+
+While `L:DO328_SYSTEMS_STEPS` is 0 the condition levers, the feather and fire buttons and the start selectors in
+`data/cockpit-controls.json` send the sim's events themselves, so the engines start without the module too. A condition
+lever that a key or the sim's own start moves takes ours along. Ground idle, full NH and full reverse stand in
+`engines.cfg` and in the module; `tests/systems_test.py` compares them.
+
+### Air, ice protection and oxygen
+
+Who owns what:
+
+| Ours, in `systems/` | The sim's |
+|---|---|
+| Bleed air, packs, fans, temperatures, the pressure in the cabin, the timing of the boots, what each heater and valve does without power, the detector, oxygen, every message and lamp of these | The ice that grows and what it does to the flying, a pitot probe that freezes, and the switches of bleed air, engine intakes, probes and dump, which we read |
+
+The sim also works out a cabin pressure of its own from `[PRESSURIZATION]` in `systems.cfg`. Nothing of ours reads it,
+except the screens while the module does not run.
+
+So that a dead heater of ours is felt, the sim's pitot heat, propeller heat and structural de-icing each hang on a line
+of `systems.cfg`, which `systems/sim/src/air/heat.rs` opens and closes by its number, as with the lights. The airframe
+sheds ice only while the boots go through a turn with air behind them; the sim calls that kind of de-icing electrical,
+the only one that hangs on a circuit. Two things follow the button alone, for the sim has no circuit for them: the
+windshield and the engine intakes. And the sim has one switch for both propellers, so one that works keeps both free.
+
+What other systems get and give:
+
+| Variable or field | Meaning |
+|---|---|
+| `L:DO328_BLEED_LH_FLOW`, `_RH_FLOW`; `taken` in `systems/core/src/air/bleed.rs` | Air taken from each engine in kg/s, for engine control. One pack takes 0.17 in the economy mode. |
+| `speed` in the inputs of `systems/core/src/air.rs` and `systems/core/src/ice.rs` | Percent of each gas generator's speed. `bleed::ports` makes pressure and heat of both bleed ports from it, until engine control gives them. |
+| `apu_speed` | The sim's auxiliary power unit, until ours is there. |
+| `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
+| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen. |
+
+`systems/sim/src/air/results.rs` lists every variable that they write. The screens read them through
+`avionics/src/kit/air.ts`; while the module does not run, they estimate from the switches as before.
+
 The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
 than its sources, or asks for something that the sim does not have.
 
@@ -176,6 +267,32 @@ newer than the first WebAssembly, the part `StackSizesSection` from the kit's li
 Rust's linker writes. The sim's console tells what is wrong: search it for `WASM`. It has to end with `Module
 do328.wasm initialized`, and the variable `L:DO328_SYSTEMS_STEPS` then grows by 20 a second. Seen on 2026-12-30.
 
+### The fuel
+
+The sim keeps the fuel, burns it and works out weight and balance; our systems decide what moves it. `[FUEL_SYSTEM]` in
+`flight_model.cfg` has the six tanks, the two jet pumps, the two electric pumps and the five valves of the aircraft, and
+fuel runs there from the inner to the outer tank and on to the feeder. An engine starves in the sim when no pump of an
+open valve reaches it.
+
+| Who | What |
+|---|---|
+| The sim | Pounds in each tank, fuel flow, starving. Its fuel menu and its own start and stop work as usual. |
+| The core | Which pump has pressure and which valve is open, by switches, buses, breakers, engine speed and failures. |
+| `systems/sim/src/fuel.rs` | Tells the sim's pumps 3 and 4 (electric) and valves 1 to 5 (jet pumps, shut-off, crossfeed) with `FUELSYSTEM_PUMP_SET` and `FUELSYSTEM_VALVE_SET`, only when one is not as the core has it. Nothing else may switch them. The numbers are those of `flight_model.cfg`; `tests/systems_test.py` compares them. |
+
+Only refuelling on the ground writes into the sim's tanks. The panel under the wing is not in the 3D model yet; its
+switches are the variables `L:DO328_REFUEL_MASTER`, `L:DO328_REFUEL_TRUCK` (a truck is coupled), `L:DO328_REFUEL_VALVE_LH`
+and `_RH` (1 refuel, 2 defuel) and `L:DO328_REFUEL_TRANSFER` (1 to the left wing, 2 to the right one). The amount is set
+with the cockpit's REFUEL QTY switch.
+
+The engines' shut-off valves follow the condition levers, `L:DO328_CONDITION_L` and `_R`, open from 10 percent, until the
+engine control gives the order itself (`wanted` in `parts.rs`), and the fire buttons. Results are `L:DO328_FUEL_...`,
+listed in `systems/sim/src/fuel/results.rs`: `L:DO328_FUEL_PRSS_LH` is the pressure at the left engine. The screens
+read them through `avionics/src/kit/fuel.ts`, which names what they read of the sim's while the module does not run.
+
+Not tried in the sim yet: whether fuel runs from tank to tank as fast as the lines say, whether the engines stop
+without pump pressure, and whether the pumps and valves obey the two events.
+
 ## The screens
 
 The fourteen glasses of the cockpit are pages that the sim's JavaScript engine draws. `avionics/` holds them:
@@ -183,7 +300,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `route.ts` (the flight plan), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
@@ -192,7 +309,8 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 A screen has two halves. `step` turns the sim's values into a plain picture, and holds every decision; `draw` puts that
 picture on a canvas. So the first is tested without a sim or a browser. `sim.ts` alone knows the sim: it reads the
 values a screen lists in `sources`, calls `step` and `draw`, sends what `step` asks for, dims the picture by the
-cockpit's knob and leaves the glass dark without supply. The letters are strokes of our own: no font file is needed.
+cockpit's knob and leaves the glass dark without supply. A variable that our systems write may name others that are read
+while they do not run. The letters are strokes of our own: no font file is needed.
 
 To change a screen, with Node 24 or newer, in `avionics/`:
 
@@ -207,6 +325,65 @@ The built pages are in git, so the aircraft builds without Node. `tests/avionics
 `sources.txt` with today's sources and fails when they are out of date. All fourteen screens draw in the sim on
 our own power, seen on 2026-12-30. The sim takes a new picture of a page only when a style or an element of it changes:
 paint on a canvas does not count, so `kit/sim.ts` changes a style after each picture.
+
+## The tablet
+
+The app "Do 328 systems" shows on the sim's own tablet (EFB) what the systems do. It works nothing out itself: every
+state and number is a variable that `systems/sim/` writes.
+
+| Path | What it holds |
+|---|---|
+| `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
+| `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
+| `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/` is a schematic, `aircraft.ts` the choice between clean and dirty. |
+| `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
+| `tablet/test/` | The tests. `scenes.json` has made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/module.test.mjs`. |
+
+**A new page** is a schematic as data: parts with their place on a grid, wires with their corners, and for each the
+variables that tell its state. Write it as `tablet/src/pages/electrics/` does and give it to its page in
+`tablet/src/pages/index.ts` as `scheme` in place of `waiting`. The tests then check it for wires without an end and
+boxes that cover each other. Add its variables to the names in `systems/module.test.mjs`.
+
+**States** have a colour, a sign and a word each: live, ready, no power, fault. The app also says when the module does
+not run (`L:DO328_SYSTEMS_STEPS` is 0) or stands still.
+
+**Clean or dirty** is `L:DO328_DIRT`, 0 or 1. The app writes it, and stores the choice in the sim under `do328.dirt`. It
+sets it when the tablet starts, not only when somebody opens the app.
+
+To change the app, with Node 24 or newer, in `tablet/`:
+
+```
+npm ci                                     # once
+npm run picture -- pictures                # one picture a state
+npm run preview                            # pictures/preview.html, for a normal browser
+npm test
+npm run build                              # checks the types and writes the app; commit it too
+```
+
+The tablet looks for apps in `html_ui/efb_ui/efb_apps/`. Folder, script and the app's internal name have to be the same,
+`Do328Systems`, or it leaves the app out. It is shown for aircraft with our `atc_model` only (`compatibleAircraftModels`).
+The app keeps to the
+[public contract](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/electronic-flight-bag-api/) of
+the tablet's app class and uses the two globals that the tablet has; it brings no library along.
+
+**The tablet in the cockpit** is not there yet; until then the app is in the tablet's window. By the
+[documentation](https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/cockpit/adding-an-efb/)
+it takes a support and a node in the 3D model, and the sim's own tablet attached to the node:
+
+1. A support and a node `ATTACH_POINT_EFB` in a new file in `tools/blender/cockpit/`, listed in its `build.py`. A free
+   place, by the places of the other parts and not yet looked at in a picture: the captain's window belt between the lamp
+   box (y -2.025) and the headset hook (y -2.462), with the middle of the glass near (-0.80, -2.28, 0.07) in the axes of
+   `places.py`, turned towards the eye at (-0.455, -2.480, 0.300). That is some 0.46 m from the eye. The glass of 10.9
+   inches is about 0.25 m by 0.18 m with its frame (estimate). The hatch below it (its upper edge is at z -0.056) and the
+   wheel at full deflection have to stay free.
+2. A section more in `attached()` of `tools/model/modular.py`:
+   `attachment = "SimAttachments\Instruments\Asobo_Tablet_Generic\model\TABLET_Generic_10_9.xml"`,
+   `attach_to_node = "ATTACH_POINT_EFB"`, `attach_to_model = "interior"`, `attach_to_model_minsize = 1`, and an `alias`.
+   There is a smaller `TABLET_Generic_8_3.xml`.
+3. The behaviour templates `ASOBO_IT_EFB_Visibility_Template` for the support and `..._Toggle_Template` for a place to
+   click that shows and hides it, through `data/model-behaviours.json`.
+4. A row in `CAMERAS` of `tools/package_cameras.py`, of the kind `PANEL`. The sim has no view of its own for the tablet.
 
 ## Numbers of the real aircraft
 

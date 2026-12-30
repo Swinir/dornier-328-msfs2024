@@ -17,18 +17,19 @@ declare -A RUNS=(
 	[python]="$PY -m unittest discover -s tests -p *_test.py"
 )
 ORDER=(python)  # how the suites run and are listed
-# The screens' own tests need Node 24 or newer, which reads TypeScript as it is. Without it they are left out, loudly,
-# except on GitHub, where it is always there.
+# The tests of the screens and of the tablet need Node 24 or newer, which reads TypeScript as it is. Without it they
+# are left out, loudly, except on GitHub, where it is always there.
 NODE="$(command -v node || true)"
 if [ -n "$NODE" ] && [ "$("$NODE" -p 'process.versions.node.split(".")[0] >= 24')" = true ]; then
 	RUNS[avionics]="$NODE --test avionics/test/*.test.ts"
+	RUNS[tablet]="$NODE --test tablet/test/*.test.ts"
 	RUNS[module]="$NODE --test systems/module.test.mjs"
-	ORDER+=(avionics module)
+	ORDER+=(avionics tablet module)
 elif [ -n "${GITHUB_ACTIONS:-}" ]; then
 	echo "::error::Node 24 or newer is not installed"
 	exit 1
 else
-	echo "left out: the tests of avionics/ and of the built module need Node 24 or newer"
+	echo "left out: the tests of avionics/, of tablet/ and of the built module need Node 24 or newer"
 fi
 # The systems' tests need Rust. The same rule.
 if command -v cargo > /dev/null; then

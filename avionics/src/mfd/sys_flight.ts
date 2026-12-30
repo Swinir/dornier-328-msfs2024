@@ -1,5 +1,6 @@
 /** The FLIGHT CONTROL page: surfaces, trims, roll spoilers and flaps. AOM volume 2, PDF pages 333 to 336 and 587. */
 import type { Colour } from "../kit/colours.ts";
+import { told } from "../kit/hydraulics.ts";
 import { clamp } from "../kit/numbers.ts";
 import { polar } from "../kit/pen.ts";
 import { box, line, note, notes, type Parts, ring, shape, tip, value, words } from "./parts.ts";
@@ -61,7 +62,10 @@ function flaps(now: Now): Parts {
   // in transit amber, at the lever's position cyan
   const colours = angles.map((angle): Colour => Math.abs(angle - wanted) < 1 ? "cyan" : "amber");
   const spoiler = (up: number): number => clamp((up * STOP / 100 - START) / (STOP - START), 0, 1) * SPOILER;
-  const [left, right] = [spoiler(-now.aileron1), spoiler(now.aileron2)], y = (angle: number) => HINGE + angle * DEGREE;
+  // ours follow the pressure too; without them, estimated from the ailerons
+  const [left, right] = told(now) ? pair(now, "spoiler").map(up => up / 100 * SPOILER)
+    : [spoiler(-now.aileron1), spoiler(now.aileron2)];
+  const y = (angle: number) => HINGE + angle * DEGREE;
   return [
     block(76, 54, HINGE, left), block(548, 54, HINGE, right), words("ROLL", 103, 534), words("ROLL", 575, 534),
     [103, 575].map(x => line([[x - 30, 547], [x + 30, 547]], { width: 2 })),
@@ -83,7 +87,8 @@ export function flightControl(now: Now): Parts {
       [free && ias >= LIMITED, "RUDDER NOT LIMITED", "amber"],
       [!free && ias >= LIMITED, "RUDDER LIMITED", "cyan"],
     ]),
-    Math.abs(left - right) > 3 && note("FLAP ASYM", 347, 560, "amber", 150),
+    on(now.flapApart) || Math.abs(left - right) > 3 ? note("FLAP ASYM", 347, 560, "amber", 150)
+      : on(now.flapFail) && note("FLAP CTRL FAIL", 347, 560, "amber", 180),
     ring(342, 292, 3, { fill: "white" }),
   ];
 }

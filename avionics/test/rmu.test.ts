@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { rmu } from "../src/small/rmu.ts";
+import { enginesOf } from "../src/small/rmu_engine.ts";
+import { SAMPLES } from "../src/small/rmu_sources.ts";
 import { shows } from "./fake.ts";
 
 /** A unit that is on, with hands for its keys: `press` pushes and lets go, `turn` clicks a knob. */
@@ -177,4 +179,11 @@ test("limits and cautions of the engine pages", () => {
   const one = shows(rmu(1), "engine", { itt1: 810, batteryFail2: 1 });
   assert.ok(one.includes("99.8") && one.includes("MSG") && one.includes("810"));
   assert.ok(shows(rmu(1), "engine2").includes("BATT 1 FAIL"));
+});
+
+test("a failed fuel gauge shows on the engine page", () => {
+  const fuel = (changed: object) => enginesOf({ ...SAMPLES.engine, ...changed }, 1).rows.find(one => one.name === "FQ");
+  assert.deepEqual([fuel({})?.left, fuel({})?.leftColour], ["1450", "white"]);
+  assert.deepEqual([fuel({ fuelShown1: 1 })?.left, fuel({ fuelShown1: 1 })?.leftColour], ["1450C", "amber"]);
+  assert.equal(fuel({ fuelShown2: 2 })?.right, "----");
 });

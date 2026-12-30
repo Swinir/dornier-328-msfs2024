@@ -1,13 +1,12 @@
 /** The CPCS/OXYGEN page: cabin pressure and oxygen. AOM volume 2, PDF pages 121 to 126 and 605. */
+import { cabinOf, told } from "../kit/air.ts";
 import type { Colour } from "../kit/colours.ts";
 import { clamp } from "../kit/numbers.ts";
 import { band, box, line, note, notes, type Parts, tip, value, words } from "./parts.ts";
 import { type Now, on } from "./sources.ts";
 
-/** The oxygen bottle is not simulated and stays full. Estimate. */
-const OXYGEN = 100;
-/** Feet of cabin altitude at which the masks fall by themselves, estimate from the setting in PDF page 126. */
-const MASKS = 14000;
+/** While our systems do not run the bottle is full, and the masks fall at this cabin altitude in feet. Estimates. */
+const FULL = 100, MASKS = 14000;
 
 interface Scale {
   x: number; low: number; high: number;                     // of the whole line
@@ -28,7 +27,9 @@ function scale({ x, low, high, good, at, colour, ticks }: Scale): Parts {
 }
 
 export function cabin(now: Now): Parts {
-  const { cabinAltitude: high, cabinPressure: press, cabinRate: rate } = now, manual = on(now.pressureManual);
+  const { altitude: high, pressure: press, rate } = cabinOf(now), manual = on(now.pressureManual);
+  const oxygen = told(now) ? now.oxygen : FULL, set = !manual && on(now.elevationSet);
+  const flows = told(now) ? on(now.oxygenFlows) : on(now.masks) || high > MASKS;
   const heights = band(high, [[-1500, "red"], [9500, "white"]], "red");
   const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
   const rates = band(Math.abs(rate), [[1000, "white"], [2500, "amber"]], "red");
@@ -43,12 +44,14 @@ export function cabin(now: Now): Parts {
       ticks: [-2500, -2000, -1500, -500, 0, 500, 1500, 2000, 2500] }),
     words("UP", 404, 170), words("DN", 404, 450),
     words("CTRL MODE", 610, 176), note(manual ? "MAN" : "AUTO", 610, 204, "cyan", 70),
-    // no elevation is chosen: neither the panel's knob nor the flight management gives one yet
-    words("LAND ELEV", 610, 252), value("-----", 600, 280, 78, "FT"),
+    words("LAND ELEV", 610, 252),
+    value(set ? String(now.elevation) : "-----", 600, 280, 78, "FT", set ? "green" : "white"),
+    notes(600, 344, 156, [[on(now.cpcsFail), "AUTO CTRL FAIL", "amber"], [on(now.cpcsDiffers), "MISCOMPARE", "amber"]]),
     line([[32, 498], [698, 498]], { width: 2 }), words("OXY QTY 1", 176, 520),
     line([[178, 760], [178, 540]], { width: 2 }), box(178, 560, 14, 90, { width: 2 }),
-    tip(174, 760 - OXYGEN * 2, 90, "white", 18), value(String(OXYGEN), 92, 620, 56, "%"),
-    notes(600, 600, 156, [[true, on(now.oxygenOff) ? "PAX OFF" : on(now.masks) || high > MASKS ? "PAX ON" : "PAX AUTO",
-      "cyan"]]),
+    tip(174, 760 - oxygen * 2, 90, "white", 18), value(oxygen.toFixed(0), 92, 620, 56, "%"),
+    notes(600, 600, 156, [[true, on(now.oxygenOff) ? "PAX OFF" : flows ? "PAX ON" : "PAX AUTO",
+      "cyan"], [on(now.crewLow), "CREW PRSS LOW", "red"], [on(now.paxLow), "PAX PRSS LOW", "red"],
+    [on(now.oxygenBlind), "OXY QTY FAIL", "amber"], [on(now.oxygenLittle), "OXY QTY LOW", "amber"]]),
   ];
 }

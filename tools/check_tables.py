@@ -105,7 +105,8 @@ SAME = [
 ]
 
 # In a named part (Name:LeftPump #Source:LeftWing), the fields that hold the names of other parts of the section.
-REFERENCES = ("Source", "Destination", "DestinationLine", "Connection", "SupplierCfg", "ConsumerCfg")
+REFERENCES = ("Source", "Destination", "DestinationLine", "InputOnlyLines", "OutputOnlyLines", "Connection",
+              "SupplierCfg", "ConsumerCfg")
 
 # The electrics of systems.cfg: the numbers a supplier of each type must have, and those of which a consumer has two.
 ELECTRICS = CFG + "system/modular-electrical-system-information/"

@@ -57,21 +57,176 @@ faults! {
     ShortEssential = "SHORT_ESS",
     /// The relay between the main buses does not close.
     Tie = "DC_TIE",
+    /// The hydraulic main pump gives nothing.
+    HydMainPump = "HYD_MAIN_PUMP",
+    /// The standby pump.
+    HydStandbyPump = "HYD_STBY_PUMP",
+    /// The main pump's regulator lets the pressure run up.
+    HydRegulator = "HYD_REGULATOR",
+    /// The main hydraulic system loses its oil.
+    HydLeak = "HYD_LEAK",
+    /// The auxiliary reservoir loses its oil.
+    AuxLeak = "HYD_AUX_LEAK",
+    /// The priority valve does not move.
+    PriorityValve = "HYD_PRIO_VALVE",
+    /// Proximity switch A, in the main reservoir.
+    ProxiA = "PROXI_A",
+    /// B, in the main reservoir too.
+    ProxiB = "PROXI_B",
+    /// C, in the auxiliary reservoir.
+    ProxiC = "PROXI_C",
+    /// The gear's selector valve does not move.
+    GearValve = "GEAR_VALVE",
+    /// An uplock tells that it is locked while the gear is down.
+    GearUplock = "GEAR_UPLOCK",
+    /// The right flap stands still.
+    FlapJam = "FLAP_JAM",
+    /// The flap control unit.
+    FlapControl = "FLAP_CTRL",
+    /// The anti-skid system.
+    AntiSkid = "ANTI_SKID",
+    /// The nose wheel steering.
+    Steering = "NWS",
+    /// The accumulator of the emergency and parking brake loses its pressure.
+    ParkLeak = "PARK_BRAKE_LEAK",
+    /// The left engine's fire goes out and does not stay lit.
+    FlameOut1 = "ENG_FLAMEOUT_LH",
+    /// The right one's.
+    FlameOut2 = "ENG_FLAMEOUT_RH",
+    /// The left engine gets too much fuel at its start.
+    HotStart1 = "ENG_HOT_START_LH",
+    /// The right one.
+    HotStart2 = "ENG_HOT_START_RH",
+    /// The left engine does not speed up to idle at its start.
+    HungStart1 = "ENG_HUNG_START_LH",
+    /// The right one.
+    HungStart2 = "ENG_HUNG_START_RH",
+    /// The left engine's electronic control fails.
+    EngineControl1 = "ECU_LH",
+    /// The right one's.
+    EngineControl2 = "ECU_RH",
+    /// The left engine loses its oil.
+    OilLoss1 = "ENG_OIL_LH",
+    /// The right one.
+    OilLoss2 = "ENG_OIL_RH",
+    /// The left propeller does not feather.
+    Feathering1 = "PROP_FEATHER_LH",
+    /// The right one.
+    Feathering2 = "PROP_FEATHER_RH",
+    /// The left jet pump gives nothing.
+    JetPump1 = "JETPMP_LH",
+    /// The right one.
+    JetPump2 = "JETPMP_RH",
+    /// The left electric fuel pump gives nothing.
+    ElectricPump1 = "ELPMP_LH",
+    /// The right one.
+    ElectricPump2 = "ELPMP_RH",
+    /// AUTO does not start the left electric fuel pump.
+    PumpAuto1 = "ELPMP_AUTO_LH",
+    /// Nor the right one.
+    PumpAuto2 = "ELPMP_AUTO_RH",
+    /// The pumps between the tanks of the left wing stand still.
+    Transfer1 = "FUEL_TRANSFER_LH",
+    /// Those of the right wing.
+    Transfer2 = "FUEL_TRANSFER_RH",
+    /// The left fuel gauge does not answer.
+    Gauge1 = "FUEL_QTY_LH",
+    /// The right one.
+    Gauge2 = "FUEL_QTY_RH",
+    /// One sensor of the left fuel gauge is broken.
+    Sensor1 = "FUEL_SENSOR_LH",
+    /// One of the right one.
+    Sensor2 = "FUEL_SENSOR_RH",
+    /// The low level sensors of the left wing do not answer.
+    LowSensor1 = "FUEL_LOW_LH",
+    /// Those of the right wing.
+    LowSensor2 = "FUEL_LOW_RH",
+    /// The left fuel shut-off valve stays where it is.
+    ShutOff1 = "FUEL_SOV_LH",
+    /// The right one.
+    ShutOff2 = "FUEL_SOV_RH",
+    /// The fuel crossfeed valve stays where it is.
+    Crossfeed = "FUEL_XFEED",
+    /// The left engine's fuel filter is blocked.
+    FuelFilter1 = "FUEL_FILTER_LH",
+    /// The right one's.
+    FuelFilter2 = "FUEL_FILTER_RH",
+    /// The left engine's high pressure bleed valve stays open.
+    BleedHigh1 = "BLEED_HP_LH",
+    /// The right one's.
+    BleedHigh2 = "BLEED_HP_RH",
+    /// The left main bleed valve no longer holds the pressure down.
+    BleedRegulator1 = "BLEED_REG_LH",
+    /// The right one.
+    BleedRegulator2 = "BLEED_REG_RH",
+    /// The left bleed air duct leaks.
+    BleedLeak1 = "BLEED_LEAK_LH",
+    /// The right one.
+    BleedLeak2 = "BLEED_LEAK_RH",
+    /// The crossbleed valve stays where it is.
+    BleedCross = "BLEED_CROSS",
+    /// The left pack's cold air unit is stuck.
+    Pack1 = "PACK_LH",
+    /// The right one's.
+    Pack2 = "PACK_RH",
+    /// The fan of the big screens stands still.
+    FanScreens = "FAN_EFIS",
+    /// The fan of the avionics.
+    FanAvionics = "FAN_AVIONIC",
+    /// The automatic cabin pressure controller gives up.
+    CabinControl = "CPCS_AUTO",
+    /// The rear outflow valve, the automatic one, stays where it is.
+    OutflowRear = "OUTFLOW_REAR",
+    /// The front outflow valve, the one for the hand.
+    OutflowFront = "OUTFLOW_FRONT",
+    /// A hole in the pressure cabin.
+    Hull = "HULL",
+    /// The boots in the middle of the wing do not fill.
+    BootWing = "BOOT_WING",
+    /// The boots of the left engine's intake do not fill.
+    BootIntake1 = "BOOT_INTAKE_LH",
+    /// Those of the right one.
+    BootIntake2 = "BOOT_INTAKE_RH",
+    /// The left propeller's heaters are broken.
+    PropellerHeat1 = "HEAT_PROP_LH",
+    /// The right one's.
+    PropellerHeat2 = "HEAT_PROP_RH",
+    /// The heaters of the left elevator horn and of the rudder horn.
+    HornHeat1 = "HEAT_HORN_LH",
+    /// The heater of the right elevator horn.
+    HornHeat2 = "HEAT_HORN_RH",
+    /// The heater of the left windshield.
+    ScreenHeat1 = "HEAT_WINDSHIELD_LH",
+    /// The heater of the right windshield.
+    ScreenHeat2 = "HEAT_WINDSHIELD_RH",
+    /// The heater of the left pitot probe.
+    PitotHeat1 = "HEAT_PITOT_LH",
+    /// The heater of the right one.
+    PitotHeat2 = "HEAT_PITOT_RH",
+    /// The heater of the standby one.
+    PitotHeat3 = "HEAT_PITOT_STBY",
+    /// The ice detector is broken.
+    IceDetector = "ICE_DETECTOR",
+    /// The oxygen bottle leaks.
+    OxygenLeak = "OXYGEN_LEAK",
+    /// The altitude switch does not let the passengers' masks fall.
+    MaskSwitch = "MASK_SWITCH",
 }
 
 /// The failures present now.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Faults(u64);
+pub struct Faults(u128);
 
 impl Faults {
     /// Whether this one is there.
     pub fn has(self, fault: Fault) -> bool {
-        self.0 & (1 << fault as u32) != 0
+        self.0 & (1u128 << fault as u32) != 0
     }
 
     /// Makes it come or go.
     pub fn set(&mut self, fault: Fault, there: bool) {
-        self.0 = self.0 & !(1 << fault as u32) | u64::from(there) << fault as u32;
+        self.0 = self.0 & !(1u128 << fault as u32) | u128::from(there) << fault as u32;
+        self.0 = self.0 & !(1 << fault as u32) | u128::from(there) << fault as u32;
     }
 }
 
@@ -81,7 +236,7 @@ mod tests {
 
     #[test]
     fn each_is_on_its_own() {
-        assert!(Fault::ALL.len() <= 64);
+        assert!(Fault::ALL.len() <= 128);
         for &one in Fault::ALL {
             let mut faults = Faults::default();
             faults.set(one, true);

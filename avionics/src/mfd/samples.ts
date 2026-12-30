@@ -1,5 +1,7 @@
 /** Made-up values for tests and pictures: a cruise with a flight plan, a localizer approach, the ramp, and faults. The
  * waypoints and the flight are invented. */
+import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
+import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
 import type { Now } from "./sources.ts";
 
 /** Both of a pair, for the values that are alike. */
@@ -30,7 +32,11 @@ const ENGINES = {
   ...twice("tq", 82.2, 82.5), ...twice("np", 80.7), ...twice("itt", 641, 640), ...twice("nh", 95.1, 95.4),
   ...twice("oilHeat", 80), ...twice("oilPress", 60, 61), ...twice("igniting", 0), ...twice("burning", 1),
   ...twice("blade", 38), ...twice("flow", 770, 775), ...twice("used", 279, 280), ...twice("valve", 1),
-  ...twice("feed", 30), ...twice("fuel", 880, 905), ...twice("pump", 0), ...twice("jetOff", 0), crossFeed: 1, apu: 0,
+  ...twice("feed", 20), ...twice("fuel", 880, 905), ...twice("fuelShown", 0), ...twice("inner", 162, 187),
+  ...twice("outer", 633), ...twice("feeder", 85), ...twice("fuelInexact", 0), ...twice("fuelLow", 0),
+  ...twice("filter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
+  ...twice("pumpAcross", 0), ...twice("jetFail", 0), ...twice("jetAcross", 0), ...twice("tankHeat", -10),
+  ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0,
   ...twice("usedFrom", 0), ...twice("counted", 0), calculated: 0,
 };
 const POWER = {
@@ -40,6 +46,7 @@ const POWER = {
   ...twice("low", 26), truSwitch: 1, tru: 0,
 };
 const SYSTEMS = {
+  ...SILENT, ...SILENT_ONE, ...SILENT_PAIRS,
   elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
   ...twice("flap", 0), lever: 0, rudderFree: 0,
   ...twice("brake", 40, 42), parking: 0, antiSkid: 1, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
@@ -72,19 +79,36 @@ export const SAMPLES = {
     ...twice("has", 0), ...twice("hasDme", 0), ...twice("adfSignal", 0), ...twice("tq", 0), ...twice("np", 0),
     ...twice("nh", 0), ...twice("itt", 18), ...twice("oilHeat", 18), ...twice("oilPress", 0), ...twice("burning", 0),
     ...twice("blade", 80), ...twice("flow", 0), ...twice("used", 0), ...twice("valve", 0), ...twice("feed", 0),
+    ...twice("pump", 1), ...twice("jetFail", 1), ...twice("tankHeat", 18), ...twice("feedHeat", 18), chosen: 1800,
     ...twice("amps", 0), ...twice("main", 24.4), ...twice("bus", 24.3), ...twice("extra", 0), essential: 24.3, hydraulicBus: 24.2,
     dcTie: 1,
     ...twice("alternator", 0), ...twice("phase", 0), ...twice("inverter", 1, 0), ...twice("bleed", 0),
     ...twice("packOff", 1), cabinAltitude: 1370, cabinPressure: 0, elevator: 0, ...twice("aileron", 0), rudder: 0,
     ...twice("brake", 180, 260), standby: 0, door0: 100, door1: 100, exit2: 1,
   },
+  /** The main hydraulic system has lost its oil, and the hand pump's cover is open. */
+  leak: {
+    ...cruise, ...HEALTHY, hydPsi: 2880, hydBrakePsi: 1790, hydStandbyRuns: 3, hydRollOnly: 1, hydQtyLow: 1,
+    hydAccuLow: 1, hydCover: 1, hydProxi: 1, spoiler1: 60, steeringFail: 1, flapFail: 1,
+  },
   faults: {
     ...cruise, failHeading: 1, wpId: "", route: [], ...twice("genFail", 0, 1), ...twice("amps", 420, 0),
     ...twice("burning", 1, 0), ...twice("nh", 95, 8), ...twice("oilPress", 58, 6), ...twice("tq", 104, 0),
     ...twice("np", 100, 4), ...twice("itt", 812, 120), ...twice("feed", 28, 0), ...twice("valve", 1, 0),
-    ...twice("flow", 890, 0), ...twice("fuel", 60, 640), dcTie: 1, acTie: 1, ...twice("alternator", 1, 0), crossFeed: 0, ...twice("flap", 9, 14),
+    ...twice("flow", 890, 0), ...twice("fuel", 60, 640),
+    ...twice("feeder", 60, 85), ...twice("outer", 0, 555), ...twice("inner", 0), ...twice("fuelLow", 1, 0),
+    ...twice("pump", 0, 1), ...twice("jetFail", 0, 1), crossOpen: 1, dcTie: 1, acTie: 1, ...twice("alternator", 1, 0),
+    crossFeed: 0, ...twice("flap", 9, 14),
     lever: 1, mainOff: 1, antiSkid: 0, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
     ...twice("bleed", 1, 0), cabinAltitude: 11200, cabinRate: 1400, cabinPressure: 3.1, pressureManual: 1, ice: 6,
     ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1,
+  },
+  /** Our systems run, and much is wrong with the air. */
+  air: {
+    ...cruise, ...HEALTHY_PAIRS, ...HEALTHY_ONE, ...twice("mainValve", 2, 1), highValve2: 2, crossValve: 2, bleedLeak1: 1,
+    bleedHot1: 1, packHot1: 1, packFan2: 1, mixingFail: 1, cpcsFail: 1, cpcsDiffers: 1, oxygen: 62, oxygenLittle: 1,
+    oxygenFlows: 1, crewLow: 1, iceSingle: 1, airfoilFail: 1, boot2: 1, boot4: 2, intakeBoot1: 1, intakeBoot2: 2,
+    ...twice("intake", 1), propFail2: 1, frontPane1: 2, sidePane2: 2, iceLow1: 1, iceBlind2: 1, detected: 1,
+    detectorFail: 1,
   },
 } satisfies Record<string, Now>;

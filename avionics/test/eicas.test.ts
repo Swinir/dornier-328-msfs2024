@@ -5,6 +5,7 @@ import { ADVISORIES } from "../src/eicas/advisories.ts";
 import { CAUTIONS } from "../src/eicas/cautions.ts";
 import { eicas } from "../src/eicas/eicas.ts";
 import { angle, GENERATOR, HEAT, PROPELLER, TORQUE } from "../src/eicas/scales.ts";
+import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
 import { fake, shows } from "./fake.ts";
 
 const shown = eicas(1), { samples } = shown;
@@ -108,8 +109,26 @@ test("fuel in kilograms, amber when a wing runs low", () => {
   const { run } = start("cruise", { fuel1: 2204.6, flow1: 220.46 });
   const { fuel, flow, fuelColour } = run(0.1).engines.sides[0];
   assert.deepEqual([fuel, flow, fuelColour], ["1000", "100", "white"]);
-  assert.equal(run(9, { fuel1: 240 }).engines.sides[0].fuelColour, "white");
-  assert.equal(run(2).engines.sides[0].fuelColour, "amber");
+  assert.equal(run(1, { fuelLow1: 1 }).engines.sides[0].fuelColour, "amber");
+  assert.equal(run(1, { fuelLow1: 0, feeder1: 165 }).engines.sides[0].fuelColour, "amber");
+});
+
+test("a failed fuel gauge leaves the calculated figure or dashes", () => {
+  const { run, lines } = start("cruise", { fuel1: 2204.6, fuelShown1: 1, fuelFail1: 1 });
+  const { fuel, fuelColour } = run(0.1).engines.sides[0];
+  assert.deepEqual([fuel, fuelColour], ["1000C", "amber"]);
+  assert.equal(run(1, { fuelShown1: 2 }).engines.sides[0].fuel, "----");
+  assert.ok(lines().includes("L FUEL QTY FAIL"));
+});
+
+test("the fuel system's own conditions become messages", () => {
+  const told = (changed: Partial<Seen>, sample = "cruise") => start(sample, changed).lines(6);
+  assert.deepEqual(told({ pumpFail2: 1, jetFail1: 1 }), ["FUEL JETPMP FAIL", "FUEL ELPMP FAIL", "END"]);
+  assert.deepEqual(told({ crossFeed: 1, crossFail: 1 }), ["FUEL XFEED FAIL", "FUEL XFEED ACTIVE", "END"]);
+  assert.deepEqual(told({ feedHeat1: 2, tankHeat2: -39 }), ["FUEL TANK TEMP", "FUEL FEED TEMP", "END"]);
+  assert.deepEqual(told({ feed1: 3, valveFail2: 1 }), ["L FUEL PRSS LOW", "R FUEL SOV FAIL", "END"]);
+  // page 87: a stopped engine's pumps are no news in flight
+  assert.ok(!told({ nh1: 5, jetFail1: 1, feed1: 0 }).some(text => /JETPMP|PRSS/.test(text)));
 });
 
 test("the message tables: 40 and more, short enough, each once, with a page", () => {
@@ -122,6 +141,32 @@ test("the message tables: 40 and more, short enough, each once, with a page", ()
     assert.ok(page > 70 && page < 1010, words);
   }
   for (const table of [CAUTIONS, ADVISORIES]) assert.equal(new Set(table.map(one => one.words)).size, table.length);
+});
+
+/** Our systems run and all is well: kit/air.ts. */
+const WELL = { ...HEALTHY_PAIRS, ...HEALTHY_ONE };
+test("air, ice and oxygen: our systems tell the causes, and their silence is no failure", () => {
+  assert.deepEqual(start("cruise", WELL).lines(15), ["END"]);
+  const told = (changed: Partial<Seen>) => start("cruise", { ...WELL, ...changed }).lines(15);
+  for (const [changed, words] of [
+    [{ mainValve2: 2 }, "BLEED SOV FAIL"], [{ crossValve: 2 }, "X-BLEED FAIL"], [{ bleedLeak1: 1 }, "L BLEED LEAK"],
+    [{ bleedHot1: 1, packHot2: 1 }, "L-R PACK FAIL"], [{ packFan1: 1 }, "HX FAN FAIL"],
+    [{ packOpen1: 0 }, "L PACK INOP"],
+    [{ mixingFail: 1 }, "REC FAN FAIL"], [{ ownPressure: 7 }, "CAB DIFF PRSS"], [{ cpcsFail: 1 }, "CPCS AUTO FAIL"],
+    [{ cpcsDiffers: 1 }, "CPCS MISCOMPARE"], [{ airfoilFail: 1 }, "AIRFOIL DEICE FAIL"],
+    [{ iceBlind2: 1 }, "DEICE SENS FAIL"], [{ iceLow2: 1 }, "R DEICE PRSS LOW"], [{ hornFail1: 1 }, "L ELEV HEAT FAIL"],
+    [{ intakeBoot2: 2 }, "R ENG DEICE FAIL"], [{ propFail1: 1 }, "L PROP HEAT"],
+    [{ pitotFail2: 1 }, "PITOT 2 HEAT FAIL"],
+    [{ standbyPitotFail: 1 }, "PITOT S HEAT FAIL"], [{ thermometerFail: 1 }, "TAT HEAT FAIL"],
+    [{ screenFail1: 1 }, "WSHLD HEAT FAIL"], [{ detectorFail: 1 }, "ICE DETECTOR FAIL"],
+    [{ detected: 1 }, "ICE DETECTED"],
+    [{ oxygenBlind: 1 }, "OXY QTY FAIL"], [{ oxygenLittle: 1 }, "OXY QTY LOW"],
+    [{ elevationSet: 0 }, "NO VALID LAND ELEV"], [{ efisFanFail: 1 }, "EFIS FAN FAIL"],
+    [{ avionicFanFail: 1 }, "AVIONIC FAN FAIL"],
+    [{ elevation: 13300, altitude: 14600, ownAltitude: 9400 }, "OXY DROP OUT AUTO"],
+  ] as const) assert.deepEqual(told(changed), [words, "END"]);
+  // both buttons out at rest are a choice, not a failure
+  assert.deepEqual(told({ iceLow1: 1, iceBleedOff1: 1 }), ["END"]);
 });
 
 test("a quiet cruise shows END alone; the parked aircraft its parking brake", () => {
@@ -140,6 +185,27 @@ test("amber stands over cyan, the newest of each on top, END last", () => {
   assert.deepEqual(seen, ["INV 1 FAIL", "HYD PRIO VLV CLSD", "NWS INOP", "HYD STBY PMP MAN", "OXY-PAX OFF", "END"]);
   run(0.1, { inverter1: 1, oxygenOff: 0 });
   assert.equal(lines().includes("INV 1 FAIL"), false);
+});
+
+test("our hydraulics tell their messages, and the switches only where they do not run", () => {
+  const seen = start("leak").lines(15);
+  for (const words of ["HYD MAIN QTY LOW", "HYD PRIO VLV CLSD", "E/P-BRK ACCU PRSS", "HYD STBY PMP CONT"]) {
+    assert.ok(seen.includes(words), `${words} in ${seen}`);
+  }
+  const { run, lines } = start("leak");
+  run(1, { hydRollOnly: 0, hydValve: 2, hydMainOff: 1, hydStandbyRuns: 3, hydStandbyFail: 1, skidInop: 1, gearLeft: 100 });
+  const now = lines(15);
+  assert.ok(now.includes("HYD STBY SYS FAIL") && now.includes("ANTI SKID INOP"), now.join());
+  assert.equal(["HYD PRIO VLV CLSD", "HYD STBY PMP CONT", "HYD MAIN PMP INOP"].some(words => now.includes(words)), false);
+});
+
+test("the engines' own faults: a failed control, a propeller without oil, an autofeather that is off", () => {
+  const { run, lines } = start("cruise", { ecuFail1: 1 });
+  run(1);
+  run(1, { propOilLow2: 1 });
+  run(1, { height: 900, autofeatherButton: 0 });
+  assert.deepEqual(lines(1).filter(text => /ECU|PROP|FEATHER/.test(text)).sort(),
+    ["AUTOFEATHER BUTTON", "L ENG ECU FAIL", "R PROP OIL PRSS"]);
 });
 
 test("both sides share a line, and a second side makes it new", () => {
@@ -209,15 +275,15 @@ test("the landing phase holds back until the aircraft has slowed down", () => {
   const { run, lines } = start("cruise", { tq1: 20, tq2: 20, height: 200, speed: 110, gearLeft: 100, gearNose: 100,
     gearRight: 100, autofeather: 1 });
   run(1);
-  run(1, { fuel1: 1300, crossFeed: 0 });
+  run(1, { fuel1: 1300, crossFeed: 1 });
   assert.deepEqual(lines(5).filter(text => text.startsWith("FUEL")), []);
   run(1, { ground: 1, speed: 60, height: 0 });
   assert.ok(lines(0.5).length > 4);
 });
 
 test("a message can wait and can stay", () => {
-  const { run, lines } = start("cruise", { fuel1: 240, fuel2: 240 });
-  run(9);
+  const { run, lines } = start("cruise", { valve1: 0, valve2: 0 });
+  run(4);
   assert.equal(lines()[0], "END");
   run(2);
   assert.equal(lines(1).length, 2);
@@ -328,6 +394,8 @@ test("the cabin box", () => {
   const { cabin } = start("trouble").run(0.1).flight;
   assert.deepEqual([cabin.altitude, cabin.rate, cabin.climbs, cabin.heat], ["5400", "450", true, "24"]);
   assert.equal(start("cruise", { cabinRate: -320 }).run(0.1).flight.cabin.climbs, false);
+  const ours = start("cruise", { ...WELL, ownRate: 300, cabinHeat: 19.4 }).run(0.1).flight.cabin;
+  assert.deepEqual([ours.altitude, ours.rate, ours.heat], ["5300", "300", "19"]);
 });
 
 test("the picture stays cheap", () => {

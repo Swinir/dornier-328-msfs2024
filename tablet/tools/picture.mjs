@@ -1,0 +1,31 @@
+/** Draws the app with its made-up flights in a headless browser, to look at it without the simulator.
+ * Usage: npm run picture -- <folder> [<name>=<scene>[:<tap>...][@<wide>x<high>] ...]     a set of its own by default
+ * BROWSER names the program; Edge, Chrome and Chromium are looked for in their usual places. */
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { preview } from "./preview.mjs";
+
+const SET = ["electrics_cold=cold", "electrics_batteries=batteries", "electrics_generators=generators",
+  "electrics_trouble=trouble", "electrics_ground=ground", "electrics_details=trouble:bus1",
+  "electrics_not_running=none", "electrics_standing=generators@900x1400", "details_standing=trouble:bat1@900x1400",
+  "aircraft=generators:page-aircraft:dirt1", "fuel=generators:page-fuel"];
+const browser = [process.env.BROWSER, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find(one => one && existsSync(one));
+if (!browser) throw new Error("no browser found: name one in BROWSER");
+const [folder = "pictures", ...asked] = process.argv.slice(2), out = resolve(folder);
+const work = mkdtempSync(join(tmpdir(), "do328-"));
+mkdirSync(out, { recursive: true });
+const address = await preview(work, false);
+for (const one of asked.length ? asked : SET) {
+  const [, name, scene, size = "1400x900"] = /^(\w+)=([^@]+)(?:@(\d+x\d+))?$/.exec(one);
+  const file = join(out, name + ".png");
+  execFileSync(browser, ["--headless=new", "--disable-gpu", "--hide-scrollbars",
+    "--user-data-dir=" + join(work, "user"), `--window-size=${size.replace("x", ",")}`, "--force-device-scale-factor=1",
+    "--virtual-time-budget=1500", "--screenshot=" + file, address + encodeURI(`?${size}#${scene}`)],
+    { stdio: "ignore", timeout: 60000 });
+  console.log(file);
+}
+rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

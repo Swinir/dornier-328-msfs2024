@@ -56,6 +56,8 @@ pub struct Solved<const N: usize> {
     pub links: Vec<f64>,
     /// The amperes each source gives, in the order they were added. Less than 0: it takes them.
     pub sources: Vec<f64>,
+    /// The amperes that the loads of each bus take.
+    pub loads: [f64; N],
 }
 
 impl<const N: usize> Default for Network<N> {
@@ -108,7 +110,8 @@ impl<const N: usize> Network<N> {
             .zip(&open)
             .map(|(link, &open)| if open { (volts[link.from] - volts[link.to]) * link.conductance } else { 0.0 });
         let sources = self.sources.iter().map(|source| source.amps(volts[source.at]));
-        Solved { links: links.collect(), sources: sources.collect(), volts }
+        let loads = std::array::from_fn(|bus| self.loads[bus] * volts[bus]);
+        Solved { links: links.collect(), sources: sources.collect(), loads, volts }
     }
 
     /// The voltages if every part is on the given line: Kirchhoff's current law for each bus, by elimination.
@@ -158,6 +161,11 @@ impl<const N: usize> Network<N> {
 }
 
 impl Source {
+    /// One that only gives.
+    pub fn giving(at: usize, give: f64, ohms: f64, most: f64) -> Self {
+        Source { at, give, take: f64::INFINITY, conductance: 1.0 / ohms, most }
+    }
+
     fn state(&self, volts: f64) -> State {
         match (self.give - volts) * self.conductance {
             amps if amps > self.most => State::Limited,
@@ -210,6 +218,7 @@ mod tests {
         assert!(now.sources[1] < 0.0, "the battery is charged");
         near(now.sources[0], now.links[0] + now.volts[0] * 60.0 / 28.0);
         near(now.links[0] + now.sources[1], now.volts[1] * 30.0 / 28.0);
+        near(now.loads[1], now.volts[1] * 30.0 / 28.0);
     }
 
     #[test]

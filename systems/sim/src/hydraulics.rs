@@ -1,0 +1,157 @@
+//! The hydraulics' link to the simulator.
+//!
+//! The simulator moves its own gear and flaps by the levers, as fast as `flight_model.cfg` says, and it still does
+//! when this module does not run. While the module runs it only corrects them: it sets a leg, a flap, the pedals' brakes,
+//! the parking brake or the nose wheel's angle when the simulator's is another than the pressure allows. So nothing is
+//! set while all is well.
+use do328_core::clock::STEP;
+use do328_core::electrics::{Electrics, breakers::Pulled};
+use do328_core::faults::Faults;
+use do328_core::hydraulics::{Hydraulics, Inputs, flaps, supply::Supply};
+
+use crate::vars::{Own, Vars};
+
+mod reads;
+mod results;
+use reads::Reads;
+use results::results;
+
+/// How far the simulator's gear or flap may be from ours, as a share of its way, before it is set.
+const APART: f64 = 0.003;
+/// When the simulator's moves so far at once, another flight was loaded or the aircraft was set down: ours follows.
+const JUMP: f64 = 0.5;
+/// Degrees of the flaps that are 1 for the simulator.
+const WHOLE: f64 = flaps::STOPS[3];
+/// Radians that the nose wheel turns if the simulator does not say: `gear.nose_steering_tiller` of the data sheet.
+const TILLER: f64 = 1.047;
+
+/// The hydraulics with their variables.
+pub struct Link {
+    reads: Reads,
+    results: Vec<Own>,
+    now: Option<Hydraulics>,
+    /// The simulator's gear and flaps as last seen or set.
+    last: [f64; 5],
+    /// It stood on the ground at the last step.
+    stands: bool,
+    /// Seconds since the last step.
+    since: f64,
+    /// The angle of the nose wheel that the simulator starts with; 0 before it is read.
+    angle: f64,
+    /// The module holds the brakes for the lever at MAX, or has let the simulator's parking brake go.
+    pressing: bool,
+    let_go: bool,
+}
+
+impl Link {
+    /// Finds the variables.
+    pub fn new(vars: &mut impl Vars) -> Self {
+        let reads = Reads::new(vars);
+        let results = results(&Hydraulics::default()).into_iter().map(|(name, _)| vars.own(&format!("DO328_{name}")));
+        let results = results.collect();
+        Link {
+            reads,
+            results,
+            now: None,
+            last: [0.0; 5],
+            stands: false,
+            since: 0.0,
+            angle: 0.0,
+            pressing: false,
+            let_go: false,
+        }
+    }
+
+    /// Makes the steps, tells the results and corrects the simulator.
+    pub fn steps(&mut self, vars: &mut impl Vars, due: u32, electrics: &Electrics, pulled: &Pulled, faults: Faults) {
+        let inputs = self.reads.inputs(vars, self.pressing, f64::from(due) * STEP);
+        let supply = Supply::of(electrics, pulled);
+        self.stands = inputs.on_ground;
+        self.follow(vars);
+        let mut now = self.now.take().unwrap_or_else(|| {
+            // an aircraft on the ground stands on its gear, even if the simulator does not say so yet
+            let at = self.last.map(|at| if inputs.on_ground { 1.0 } else { at });
+            Hydraulics::found([at[0], at[1], at[2]], [self.last[3], self.last[4]].map(|at| at * WHOLE), &inputs)
+        });
+        (0..due).for_each(|_| now.step(&inputs, &supply, faults, STEP));
+        for (&own, (_, value)) in self.results.iter().zip(results(&now)) {
+            vars.set_own(own, value);
+        }
+        self.brakes(vars, &now, &inputs);
+        self.steer(vars, &now, &inputs);
+        self.now = Some(now);
+        self.since = 0.0;
+        self.hold(vars, 0.0);
+    }
+
+    /// Looks where the simulator's gear and flaps are, and lets ours jump with them. A leg that folds on the ground is no
+    /// such jump.
+    fn follow(&mut self, vars: &impl Vars) {
+        for (i, part) in self.reads.outside.parts.into_iter().enumerate() {
+            let Some(at) = part.map(|part| vars.given_value(part)) else { continue };
+            let folds = i < 3 && at < 0.5 && self.stands;
+            if let Some(now) = self.now.as_mut().filter(|_| (at - self.last[i]).abs() > JUMP && !folds) {
+                if i < 3 { now.gear.at[i] = at } else { now.flaps.at[i - 3] = at * WHOLE }
+            }
+            self.last[i] = at;
+        }
+    }
+
+    /// Keeps gear and flaps where the pressure has brought them. Called for each picture, so that they move smoothly.
+    pub fn hold(&mut self, vars: &mut impl Vars, seconds: f64) {
+        self.follow(vars);
+        let Some(now) = &self.now else { return };
+        self.since = (self.since + seconds.max(0.0)).min(STEP);
+        let legs = [0, 1, 2].map(|i| (now.gear.at[i], now.gear.rate[i]));
+        let sides = [0, 1].map(|i| (now.flaps.at[i] / WHOLE, now.flaps.rate[i] / WHOLE));
+        for (i, (at, rate)) in legs.into_iter().chain(sides).enumerate() {
+            let Some(part) = self.reads.outside.parts[i] else { continue };
+            let want = (at + rate * self.since).clamp(0.0, 1.0);
+            if (self.last[i] - want).abs() > APART {
+                vars.set_given(part, want);
+                self.last[i] = want;
+            }
+        }
+    }
+
+    /// The simulator brakes by the pedals and by its parking brake. The lever at MAX brakes too, which it does not know.
+    fn brakes(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
+        let max = inputs.brake == 1;
+        let (press, limit) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limit());
+        for pedal in self.reads.outside.pedals.into_iter().flatten() {
+            let at = vars.given_value(pedal);
+            let want = if max || self.pressing { press } else { at.min(limit) };
+            if (at - want).abs() > 0.01 {
+                vars.set_given(pedal, want);
+            }
+        }
+        self.pressing = max;
+        let asked = vars.own_value(self.reads.switches.brake) > 1.5;
+        if inputs.brake == 2 && now.brakes.lever < 0.3 && !self.let_go {
+            self.let_go = true;
+            vars.park(false);
+        } else if self.let_go && (!asked || now.brakes.lever > 0.5) {
+            self.let_go = false;
+            if asked {
+                vars.park(true);
+            }
+        }
+    }
+
+    /// Without steering the wheel stays straight: whether the simulator can let it turn freely is not documented.
+    fn steer(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
+        let Some(steer) = self.reads.outside.steer else { return };
+        if self.angle == 0.0 {
+            let angle = vars.given_value(steer);
+            self.angle = if angle > 0.1 { angle } else { TILLER };
+        }
+        let want = if inputs.on_ground { self.angle * now.gear.steering } else { self.angle };
+        if (vars.given_value(steer) - want).abs() > 0.01 {
+            vars.set_given(steer, want);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "hydraulics/tests.rs"]
+mod tests;

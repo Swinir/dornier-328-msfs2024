@@ -1423,7 +1423,7 @@
       "note": "A further 30 min after the IFR time."
     },
     "systems.hydraulics": {
-      "value": "One main system. An electric AC pump on AC bus 2 feeds it; a DC pump with its own reservoir stands by, and can be kept for the roll spoilers alone by the priority valve. A hand pump with a third reservoir makes the auxiliary system.",
+      "value": "One main system. An electric AC pump feeds it from AC bus 1, or from AC bus 2 when that one fails; a DC pump with its own reservoir stands by, and can be kept for the roll spoilers alone by the priority valve. A hand pump with a third reservoir makes the auxiliary system.",
       "unit": "text", "source": "aom-2", "confidence": "manufacturer",
       "note": "PDF pages 399 to 410. Accumulators: main system, normal brakes, emergency and park brake."
     },

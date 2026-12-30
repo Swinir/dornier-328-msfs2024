@@ -47,7 +47,8 @@ export function landing(_side: number) {
       const send: Orders[number][] = [];
       if (moved) {
         memory.feet = clamp((memory.feet ?? 0) + moved * STEP, LOWEST, HIGHEST);
-        send.push(["L:DO328_LAND_ELEV", "number", memory.feet]);
+        // the second tells our systems that 0 ft is a choice
+        send.push(["L:DO328_LAND_ELEV", "number", memory.feet], ["L:DO328_LAND_ELEV_SET", "number", 1]);
       }
       const words = now.manual > 0.5 ? "" : memory.feet === undefined ? "-----" : String(memory.feet).padStart(5);
       return { words, send };

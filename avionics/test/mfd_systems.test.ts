@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { choices, type Page } from "../src/mfd/choices.ts";
 import { left, quantity, split, used } from "../src/mfd/fuel.ts";
 import { mfd } from "../src/mfd/mfd.ts";
+import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
 import { flat, type Part } from "../src/mfd/parts.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";
@@ -76,10 +77,25 @@ test("FUEL SET: a second push on FUEL, LMAN sets the count and CALC shows it", (
 
 test("FUEL: pumps, valves and the low feeder", () => {
   assert.equal(seen("ELPMP ON", "FUEL", { pump1: 1 }), "cyan");
-  assert.equal(seen("JETPMP OFF", "FUEL", { jetOff2: 1 }), "amber");
+  // PDF page 378: switched off is blue, failed and still pushing across are amber
+  assert.equal(seen("JETPMP OFF", "FUEL", { jetOff2: 1 }), "cyan");
+  assert.equal(seen("JETPMP FAIL", "FUEL", { jetFail2: 1 }), "amber");
+  assert.equal(seen("ELPMP ON", "FUEL", { pump1: 1, pumpAcross1: 1 }), "amber");
+  assert.equal(seen("FAIL", "FUEL"), undefined);
+  assert.equal(seen("FAIL", "FUEL", { crossFail: 1 }), "amber");
+  assert.equal(seen("FAIL", "ENGINE", { valveFail1: 1 }), "amber");
+  assert.equal(seen("4000", "FUEL", { chosen: 4000 }), "white");
   // in the feeder amber, in the sum below it white
-  assert.ok(parts("FUEL", { fuel1: 60 }).some(part => part.kind === "words" && part.words === "60"
+  assert.ok(parts("FUEL", { feeder1: 60 }).some(part => part.kind === "words" && part.words === "60"
     && part.how.colour === "amber"));
+});
+
+test("FUEL: a failed gauge takes the drawing of the tanks away", () => {
+  assert.equal(seen("633", "FUEL", { fuelShown1: 1, fuelShown2: 1 }), undefined);
+  assert.deepEqual([seen("KG C", "FUEL", { fuelShown1: 1 }), seen("880", "FUEL", { fuelShown1: 1 })],
+    ["white", "amber"]);
+  assert.equal(quantity({ ...SAMPLES.map, fuelShown1: 2 }, 1), undefined);
+  assert.equal(seen("----", "FUEL", { fuelShown1: 2 }), "amber");
 });
 
 test("ELECTR: each bus has its own colour, and the transformer rectifier fails only when asked for", () => {
@@ -107,6 +123,22 @@ test("HYDR: the standby pump takes over, and the priority valve keeps the spoile
   assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake2: 500 }), "amber");
 });
 
+test("HYDR: what our systems tell goes before the estimate", () => {
+  const { main, standby, press, spoilersOnly } = hydraulics(SAMPLES.leak);
+  assert.deepEqual([main, standby, press, spoilersOnly], [true, true, 2880, true]);
+  const told = (text: string) => seen(text, "HYDR", {}, "leak");
+  assert.deepEqual(["PMP CONT", "QTY LOW", "ACCU PRSS LOW", "HANDPMP COVER OPEN", "NWS FAIL", "1790", "2880"].map(told),
+    ["cyan", "amber", "amber", "amber", "amber", "amber", "white"]);
+  // without power the pump is off however its selector stands
+  assert.equal(seen("PMP OFF", "HYDR", { hydStandbyOff: 1, hydStandbyRuns: 0, standby: 1 }, "leak"), "cyan");
+  assert.equal(seen("FLAP CTRL FAIL", "FLIGHT CONTROL", {}, "leak"), "amber");
+});
+
+test("HYDR: a brake is hot from 135 degrees", () => {
+  assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake1: 120, brake2: 120 }), undefined);
+  assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake1: 130 }), "amber");       // the inner ones are warmer
+});
+
 test("ECS: no figures in manual, and air from the other side", () => {
   assert.ok(seen("---", "ECS", { cabinManual: 1 }));
   assert.equal(seen("---", "ECS"), undefined);
@@ -127,6 +159,30 @@ test("CPCS: cabin limits", () => {
   assert.equal(seen("7.60", "CPCS OXYGEN", { cabinPressure: 7.6 }), "red");
   assert.equal(seen("1500", "CPCS OXYGEN", { cabinRate: 1500 }), "amber");
   assert.equal(seen("PAX OFF", "CPCS OXYGEN", { oxygenOff: 1 }), "cyan");
+});
+
+test("ECS, ICE PROTECT and CPCS: what our systems tell goes before the estimates", () => {
+  const well = { ...HEALTHY_PAIRS, ...HEALTHY_ONE };
+  const amber = (page: Page, more: Partial<Now>) => parts(page, { ...well, ...more })
+    .flatMap(part => part.kind === "words" && part.how.colour === "amber" ? [part.words] : []);
+  for (const page of ["ECS", "ICE PROTECT", "CPCS OXYGEN"] as const) assert.deepEqual(amber(page, {}), []);
+  assert.ok(seen("22", "ECS", well) && seen("21", "ECS", well));
+  assert.deepEqual(amber("ECS", { mainValve1: 2, highValve2: 2, crossValve: 2 }), ["FAIL", "FAIL", "FAIL"]);
+  assert.deepEqual(amber("ECS", { bleedLeak1: 1, bleedHot2: 1, packHot1: 1, packFan2: 1, bleedPressed1: 1 }).sort(),
+    ["HX FAN FAIL", "LEAK", "OVHT", "OVPRSS", "PACK OVHT"]);
+  assert.deepEqual(amber("ICE PROTECT", { iceSingle: 1, airfoilFail: 1 }), ["SINGLE FAIL"]);
+  const icy = { propFail1: 1, frontPane2: 2, iceLow1: 1, iceBlind2: 1, detectorFail: 1 };
+  assert.deepEqual(amber("ICE PROTECT", icy).sort(), ["FAIL", "FAIL", "ICE DETECTOR FAIL", "PRSS LOW", "SENS FAIL"]);
+  // section 2 fills the left outer and the right inner tail and the upper fin
+  const full = parts("ICE PROTECT", { ...well, boot2: 1 }).flatMap(part =>
+    part.kind === "shape" && part.how.fill === "green" && part.places[0][1] > 600 ? [part.places] : []);
+  assert.deepEqual(full.map(([[left], [right]]) => (left + right) / 2), [231, 413, 355]);
+  assert.deepEqual(amber("CPCS OXYGEN", { cpcsFail: 1, cpcsDiffers: 1, oxygenLittle: 1 }),
+    ["AUTO CTRL FAIL", "MISCOMPARE", "OXY QTY LOW"]);
+  assert.equal(seen("PAX PRSS LOW", "CPCS OXYGEN", { ...well, paxLow: 1 }), "red");
+  assert.equal(seen("5300", "CPCS OXYGEN", well), "white");
+  assert.equal(seen("1500", "CPCS OXYGEN", well), "green");
+  assert.equal(seen("-----", "CPCS OXYGEN", { ...well, elevationSet: 0 }), "white");
 });
 
 test("DOORS: red and named when open", () => {

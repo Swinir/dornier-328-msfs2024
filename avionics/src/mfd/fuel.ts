@@ -1,9 +1,10 @@
 /** Fuel sums that the menu and the fuel page share, in kilograms. */
+import { NOTHING } from "../kit/fuel.ts";
 import { clamp } from "../kit/numbers.ts";
 import { on, type Now } from "./sources.ts";
 
-/** What fits into each tank of one wing: outermost, then towards the fuselage. data/do328-110.json has the total. The
- * split is an estimate from the figures of the page, AOM volume 2, PDF page 593. */
+/** What fits into each tank of one wing: outermost, then towards the fuselage. data/do328-110.json, and AOM volume 2,
+ * PDF page 391. */
 export const TANKS = { feeder: 85, outer: 633, inner: 990 } as const;
 
 /** Burnt since the engine's start or since RESET USED. */
@@ -18,9 +19,20 @@ export function left(now: Now, which: 1 | 2): number | undefined {
   return counted > 0 ? Math.round(clamp(counted - now[`used${which}`], 0, 9999)) : undefined;
 }
 
-/** The fuel of one side as the pages show it: measured, or counted down after ACTUAL CALC. */
+/** The fuel of one side as the pages show it: measured, or counted down after ACTUAL CALC. A failed gauge has nothing,
+ * or what our fuel system works out. */
 export const quantity = (now: Now, which: 1 | 2): number | undefined =>
-  on(now.calculated) ? left(now, which) : now[`fuel${which}`];
+  on(now.calculated) ? left(now, which) : now[`fuelShown${which}`] === NOTHING ? undefined : now[`fuel${which}`];
+
+/** What is in each tank; undefined when nothing measures it. */
+export function tanks(now: Now, which: 1 | 2): ReturnType<typeof split> | undefined {
+  if (on(now.calculated)) {
+    const counted = left(now, which);
+    return counted === undefined ? undefined : split(counted);
+  }
+  return now[`fuelShown${which}`] > 0 ? undefined
+    : { feeder: now[`feeder${which}`], outer: now[`outer${which}`], inner: now[`inner${which}`] };
+}
 
 /** Fuel runs from the inner tank to the outer one and on to the feeder, so the feeder is the last to empty. */
 export function split(kilograms: number) {

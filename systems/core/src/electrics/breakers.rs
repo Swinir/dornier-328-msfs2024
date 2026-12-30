@@ -108,8 +108,13 @@ pub(super) fn small_buses(net: &mut Network<BUSES>, pulled: &Pulled, live: impl 
     for (_, from, to) in FEEDERS.into_iter().filter(|feeder| !pulled.has(feeder.0)) {
         net.diode(from as usize, to as usize, loads::WIRE);
     }
-    let mut ways = HYDRAULIC.into_iter().filter(|way| !pulled.has(way.0));
-    if let Some((_, from)) = ways.clone().find(|way| live(way.1)).or(ways.next_back()) {
+    if let Some(from) = hydraulic(pulled, live) {
         net.diode(from as usize, Bus::Hydraulic as usize, loads::WIRE);
     }
+}
+
+/// The bus that the hydraulic sub-bus hangs on. None while both of its breakers are out.
+pub fn hydraulic(pulled: &Pulled, live: impl Fn(Bus) -> bool) -> Option<Bus> {
+    let mut ways = HYDRAULIC.into_iter().filter(|way| !pulled.has(way.0));
+    ways.clone().find(|way| live(way.1)).or(ways.next_back()).map(|way| way.1)
 }

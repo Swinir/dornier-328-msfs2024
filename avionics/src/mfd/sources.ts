@@ -1,7 +1,11 @@
 /** What the multifunction display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
  * L:DO328_... are held by the model's knobs, keys and switches, data/cockpit-controls.json: a lit button is 1 when its
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
-import type { Values } from "../kit/display.ts";
+import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
+import type { Source, Values } from "../kit/display.ts";
+import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { HYDRAULICS } from "../kit/hydraulics.ts";
+import { ours } from "../kit/supply.ts";
 
 /** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -13,6 +17,18 @@ function sides<const K extends string>(key: K, name: string, ends: readonly [str
   return { [key + 1]: ["L:DO328_" + name + ends[0], "number"], [key + 2]: ["L:DO328_" + name + ends[1], "number"] } as
     unknown as { readonly [P in `${K}${1 | 2}`]: readonly [string, "number"] };
 }
+/** What systems/sim/src/engines/results.rs works out for each engine, and the simulator's while that does not run. */
+function engine<const K extends string>(key: K, name: string, otherwise: string, unit: string) {
+  return { [key + 1]: ours(`ENG_${name}_LH`, otherwise + ":1", unit),
+    [key + 2]: ours(`ENG_${name}_RH`, otherwise + ":2", unit) } as unknown as
+    { readonly [P in `${K}${1 | 2}`]: readonly [string, "number"] };
+}
+
+/** One variable of the fuel system for each side. */
+function twice<const K extends string>(key: K, make: (n: 1 | 2) => Source) {
+  return { [key + 1]: make(1), [key + 2]: make(2) } as unknown as { readonly [P in `${K}${1 | 2}`]: Numbers };
+}
+type Numbers = readonly [string, "number", readonly Source[]];
 
 const FLIGHT = {
   lat: ["PLANE LATITUDE", "degrees"], lon: ["PLANE LONGITUDE", "degrees"],
@@ -50,15 +66,25 @@ const RADIOS = {
 
 const ENGINES = {
   ...both("tq", "TURB ENG MAX TORQUE PERCENT", "percent"), ...both("np", "PROP MAX RPM PERCENT", "percent"),
-  ...both("itt", "TURB ENG ITT", "celsius"), ...both("nh", "TURB ENG N1", "percent"),
-  ...both("oilHeat", "GENERAL ENG OIL TEMPERATURE", "celsius"), ...both("oilPress", "GENERAL ENG OIL PRESSURE", "psi"),
-  ...both("igniting", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
+  ...engine("itt", "ITT", "TURB ENG ITT", "celsius"), ...both("nh", "TURB ENG N1", "percent"),
+  ...engine("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
+  ...engine("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
+  ...engine("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
   ...both("blade", "PROP BETA", "degrees"), ...both("flow", "ENG FUEL FLOW PPH", "pounds per hour"),
   ...both("used", "GENERAL ENG FUEL USED SINCE START", "kilograms"),
-  ...both("valve", "GENERAL ENG FUEL VALVE", "bool"), ...both("feed", "FUELSYSTEM ENGINE PRESSURE", "psi"),
-  // tank 1 is the left wing's and 2 the right wing's; pumps 3 and 4 are the electric ones
-  ...both("fuel", "FUELSYSTEM TANK WEIGHT", "kilograms"),
-  pump1: ["FUELSYSTEM PUMP SWITCH:3", "bool"], pump2: ["FUELSYSTEM PUMP SWITCH:4", "bool"],
+  // the fuel system is ours: systems/sim/src/fuel/results.rs
+  ...twice("valve", shutOff), ...twice("valveFail", n => result("SOV_#_FAIL", n)), ...twice("feed", inlet),
+  ...twice("fuel", n => quantity(n, "kilograms")), ...twice("fuelShown", n => result("QTY_#_SHOWN", n)),
+  ...twice("inner", n => tank("inner", n, "kilograms")), ...twice("outer", n => tank("outer", n, "kilograms")),
+  ...twice("feeder", n => tank("feeder", n, "kilograms")), ...twice("fuelInexact", n => result("QTY_#_ACCUR", n)),
+  ...twice("fuelLow", n => result("LEVEL_LOW_#", n)), ...twice("filter", n => result("FILTER_#", n)),
+  ...twice("pump", electric), ...twice("pumpFail", n => result("ELPMP_#_FAIL", n)),
+  ...twice("pumpAcross", n => result("ELPMP_#_XFEED", n)), ...twice("jetFail", n => result("JETPMP_#_FAIL", n)),
+  ...twice("jetAcross", n => result("JETPMP_#_XFEED", n)),
+  ...twice("tankHeat", n => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"])),
+  ...twice("feedHeat", n => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"])),
+  crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"], crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
+  chosen: ["L:DO328_FUEL_PRESEL_KG", "number"],
   ...sides("jetOff", "FUEL_JETPMP"), crossFeed: ["L:DO328_FUEL_XFEED", "number"],        // 0 LH, 1 OFF, 2 RH
   apu: ["APU SWITCH", "bool"],
   // ours, sent by the FUEL SET menu and shared by both screens: see menu.ts
@@ -89,7 +115,8 @@ const SURFACES = {
   rudderFree: ["L:DO328_RUDDER_LIMIT", "number"],
 } as const;
 
-const HYDRAULICS = {
+const PRESSURE = {
+  ...HYDRAULICS,
   brake1: ["BRAKE LEFT TEMPERATURE", "celsius"], brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
   parking: ["BRAKE PARKING POSITION", "bool"], antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
   steeringOff: ["L:DO328_NWS", "number"], mainOff: ["L:DO328_HYD_MAIN", "number"],
@@ -103,9 +130,7 @@ const AIR = {
   cabinManual: ["L:DO328_AIR_CABIN", "number"],
   cockpitManual: ["L:DO328_AIR_COCKPIT", "number"], cabinKnob: ["L:DO328_AIR_TEMP_CABIN", "number"],
   cockpitKnob: ["L:DO328_AIR_TEMP_COCKPIT", "number"], high: ["L:DO328_AIR_FLOW_MODE", "number"],
-  cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
-  cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
-  cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"], pressureManual: ["L:DO328_PRESS_AUTO_MAN", "number"],
+  ...AIR_ONE, ...AIR_PAIRS, pressureManual: ["L:DO328_PRESS_AUTO_MAN", "number"],
   oxygenOff: ["L:DO328_OXY_PAX_SUPPLY", "number"], masks: ["L:DO328_OXY_DROP_OUT", "number"],
   ice: ["STRUCTURAL ICE PCT", "percent"], iceTest: ["L:DO328_ICE_DETECTOR_TEST", "number"],
   ...both("intake", "ENG ANTI ICE", "bool"), ...sides("screenOff", "ICE_WINDSHIELD"),
@@ -119,7 +144,7 @@ const AIR = {
 export function sources(side: number) {
   const mfd = side === 2 ? "MFD2" : "MFD1", place = side === 2 ? "R" : "L";
   return {
-    ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...HYDRAULICS, ...AIR,
+    ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...PRESSURE, ...AIR,
     key0: [`L:DO328_${mfd}_KEY_0`, "number"], key1: [`L:DO328_${mfd}_KEY_1`, "number"],
     key2: [`L:DO328_${mfd}_KEY_2`, "number"], key3: [`L:DO328_${mfd}_KEY_3`, "number"],
     key4: [`L:DO328_${mfd}_KEY_4`, "number"], key5: [`L:DO328_${mfd}_KEY_5`, "number"],

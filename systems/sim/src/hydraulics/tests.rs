@@ -1,0 +1,207 @@
+//! The link with a made-up simulator that moves its own gear, as the real one does.
+use super::*;
+use crate::vars::Fake;
+
+struct Flight {
+    sim: Fake,
+    link: Link,
+    electrics: Electrics,
+    inputs: do328_core::electrics::Inputs,
+    faults: Faults,
+}
+
+impl Flight {
+    fn new(on_ground: bool, changes: &[(&str, f64)]) -> Self {
+        let mut sim = Fake::default();
+        let down = f64::from(u8::from(on_ground));
+        for (name, value) in [
+            ("GEAR CENTER POSITION", down),
+            ("GEAR LEFT POSITION", down),
+            ("GEAR RIGHT POSITION", down),
+            ("TRAILING EDGE FLAPS LEFT PERCENT", 0.0),
+            ("TRAILING EDGE FLAPS RIGHT PERCENT", 0.0),
+            ("GEAR HANDLE POSITION", down),
+            ("FLAPS HANDLE INDEX", 0.0),
+            ("BRAKE LEFT POSITION", 0.0),
+            ("BRAKE RIGHT POSITION", 0.0),
+            ("BRAKE PARKING POSITION", 0.0),
+            ("ANTISKID BRAKES ACTIVE", 1.0),
+            ("NOSEWHEEL MAX STEERING ANGLE", 1.047),
+            ("AILERON LEFT DEFLECTION PCT", 0.0),
+            ("AILERON RIGHT DEFLECTION PCT", 0.0),
+            ("GEAR EMERGENCY HANDLE POSITION", 0.0),
+            ("SIM ON GROUND", down),
+            ("AIRSPEED INDICATED", 200.0 * (1.0 - down)),
+            ("AMBIENT TEMPERATURE", 15.0),
+        ] {
+            sim.given.insert(name.into(), value);
+        }
+        sim.own.extend([("DO328_HYD_STBY_PUMP".into(), 1.0), ("DO328_HYD_VALVE".into(), 1.0)]);
+        sim.own.extend(changes.iter().map(|&(name, value)| (format!("DO328_{name}"), value)));
+        let inputs = do328_core::electrics::Inputs {
+            battery: [true; 2],
+            generator: [true; 2],
+            extra: [true; 2],
+            alternator: [true; 2],
+            inverter: [true; 2],
+            speed: [95.0; 2],
+            propeller: [83.0; 2],
+            ..Default::default()
+        };
+        let mut electrics = Electrics::default();
+        (0..100).for_each(|_| electrics.step(&inputs, Faults::default(), STEP));
+        let link = Link::new(&mut sim);
+        Flight { sim, link, electrics, inputs, faults: Faults::default() }
+    }
+
+    /// Sixty pictures a second, of which one in three makes a step. The simulator's gear follows its lever in 6 s.
+    fn run(mut self, seconds: f64) -> Self {
+        let picture = 1.0 / 60.0;
+        for n in 0..(seconds * 60.0).round() as u32 {
+            let goal = self.sim.given["GEAR HANDLE POSITION"];
+            for leg in ["CENTER", "LEFT", "RIGHT"] {
+                let at = self.sim.given.get_mut(&format!("GEAR {leg} POSITION")).expect("it is there");
+                *at += (goal - *at).clamp(-picture / 6.0, picture / 6.0);
+            }
+            if n % 3 == 2 {
+                self.link.steps(&mut self.sim, 1, &self.electrics, &self.inputs.pulled, self.faults);
+            } else {
+                self.link.hold(&mut self.sim, picture);
+            }
+        }
+        self
+    }
+
+    fn given(mut self, name: &str, value: f64) -> Self {
+        self.sim.given.insert(name.into(), value);
+        self
+    }
+
+    fn own(mut self, name: &str, value: f64) -> Self {
+        self.sim.own.insert(format!("DO328_{name}"), value);
+        self
+    }
+
+    fn dead(mut self) -> Self {
+        self.electrics = Electrics::default();
+        self
+    }
+
+    fn leg(&self, leg: &str) -> f64 {
+        self.sim.given[&format!("GEAR {leg} POSITION")]
+    }
+}
+
+#[test]
+fn a_healthy_aircraft_is_left_alone() {
+    let flight = Flight::new(true, &[]).run(20.0);
+    assert!(flight.sim.own["DO328_HYD_PSI"] > 2900.0);
+    let before = flight.sim.set;
+    let flight = flight.run(10.0);
+    assert_eq!(flight.sim.set, before);
+    let flight = flight.given("SIM ON GROUND", 0.0).given("GEAR HANDLE POSITION", 0.0).run(8.0);
+    assert_eq!([flight.leg("CENTER"), flight.leg("LEFT"), flight.leg("RIGHT")], [0.0; 3]);
+    // the simulator's gear and ours take the same time: hardly a correction
+    assert!(flight.sim.set - before < 40, "{}", flight.sim.set - before);
+}
+
+#[test]
+fn it_takes_over_the_gear_as_it_finds_it() {
+    let flight = Flight::new(false, &[]).run(3.0);
+    assert_eq!((flight.leg("LEFT"), flight.sim.own["DO328_HYD_MAIN_PMP_INOP"]), (0.0, 0.0));
+}
+
+#[test]
+fn a_simulator_that_says_nothing_yet_does_not_drop_the_aircraft() {
+    let flight = Flight::new(true, &[]);
+    let flight = flight.given("GEAR LEFT POSITION", 0.0).given("NOSEWHEEL MAX STEERING ANGLE", 0.0).run(0.1);
+    assert!(flight.link.now.as_ref().is_some_and(|now| now.gear.down()));
+    assert!(flight.run(20.0).sim.given["NOSEWHEEL MAX STEERING ANGLE"] > 1.0);
+}
+
+#[test]
+fn a_flight_loaded_anew_is_taken_as_it_is() {
+    let flight = Flight::new(false, &[]).run(20.0).dead().given("GEAR HANDLE POSITION", 1.0).run(1.0);
+    let flight = ["CENTER", "LEFT", "RIGHT"].iter().fold(flight, |flight, leg| {
+        flight.given(&format!("GEAR {leg} POSITION"), 1.0) // on the ramp, without any power
+    });
+    assert_eq!(flight.given("SIM ON GROUND", 1.0).run(5.0).leg("LEFT"), 1.0);
+}
+
+#[test]
+fn without_pressure_the_gear_stays_up_until_the_emergency_handle() {
+    let flight = Flight::new(false, &[]).run(20.0).dead().given("GEAR HANDLE POSITION", 1.0).run(10.0);
+    assert!(flight.leg("LEFT") < 0.01, "{}", flight.leg("LEFT"));
+    let flight = flight.given("GEAR EMERGENCY HANDLE POSITION", 1.0).run(60.0);
+    assert!(flight.leg("LEFT") > 0.99 && flight.sim.own["DO328_HYD_COVER_OPEN"] > 0.5);
+}
+
+#[test]
+fn the_pump_s_own_lever_and_cover_work_too() {
+    let mut flight = Flight::new(false, &[]).run(20.0).dead().own("HANDPUMP_COVER", 1.0);
+    flight = flight.given("GEAR HANDLE POSITION", 1.0);
+    for stroke in 0..30 {
+        flight = flight.own("HANDPUMP_LEVER", f64::from(stroke % 2)).run(1.0);
+    }
+    assert!(flight.leg("RIGHT") > 0.99);
+}
+
+#[test]
+fn the_flaps_go_only_with_pressure() {
+    let flight = Flight::new(false, &[("HYD_MAIN", 1.0), ("HYD_STBY_PUMP", 0.0)]).run(5.0);
+    let mut flight = flight.given("FLAPS HANDLE INDEX", 3.0);
+    flight.sim.given.insert("TRAILING EDGE FLAPS LEFT PERCENT".into(), 0.4);
+    let flight = flight.run(2.0);
+    assert_eq!(flight.sim.given["TRAILING EDGE FLAPS LEFT PERCENT"], 0.0);
+    assert_eq!(flight.sim.own["DO328_FLAP_CTRL_FAIL"], 1.0);
+    let flight = flight.own("HYD_MAIN", 0.0).run(40.0);
+    assert!(flight.sim.given["TRAILING EDGE FLAPS RIGHT PERCENT"] > 0.99);
+}
+
+#[test]
+fn empty_accumulators_take_the_brakes_away() {
+    let flight = Flight::new(true, &[("HYD_MAIN", 1.0), ("HYD_STBY_PUMP", 0.0)]).run(2.0);
+    let flight = flight.given("BRAKE LEFT POSITION", 0.8).run(1.0);
+    assert!(flight.sim.given["BRAKE LEFT POSITION"] < 0.05);
+    let flight = flight.own("HYD_MAIN", 0.0).run(20.0).given("BRAKE LEFT POSITION", 0.8).run(1.0);
+    assert_eq!(flight.sim.given["BRAKE LEFT POSITION"], 0.8);
+}
+
+#[test]
+fn max_brakes_and_off_lets_go() {
+    let flight = Flight::new(true, &[]).run(20.0).own("BRAKE", 1.0).run(1.0);
+    assert!(flight.sim.given["BRAKE RIGHT POSITION"] > 0.95);
+    let flight = flight.own("BRAKE", 0.0).run(1.0);
+    assert_eq!(flight.sim.given["BRAKE RIGHT POSITION"], 0.0);
+}
+
+#[test]
+fn a_leaking_accumulator_lets_the_parking_brake_go_and_a_full_one_sets_it_again() {
+    let mut flight = Flight::new(true, &[("BRAKE", 2.0)]).dead().given("BRAKE PARKING POSITION", 1.0);
+    flight.faults.set(do328_core::faults::Fault::ParkLeak, true);
+    let mut flight = flight.run(200.0);
+    assert_eq!(flight.sim.given["BRAKE PARKING POSITION"], 0.0);
+    flight.faults = Faults::default();
+    let flight = flight.own("HANDPUMP_COVER", 1.0).own("HANDPUMP_SELECTOR", 1.0);
+    let flight = (0..60).fold(flight, |flight, n| flight.own("HANDPUMP_LEVER", f64::from(n % 2)).run(0.5));
+    assert_eq!(flight.sim.given["BRAKE PARKING POSITION"], 1.0);
+}
+
+#[test]
+fn a_nose_wheel_without_steering_stays_straight() {
+    let flight = Flight::new(true, &[]).run(20.0);
+    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 1.047).abs() < 0.011);
+    let flight = flight.own("NWS", 1.0).run(1.0);
+    assert_eq!(flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"], 0.0);
+    let flight = flight.own("NWS", 0.0).run(3.0);
+    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 1.047).abs() < 0.011);
+}
+
+#[test]
+fn a_simulator_that_knows_none_of_the_names_is_no_trouble() {
+    let mut flight = Flight::new(true, &[]);
+    flight.sim = Fake::default();
+    flight.link = Link::new(&mut flight.sim);
+    flight.link.steps(&mut flight.sim, 1, &flight.electrics, &flight.inputs.pulled, flight.faults);
+    assert_eq!(flight.sim.set, 0);
+}
