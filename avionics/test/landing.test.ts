@@ -23,7 +23,8 @@ test("five dashes until an elevation is set, nothing in the manual mode", () => 
 
 test("a push is one step and is sent once", () => {
   const step = start();
-  assert.deepEqual(step(MORE), { words: "  100", send: [["L:DO328_LAND_ELEV", "number", 100]] });
+  assert.deepEqual(step(MORE), { words: "  100", send: [["L:DO328_LAND_ELEV", "number", 100],
+    ["L:DO328_LAND_ELEV_SET", "number", 1]] });
   assert.deepEqual(step(HOLD, 1), { words: "  100", send: [] });
   assert.equal(step(LESS).words, "    0");
   step(HOLD);

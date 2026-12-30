@@ -1,5 +1,6 @@
 /** What the engine display reads. Names are in the 2024 SDK, "Simulation Variables"; the variables of ours are the
  * controls of data/cockpit-controls.json (a lit button is 1 when its first word is lit: OFF, MAN or ON). */
+import { AIR_EACH, AIR_ONE } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { ours } from "../kit/supply.ts";
@@ -61,6 +62,7 @@ export const EACH = {
   ecuManual: lit("ECU"),
   ecuFail: (n: Two): Source => [`L:DO328_ECU_${HAND[n - 1]}_FAIL`, "number"],
   propOilLow: lit("ENG_PROP_LOW"),
+  ...AIR_EACH,
 } as const;
 
 const own = (name: string): Source => [`L:DO328_${name}`, "number"];
@@ -75,9 +77,7 @@ export const ONE = {
   height: ["RADIO HEIGHT", "feet"],
   altitude: ["PRESSURE ALTITUDE", "feet"],
   outside: ["AMBIENT TEMPERATURE", "celsius"],
-  cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
-  cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
-  cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+  ...AIR_ONE,
   cabinKnob: own("AIR_TEMP_CABIN"),
   aileronTrim: ["AILERON TRIM PCT", "percent"],
   rudderTrim: ["RUDDER TRIM PCT", "percent"],

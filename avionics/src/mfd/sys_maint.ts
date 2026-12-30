@@ -1,5 +1,6 @@
 /** The SYS MAINT and SENSOR DATA pages. AOM volume 2, PDF pages 609 to 611. */
 import type { Choices } from "./choices.ts";
+import { cabinOf } from "../kit/air.ts";
 import { split, tanks } from "./fuel.ts";
 import { line, type Parts, words } from "./parts.ts";
 import type { Now } from "./sources.ts";
@@ -52,7 +53,7 @@ export function sensors(now: Now): Parts {
       ["265", one.inner + one.outer + one.feeder], ["272", 8193], ["273", 1], ["275", 1]]),
     list("R FUEL QTY", 380, 52, [["256", two.inner], ["257", two.outer], ["260", two.feeder],
       ["264", two.inner + two.outer + two.feeder], ["270", 1], ["271", 1]]),
-    list("CPCS CONTROLLER", 40, 292, [["057", now.cabinAltitude]]),
+    list("CPCS CONTROLLER", 40, 292, [["057", cabinOf(now).altitude]]),
     list("GPWS", 380, 268, [["350", 987], ["351", 1]]),
     list("L PROXI BOX", 40, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors)),
     list("R PROXI BOX", 380, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors)),

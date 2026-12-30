@@ -57,9 +57,9 @@
   var digits = (value2, wide, places = 0) => value2.toFixed(places).padStart(wide, "0");
   var nearest = (value2, step) => Math.round(value2 / step) * step;
   function marks(low, high2, step) {
-    const found = [];
-    for (let n = Math.ceil(low / step); n * step <= high2; n++) found.push(n * step);
-    return found;
+    const found2 = [];
+    for (let n = Math.ceil(low / step); n * step <= high2; n++) found2.push(n * step);
+    return found2;
   }
   var follow = (now, wanted, seconds, lag) => wanted + (now - wanted) * Math.exp(-Math.max(0, seconds) / lag);
   var blink = (clock2) => clock2 % 1 < 0.5;
@@ -111,32 +111,169 @@
   // src/eicas/message.ts
   var on = (value2) => value2 > 0.5;
 
-  // src/eicas/sources.ts
+  // src/kit/air.ts
+  var own2 = (name) => [`L:DO328_${name}`, "number"];
+  var PAIRS = {
+    bleedLeak: "BLEED_#_LEAK",
+    bleedHot: "BLEED_#_OVHT",
+    bleedPressed: "BLEED_#_OVPRSS",
+    highValve: "BLEED_#_HP",
+    mainValve: "BLEED_#_MAIN",
+    packOpen: "PACK_#_OPEN",
+    packHot: "PACK_#_OVHT",
+    packFan: "PACK_#_FAN_FAIL",
+    intakeBoot: "ICE_BOOT_INTAKE_#",
+    iceLow: "ICE_AIR_#_LOW",
+    iceBlind: "ICE_AIR_#_SENS_FAIL",
+    propFail: "ICE_PROP_#_FAIL",
+    hornFail: "ICE_HORNS_#_FAIL",
+    pitotFail: "ICE_PITOT_#_FAIL",
+    screenFail: "ICE_WINDSHIELD_#_FAIL",
+    frontPane: "ICE_PANE_FRONT_#",
+    sidePane: "ICE_PANE_SIDE_#"
+  };
+  var PAIR_KEYS = Object.keys(PAIRS);
+  var of = (key) => (n) => own2(PAIRS[key].replace("#", n === 1 ? "LH" : "RH"));
+  function filled(keys, make) {
+    const found2 = {};
+    for (const key of keys) found2[key] = make(key);
+    return found2;
+  }
+  var AIR_EACH = filled(PAIR_KEYS, of);
+  function twice(make) {
+    const found2 = {};
+    for (const key of PAIR_KEYS) for (const n of [1, 2]) found2[key + n] = make(key, n);
+    return found2;
+  }
+  var AIR_PAIRS = twice((key, n) => of(key)(n));
+  var CABIN = {
+    systems: own2("SYSTEMS_STEPS"),
+    cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
+    ownAltitude: own2("CABIN_ALT"),
+    cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
+    ownRate: own2("CABIN_RATE"),
+    cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+    ownPressure: own2("CABIN_PSI")
+  };
+  var AIR_ONE = __spreadProps(__spreadValues({}, CABIN), {
+    crossValve: own2("BLEED_CROSS"),
+    mixingFail: own2("REC_FAN_FAIL"),
+    efisFanFail: own2("AIR_EFIS_FAN_FAIL"),
+    avionicFanFail: own2("AIR_AVIONIC_FAN_FAIL"),
+    cabinHeat: own2("CABIN_TEMP"),
+    cockpitHeat: own2("COCKPIT_TEMP"),
+    cpcsFail: own2("CPCS_AUTO_FAIL"),
+    cpcsDiffers: own2("CPCS_MISCOMPARE"),
+    // the window of the pressure panel sends both: small/landing.ts
+    elevation: own2("LAND_ELEV"),
+    elevationSet: own2("LAND_ELEV_SET"),
+    // outer wing; left outer and right inner tail with the upper fin; the other halves with the lower fin; middle; inner
+    boot1: own2("ICE_BOOT_1"),
+    boot2: own2("ICE_BOOT_2"),
+    boot3: own2("ICE_BOOT_3"),
+    boot4: own2("ICE_BOOT_4"),
+    boot5: own2("ICE_BOOT_5"),
+    airfoilFail: own2("ICE_AIRFOIL_FAIL"),
+    standbyPitotFail: own2("ICE_PITOT_STBY_FAIL"),
+    thermometerFail: own2("ICE_TAT_FAIL"),
+    detected: own2("ICE_DETECTOR_TEST_ICE"),
+    detectorFail: own2("ICE_DETECTOR_TEST_FAIL"),
+    oxygen: own2("OXY_PERCENT"),
+    oxygenFlows: own2("OXY_PAX_FLOW"),
+    oxygenLittle: own2("OXY_QTY_LOW"),
+    oxygenBlind: own2("OXY_QTY_FAIL"),
+    crewLow: own2("OXY_CREW_LOW"),
+    paxLow: own2("OXY_PAX_LOW")
+  });
+  var told2 = (now) => now.systems > 0;
+  var cabinOf = (now) => told2(now) ? { altitude: now.ownAltitude, rate: now.ownRate, pressure: now.ownPressure } : { altitude: now.cabinAltitude, rate: now.cabinRate, pressure: now.cabinPressure };
+  var SILENT_EACH = filled(PAIR_KEYS, () => 0);
+  var SILENT_ONE = __spreadProps(__spreadValues({}, filled(Object.keys(AIR_ONE), () => 0)), { elevation: 1500, elevationSet: 1 });
+  var HEALTHY_EACH = __spreadProps(__spreadValues({}, SILENT_EACH), { mainValve: 1, packOpen: 1, frontPane: 1, sidePane: 1 });
+  var SILENT_PAIRS = twice(() => 0);
+  var HEALTHY_PAIRS = twice((key) => HEALTHY_EACH[key]);
+  var HEALTHY_ONE = __spreadProps(__spreadValues({}, SILENT_ONE), {
+    systems: 100,
+    ownAltitude: 5300,
+    ownPressure: 6.6,
+    cabinHeat: 22,
+    cockpitHeat: 21,
+    oxygen: 100
+  });
+
+  // src/kit/supply.ts
+  var LEAST = 12;
+  var RUNNING = "L:DO328_SYSTEMS_STEPS";
+  var OTHERWISE = "CIRCUIT GENERAL PANEL ON";
+  var running = (ask2) => ask2(RUNNING, "number") > 0;
+  var ours = (name, otherwise, unit2) => [`L:DO328_${name}`, "number", [[otherwise, unit2]]];
+  function fed(supply, ask2) {
+    if (!running(ask2)) return ask2(OTHERWISE, "bool") > 0.5 ? 1 : 0;
+    return supply.split(" ").some((feed2) => {
+      const [bus2, breaker] = feed2.split(":");
+      return ask2(`L:DO328_DC_${bus2}_VOLTS`, "number") >= LEAST && !(breaker && ask2(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);
+    }) ? 1 : 0;
+  }
+
+  // src/kit/fuel.ts
   var HAND = ["LH", "RH"];
+  var tank = (which, n, unit2) => [`FUELSYSTEM TANK WEIGHT:${n + { inner: 0, outer: 2, feeder: 4 }[which]}`, unit2];
+  var quantity = (n, unit2) => [
+    `L:DO328_FUEL_QTY_${HAND[n - 1]}_${unit2 === "pounds" ? "LB" : "KG"}`,
+    "number",
+    [tank("inner", n, unit2), tank("outer", n, unit2), tank("feeder", n, unit2)]
+  ];
+  var result = (name, n, ...instead) => [`L:DO328_FUEL_${name.replace("#", HAND[n - 1])}`, "number", instead];
+  var CALCULATED = 1;
+  var NOTHING = 2;
+  var inlet = (n) => result("PRSS_#", n, [`FUELSYSTEM ENGINE PRESSURE:${n}`, "psi"]);
+  var shutOff = (n) => result("FLOW_#_BAR", n, [`GENERAL ENG FUEL VALVE:${n}`, "bool"]);
+  var electric = (n) => result("ELPMP_#_RUNS", n, [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"]);
+
+  // src/eicas/sources.ts
+  var HAND2 = ["LH", "RH"];
   var LETTER = ["L", "R"];
-  var lit = (name) => (n) => [`L:DO328_${name}_${HAND[n - 1]}`, "number"];
+  var lit = (name) => (n) => [`L:DO328_${name}_${HAND2[n - 1]}`, "number"];
+  var engine = (name, otherwise, unit2) => (n) => ours(`ENG_${name}_${HAND2[n - 1]}`, `${otherwise}:${n}`, unit2);
   var numbered = (name, unit2) => (n) => [`${name}:${n}`, unit2];
-  var EACH = {
+  var EACH = __spreadValues({
     tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
     np: numbered("PROP MAX RPM PERCENT", "percent"),
-    itt: numbered("TURB ENG ITT", "celsius"),
+    itt: engine("ITT", "TURB ENG ITT", "celsius"),
     nh: numbered("TURB ENG N1", "percent"),
     // the model's gas generator is this engine's NH
-    oilHeat: numbered("GENERAL ENG OIL TEMPERATURE", "celsius"),
-    oilPress: numbered("GENERAL ENG OIL PRESSURE", "psi"),
+    oilHeat: engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
+    oilPress: engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
     flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
-    fuel: numbered("FUELSYSTEM TANK WEIGHT", "pounds"),
-    // tank 1 is the left wing's, 2 the right wing's
-    feed: numbered("FUELSYSTEM ENGINE PRESSURE", "psi"),
+    // the fuel system is ours: systems/sim/src/fuel/results.rs
+    fuel: (n) => quantity(n, "pounds"),
+    feeder: (n) => tank("feeder", n, "pounds"),
+    fuelShown: (n) => result("QTY_#_SHOWN", n),
+    // 0 gauged, 1 calculated, 2 nothing
+    fuelFail: (n) => result("QTY_#_FAIL", n),
+    fuelInexact: (n) => result("QTY_#_ACCUR", n),
+    fuelLow: (n) => result("LEVEL_LOW_#", n),
+    lowFail: (n) => result("LOW_#_FAIL", n),
+    feed: inlet,
+    valve: shutOff,
+    valveFail: (n) => result("SOV_#_FAIL", n),
+    pump: electric,
+    pumpFail: (n) => result("ELPMP_#_FAIL", n),
+    pumpAcross: (n) => result("ELPMP_#_XFEED", n),
+    jetFail: (n) => result("JETPMP_#_FAIL", n),
+    jetAcross: (n) => result("JETPMP_#_XFEED", n),
+    transfer: (n) => result("TRANSFER_#", n),
+    filter: (n) => result("FILTER_#", n),
+    tankHeat: (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
+    feedHeat: (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
     blade: numbered("PROP BETA", "degrees"),
-    sync: numbered("PROP SYNC ACTIVE", "bool"),
-    igniting: numbered("TURB ENG IS IGNITING", "bool"),
+    sync: (n) => ours("ENG_SYNC", `PROP SYNC ACTIVE:${n}`, "bool"),
+    igniting: engine("IGNITING", "TURB ENG IS IGNITING", "bool"),
     burning: numbered("GENERAL ENG COMBUSTION", "bool"),
-    valve: numbered("GENERAL ENG FUEL VALVE", "bool"),
     power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
     // the electrics are ours: systems/sim/src/writes.rs
-    generatorFail: (n) => [`L:DO328_ELEC_GEN_${HAND[n - 1]}_FAIL`, "number"],
-    alternatorFail: (n) => [`L:DO328_ELEC_ALT_${HAND[n - 1]}_FAIL`, "number"],
+    generatorFail: (n) => [`L:DO328_ELEC_GEN_${HAND2[n - 1]}_FAIL`, "number"],
+    alternatorFail: (n) => [`L:DO328_ELEC_ALT_${HAND2[n - 1]}_FAIL`, "number"],
     batteryFail: (n) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],
     inverter: (n) => [`L:DO328_INV_${n}_ONLINE`, "number"],
     busVolts: (n) => [`L:DO328_DC_BUS_${n}_VOLTS`, "number"],
@@ -146,37 +283,35 @@
     pitot: numbered("PITOT HEAT SWITCH", "enum"),
     intake: numbered("ENG ANTI ICE", "bool"),
     bleed: numbered("BLEED AIR ENGINE", "bool"),
-    pump: (n) => [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"],
     condition: (n) => [`L:DO328_CONDITION_${LETTER[n - 1]}`, "number"],
     alternatorOff: lit("ELEC_ALT"),
-    jetPumpOff: lit("FUEL_JETPMP"),
     packOff: lit("AIR_PACK"),
     iceBleedOff: lit("ICE_BLEED"),
     horns: lit("ICE_HORNS"),
     propHeat: lit("ICE_PROP"),
     // 0 BELOW -10, 1 OFF, 2 ABOVE -10
-    ecuManual: lit("ECU")
-  };
-  var own2 = (name) => [`L:DO328_${name}`, "number"];
-  var ONE = __spreadProps(__spreadValues({
-    key0: own2("EICAS_KEY_0"),
-    key1: own2("EICAS_KEY_1"),
-    key2: own2("EICAS_KEY_2"),
-    key3: own2("EICAS_KEY_3"),
-    key4: own2("EICAS_KEY_4"),
-    key5: own2("EICAS_KEY_5"),
-    knob: own2("EICAS_KNOB"),
-    essentialVolts: own2("DC_ESS_VOLTS"),
+    ecuManual: lit("ECU"),
+    ecuFail: (n) => [`L:DO328_ECU_${HAND2[n - 1]}_FAIL`, "number"],
+    propOilLow: lit("ENG_PROP_LOW")
+  }, AIR_EACH);
+  var own3 = (name) => [`L:DO328_${name}`, "number"];
+  var ONE = __spreadProps(__spreadValues(__spreadProps(__spreadValues({
+    key0: own3("EICAS_KEY_0"),
+    key1: own3("EICAS_KEY_1"),
+    key2: own3("EICAS_KEY_2"),
+    key3: own3("EICAS_KEY_3"),
+    key4: own3("EICAS_KEY_4"),
+    key5: own3("EICAS_KEY_5"),
+    knob: own3("EICAS_KNOB"),
+    essentialVolts: own3("DC_ESS_VOLTS"),
     acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
     ground: ["SIM ON GROUND", "bool"],
     speed: ["AIRSPEED INDICATED", "knots"],
     height: ["RADIO HEIGHT", "feet"],
     altitude: ["PRESSURE ALTITUDE", "feet"],
-    outside: ["AMBIENT TEMPERATURE", "celsius"],
-    cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
-    cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
-    cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
-    cabinKnob: own2("AIR_TEMP_CABIN"),
+    outside: ["AMBIENT TEMPERATURE", "celsius"]
+  }, AIR_ONE), {
+    cabinKnob: own3("AIR_TEMP_CABIN"),
     aileronTrim: ["AILERON TRIM PCT", "percent"],
     rudderTrim: ["RUDDER TRIM PCT", "percent"],
     elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
@@ -192,7 +327,9 @@
     brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
     ice: ["STRUCTURAL ICE PCT", "percent"],
     standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
-    autofeather: ["PROP AUTO FEATHER ARMED:1", "bool"],
+    autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
+    autofeatherButton: own3("FEATHER_AUTO"),
+    // 1 is pressed in
     autopilot: ["AUTOPILOT MASTER", "bool"],
     yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
     director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
@@ -205,48 +342,49 @@
     door1: ["INTERACTIVE POINT OPEN:1", "percent"],
     door2: ["INTERACTIVE POINT OPEN:2", "percent"],
     beacon: ["ELT ACTIVATED", "bool"],
-    steeringOff: own2("NWS"),
-    pusherOff: own2("STICK_PUSHER"),
-    rudderFree: own2("RUDDER_LIMIT"),
-    testConfig: own2("TEST_TO_CONF"),
-    crossFeed: own2("FUEL_XFEED"),
-    // 0 LH, 1 OFF, 2 RH
-    hydMainOff: own2("HYD_MAIN"),
-    hydStandby: own2("HYD_STBY_PUMP"),
+    steeringOff: own3("NWS"),
+    pusherOff: own3("STICK_PUSHER"),
+    rudderFree: own3("RUDDER_LIMIT"),
+    testConfig: own3("TEST_TO_CONF"),
+    crossFeed: own3("FUEL_XFEED_FLOW_LEVEL"),
+    crossFail: own3("FUEL_XFEED_FAIL"),
+    connected: own3("FUEL_CONN_VLV"),
+    hydMainOff: own3("HYD_MAIN"),
+    hydStandby: own3("HYD_STBY_PUMP"),
     // 0 OFF, 1 AUTO, 2 MAN
-    hydValve: own2("HYD_VALVE")
-  }, HYDRAULICS), {
-    iceCycle: own2("ICE_CYCLE"),
+    hydValve: own3("HYD_VALVE")
+  }), HYDRAULICS), {
+    iceCycle: own3("ICE_CYCLE"),
     // 0 S, 1 OFF, 2 F
-    iceSingle: own2("ICE_SINGLE"),
-    iceTest: own2("ICE_DETECTOR_TEST"),
-    cabinManual: own2("PRESS_AUTO_MAN"),
-    crossBleed: own2("AIR_XBLEED"),
+    iceSingle: own3("ICE_SINGLE"),
+    iceTest: own3("ICE_DETECTOR_TEST"),
+    cabinManual: own3("PRESS_AUTO_MAN"),
+    crossBleed: own3("AIR_XBLEED"),
     // 1 LEVEL is open, PDF page 961
-    oxygenOff: own2("OXY_PAX_SUPPLY"),
-    sourceSg: own2("SOURCE_SG"),
-    sourceAtt: own2("SOURCE_ATT_HDG"),
+    oxygenOff: own3("OXY_PAX_SUPPLY"),
+    sourceSg: own3("SOURCE_SG"),
+    sourceAtt: own3("SOURCE_ATT_HDG"),
     // 1 is NORM
-    sourceDau: own2("SOURCE_DAU"),
-    sourceAdc: own2("SOURCE_ADC")
+    sourceDau: own3("SOURCE_DAU"),
+    sourceAdc: own3("SOURCE_ADC")
   });
   var KEYS = Object.keys(EACH);
   var sided = {};
   for (const key of KEYS) for (const n of [1, 2]) sided[key + n] = EACH[key](n);
   var SOURCES = __spreadValues(__spreadValues({}, sided), ONE);
   function side(seen2, n) {
-    const found = {};
-    for (const key of KEYS) found[key] = seen2[`${key}${n}`];
-    return found;
+    const found2 = {};
+    for (const key of KEYS) found2[key] = seen2[`${key}${n}`];
+    return found2;
   }
   function both(left5, right3 = {}) {
     var _a;
-    const found = {};
+    const found2 = {};
     for (const key of KEYS) {
-      found[key + 1] = left5[key];
-      found[key + 2] = (_a = right3[key]) != null ? _a : left5[key];
+      found2[key + 1] = left5[key];
+      found2[key + 2] = (_a = right3[key]) != null ? _a : left5[key];
     }
-    return found;
+    return found2;
   }
 
   // src/eicas/plane.ts
@@ -388,8 +526,155 @@
     }
   ];
 
+  // src/eicas/messages_air.ts
+  var running2 = (one) => one.nh >= RUNS;
+  var iceAir = (one) => running2(one) && on(one.bleed) && !on(one.iceBleedOff);
+  var deicing = (plane) => plane.iceCycle !== 1 || on(plane.iceSingle);
+  var news = (plane, one) => on(plane.ground) || running2(one);
+  var packAir = (plane, one, other) => running2(one) && on(one.bleed) || on(plane.crossBleed) && running2(other) && on(other.bleed);
+  var packRuns = (plane, one, other) => told2(plane) ? on(one.packOpen) : !on(one.packOff) && packAir(plane, one, other);
+  var broken = (part) => part > 1.5;
+  var AIR_CAUTIONS = [
+    // bleed air, PDF page 963
+    {
+      words: "BLEED SOV FAIL",
+      held: "123",
+      page: 963,
+      when: (plane, one, other) => [one, other].some((it) => news(plane, it) && (broken(it.highValve) || broken(it.mainValve)))
+    },
+    { words: "X-BLEED FAIL", held: "23", page: 963, when: (plane) => broken(plane.crossValve) },
+    { words: "# BLEED LEAK", each: "LR", held: "23", page: 963, when: (_plane, one) => on(one.bleedLeak) },
+    // packs, fans and cabin
+    {
+      words: "# PACK FAIL",
+      each: "LR",
+      held: "2",
+      page: 122,
+      when: (_plane, one) => on(one.bleedHot) || on(one.bleedPressed) || on(one.packHot)
+    },
+    { words: "HX FAN FAIL", held: "23", page: 122, when: (_plane, one, other) => on(one.packFan) || on(other.packFan) },
+    { words: "REC FAN FAIL", held: "123", page: 123, when: (plane) => on(plane.mixingFail) },
+    { words: "EFIS FAN FAIL", held: "123", page: 122, when: (plane) => on(plane.efisFanFail) },
+    { words: "AVIONIC FAN FAIL", held: "123", page: 121, when: (plane) => on(plane.avionicFanFail) },
+    {
+      words: "CAB DIFF PRSS",
+      held: "23",
+      page: 122,
+      when: (plane) => {
+        const { pressure } = cabinOf(plane);
+        return on(plane.ground) ? pressure > 0.725 : pressure > 6.9 || pressure < -0.2;
+      }
+    },
+    { words: "CPCS AUTO FAIL", held: "2", page: 122, when: (plane) => on(plane.cpcsFail) },
+    { words: "CPCS MISCOMPARE", held: "123", page: 122, when: (plane) => on(plane.cpcsDiffers) },
+    // ice protection, PDF pages 429 to 431
+    {
+      words: "AIRFOIL DEICE FAIL",
+      held: "12",
+      page: 429,
+      when: (plane, one, other) => told2(plane) ? on(plane.airfoilFail) : deicing(plane) && !iceAir(one) && !iceAir(other)
+    },
+    {
+      words: "DEICE SENS FAIL",
+      held: "23",
+      page: 429,
+      when: (_plane, one, other) => on(one.iceBlind) || on(other.iceBlind)
+    },
+    { words: "ICE DETECTOR FAIL", held: "123", page: 429, when: (plane) => on(plane.detectorFail) },
+    {
+      words: "# DEICE PRSS LOW",
+      each: "LR",
+      held: "23",
+      page: 430,
+      // not with the button out at rest: estimate
+      when: (plane, one) => !plane.stopped && (told2(plane) ? on(one.iceLow) && (deicing(plane) || !on(one.iceBleedOff)) : deicing(plane) && !iceAir(one))
+    },
+    { words: "# ELEV HEAT FAIL", each: "LR", held: "12", page: 430, when: (_plane, one) => on(one.hornFail) },
+    {
+      words: "# ENG DEICE FAIL",
+      each: "LR",
+      held: "12",
+      page: 430,
+      when: (plane, one) => news(plane, one) && (told2(plane) ? broken(one.intakeBoot) : on(one.intake) && !iceAir(one))
+    },
+    {
+      words: "# PROP HEAT",
+      each: "LR",
+      held: "123",
+      page: 430,
+      when: (plane, one) => told2(plane) ? on(one.propFail) : one.propHeat !== 1 && one.np < 46 || one.propHeat === 0 && plane.outside > 10
+    },
+    {
+      words: "PITOT # HEAT FAIL",
+      each: "12",
+      held: "12",
+      page: 430,
+      when: (_plane, one) => !on(one.pitot) || on(one.pitotFail)
+    },
+    {
+      words: "PITOT S HEAT FAIL",
+      held: "12",
+      page: 430,
+      when: (plane) => !on(plane.standbyPitot) || on(plane.standbyPitotFail)
+    },
+    {
+      words: "PITOT HEAT OFF",
+      held: "1",
+      page: 430,
+      when: (plane, one, other) => !plane.stopped && [one.pitot, other.pitot, plane.standbyPitot].some((it) => !on(it))
+    },
+    { words: "TAT HEAT FAIL", held: "123", page: 430, when: (plane) => on(plane.thermometerFail) },
+    {
+      words: "WSHLD HEAT FAIL",
+      held: "12",
+      page: 431,
+      when: (_plane, one, other) => on(one.screenFail) || on(other.screenFail)
+    },
+    // oxygen
+    { words: "OXY QTY FAIL", held: "23", page: 933, when: (plane) => on(plane.oxygenBlind) },
+    { words: "OXY QTY LOW", held: "23", page: 933, when: (plane) => on(plane.oxygenLittle) }
+  ];
+  var AIR_ADVISORIES = [
+    // the message stays for five minutes after the last ice (page 446)
+    {
+      words: "ICE DETECTED",
+      held: "12",
+      page: 431,
+      stay: 300,
+      when: (plane, one, other) => told2(plane) ? on(plane.detected) : on(plane.iceTest) || plane.ice > 1 && (!on(plane.ground) || one.np >= RUNS && other.np >= RUNS)
+    },
+    {
+      words: "AIR COND ON",
+      held: "123",
+      page: 121,
+      when: (plane, one, other) => on(plane.ground) && (told2(plane) || !plane.stopped) && (packRuns(plane, one, other) || packRuns(plane, other, one))
+    },
+    {
+      words: "# PACK INOP",
+      each: "LR",
+      held: "123",
+      page: 123,
+      when: (plane, one, other) => !(on(plane.ground) && plane.stopped) && !packRuns(plane, one, other)
+    },
+    { words: "CPCS CTRL MODE MAN", held: "2", page: 122, when: (plane) => on(plane.cabinManual) },
+    {
+      words: "NO VALID LAND ELEV",
+      held: "2",
+      page: 123,
+      // none is wanted by hand: estimate
+      when: (plane) => !on(plane.elevationSet) && !on(plane.cabinManual)
+    },
+    { words: "OXY-PAX OFF", held: "", page: 671, when: (plane) => on(plane.oxygenOff) },
+    {
+      words: "OXY DROP OUT AUTO",
+      held: "2",
+      page: 933,
+      // reminds the crew to switch it off
+      when: (plane) => on(plane.elevationSet) && plane.elevation > 13e3 && plane.altitude < 15e3 && cabinOf(plane).altitude > 9e3 && !on(plane.oxygenOff)
+    }
+  ];
+
   // src/eicas/advisories.ts
-  var packAir = (plane, one, other) => one.nh >= RUNS && on(one.bleed) || on(plane.crossBleed) && other.nh >= RUNS && on(other.bleed);
   var ADVISORIES = [
     { words: "AUTOFEATHER ARM", held: "", page: 679, when: (plane) => on(plane.autofeather) },
     {
@@ -425,32 +710,10 @@
       // above 210 lb the amber one takes its place
       when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 160 && Math.abs(one.fuel - other.fuel) <= 210
     },
-    { words: "FUEL XFEED ACTIVE", held: "23", page: 374, when: (plane) => plane.crossFeed !== 1 },
+    { words: "FUEL XFEED ACTIVE", held: "23", page: 374, when: (plane) => on(plane.crossFeed) },
+    { words: "# FUEL QTY ACCUR", each: "LR", held: "23", page: 375, when: (_plane, one) => on(one.fuelInexact) },
     ...HYDRAULIC_ADVISORIES,
-    // ice; the message stays for five minutes after the last ice (page 446)
-    {
-      words: "ICE DETECTED",
-      held: "12",
-      page: 431,
-      stay: 300,
-      when: (plane, one, other) => on(plane.iceTest) || plane.ice > 1 && (!on(plane.ground) || one.np >= RUNS && other.np >= RUNS)
-    },
-    // air and oxygen
-    {
-      words: "AIR COND ON",
-      held: "123",
-      page: 121,
-      when: (plane, one, other) => on(plane.ground) && !plane.stopped && [[one, other], [other, one]].some(([it, far]) => !on(it.packOff) && packAir(plane, it, far))
-    },
-    {
-      words: "# PACK INOP",
-      each: "LR",
-      held: "123",
-      page: 123,
-      when: (plane, one, other) => !(on(plane.ground) && plane.stopped) && (on(one.packOff) || !packAir(plane, one, other))
-    },
-    { words: "CPCS CTRL MODE MAN", held: "2", page: 122, when: (plane) => on(plane.cabinManual) },
-    { words: "OXY-PAX OFF", held: "", page: 671, when: (plane) => on(plane.oxygenOff) },
+    ...AIR_ADVISORIES,
     // the reversion switches and the beacon, PDF pages 668 to 673
     { words: "CAT 2 SG REV", held: "", page: 671, when: (plane) => plane.sourceSg !== 1 },
     { words: "CAT 2 ATT/HDG", held: "", page: 671, when: (plane) => plane.sourceAtt !== 1 },
@@ -558,7 +821,6 @@
   // src/eicas/engine.ts
   var OIL_HEAT = { low: -54, cold: 45, warm: 115, hot: 125, high: 150 };
   var OIL_PRESS = { low: 0, least: 40, good: 55, much: 65, high: 70 };
-  var LOW_FUEL = 250;
   var LOW_FEED = 170;
   var BETA = 12.5;
   var share = (value2, { low, high: high2 }) => clamp((value2 - low) / (high2 - low), 0, 1);
@@ -576,7 +838,7 @@
   function engines(plane, held, seconds, clock2, target) {
     const made = plane.sides.map((one, i) => {
       const other = plane.sides[1 - i], name = String(i);
-      const little = held.time(name + "fuel", one.fuel < LOW_FUEL, seconds) > 10 || one.fuel < LOW_FEED;
+      const little = one.fuelLow > 0.5 || one.feeder < LOW_FEED;
       return {
         gauges: [
           torque(one, held, name, seconds, target, clock2 % 1 >= 0.5),
@@ -591,23 +853,25 @@
         oilHeat: oilHeat(one, held, name, seconds),
         oilPress: oilPress(one, held, name, seconds),
         flow: String(Math.round(clamp(one.flow * KILO, 0, 9990) / 10) * 10),
-        fuel: String(Math.round(clamp(one.fuel * KILO, 0, 9990) / 10) * 10),
-        fuelColour: little ? "amber" : "white"
+        // a failed gauge leaves dashes or, with a C, what is worked out (page 375)
+        fuel: one.fuelShown === NOTHING ? "----" : Math.round(clamp(one.fuel * KILO, 0, 9990) / 10) * 10 + (one.fuelShown === CALCULATED ? "C" : ""),
+        fuelColour: little || one.fuelShown > 0 ? "amber" : "white"
       };
     });
     return { sides: [made[0], made[1]], sync: synchronised(plane.sides[0], plane.sides[1]) };
   }
 
   // src/eicas/cautions.ts
-  var running = (one) => one.nh >= RUNS;
+  var running3 = (one) => one.nh >= RUNS;
   var turning = (one) => one.np >= RUNS;
-  var iceAir = (one) => running(one) && on(one.bleed) && !on(one.iceBleedOff);
-  var deicing = (plane) => plane.iceCycle !== 1 || on(plane.iceSingle);
-  var news = (plane, one) => on(plane.ground) || running(one);
+  var news2 = (plane, one) => on(plane.ground) || running3(one);
   var DIRECT = 18;
   var ALTERNATING2 = 98;
   var flap = (plane) => Math.max(plane.flapLeft, plane.flapRight);
-  var fedAcross = (plane, index) => plane.crossFeed === (index ? 0 : 2);
+  var TANK_HEAT = [-38, 55];
+  var FEED_HEAT = [3, 58];
+  var beyond = (value2, [low, high2]) => value2 < low || value2 > high2;
+  var either = (test2) => (plane, one, other) => test2(one, plane) || test2(other, plane);
   var CAUTIONS = [
     // engines and propellers
     { words: "# ENGINE FAIL", each: "LR", held: "", page: 657, when: (plane, _one, _other, i) => plane.failed[i] },
@@ -624,14 +888,21 @@
       each: "LR",
       held: "1",
       page: 657,
-      // the button on MAN: estimate
-      when: (plane, one) => on(one.ecuManual) && news(plane, one)
+      // the button on MAN too: estimate
+      when: (plane, one) => (on(one.ecuManual) || on(one.ecuFail)) && news2(plane, one)
+    },
+    {
+      words: "# PROP OIL PRSS",
+      each: "LR",
+      held: "2",
+      page: 980,
+      when: (plane, one) => on(one.propOilLow) && news2(plane, one)
     },
     {
       words: "AUTOFEATHER BUTTON",
       held: "1",
       page: 980,
-      when: (plane, one, other) => plane.height < 1e3 && !on(plane.autofeather) && turning(one) && turning(other)
+      when: (plane, one, other) => plane.height < 1e3 && !on(plane.autofeatherButton) && turning(one) && turning(other)
     },
     // take-off configuration, PDF page 682
     {
@@ -664,30 +935,18 @@
       when: (plane) => plane.speed > (flap(plane) > 21 ? 160 : flap(plane) > 13 ? 180 : flap(plane) > 1 ? 200 : 999)
     },
     { words: "RUDDER NOT LIMITED", held: "23", page: 330, when: (plane) => plane.speed > 160 && on(plane.rudderFree) },
-    // fuel
-    {
-      words: "# FUEL LEVEL LOW",
-      each: "LR",
-      held: "123",
-      page: 375,
-      wait: 10,
-      when: (_plane, one) => one.fuel < LOW_FUEL
-    },
-    {
-      words: "# FEED TANK LOW",
-      each: "LR",
-      held: "23",
-      page: 374,
-      // no feeder tank of its own: estimate
-      when: (_plane, one) => one.fuel < LOW_FEED
-    },
+    // fuel: most of it is judged by our fuel system, its waiting times too (systems/core/src/fuel/signals.rs)
+    { words: "# FUEL LEVEL LOW", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.fuelLow) },
+    { words: "# FUEL LOW FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.lowFail) },
+    { words: "# FEED TANK LOW", each: "LR", held: "23", page: 374, when: (_plane, one) => one.feeder < LOW_FEED },
+    { words: "# FUEL QTY FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.fuelFail) },
     {
       words: "# FUEL PRSS LOW",
       each: "LR",
       held: "1",
       page: 375,
-      // nothing burns: guards a missing value
-      when: (plane, one) => one.feed < 5 && !on(one.burning) && one.condition >= 10 && news(plane, one)
+      // not with the lever on FUEL OFF: estimate
+      when: (plane, one) => one.feed < 5 && one.condition >= 10 && news2(plane, one)
     },
     {
       words: "# FUEL SOV CLSD",
@@ -695,35 +954,40 @@
       held: "12",
       page: 376,
       wait: 5,
-      when: (plane, one) => !on(one.valve) && news(plane, one)
+      when: (plane, one) => !on(one.valve) && news2(plane, one)
     },
+    { words: "# FUEL SOV FAIL", each: "LR", held: "12", page: 376, when: (_plane, one) => on(one.valveFail) },
+    { words: "# FUEL TRANSFER", each: "LR", held: "2", page: 376, when: (_plane, one) => on(one.transfer) },
     { words: "FUEL ASYM", held: "23", page: 373, when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 210 },
     {
       words: "FUEL JETPMP FAIL",
       held: "123",
       page: 373,
-      // its fuel comes from the engine: estimate
-      when: (plane, one, other) => !plane.stopped && [one, other].some((it) => !running(it) && !on(it.jetPumpOff))
+      // engine-off rule: page 87
+      when: either((one, plane) => on(one.jetFail) && news2(plane, one))
     },
+    { words: "FUEL JETPMP ON", held: "23", page: 373, when: either((one) => on(one.jetAcross)) },
+    { words: "FUEL ELPMP FAIL", held: "23", page: 373, when: either((one) => on(one.pumpFail)) },
+    { words: "FUEL ELPMP ON", held: "23", page: 373, when: either((one) => on(one.pumpAcross)) },
+    { words: "FUEL XFEED PMP", held: "23", page: 374, when: either((one) => on(one.jetAcross) || on(one.pumpAcross)) },
+    { words: "FUEL XFEED FAIL", held: "2", page: 374, when: (plane) => on(plane.crossFail) },
+    { words: "FUEL TANK TEMP", held: "23", page: 374, when: either((one) => beyond(one.tankHeat, TANK_HEAT)) },
     {
-      words: "FUEL JETPMP ON",
+      words: "FUEL FEED TEMP",
       held: "23",
       page: 373,
-      when: (plane, one, other) => [one, other].some((it, i) => fedAcross(plane, i) && running(it) && !on(it.jetPumpOff))
+      // behind a cold heater no news: estimate
+      when: either((one) => running3(one) && beyond(one.feedHeat, FEED_HEAT))
     },
-    {
-      words: "FUEL ELPMP ON",
-      held: "23",
-      page: 373,
-      when: (plane, one, other) => [one, other].some((it, i) => fedAcross(plane, i) && on(it.pump))
-    },
+    { words: "FUEL FILT BYPASS", held: "23", page: 373, when: either((one) => on(one.filter)) },
+    { words: "FUEL CONN VLV OPEN", held: "23", page: 373, when: (plane) => on(plane.connected) },
     // electrics
     {
       words: "# DC GEN FAIL",
       each: "LR",
       held: "123",
       page: 240,
-      when: (plane, one) => on(one.generatorFail) && news(plane, one)
+      when: (plane, one) => on(one.generatorFail) && news2(plane, one)
     },
     {
       words: "# ALT FAIL",
@@ -749,7 +1013,7 @@
       each: "12",
       held: "12",
       page: 241,
-      when: (plane, one) => one.extraVolts < DIRECT && (running(one) || !on(plane.ground))
+      when: (plane, one) => one.extraVolts < DIRECT && (running3(one) || !on(plane.ground))
     },
     {
       words: "APU GEN FAIL",
@@ -759,49 +1023,7 @@
       when: (plane) => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95
     },
     ...HYDRAULIC_CAUTIONS,
-    // ice protection
-    {
-      words: "AIRFOIL DEICE FAIL",
-      held: "12",
-      page: 429,
-      when: (plane, one, other) => deicing(plane) && !iceAir(one) && !iceAir(other)
-    },
-    {
-      words: "# DEICE PRSS LOW",
-      each: "LR",
-      held: "23",
-      page: 430,
-      when: (plane, one) => deicing(plane) && !iceAir(one) && !plane.stopped
-    },
-    {
-      words: "# ENG DEICE FAIL",
-      each: "LR",
-      held: "12",
-      page: 430,
-      when: (plane, one) => on(one.intake) && !iceAir(one) && news(plane, one)
-    },
-    {
-      words: "# PROP HEAT",
-      each: "LR",
-      held: "123",
-      page: 430,
-      when: (plane, one) => one.propHeat !== 1 && one.np < 46 || one.propHeat === 0 && plane.outside > 10
-    },
-    { words: "PITOT # HEAT FAIL", each: "12", held: "12", page: 430, when: (_plane, one) => !on(one.pitot) },
-    { words: "PITOT S HEAT FAIL", held: "12", page: 430, when: (plane) => !on(plane.standbyPitot) },
-    {
-      words: "PITOT HEAT OFF",
-      held: "1",
-      page: 430,
-      when: (plane, one, other) => !plane.stopped && [one.pitot, other.pitot, plane.standbyPitot].some((it) => !on(it))
-    },
-    // cabin and doors
-    {
-      words: "CAB DIFF PRSS",
-      held: "23",
-      page: 122,
-      when: (plane) => on(plane.ground) ? plane.cabinPressure > 0.725 : plane.cabinPressure > 6.9 || plane.cabinPressure < -0.2
-    },
+    ...AIR_CAUTIONS,
     {
       words: "DOOR SWITCH FAIL",
       held: "",
@@ -834,7 +1056,7 @@
      * amber message has come, `amber`: there is one. */
     step(plane, acknowledged, clicks, seconds) {
       const now = this.clock += seconds;
-      let fresh = false, news2 = false;
+      let fresh = false, news3 = false;
       ENTRIES.forEach((entry, i) => {
         const seen2 = this.found[i], { wait = 0, stay = 0, held } = entry.message;
         let sides3 = cause(entry, plane);
@@ -846,29 +1068,29 @@
         if (added && plane.phases.some((on5, phase) => on5 && held.includes(String(phase + 1)))) sides3 &= seen2.sides;
         else if (added) {
           Object.assign(seen2, { born: now, new: true });
-          news2 = true;
+          news3 = true;
           if (entry.level === "amber") fresh = true;
         }
         seen2.sides = sides3;
         if (!sides3 || acknowledged || entry.level === "cyan" && now - seen2.born > FLASHES) seen2.new = false;
       });
-      const shown = this.list(), amber = shown.some((one) => one.entry.level === "amber");
-      const locked = shown.some((one) => one.seen.new && one.entry.level === "amber");
-      this.from = news2 || locked ? 0 : clamp(this.from + clicks, 0, Math.max(0, shown.length + 1 - ROWS));
-      return { fresh, amber, window: this.window(shown) };
+      const shown2 = this.list(), amber = shown2.some((one) => one.entry.level === "amber");
+      const locked = shown2.some((one) => one.seen.new && one.entry.level === "amber");
+      this.from = news3 || locked ? 0 : clamp(this.from + clicks, 0, Math.max(0, shown2.length + 1 - ROWS));
+      return { fresh, amber, window: this.window(shown2) };
     }
     /** Amber over cyan, the newest of each on top. */
     list() {
       return ENTRIES.map((entry, i) => ({ entry, seen: this.found[i], i })).filter((one) => one.seen.sides).sort((a, b) => Number(a.entry.level === "cyan") - Number(b.entry.level === "cyan") || b.seen.born - a.seen.born || a.i - b.i);
     }
-    window(shown) {
+    window(shown2) {
       const dark = this.clock % 1.5 < 0.5;
-      const rows = shown.map(({ entry, seen: seen2 }) => ({ text: seen2.new && dark ? "" : wording(entry, seen2.sides), colour: entry.level }));
+      const rows = shown2.map(({ entry, seen: seen2 }) => ({ text: seen2.new && dark ? "" : wording(entry, seen2.sides), colour: entry.level }));
       rows.push({ text: "END", colour: "white" });
       return {
         rows: rows.slice(this.from, this.from + ROWS),
         above: this.from,
-        below: Math.max(0, shown.length - this.from - ROWS)
+        below: Math.max(0, shown2.length - this.from - ROWS)
       };
     }
   };
@@ -1087,10 +1309,10 @@
     for (const { at, colour, through } of seen2.marks) {
       pen.line([polar(x, y, at, RADIUS - (through ? 8 : 0)), polar(x, y, at, RADIUS + 8)], { colour });
     }
-    for (const { at, colour, filled } of (_a = seen2.syncs) != null ? _a : []) {
+    for (const { at, colour, filled: filled2 } of (_a = seen2.syncs) != null ? _a : []) {
       pen.shape(
         [polar(x, y, at, RADIUS - 3), polar(x, y, at - 6, RADIUS - 15), polar(x, y, at + 6, RADIUS - 15)],
-        { colour, width: 2, fill: filled ? colour : void 0 }
+        { colour, width: 2, fill: filled2 ? colour : void 0 }
       );
     }
     if (seen2.bug !== void 0) {
@@ -1127,7 +1349,7 @@
     pen.box(place(good2), y - 10, place(much) - place(good2), 10);
     under(pen, x + at * LONG2, y, colour);
   }
-  function engine(pen, x, inward, seen2) {
+  function engine2(pen, x, inward, seen2) {
     seen2.gauges.forEach((one, i) => gauge(pen, x, DOWN[i], one));
     const near = MIDDLE - inward * 25;
     if (seen2.beta) framed(pen, "B", near, DOWN[1] + 30, 24, "cyan");
@@ -1143,8 +1365,8 @@
     pen.text(seen2.fuel, box3 + 32, 746.5, { size: 17, align: "right", colour: seen2.fuelColour });
   }
   function drawEngines(pen, { sides: sides3, sync }, rating2) {
-    engine(pen, ACROSS[0], 1, sides3[0]);
-    engine(pen, ACROSS[1], -1, sides3[1]);
+    engine2(pen, ACROSS[0], 1, sides3[0]);
+    engine2(pen, ACROSS[1], -1, sides3[1]);
     ["TQ", "NP", "ITT", "NH"].forEach((word, i) => pen.text(word, MIDDLE, DOWN[i] + (i ? 0 : 6), { size: 18 }));
     if (rating2) framed(pen, rating2, MIDDLE, DOWN[0] - 25, 58, "cyan");
     if (sync) framed(pen, "SYNC", MIDDLE, DOWN[1] - 30, 66, "cyan");
@@ -1159,6 +1381,7 @@
   var DETENTS = [0, 12, 20, 32];
   var Cabin = class {
     step(plane, seconds) {
+      if (told2(plane)) return plane.cabinHeat;
       const blown = plane.sides.some((one) => one.nh > 64 && on(one.bleed) && !on(one.packOff));
       const wanted = blown ? 18 + clamp(plane.cabinKnob, 0, 100) * 0.12 : clamp(plane.outside, -40, 50);
       this.heat = this.heat === void 0 ? wanted : follow(this.heat, wanted, seconds, blown ? 300 : 1800);
@@ -1166,7 +1389,7 @@
     }
   };
   function flight(plane, heat3, takeoff2, takeoffFlaps) {
-    const rate = clamp(nearest(plane.cabinRate, 50), -9950, 9950);
+    const cabin3 = cabinOf(plane), rate = clamp(nearest(cabin3.rate, 50), -9950, 9950);
     const elevator = clamp(plane.elevatorTrim, PITCH.low, PITCH.high);
     const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
     const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
@@ -1174,7 +1397,7 @@
     const colours = angles.map((it) => takeoff2 && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
     return {
       cabin: {
-        altitude: String(clamp(nearest(plane.cabinAltitude, 50), -1e3, 25e3) || 0),
+        altitude: String(clamp(nearest(cabin3.altitude, 50), -1e3, 25e3) || 0),
         climbs: rate >= 0,
         rate: String(Math.abs(rate)),
         heat: heat3.toFixed(0)
@@ -1361,9 +1584,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     }
     /** The speeds of the chosen part of the flight for the bugs of the flight displays: [variable, knots], 0 for none. */
     bugs() {
-      const shown = this.rating ? SHOWN[this.rating] : [];
+      const shown2 = this.rating ? SHOWN[this.rating] : [];
       const all = RATINGS.reduce((some, rating2) => [...some, ...SHOWN[rating2]], []);
-      return all.map((speed) => ["L:DO328_" + speed.toUpperCase(), shown.includes(speed) ? this.speeds[speed] : 0]);
+      return all.map((speed) => ["L:DO328_" + speed.toUpperCase(), shown2.includes(speed) ? this.speeds[speed] : 0]);
     }
     /** After a landing all of it is void (PDF page 692). */
     clear() {
@@ -1545,7 +1768,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   };
 
   // src/eicas/samples.ts
-  var RUNNING = {
+  var RUNNING2 = __spreadProps(__spreadValues({
     tq: 82.3,
     np: 80.8,
     itt: 680,
@@ -1554,7 +1777,22 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     oilPress: 60,
     flow: 727,
     fuel: 1873,
-    feed: 25,
+    feeder: 187,
+    fuelShown: 0,
+    fuelFail: 0,
+    fuelInexact: 0,
+    fuelLow: 0,
+    lowFail: 0,
+    valveFail: 0,
+    pumpFail: 0,
+    pumpAcross: 0,
+    jetFail: 0,
+    jetAcross: 0,
+    transfer: 0,
+    filter: 0,
+    tankHeat: -10,
+    feedHeat: 30,
+    feed: 20,
     blade: 35,
     sync: 1,
     igniting: 0,
@@ -1569,19 +1807,21 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     condition: 76.7,
     alternatorFail: 0,
     alternatorOff: 0,
-    jetPumpOff: 0,
     batteryFail: 0,
     inverter: 1,
     busVolts: 28,
     extraVolts: 28,
     phaseVolts: 115,
-    inverterVolts: 115,
+    inverterVolts: 115
+  }, SILENT_EACH), {
     packOff: 0,
     iceBleedOff: 0,
     horns: 0,
     propHeat: 1,
-    ecuManual: 0
-  };
+    ecuManual: 0,
+    ecuFail: 0,
+    propOilLow: 0
+  });
   var STOPPED = {
     tq: 0,
     np: 0,
@@ -1591,6 +1831,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     oilPress: 0,
     flow: 0,
     feed: 0,
+    jetFail: 1,
+    tankHeat: 18,
+    feedHeat: 18,
     blade: 77,
     sync: 0,
     burning: 0,
@@ -1603,9 +1846,10 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pitot: 0,
     condition: 0
   };
-  var CRUISE = __spreadProps(__spreadValues({}, SILENT), {
+  var CRUISE = __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
     brake1: 20,
-    brake2: 20,
+    brake2: 20
+  }), SILENT_ONE), {
     key0: 0,
     key1: 0,
     key2: 0,
@@ -1638,6 +1882,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     standbyPitot: 1,
     essentialVolts: 28,
     autofeather: 0,
+    autofeatherButton: 1,
     autopilot: 1,
     yawDamper: 1,
     director: 1,
@@ -1653,7 +1898,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pusherOff: 0,
     rudderFree: 0,
     testConfig: 0,
-    crossFeed: 1,
+    crossFeed: 0,
+    crossFail: 0,
+    connected: 0,
     hydMainOff: 0,
     hydStandby: 1,
     hydValve: 1,
@@ -1687,11 +1934,11 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   };
   var SAMPLES = {
     /** High up and without any trouble. */
-    cruise: __spreadValues(__spreadValues({}, both(RUNNING, { itt: 675, nh: 95.4, fuel: 1852 })), CRUISE),
+    cruise: __spreadValues(__spreadValues({}, both(RUNNING2, { itt: 675, nh: 95.4, fuel: 1852 })), CRUISE),
     /** Parked on the batteries. */
-    ground: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadValues(__spreadValues({}, RUNNING), STOPPED))), CRUISE), GROUND), { parkingBrake: 1, standbyPitot: 0 }),
+    ground: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadValues(__spreadValues({}, RUNNING2), STOPPED))), CRUISE), GROUND), { parkingBrake: 1, standbyPitot: 0 }),
     /** Lined up for take-off, with T/O pressed on the menu. */
-    takeoff: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING), { tq: 99.2, np: 99.9, itt: 742, nh: 98.6, flow: 1180, power: 95, condition: 100, sync: 0 }))), CRUISE), GROUND), {
+    takeoff: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING2), { tq: 99.2, np: 99.9, itt: 742, nh: 98.6, flow: 1180, power: 95, condition: 100, sync: 0 }))), CRUISE), GROUND), {
       key1: 1,
       speed: 40,
       flapLeft: 12,
@@ -1701,13 +1948,15 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       autofeather: 1
     }),
     /** The right engine has lost its oil and much else is wrong. */
-    trouble: __spreadProps(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING), { tq: 104.6, itt: 812, nh: 99.1, fuel: 160, propHeat: 0, sync: 0 }), __spreadProps(__spreadValues({}, STOPPED), {
+    trouble: __spreadProps(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING2), { tq: 104.6, itt: 812, nh: 99.1, fuel: 160, feeder: 160, fuelLow: 1, propHeat: 0, sync: 0 }), __spreadProps(__spreadValues({}, STOPPED), {
       np: 38.5,
       itt: 310,
       nh: 24.8,
       oilHeat: 119,
       oilPress: 12,
       fuel: 960,
+      feeder: 187,
+      fuelLow: 0,
       condition: 76.7,
       blade: 60,
       valve: 1,
@@ -1729,7 +1978,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       flapLeft: 9,
       flapRight: 9,
       flapLever: 1,
-      crossFeed: 2,
+      crossFeed: 1,
       hydStandby: 2,
       hydValve: 2,
       steeringOff: 1,
@@ -1741,7 +1990,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       antiSkid: 0
     }),
     /** The main hydraulic system has lost its oil. */
-    leak: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(RUNNING)), CRUISE), HEALTHY), {
+    leak: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(RUNNING2)), CRUISE), HEALTHY), {
       hydPsi: 2880,
       hydStandbyRuns: 3,
       hydMainRuns: 1,
@@ -1822,12 +2071,12 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   var MINIMA = { DH: { low: 10, high: 2500, preset: 200 }, MDA: { low: 10, high: 16e3, preset: 1500 } };
   var BEARINGS = ["VOR", "ADF", "FMS", "OFF"];
   var Source = class {
-    constructor(own4) {
+    constructor(own5) {
       this.preview = false;
       this.vl = new Press();
       this.fms = new Press();
-      this.own = own4;
-      this.nav = own4;
+      this.own = own5;
+      this.nav = own5;
     }
     update(vl, fms4) {
       if (this.fms.pressed(fms4)) {
@@ -1935,6 +2184,15 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   function sides(key, name, ends = ["_LH", "_RH"]) {
     return { [key + 1]: ["L:DO328_" + name + ends[0], "number"], [key + 2]: ["L:DO328_" + name + ends[1], "number"] };
   }
+  function engine3(key, name, otherwise, unit2) {
+    return {
+      [key + 1]: ours(`ENG_${name}_LH`, otherwise + ":1", unit2),
+      [key + 2]: ours(`ENG_${name}_RH`, otherwise + ":2", unit2)
+    };
+  }
+  function twice2(key, make) {
+    return { [key + 1]: make(1), [key + 2]: make(2) };
+  }
   var FLIGHT = {
     lat: ["PLANE LATITUDE", "degrees"],
     lon: ["PLANE LONGITUDE", "degrees"],
@@ -1977,9 +2235,10 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     gps: ["GPS DRIVES NAV1", "bool"]
   };
   var RADIOS = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("has", "NAV HAS NAV", "bool")), both2("loc", "NAV HAS LOCALIZER", "bool")), both2("slope", "NAV HAS GLIDE SLOPE", "bool")), both2("cdi", "NAV CDI", "number")), both2("gsi", "NAV GSI", "number")), both2("obs", "NAV OBS", "degrees")), both2("to", "NAV TOFROM", "enum")), both2("hasDme", "NAV HAS DME", "bool")), both2("dme", "NAV DME", "nautical miles")), both2("ident", "NAV IDENT", "string")), both2("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both2("radial", "NAV RADIAL", "degrees")), both2("adf", "ADF RADIAL MAG", "degrees")), both2("adfSignal", "ADF SIGNAL", "number"));
-  var ENGINES = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("tq", "TURB ENG MAX TORQUE PERCENT", "percent")), both2("np", "PROP MAX RPM PERCENT", "percent")), both2("itt", "TURB ENG ITT", "celsius")), both2("nh", "TURB ENG N1", "percent")), both2("oilHeat", "GENERAL ENG OIL TEMPERATURE", "celsius")), both2("oilPress", "GENERAL ENG OIL PRESSURE", "psi")), both2("igniting", "TURB ENG IS IGNITING", "bool")), both2("burning", "GENERAL ENG COMBUSTION", "bool")), both2("blade", "PROP BETA", "degrees")), both2("flow", "ENG FUEL FLOW PPH", "pounds per hour")), both2("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), both2("valve", "GENERAL ENG FUEL VALVE", "bool")), both2("feed", "FUELSYSTEM ENGINE PRESSURE", "psi")), both2("fuel", "FUELSYSTEM TANK WEIGHT", "kilograms")), {
-    pump1: ["FUELSYSTEM PUMP SWITCH:3", "bool"],
-    pump2: ["FUELSYSTEM PUMP SWITCH:4", "bool"]
+  var ENGINES = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("tq", "TURB ENG MAX TORQUE PERCENT", "percent")), both2("np", "PROP MAX RPM PERCENT", "percent")), engine3("itt", "ITT", "TURB ENG ITT", "celsius")), both2("nh", "TURB ENG N1", "percent")), engine3("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius")), engine3("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi")), engine3("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool")), both2("burning", "GENERAL ENG COMBUSTION", "bool")), both2("blade", "PROP BETA", "degrees")), both2("flow", "ENG FUEL FLOW PPH", "pounds per hour")), both2("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), twice2("valve", shutOff)), twice2("valveFail", (n) => result("SOV_#_FAIL", n))), twice2("feed", inlet)), twice2("fuel", (n) => quantity(n, "kilograms"))), twice2("fuelShown", (n) => result("QTY_#_SHOWN", n))), twice2("inner", (n) => tank("inner", n, "kilograms"))), twice2("outer", (n) => tank("outer", n, "kilograms"))), twice2("feeder", (n) => tank("feeder", n, "kilograms"))), twice2("fuelInexact", (n) => result("QTY_#_ACCUR", n))), twice2("fuelLow", (n) => result("LEVEL_LOW_#", n))), twice2("filter", (n) => result("FILTER_#", n))), twice2("pump", electric)), twice2("pumpFail", (n) => result("ELPMP_#_FAIL", n))), twice2("pumpAcross", (n) => result("ELPMP_#_XFEED", n))), twice2("jetFail", (n) => result("JETPMP_#_FAIL", n))), twice2("jetAcross", (n) => result("JETPMP_#_XFEED", n))), twice2("tankHeat", (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), twice2("feedHeat", (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), {
+    crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"],
+    crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
+    chosen: ["L:DO328_FUEL_PRESEL_KG", "number"]
   }), sides("jetOff", "FUEL_JETPMP")), {
     crossFeed: ["L:DO328_FUEL_XFEED", "number"],
     // 0 LH, 1 OFF, 2 RH
@@ -2024,17 +2283,15 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     priority: ["L:DO328_HYD_VALVE", "number"]
     // 0 ALL, 1 AUTO, 2 ROLL
   });
-  var AIR = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues({}, both2("bleed", "BLEED AIR ENGINE", "bool")), sides("packOff", "AIR_PACK")), {
+  var AIR = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues({}, both2("bleed", "BLEED AIR ENGINE", "bool")), sides("packOff", "AIR_PACK")), {
     crossBleed: ["L:DO328_AIR_XBLEED", "number"],
     // 1 is the horizontal bar: open, PDF page 961
     cabinManual: ["L:DO328_AIR_CABIN", "number"],
     cockpitManual: ["L:DO328_AIR_COCKPIT", "number"],
     cabinKnob: ["L:DO328_AIR_TEMP_CABIN", "number"],
     cockpitKnob: ["L:DO328_AIR_TEMP_COCKPIT", "number"],
-    high: ["L:DO328_AIR_FLOW_MODE", "number"],
-    cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
-    cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
-    cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+    high: ["L:DO328_AIR_FLOW_MODE", "number"]
+  }), AIR_ONE), AIR_PAIRS), {
     pressureManual: ["L:DO328_PRESS_AUTO_MAN", "number"],
     oxygenOff: ["L:DO328_OXY_PAX_SUPPLY", "number"],
     masks: ["L:DO328_OXY_DROP_OUT", "number"],
@@ -2084,7 +2341,14 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     const counted = now[`counted${which}`];
     return counted > 0 ? Math.round(clamp(counted - now[`used${which}`], 0, 9999)) : void 0;
   }
-  var quantity = (now, which) => on2(now.calculated) ? left(now, which) : now[`fuel${which}`];
+  var quantity2 = (now, which) => on2(now.calculated) ? left(now, which) : now[`fuelShown${which}`] === NOTHING ? void 0 : now[`fuel${which}`];
+  function tanks(now, which) {
+    if (on2(now.calculated)) {
+      const counted = left(now, which);
+      return counted === void 0 ? void 0 : split(counted);
+    }
+    return now[`fuelShown${which}`] > 0 ? void 0 : { feeder: now[`feeder${which}`], outer: now[`outer${which}`], inner: now[`inner${which}`] };
+  }
   function split(kilograms) {
     const feeder = clamp(kilograms, 0, TANKS.feeder), outer = clamp(kilograms - feeder, 0, TANKS.outer);
     return { feeder, outer, inner: Math.max(0, kilograms - feeder - outer) };
@@ -2715,8 +2979,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   var left2 = { align: "left" };
   var right = { align: "right" };
   var say = (pen, { text, colour }, x, y, how = {}) => pen.text(text, x, y, __spreadValues({ size: 21, colour }, how));
-  function top(pen, shown) {
-    const { format, heading: heading2, selected, flight: flight2, source, preview, shared } = shown;
+  function top(pen, shown2) {
+    const { format, heading: heading2, selected, flight: flight2, source, preview, shared } = shown2;
     if (format === "plan") {
       pen.text("TRU", LEFT2, 48, __spreadProps(__spreadValues({}, left2), { size: 21 }));
       pen.line([[LEFT2 + 20, 122], [LEFT2 + 20, 78]]);
@@ -2742,8 +3006,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     say(pen, source, RIGHT2, 48, __spreadProps(__spreadValues({}, right), { size: 22 }));
     pen.text(preview, RIGHT2, 76, __spreadProps(__spreadValues({}, right), { size: 20 }));
   }
-  function sides2(pen, shown) {
-    const { course: course6, aside, goal: [distance, ident, label2, time], wind, traffic, format, map: map2 } = shown;
+  function sides2(pen, shown2) {
+    const { course: course6, aside, goal: [distance, ident, label2, time], wind, traffic, format, map: map2 } = shown2;
     const { colour } = distance;
     if (wind) {
       const y = format === "arc" ? 388 : format === "plan" ? 176 : 132;
@@ -2792,16 +3056,16 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       pen.at(x, y, 0, () => pen.shape(FLYING, { width: 2.5, fill: "black" }));
     });
   }
-  function drawNavigation(pen, shown) {
-    if (shown.format === "arc") drawArc(pen, shown);
-    else if (shown.format === "plan") drawPlan(pen, shown);
-    else drawRose(pen, shown);
-    top(pen, shown);
-    sides2(pen, shown);
-    box(pen, shown);
-    if (shown.note) {
+  function drawNavigation(pen, shown2) {
+    if (shown2.format === "arc") drawArc(pen, shown2);
+    else if (shown2.format === "plan") drawPlan(pen, shown2);
+    else drawRose(pen, shown2);
+    top(pen, shown2);
+    sides2(pen, shown2);
+    box(pen, shown2);
+    if (shown2.note) {
       pen.box(WALLS[0] + 4, LINE + 4, WALLS[1] - WALLS[0] - 8, FOOT2 - LINE - 8, { fill: "black", width: 2 });
-      pen.text(shown.note, (WALLS[0] + WALLS[1]) / 2, PROFILE.y - 15, { size: 20 });
+      pen.text(shown2.note, (WALLS[0] + WALLS[1]) / 2, PROFILE.y - 15, { size: 20 });
     }
   }
 
@@ -2906,7 +3170,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       distance: Math.atan2(Math.hypot(east, north), ahead2) / TURN2 * MILES
     };
   }
-  function beyond(from, bearing3, distance) {
+  function beyond2(from, bearing3, distance) {
     const [a, way, far] = [from.lat * TURN2, bearing3 * TURN2, distance / MILES * TURN2];
     const up = clamp(Math.sin(a) * Math.cos(far) + Math.cos(a) * Math.sin(far) * Math.cos(way), -1, 1);
     const turn2 = Math.atan2(Math.sin(way) * Math.sin(far) * Math.cos(a), Math.cos(far) - Math.sin(a) * up);
@@ -2956,7 +3220,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       const { bearing: bearing3, distance } = course2(here, scrolled);
       Object.assign(cursor2, { bearing: bearing3 - now.trueHeading + now.heading, distance });
     }
-    const spot = cursor2 && beyond(here, cursor2.bearing - now.heading + now.trueHeading, cursor2.distance);
+    const spot = cursor2 && beyond2(here, cursor2.bearing - now.heading + now.trueHeading, cursor2.distance);
     const level2 = levelOff(now) * drawn.scale;
     return {
       points,
@@ -2977,12 +3241,12 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     const long2 = WALLS[1] - PROFILE.x, scale3 = (FOOT2 - LINE) / 2 / PROFILE.reach;
     const up = (feet) => PROFILE.y - clamp((feet - now.altitude) * scale3, -86, 86);
     const wide = long2 / RANGES[chosen.range], away = Math.abs(now.selAltitude - now.altitude) <= PROFILE.reach;
-    const shown = now.wpId !== "" && now.wpAltitude > 0 && now.wpDistance >= 0 && now.wpDistance * wide < long2 - 40 && !on2(now.failNav);
+    const shown2 = now.wpId !== "" && now.wpAltitude > 0 && now.wpDistance >= 0 && now.wpDistance * wide < long2 - 40 && !on2(now.failNav);
     const per = now.groundSpeed > 60 ? now.vertical / now.groundSpeed * 60 / wide * scale3 : 0;
     const steep2 = clamp(per, -5, 5), far = Math.min(long2, 80 / Math.max(1e-3, Math.abs(steep2)));
     return {
       selected: away && now.selAltitude > 0 ? up(now.selAltitude) : void 0,
-      point: shown ? {
+      point: shown2 ? {
         x: PROFILE.x + now.wpDistance * wide,
         y: up(now.wpAltitude),
         ident: now.wpId,
@@ -3015,10 +3279,10 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       // a radio's course stays when the signal is lost, only its bar goes
       course: failed2 || fms4 && !ok ? void 0 : { angle: from(course6), lateral: ok ? lateral : NaN, to },
       pointers: panel.bearings.map((source, i) => {
-        const found = pointer(now, source, i ? 2 : 1);
-        return found && {
-          word: found.word,
-          bearing: failed2 || found.bearing === void 0 ? void 0 : from(found.bearing)
+        const found2 = pointer(now, source, i ? 2 : 1);
+        return found2 && {
+          word: found2.word,
+          bearing: failed2 || found2.bearing === void 0 ? void 0 : from(found2.bearing)
         };
       })
     };
@@ -3086,8 +3350,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     const long2 = Math.max(wide, Pen.long(text, SMALL, 0.95) + 16);
     return [box2(x - long2 / 2, y - 12, long2, 24, { colour, width: 2, fill: "black" }), words(text, x, y, { colour })];
   }
-  function notes(x, y, wide, told2) {
-    return told2.filter(([holds]) => holds).map(([, text, colour], i) => note(text, x, y + i * 26, colour, wide));
+  function notes(x, y, wide, told3) {
+    return told3.filter(([holds]) => holds).map(([, text, colour], i) => note(text, x, y + i * 26, colour, wide));
   }
   function valve(x, y, open2, pipe, colour, radius = 20) {
     const upright = open2 === (pipe === "up"), end = radius - 1;
@@ -3105,13 +3369,13 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     return (_b = (_a = limits.find(([below]) => value2 < below)) == null ? void 0 : _a[1]) != null ? _b : last;
   }
   function flat(parts) {
-    const found = [];
+    const found2 = [];
     for (const part of parts) {
       if (!part) continue;
-      if ("kind" in part) found.push(part);
-      else found.push(...flat(part));
+      if ("kind" in part) found2.push(part);
+      else found2.push(...flat(part));
     }
-    return found;
+    return found2;
   }
   function paint(pen, parts) {
     for (const part of parts) {
@@ -3123,7 +3387,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   }
 
   // src/mfd/samples.ts
-  var twice = (key, left5, right3 = left5) => ({ [key + 1]: left5, [key + 2]: right3 });
+  var twice3 = (key, left5, right3 = left5) => ({ [key + 1]: left5, [key + 2]: right3 });
   var FLOWN = {
     lat: 47.9,
     lon: 9.4,
@@ -3171,45 +3435,49 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     gpsApproach: 0,
     gps: 1
   };
-  var TUNED = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("has", 1)), twice("loc", 0)), twice("slope", 0)), twice("cdi", 20, -35)), twice("gsi", 0)), twice("obs", 290, 25)), twice("to", 1)), twice("hasDme", 1)), twice("dme", 31.4, 18.2)), {
+  var TUNED = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("has", 1)), twice3("loc", 0)), twice3("slope", 0)), twice3("cdi", 20, -35)), twice3("gsi", 0)), twice3("obs", 290, 25)), twice3("to", 1)), twice3("hasDme", 1)), twice3("dme", 31.4, 18.2)), {
     ident1: "XAM",
     ident2: "ZUL"
-  }), twice("frequency", 113.4, 116.05)), twice("radial", 104, 236)), twice("adf", 20)), twice("adfSignal", 0.6, 0));
-  var ENGINES2 = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("tq", 82.2, 82.5)), twice("np", 80.7)), twice("itt", 641, 640)), twice("nh", 95.1, 95.4)), twice("oilHeat", 80)), twice("oilPress", 60, 61)), twice("igniting", 0)), twice("burning", 1)), twice("blade", 38)), twice("flow", 770, 775)), twice("used", 279, 280)), twice("valve", 1)), twice("feed", 30)), twice("fuel", 880, 905)), twice("pump", 0)), twice("jetOff", 0)), {
+  }), twice3("frequency", 113.4, 116.05)), twice3("radial", 104, 236)), twice3("adf", 20)), twice3("adfSignal", 0.6, 0));
+  var ENGINES2 = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("tq", 82.2, 82.5)), twice3("np", 80.7)), twice3("itt", 641, 640)), twice3("nh", 95.1, 95.4)), twice3("oilHeat", 80)), twice3("oilPress", 60, 61)), twice3("igniting", 0)), twice3("burning", 1)), twice3("blade", 38)), twice3("flow", 770, 775)), twice3("used", 279, 280)), twice3("valve", 1)), twice3("feed", 20)), twice3("fuel", 880, 905)), twice3("fuelShown", 0)), twice3("inner", 162, 187)), twice3("outer", 633)), twice3("feeder", 85)), twice3("fuelInexact", 0)), twice3("fuelLow", 0)), twice3("filter", 0)), twice3("valveFail", 0)), twice3("pump", 0)), twice3("pumpFail", 0)), twice3("pumpAcross", 0)), twice3("jetFail", 0)), twice3("jetAcross", 0)), twice3("tankHeat", -10)), twice3("feedHeat", 30)), {
+    crossOpen: 0,
+    crossFail: 0,
+    chosen: 0
+  }), twice3("jetOff", 0)), {
     crossFeed: 1,
     apu: 0
-  }), twice("usedFrom", 0)), twice("counted", 0)), {
+  }), twice3("usedFrom", 0)), twice3("counted", 0)), {
     calculated: 0
   });
-  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("genFail", 0)), twice("amps", 200, 190)), twice("battery", 1)), twice("batFail", 0)), twice("main", 28.3)), twice("bus", 28.2)), twice("extra", 28.2)), {
+  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("genFail", 0)), twice3("amps", 200, 190)), twice3("battery", 1)), twice3("batFail", 0)), twice3("main", 28.3)), twice3("bus", 28.2)), twice3("extra", 28.2)), {
     essential: 28.2,
     hydraulicBus: 28.1,
     external: 0,
     dcTie: 0
-  }), twice("alternator", 1)), {
+  }), twice3("alternator", 1)), {
     acTie: 0
-  }), twice("phase", 115)), twice("inverter", 1)), twice("high", 115)), twice("low", 26)), {
+  }), twice3("phase", 115)), twice3("inverter", 1)), twice3("high", 115)), twice3("low", 26)), {
     truSwitch: 1,
     tru: 0
   });
-  var SYSTEMS = __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
+  var SYSTEMS = __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues({}, SILENT), SILENT_ONE), SILENT_PAIRS), {
     elevator: 8
-  }), twice("aileron", 12, 12)), {
+  }), twice3("aileron", 12, 12)), {
     rudder: -4,
     aileronTrim: 5,
     rudderTrim: -10,
     elevatorTrim: 1.5
-  }), twice("flap", 0)), {
+  }), twice3("flap", 0)), {
     lever: 0,
     rudderFree: 0
-  }), twice("brake", 40, 42)), {
+  }), twice3("brake", 40, 42)), {
     parking: 0,
     antiSkid: 1,
     steeringOff: 0,
     mainOff: 0,
     standby: 1,
     priority: 1
-  }), twice("bleed", 1)), twice("packOff", 0)), {
+  }), twice3("bleed", 1)), twice3("packOff", 0)), {
     crossBleed: 0,
     cabinManual: 0,
     cockpitManual: 0,
@@ -3224,13 +3492,13 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     masks: 0,
     ice: 0,
     iceTest: 0
-  }), twice("intake", 0)), twice("screenOff", 0)), twice("propHeat", 1)), twice("bootsOff", 0)), twice("horns", 0)), {
+  }), twice3("intake", 0)), twice3("screenOff", 0)), twice3("propHeat", 1)), twice3("bootsOff", 0)), twice3("horns", 0)), {
     iceCycle: 1,
     iceSingle: 0,
     door0: 0,
     door1: 0,
     door2: 0
-  }), twice("exit", 0));
+  }), twice3("exit", 0));
   var PRESSED = {
     key0: 0,
     key1: 0,
@@ -3265,23 +3533,23 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       selHeading: 60,
       selAltitude: 5e3,
       gps: 0
-    }), twice("loc", 1)), twice("slope", 1)), twice("obs", 61)), {
+    }), twice3("loc", 1)), twice3("slope", 1)), twice3("obs", 61)), {
       ident1: "IXA",
       ident2: "IXA"
-    }), twice("dme", 6.8)), twice("frequency", 110.3)), twice("gsi", -20)), twice("flap", 20)), {
+    }), twice3("dme", 6.8)), twice3("frequency", 110.3)), twice3("gsi", -20)), twice3("flap", 20)), {
       lever: 2
-    }), twice("tq", 34, 35)), twice("np", 100)), {
+    }), twice3("tq", 34, 35)), twice3("np", 100)), {
       elevator: 35
-    }), twice("aileron", -55)), {
+    }), twice3("aileron", -55)), {
       rudder: -30,
       cabinAltitude: 1700,
       cabinRate: -300,
       cabinPressure: 1.1,
       ice: 4
-    }), twice("intake", 1)), twice("propHeat", 2)), {
+    }), twice3("intake", 1)), twice3("propHeat", 2)), {
       iceCycle: 2
-    }), twice("horns", 1)), twice("pump", 1)),
-    ground: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+    }), twice3("horns", 1)), twice3("pump", 1)),
+    ground: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
       route: [],
       wpId: "",
       wpDistance: 0,
@@ -3298,17 +3566,19 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       vertical: 0,
       ground: 1,
       parking: 1
-    }), twice("has", 0)), twice("hasDme", 0)), twice("adfSignal", 0)), twice("tq", 0)), twice("np", 0)), twice("nh", 0)), twice("itt", 18)), twice("oilHeat", 18)), twice("oilPress", 0)), twice("burning", 0)), twice("blade", 80)), twice("flow", 0)), twice("used", 0)), twice("valve", 0)), twice("feed", 0)), twice("amps", 0)), twice("main", 24.4)), twice("bus", 24.3)), twice("extra", 0)), {
+    }), twice3("has", 0)), twice3("hasDme", 0)), twice3("adfSignal", 0)), twice3("tq", 0)), twice3("np", 0)), twice3("nh", 0)), twice3("itt", 18)), twice3("oilHeat", 18)), twice3("oilPress", 0)), twice3("burning", 0)), twice3("blade", 80)), twice3("flow", 0)), twice3("used", 0)), twice3("valve", 0)), twice3("feed", 0)), twice3("pump", 1)), twice3("jetFail", 1)), twice3("tankHeat", 18)), twice3("feedHeat", 18)), {
+      chosen: 1800
+    }), twice3("amps", 0)), twice3("main", 24.4)), twice3("bus", 24.3)), twice3("extra", 0)), {
       essential: 24.3,
       hydraulicBus: 24.2,
       dcTie: 1
-    }), twice("alternator", 0)), twice("phase", 0)), twice("inverter", 1, 0)), twice("bleed", 0)), twice("packOff", 1)), {
+    }), twice3("alternator", 0)), twice3("phase", 0)), twice3("inverter", 1, 0)), twice3("bleed", 0)), twice3("packOff", 1)), {
       cabinAltitude: 1370,
       cabinPressure: 0,
       elevator: 0
-    }), twice("aileron", 0)), {
+    }), twice3("aileron", 0)), {
       rudder: 0
-    }), twice("brake", 180, 260)), {
+    }), twice3("brake", 180, 260)), {
       standby: 0,
       door0: 100,
       door1: 100,
@@ -3328,38 +3598,69 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       steeringFail: 1,
       flapFail: 1
     }),
-    faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+    faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
       failHeading: 1,
       wpId: "",
       route: []
-    }), twice("genFail", 0, 1)), twice("amps", 420, 0)), twice("burning", 1, 0)), twice("nh", 95, 8)), twice("oilPress", 58, 6)), twice("tq", 104, 0)), twice("np", 100, 4)), twice("itt", 812, 120)), twice("feed", 28, 0)), twice("valve", 1, 0)), twice("flow", 890, 0)), twice("fuel", 60, 640)), {
+    }), twice3("genFail", 0, 1)), twice3("amps", 420, 0)), twice3("burning", 1, 0)), twice3("nh", 95, 8)), twice3("oilPress", 58, 6)), twice3("tq", 104, 0)), twice3("np", 100, 4)), twice3("itt", 812, 120)), twice3("feed", 28, 0)), twice3("valve", 1, 0)), twice3("flow", 890, 0)), twice3("fuel", 60, 640)), twice3("feeder", 60, 85)), twice3("outer", 0, 555)), twice3("inner", 0)), twice3("fuelLow", 1, 0)), twice3("pump", 0, 1)), twice3("jetFail", 0, 1)), {
+      crossOpen: 1,
       dcTie: 1,
       acTie: 1
-    }), twice("alternator", 1, 0)), {
+    }), twice3("alternator", 1, 0)), {
       crossFeed: 0
-    }), twice("flap", 9, 14)), {
+    }), twice3("flap", 9, 14)), {
       lever: 1,
       mainOff: 1,
       antiSkid: 0,
       steeringOff: 1
-    }), twice("brake", 310, 520)), {
+    }), twice3("brake", 310, 520)), {
       cabinManual: 1,
       crossBleed: 1
-    }), twice("bleed", 1, 0)), {
+    }), twice3("bleed", 1, 0)), {
       cabinAltitude: 11200,
       cabinRate: 1400,
       cabinPressure: 3.1,
       pressureManual: 1,
       ice: 6
-    }), twice("screenOff", 0, 1)), {
+    }), twice3("screenOff", 0, 1)), {
       iceCycle: 0,
       rudderFree: 1,
       high: 1
+    }),
+    /** Our systems run, and much is wrong with the air. */
+    air: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, cruise), HEALTHY_PAIRS), HEALTHY_ONE), twice3("mainValve", 2, 1)), {
+      highValve2: 2,
+      crossValve: 2,
+      bleedLeak1: 1,
+      bleedHot1: 1,
+      packHot1: 1,
+      packFan2: 1,
+      mixingFail: 1,
+      cpcsFail: 1,
+      cpcsDiffers: 1,
+      oxygen: 62,
+      oxygenLittle: 1,
+      oxygenFlows: 1,
+      crewLow: 1,
+      iceSingle: 1,
+      airfoilFail: 1,
+      boot2: 1,
+      boot4: 2,
+      intakeBoot1: 1,
+      intakeBoot2: 2
+    }), twice3("intake", 1)), {
+      propFail2: 1,
+      frontPane1: 2,
+      sidePane2: 2,
+      iceLow1: 1,
+      iceBlind2: 1,
+      detected: 1,
+      detectorFail: 1
     })
   };
 
   // src/mfd/sys_cabin.ts
-  var OXYGEN = 100;
+  var FULL = 100;
   var MASKS = 14e3;
   var BOTTOM = 470;
   var LONG3 = 320;
@@ -3374,7 +3675,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     ];
   }
   function cabin2(now) {
-    const { cabinAltitude: high2, cabinPressure: press, cabinRate: rate } = now, manual = on2(now.pressureManual);
+    const { altitude: high2, pressure: press, rate } = cabinOf(now), manual = on2(now.pressureManual);
+    const oxygen = told2(now) ? now.oxygen : FULL, set = !manual && on2(now.elevationSet);
+    const flows = told2(now) ? on2(now.oxygenFlows) : on2(now.masks) || high2 > MASKS;
     const heights = band(high2, [[-1500, "red"], [9500, "white"]], "red");
     const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
     const rates = band(Math.abs(rate), [[1e3, "white"], [2500, "amber"]], "red");
@@ -3401,20 +3704,26 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       words("DN", 404, 450),
       words("CTRL MODE", 610, 176),
       note(manual ? "MAN" : "AUTO", 610, 204, "cyan", 70),
-      // no elevation is chosen: neither the panel's knob nor the flight management gives one yet
       words("LAND ELEV", 610, 252),
-      value("-----", 600, 280, 78, "FT"),
+      value(set ? String(now.elevation) : "-----", 600, 280, 78, "FT", set ? "green" : "white"),
+      notes(600, 344, 156, [[on2(now.cpcsFail), "AUTO CTRL FAIL", "amber"], [on2(now.cpcsDiffers), "MISCOMPARE", "amber"]]),
       line([[32, 498], [698, 498]], { width: 2 }),
       words("OXY QTY 1", 176, 520),
       line([[178, 760], [178, 540]], { width: 2 }),
       box2(178, 560, 14, 90, { width: 2 }),
-      tip(174, 760 - OXYGEN * 2, 90, "white", 18),
-      value(String(OXYGEN), 92, 620, 56, "%"),
-      notes(600, 600, 156, [[
-        true,
-        on2(now.oxygenOff) ? "PAX OFF" : on2(now.masks) || high2 > MASKS ? "PAX ON" : "PAX AUTO",
-        "cyan"
-      ]])
+      tip(174, 760 - oxygen * 2, 90, "white", 18),
+      value(oxygen.toFixed(0), 92, 620, 56, "%"),
+      notes(600, 600, 156, [
+        [
+          true,
+          on2(now.oxygenOff) ? "PAX OFF" : flows ? "PAX ON" : "PAX AUTO",
+          "cyan"
+        ],
+        [on2(now.crewLow), "CREW PRSS LOW", "red"],
+        [on2(now.paxLow), "PAX PRSS LOW", "red"],
+        [on2(now.oxygenBlind), "OXY QTY FAIL", "amber"],
+        [on2(now.oxygenLittle), "OXY QTY LOW", "amber"]
+      ])
     ];
   }
 
@@ -3471,19 +3780,43 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     const seen2 = !manual && heat3 >= SHOWN2[0] && heat3 <= SHOWN2[1];
     return value(seen2 ? heat3.toFixed(0) : "---", 354, y, 54, "\xB0C");
   }
+  function estimated(now) {
+    const runs = pair(now, "burning"), taps = pair(now, "bleed").map(on2), cross = on2(now.crossBleed), open2 = pair(now, "packOff").map((off) => !on2(off));
+    const taken = taps.map((tap, i) => tap && on2(runs[i]));
+    return {
+      cross,
+      taps,
+      taken,
+      open: open2,
+      high: taken.map((flows, i) => flows && pair(now, "nh")[i] < IDLE),
+      packs: open2.map((it, i) => it && (taken[i] || cross && taken[1 - i]))
+    };
+  }
+  function found(now) {
+    const taps = pair(now, "mainValve").map((valve2, i) => valve2 === 1 || valve2 > 1.5 && !on2(pair(now, "bleed")[i]));
+    const open2 = pair(now, "packOpen").map(on2);
+    return {
+      cross: now.crossValve === 1 || now.crossValve > 1.5 && !on2(now.crossBleed),
+      taps,
+      taken: taps.map((tap, i) => tap && on2(pair(now, "burning")[i])),
+      high: pair(now, "highValve").map(on2),
+      open: open2,
+      packs: open2
+    };
+  }
   function ecs(now) {
-    const runs = pair(now, "burning"), taps = pair(now, "bleed"), off = pair(now, "packOff"), cross = on2(now.crossBleed);
-    const taken = [0, 1].map((i) => on2(taps[i]) && on2(runs[i])), supply = [0, 1].map((i) => taken[i] || cross && taken[1 - i]);
-    const packs = [0, 1].map((i) => supply[i] && !on2(off[i])), any = packs.some(Boolean);
+    const { cross, taps, taken, high: high2, open: open2, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
+    const heat3 = told2(now) ? [now.cockpitHeat, now.cabinHeat] : [now.cockpitKnob, now.cabinKnob].map((knob) => inside(now, knob, any));
     const colour = (flows) => flows ? "green" : "white";
+    const failed2 = (valve2, x, y) => valve2 > 1.5 ? note("FAIL", x, y, "amber") : [];
     return [
       note(on2(now.high) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
       box2(236, 50, 236, 214, { width: 2 }),
       line([[236, 157], [472, 157]], { width: 2 }),
       words("COCKPIT", 354, 70),
-      degrees(inside(now, now.cockpitKnob, any), on2(now.cockpitManual), 98),
+      degrees(heat3[0], on2(now.cockpitManual), 98),
       words("CABIN", 354, 177),
-      degrees(inside(now, now.cabinKnob, any), on2(now.cabinManual), 205),
+      degrees(heat3[1], on2(now.cabinManual), 205),
       line([[102, 364], [624, 364]], { colour: colour(any) }),
       line([[200, 364], [200, 206], [222, 206]], { colour: colour(any) }),
       tip(234, 206, 90, colour(any)),
@@ -3492,20 +3825,33 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       line([[102, 474], [624, 474]], { colour: colour(cross && (taken[0] || taken[1])) }),
       words("X-BLEED", 363, 434),
       valve(363, 474, cross, "level", "green", 24),
+      failed2(now.crossValve, 292, 452),
+      on2(now.mixingFail) && [note("REC FAN FAIL", 354, 128, "amber"), note("REC FAN FAIL", 354, 238, "amber")],
       [0, 1].map((i) => {
-        const x = i ? 624 : 102, way = i ? -1 : 1, high2 = taken[i] && pair(now, "nh")[i] < IDLE, open2 = !on2(off[i]);
+        const x = i ? 624 : 102, way = i ? -1 : 1;
         return [
           line([[x, 364], [x, 474]], { colour: colour(packs[i]) }),
           line([[x, 474], [x, 670]], { colour: colour(taken[i]) }),
-          line([[x, 670], [x, 704]], { colour: colour(taken[i] && !high2) }),
-          line([[x, 666], [x + way * 96, 666], [x + way * 96, 704]], { colour: colour(high2) }),
-          valve(x, 422, open2, "up", open2 ? "green" : "white", 24),
+          line([[x, 670], [x, 704]], { colour: colour(taken[i] && !high2[i]) }),
+          line([[x, 666], [x + way * 96, 666], [x + way * 96, 704]], { colour: colour(high2[i]) }),
+          valve(x, 422, open2[i], "up", open2[i] ? "green" : "white", 24),
           words(i ? "RH PACK" : "LH PACK", x + way * 34, 422, { align: i ? "right" : "left" }),
-          valve(x, 604, on2(taps[i]), "up", on2(taps[i]) ? "green" : "white", 24),
-          valve(x + way * 50, 666, high2, "level", high2 ? "green" : "white", 20),
+          valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
+          valve(x + way * 50, 666, high2[i], "level", high2[i] ? "green" : "white", 20),
           words("LP", x, 720),
           words("HP", x + way * 96, 720),
-          words(i ? "RH" : "LH", x + way * 48, 746)
+          words(i ? "RH" : "LH", x + way * 48, 746),
+          failed2(pair(now, "mainValve")[i], x - way * 54, 604),
+          failed2(pair(now, "highValve")[i], x + way * 108, 640),
+          notes(x, 278, 124, [
+            [on2(pair(now, "packFan")[i]), "HX FAN FAIL", "amber"],
+            [on2(pair(now, "packHot")[i]), "PACK OVHT", "amber"]
+          ]),
+          notes(x, 520, 100, [
+            [on2(pair(now, "bleedPressed")[i]), "OVPRSS", "amber"],
+            [on2(pair(now, "bleedHot")[i]), "OVHT", "amber"],
+            [on2(pair(now, "bleedLeak")[i]), "LEAK", "amber"]
+          ])
         ];
       }),
       words("BLEED", 363, 720)
@@ -3635,7 +3981,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       tip(place(at), y + 4, 0, colour, 13)
     ];
   }
-  function engine2(now) {
+  function engine4(now) {
     const nh = pair(now, "nh"), runs = pair(now, "burning"), rate = rating(now);
     const row2 = (name, y, unit2, values, places, limits, last) => [
       words(name, 240, y),
@@ -3676,12 +4022,14 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       }),
       XS.map((x, i) => {
         const side2 = i + 1, open2 = on2(now[`valve${side2}`]), feed2 = now[`feed${side2}`];
+        const stuck = on2(now[`valveFail${side2}`]);
         return [
           line([[x, 470], [x, 706]], { colour: open2 ? "green" : "white" }),
           on2(now[`igniting${side2}`]) && note("IGN", x, 466, "cyan"),
           value((now[`flow${side2}`] * KILOGRAMS).toFixed(0), x, 526, 74),
           runs[i] > 0.5 && feed2 < LOW2 && note("PRSS LOW", x, 580, "amber"),
-          valve(x, 648, open2, "up", open2 ? "green" : "amber", 25),
+          valve(x, 648, open2, "up", stuck ? "amber" : "green", 25),
+          stuck && note("FAIL", x, 686, "amber"),
           words("FUEL", x, 726)
         ];
       }),
@@ -3704,7 +4052,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   }
 
   // src/mfd/sys_flight.ts
-  var FULL = 34;
+  var FULL2 = 34;
   var FLAPS = [0, 12, 20, 32];
   var DEGREE = 4.4;
   var HINGE = 617;
@@ -3714,9 +4062,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   var SPOILER = 68;
   var block = (x, wide, hinge, up, colour = "cyan") => box2(x, Math.min(hinge, hinge - up), wide, Math.abs(up), { colour, fill: colour, width: 1 });
   function surfaces(now) {
-    const lift = clamp(now.elevator, -100, 100) / 100 * FULL, turn2 = clamp(now.rudder, -100, 100) / 100 * 48;
-    const [left5, right3] = [-now.aileron1, now.aileron2].map((up) => clamp(up, -100, 100) / 100 * FULL);
-    const stops = (xs, y) => xs.map((x) => [-1, 1].map((way) => line([[x - 7, y + way * (FULL + 4)], [x + 7, y + way * (FULL + 4)]])));
+    const lift = clamp(now.elevator, -100, 100) / 100 * FULL2, turn2 = clamp(now.rudder, -100, 100) / 100 * 48;
+    const [left5, right3] = [-now.aileron1, now.aileron2].map((up) => clamp(up, -100, 100) / 100 * FULL2);
+    const stops = (xs, y) => xs.map((x) => [-1, 1].map((way) => line([[x - 7, y + way * (FULL2 + 4)], [x + 7, y + way * (FULL2 + 4)]])));
     return [
       words("LH", 52, 48),
       words("RH", 678, 48),
@@ -3814,11 +4162,10 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   var SIDES = [1, 2];
   var FEEDER_LOW = 77;
   var SHAPES = [["feeder", 44, 124, 578, 568], ["outer", 124, 226, 568, 555], ["inner", 226, 354, 555, 555]];
-  var tankHeat = (now) => clamp(now.outside + 0.6 * Math.max(0, 15 - now.outside) * 0.6, -60, 60);
-  var feedHeat = (now, runs) => clamp(tankHeat(now) + (runs ? 32 : 0), -60, 90);
-  function tanks(now, which) {
-    const mirror = (x) => which === 1 ? x : 2 * MIDDLE3 - x, whole = quantity(now, which);
-    const parts = split(whole != null ? whole : 0), low = parts.feeder < FEEDER_LOW;
+  function tanks2(now, which) {
+    const mirror = (x) => which === 1 ? x : 2 * MIDDLE3 - x, parts = tanks(now, which);
+    if (!parts) return [value("----", mirror(175), 618, 62, "", "amber")];
+    const low = parts.feeder < FEEDER_LOW || on2(now[`fuelLow${which}`]);
     return SHAPES.map(([name, outside, inside4, far, near]) => {
       const full = clamp(parts[name] / TANKS[name], 0, 1), top4 = (roof) => FLOOR - (FLOOR - roof) * full;
       const colour = name === "feeder" && low ? "amber" : "white";
@@ -3832,7 +4179,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
         full > 0 && body([top4(far), top4(near)], { fill: "cyan", bare: true }),
         body([far, near], { width: 2 }),
         value(
-          whole === void 0 ? "---" : parts[name].toFixed(0),
+          parts[name].toFixed(0),
           mirror((outside + inside4) / 2),
           618,
           name === "feeder" ? 48 : 62,
@@ -3842,27 +4189,32 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       ];
     });
   }
+  var pump = (name, x, y, runs, fails, across) => note(`${name} ${fails ? "FAIL" : runs ? "ON" : "OFF"}`, x, y, fails || across ? "amber" : "cyan", 128);
   function feed(now, which) {
     const x = XS2[which - 1], open2 = on2(now[`valve${which}`]), runs = on2(now[`burning${which}`]);
-    const heat3 = feedHeat(now, runs), colour = runs && open2 ? "green" : "white", press = now[`feed${which}`], electric = on2(now[`pump${which}`]);
-    const jetOff = on2(now[`jetOff${which}`]), inside4 = which === 1 ? 1 : -1;
-    const jet = !jetOff && runs;
+    const heat3 = now[`feedHeat${which}`], colour = runs && open2 ? "green" : "white", press = now[`feed${which}`];
+    const inside4 = which === 1 ? 1 : -1, stuck = on2(now[`valveFail${which}`]);
+    const jetOff = on2(now[`jetOff${which}`]) || now.crossFeed === (which === 1 ? 0 : 2);
     return [
       words(which === 1 ? "LH\nENG" : "RH\nENG", x, 58),
       line([[x, 112], [x, 566]], { colour }),
       tip(x, 106, 0, colour, 18),
       value(heat3.toFixed(0), x + inside4 * 74, 144, 54, "\xB0C", band(heat3, [[3, "amber"], [58, "white"]], "amber")),
+      on2(now[`filter${which}`]) && note("HP FILTER", x, 204, "amber", 116),
       runs && press < LOW2 && note("PRSS LOW", x, 252, "amber", 116),
-      valve(x, 334, open2, "up", open2 ? "green" : "amber", 27),
-      note(electric ? "ELPMP ON" : "ELPMP OFF", x, 482, "cyan", 128),
-      note(jet ? "JETPMP ON" : "JETPMP OFF", x, 508, jet ? "cyan" : "amber", 128)
+      valve(x, 334, open2, "up", stuck ? "amber" : "green", 27),
+      stuck && note("FAIL", x + inside4 * 66, 334, "amber"),
+      pump("ELPMP", x, 482, on2(now[`pump${which}`]), on2(now[`pumpFail${which}`]), on2(now[`pumpAcross${which}`])),
+      pump("JETPMP", x, 508, !jetOff, on2(now[`jetFail${which}`]), on2(now[`jetAcross${which}`]))
     ];
   }
   function fuel(now) {
     const way = Math.round(clamp(now.crossFeed, 0, 2)) - 1, apu = on2(now.apu), branch = apu ? "green" : "white";
-    const [left5, right3] = [quantity(now, 1), quantity(now, 2)], heat3 = tankHeat(now);
+    const [left5, right3] = [quantity2(now, 1), quantity2(now, 2)], heat3 = now.tankHeat1, open2 = on2(now.crossOpen);
+    const stuck = on2(now.crossFail), doubt = on2(now.calculated) ? 0 : Math.max(now.fuelShown1, now.fuelShown2);
+    const sure = (shown2, unit2 = "") => shown2 > 0 && !on2(now.calculated) ? [(unit2 + " C").trim(), "amber"] : [unit2, "white"];
     const sum = left5 === void 0 || right3 === void 0 ? void 0 : left5 + right3;
-    const told2 = (kilograms) => kilograms === void 0 ? "----" : kilograms.toFixed(0);
+    const told3 = (kilograms) => kilograms === void 0 ? "----" : kilograms.toFixed(0);
     return [
       SIDES.map((which) => {
         const x = which === 1 ? 262 : 462;
@@ -3879,16 +4231,17 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       words("APU", 440, 232),
       valve(440, 334, apu, "up", branch, 27),
       words("X-FEED", MIDDLE3 - 6, 390),
-      valve(MIDDLE3, CROSS, way !== 0, "level", "green", 27),
+      valve(MIDDLE3, CROSS, open2, "level", stuck ? "amber" : "green", 27),
+      stuck && note("FAIL", MIDDLE3, CROSS + 44, "amber"),
       // closed the arrow points up, open to the side that gets the fuel: PDF page 379
       tip(MIDDLE3 + way * 25, CROSS - (way ? 0 : 25), way < 0 ? 270 : way ? 90 : 0, "green", 15),
-      SIDES.map((which) => [feed(now, which), tanks(now, which)]),
+      SIDES.map((which) => [feed(now, which), tanks2(now, which)]),
       words(on2(now.calculated) ? "TOTAL QTY CALC" : "TOTAL QTY", MIDDLE3, 662),
-      value(told2(left5), 238, 690, 74, "KG", "white", true),
-      value(told2(sum), MIDDLE3, 690, 74),
-      value(told2(right3), 486, 690, 74, "KG"),
+      value(told3(left5), 238, 690, 74, ...sure(now.fuelShown1, "KG"), true),
+      value(told3(sum), MIDDLE3, 690, 74, ...sure(doubt)),
+      value(told3(right3), 486, 690, 74, ...sure(now.fuelShown2, "KG")),
       words("PRESEL QTY", 316, 721, { align: "right" }),
-      value("----", MIDDLE3, 721, 74, "KG"),
+      value(now.chosen > 0 ? now.chosen.toFixed(0) : "----", MIDDLE3, 721, 74, "KG"),
       words("TANK TEMP.", 316, 752, { align: "right" }),
       value(heat3.toFixed(0), MIDDLE3, 752, 74, "\xB0C", band(heat3, [[-38, "amber"], [55, "white"]], "amber"))
     ];
@@ -3940,7 +4293,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     ];
   }
   function users(now) {
-    const ours = told(now), off = ours ? on2(now.skidInop) : !on2(now.antiSkid);
+    const ours2 = told(now), off = ours2 ? on2(now.skidInop) : !on2(now.antiSkid);
     return notes(572, 204, 230, [
       [on2(now.skidFail), "ANTI SKID FAIL", "amber"],
       [off, "ANTI SKID INOP", "cyan"],
@@ -3966,14 +4319,14 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   }
   function hydr(now) {
     const { main, standby: standby2, press, brakes: stored2, spoilersOnly, heat: heat3 } = hydraulics(now), flow = press ? "green" : "white";
-    const heats = brakes(now), parked = on2(now.parking), beyond2 = spoilersOnly || !press ? "white" : "green";
+    const heats = brakes(now), parked = on2(now.parking), beyond3 = spoilersOnly || !press ? "white" : "green";
     const psi = press > GOOD[0] && press < GOOD[1] ? "white" : "amber";
     const warm = band(heat3, [[100.1, "white"], [135.1, "amber"]], "red");
     const aux = on2(now.hydCover) ? {} : { dash: [10, 8] };
     const y = (share2) => 432 - clamp(share2, 0, 1) * 132;
     return [
-      line([[104, 122], [104, 172], [400, 172], [400, 100]], { colour: beyond2 }),
-      line([[264, 100], [264, 206]], { colour: beyond2 }),
+      line([[104, 122], [104, 172], [400, 172], [400, 100]], { colour: beyond3 }),
+      line([[264, 100], [264, 206]], { colour: beyond3 }),
       line([[264, 206], [264, 452]], { colour: flow }),
       line([[167, 246], [264, 246]], { colour: flow }),
       line([[264, 452], [264, 545]], { colour: main ? "green" : "white" }),
@@ -4019,7 +4372,8 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
 
   // src/mfd/sys_ice.ts
   var ICE = 1;
-  function boot(x, y, wide, high2, works) {
+  var shown = (part) => part > 1.5 ? "amber" : part > 0.5 ? "green" : void 0;
+  function boot(x, y, wide, high2, part) {
     const [w, h, cut] = [wide / 2, high2 / 2, 6];
     return shape(
       [
@@ -4032,16 +4386,19 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
         [x - w, y + h - cut],
         [x - w, y - h + cut]
       ],
-      works ? { colour: "green", fill: "green" } : { fill: "black" }
+      shown(part) ? { colour: shown(part), fill: shown(part) } : { fill: "black" }
     );
   }
   function panes(now) {
-    const heats = pair(now, "screenOff").map((off) => !on2(off));
+    const heats = pair(now, "screenOff").map((off) => on2(off) ? 0 : 1);
+    const front = told2(now) ? pair(now, "frontPane") : heats, side2 = told2(now) ? pair(now, "sidePane") : heats;
     return [-1, 1].map((way, i) => {
-      const at = (x, y) => [355 + way * x, y], how = heats[i] ? { colour: "green" } : {};
+      const at = (x, y) => [355 + way * x, y], how = (part) => shown(part) ? { colour: shown(part) } : {};
       return [
-        shape([at(0, 98), at(50, 124), at(34, 164), at(0, 144)], how),
-        shape([at(54, 128), at(76, 206), at(46, 196), at(38, 168)], how)
+        shape([at(0, 98), at(50, 124), at(34, 164), at(0, 144)], how(front[i])),
+        shape([at(54, 128), at(76, 206), at(46, 196), at(38, 168)], how(side2[i])),
+        front[i] > 1.5 && note("FAIL", ...at(127, 106), "amber"),
+        side2[i] > 1.5 && note("FAIL", ...at(127, 158), "amber")
       ];
     });
   }
@@ -4049,17 +4406,21 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     const cycle = Math.round(now.iceCycle), single = on2(now.iceSingle), runs = pair(now, "burning"), y = 490, pipe = 588;
     const airfoil = single ? "SINGLE" : cycle < 1 ? "SLOW" : cycle > 1 ? "FAST" : "OFF";
     const valves = pair(now, "bootsOff").map((off) => !on2(off)), air = [0, 1].map((i) => on2(runs[i]) && valves[i]);
-    const works = airfoil !== "OFF" && air.some(Boolean), flow = works ? "green" : "white";
+    const works = airfoil !== "OFF" && air.some(Boolean), flow = works ? "green" : "white", ours2 = told2(now);
+    const [outer, second, third, middle2, inner] = ours2 ? [now.boot1, now.boot2, now.boot3, now.boot4, now.boot5] : [works, works, works, works, works].map(Number);
+    const failed2 = on2(now.airfoilFail) && airfoil !== "OFF";
+    const intakes = ours2 ? pair(now, "intakeBoot") : [0, 1].map((i) => Number(on2(pair(now, "intake")[i]) && on2(runs[i])));
     return [
       words("LH", 48, 58),
       words("RH", 682, 58),
-      (now.ice > ICE || on2(now.iceTest)) && note("ICE DETECTED", 355, 68, "cyan"),
+      (ours2 ? on2(now.detected) : now.ice > ICE || on2(now.iceTest)) && note("ICE DETECTED", 355, 68, "cyan"),
+      on2(now.detectorFail) && note("ICE DETECTOR FAIL", 355, 42, "amber"),
       panes(now),
       words("WSHLD", 355, 214),
       words("PROP DE-ICER", 355, 268),
       words("ENGINE DE-ICER", 355, 326),
       words("AIRFOIL DE-ICER", 355, 402),
-      note(airfoil, 355, 430, "cyan", 84),
+      note(failed2 ? airfoil + " FAIL" : airfoil, 355, 430, failed2 ? "amber" : "cyan", 84),
       line([[68, y], [650, y]], { colour: flow }),
       line([[355, y], [355, 706], [240, 706]], { colour: flow }),
       line([[355, 706], [470, 706]], { colour: flow }),
@@ -4068,27 +4429,30 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       tip(370, pipe, 270, flow),
       [0, 1].map((i) => {
         const way = i ? 1 : -1, x = (far) => 355 + way * far, side2 = i + 1;
-        const intake = on2(now[`intake${side2}`]), heat3 = Math.round(now[`propHeat${side2}`]) !== 1, horns = on2(now[`horns${side2}`]);
+        const intake = on2(now[`intake${side2}`]), heat3 = Math.round(now[`propHeat${side2}`]) !== 1;
         const bleed = on2(runs[i]) ? "green" : "white", colour = valves[i] ? "green" : "white";
         return [
-          note(heat3 ? "ON" : "OFF", x(136), 268, "cyan", 52),
-          note(intake ? "ON" : "OFF", x(66), 352, "cyan", 52),
+          on2(now[`propFail${side2}`]) ? note("FAIL", x(136), 268, "amber", 52) : note(heat3 ? "ON" : "OFF", x(136), 268, "cyan", 52),
+          intakes[i] > 1.5 ? note("FAIL", x(66), 352, "amber", 52) : note(intake ? "ON" : "OFF", x(66), 352, "cyan", 52),
           line([[x(143), 370], [x(143), pipe], [x(300), pipe]], { colour: bleed }),
-          boot(x(127), 350, 28, 56, intake && on2(runs[i])),
-          boot(x(159), 350, 28, 56, intake && on2(runs[i])),
-          [100, 198, 292].map((far) => boot(x(far), y, 64, 30, works)),
+          boot(x(127), 350, 28, 56, intakes[i]),
+          boot(x(159), 350, 28, 56, intakes[i]),
+          boot(x(100), y, 64, 30, inner),
+          boot(x(198), y, 64, 30, middle2),
+          boot(x(292), y, 64, 30, outer),
           words("BLEED", x(276), 556),
           tip(x(284), pipe, i ? 270 : 90, bleed),
-          // the engines' air is weak at a standstill only: no pressure of its own in the simulator
-          !on2(runs[i]) && note("PRSS LOW", x(216), pipe, "amber"),
+          // without our systems the engines' air is taken to be weak at a standstill only
+          ours2 && on2(now[`iceBlind${side2}`]) ? note("SENS FAIL", x(216), pipe, "amber") : (ours2 ? on2(now[`iceLow${side2}`]) : !on2(runs[i])) && note("PRSS LOW", x(216), pipe, "amber"),
           ring(x(80), pipe, 24, { colour, fill: "black" }),
           words("SOV", x(80), pipe, { colour }),
-          boot(x(58), 706, 52, 26, works),
-          boot(x(124), 706, 56, 26, horns)
+          // the outer half of one side fills with the inner half of the other: PDF page 448
+          boot(x(58), 706, 52, 26, i ? second : third),
+          boot(x(124), 706, 56, 26, i ? third : second)
         ];
       }),
-      boot(355, 650, 28, 52, works),
-      boot(355, 712, 28, 56, pair(now, "horns").some(on2))
+      boot(355, 650, 28, 52, second),
+      boot(355, 712, 28, 56, third)
     ];
   }
 
@@ -4102,7 +4466,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
   }
   function maintenance(now, { hottest: hottest2 }) {
     const [outerLeft, innerLeft, innerRight, outerRight] = hottest2, tru = truFails(now);
-    const group = (title2, x, y, told2 = []) => [words(title2, x, y, left3), told2.map((text, i) => words(text, x, y + (i + 1) * ROW3, __spreadProps(__spreadValues({}, left3), { colour: "amber" })))];
+    const group = (title2, x, y, told3 = []) => [words(title2, x, y, left3), told3.map((text, i) => words(text, x, y + (i + 1) * ROW3, __spreadProps(__spreadValues({}, left3), { colour: "amber" })))];
     return [
       group("FUEL", 44, 52),
       group("FLIGHT CONTROLS", 400, 52),
@@ -4122,7 +4486,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
   var bits = (value2) => Math.min(65535, Math.max(0, Math.round(value2))).toString(2).padStart(16, "0").replace(/(.{4})(?=.)/g, "$1 ");
   function sensors(now) {
     var _a, _b;
-    const [one, two] = [split((_a = quantity(now, 1)) != null ? _a : 0), split((_b = quantity(now, 2)) != null ? _b : 0)];
+    const [one, two] = [(_a = tanks(now, 1)) != null ? _a : split(0), (_b = tanks(now, 2)) != null ? _b : split(0)];
     const shut = (way) => way > 1 ? 0 : 1;
     const doors2 = [now.door0, now.door1, now.door2, now.exit1, now.exit2].reduce((sum, way, i) => sum + shut(way) * 2 ** i, 0);
     const boxes = (labels, first) => labels.split(" ").map((label2, i) => [label2, i ? 1 : first]);
@@ -4153,7 +4517,7 @@ LBL`, x, y, left3),
         ["270", 1],
         ["271", 1]
       ]),
-      list("CPCS CONTROLLER", 40, 292, [["057", now.cabinAltitude]]),
+      list("CPCS CONTROLLER", 40, 292, [["057", cabinOf(now).altitude]]),
       list("GPWS", 380, 268, [["350", 987], ["351", 1]]),
       list("L PROXI BOX", 40, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2)),
       list("R PROXI BOX", 380, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2))
@@ -4164,7 +4528,7 @@ LBL`, x, y, left3),
   var DRAWN = {
     "FLIGHT CONTROL": flightControl,
     HYDR: hydr,
-    ENGINE: engine2,
+    ENGINE: engine4,
     FUEL: fuel,
     ELECTR: electr,
     ECS: ecs,
@@ -4274,15 +4638,15 @@ LBL`, x, y, left3),
     }
   };
   function wheels(value2, turn2, from, count) {
-    const found = [];
+    const found2 = [];
     let carry = Math.max(0, (value2 % turn2 - from) / (turn2 - from)), rest = Math.floor(value2 / turn2);
     for (let i = 0; i < count; i++) {
       const digit = rest % 10;
-      found.unshift({ digit, roll: carry });
+      found2.unshift({ digit, roll: carry });
       if (digit !== 9) carry = 0;
       rest = Math.floor(rest / 10);
     }
-    return found;
+    return found2;
   }
 
   // src/pfd/layout.ts
@@ -4371,8 +4735,8 @@ LBL`, x, y, left3),
     return Math.sign(feet) * (thousands < 1 ? 47 * thousands : 47 + 26 * (thousands - 1));
   }
   function climb(feet) {
-    const size = Math.abs(feet), shown = size < 975 ? nearest(size, 50) : Math.min(9900, nearest(size, 100));
-    return shown === 0 ? "0" : (shown < 1e3 ? feet < 0 ? "-" : "+" : "") + shown;
+    const size = Math.abs(feet), shown2 = size < 975 ? nearest(size, 50) : Math.min(9900, nearest(size, 100));
+    return shown2 === 0 ? "0" : (shown2 < 1e3 ? feet < 0 ? "-" : "+" : "") + shown2;
   }
   function vertical(now, target) {
     const wanted = now.selVertical;
@@ -4407,7 +4771,7 @@ LBL`, x, y, left3),
       this.clock += seconds;
       const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
       const fail = now.failAttitude > 0.5, radio4 = height(now.radio), set = panel.set.DH;
-      const decision = panel.minimum === "DH" ? set : void 0, shown = now.radio <= 2500 && !declutter;
+      const decision = panel.minimum === "DH" ? set : void 0, shown2 = now.radio <= 2500 && !declutter;
       if (decision === void 0 || radio4 > decision + 50) this.armed = decision !== void 0;
       const low = this.armed && decision !== void 0 && radio4 <= decision;
       const near = this.armed && decision !== void 0 && !low && radio4 <= decision + 50;
@@ -4420,9 +4784,9 @@ LBL`, x, y, left3),
         slip: clamp(now.slip / 127, -1, 1),
         single: now.cross < 0.5,
         bars: mode2.bars && !declutter && !fail ? { up: clamp(-now.fdPitch - pitch, -20, 20), right: clamp(between(bank, -now.fdBank), -30, 30) } : void 0,
-        radio: shown && !(near && !blink(this.clock)) ? { text: String(radio4), colour: low ? "amber" : "green" } : void 0,
+        radio: shown2 && !(near && !blink(this.clock)) ? { text: String(radio4), colour: low ? "amber" : "green" } : void 0,
         minimum: declutter ? void 0 : minimum(panel, now.radio, low, below),
-        alert: low && shown ? "DH" : below && !declutter ? "MDA" : "",
+        alert: low && shown2 ? "DH" : below && !declutter ? "MDA" : "",
         marker: marker && this.clock * marker.rate % 1 < 0.6 ? marker : void 0,
         glide: this.glide.lit(!declutter && sinking(now, primary), seconds)
       };
@@ -4484,12 +4848,12 @@ LBL`, x, y, left3),
   var seen = (angle2, reach) => ({ angle: angle2, off: Math.abs(angle2) <= reach ? 0 : Math.sign(angle2) });
   function marksOf(nose, reach) {
     var _a;
-    const found = [];
+    const found2 = [];
     for (let mark2 = 0; mark2 < 360; mark2 += 30) {
       const angle2 = between(nose, mark2);
-      if (Math.abs(angle2) <= reach) found.push({ angle: angle2, text: (_a = NAMES2[mark2]) != null ? _a : String(mark2 / 10) });
+      if (Math.abs(angle2) <= reach) found2.push({ angle: angle2, text: (_a = NAMES2[mark2]) != null ? _a : String(mark2 / 10) });
     }
-    return found;
+    return found2;
   }
   function pointer2(from, angle2, reach) {
     return __spreadProps(__spreadValues({}, seen(angle2(from.course), reach)), { lateral: from.ok ? from.lateral : void 0, to: from.to });
@@ -4710,8 +5074,8 @@ LBL`, x, y, left3),
     if (tape.sign === "minus") pen.text("-", L2 + 20, Y3, { size: 22 });
     const step = Math.floor(tape.last / 20);
     for (let i = -1; i <= 2; i++) {
-      const feet = (step + i) * 20, figure2 = String(Math.abs(feet) % 100).padStart(2, "0");
-      pen.text(figure2, 682, Y3 - (feet - tape.last) * 1.15, { size: 17, narrow: 0.95 });
+      const feet = (step + i) * 20, figure3 = String(Math.abs(feet) % 100).padStart(2, "0");
+      pen.text(figure3, 682, Y3 - (feet - tape.last) * 1.15, { size: 17, narrow: 0.95 });
     }
   }
   function drawAltitude(pen, tape) {
@@ -5015,12 +5379,12 @@ LBL`, x, y, left3),
     update(now, seconds) {
       if (!on4(now.takeoff)) this.takeoff = "";
       else this.takeoff || (this.takeoff = on4(now.ground) ? "T/O" : "GA");
-      const shown = modes(now, this.takeoff), last = this.last;
-      if (shown.lateral !== last.lateral) this.captured[0] = last.armedLateral === shown.lateral;
-      if (shown.vertical !== last.vertical) {
-        this.captured[1] = last.vertical !== "" && (shown.vertical === "ASEL" || shown.vertical === "GS" || shown.vertical === "VPTH");
+      const shown2 = modes(now, this.takeoff), last = this.last;
+      if (shown2.lateral !== last.lateral) this.captured[0] = last.armedLateral === shown2.lateral;
+      if (shown2.vertical !== last.vertical) {
+        this.captured[1] = last.vertical !== "" && (shown2.vertical === "ASEL" || shown2.vertical === "GS" || shown2.vertical === "VPTH");
       }
-      this.last = shown;
+      this.last = shown2;
       const lit2 = this.captured.map((yes, i) => !yes || this.flashes[i].lit(true, seconds));
       this.captured.forEach((yes, i) => {
         if (!yes) this.flashes[i].lit(false, seconds);
@@ -5029,18 +5393,18 @@ LBL`, x, y, left3),
       this.sinceOff = this.engaged && !engaged ? 0 : this.sinceOff + seconds;
       this.engaged = engaged;
       const one = radio(now, 1), two = radio(now, 2);
-      const dual = shown.lateral === "LOC" && shown.vertical === "GS" && two.ok && two.loc && one.ident === two.ident;
-      return __spreadProps(__spreadValues({}, shown), {
-        lateral: lit2[0] ? shown.lateral : "",
-        vertical: lit2[1] ? shown.vertical : "",
-        active: shown.lateral !== "",
-        vs: shown.vertical === "VS",
-        slope: shown.vertical === "GS",
+      const dual = shown2.lateral === "LOC" && shown2.vertical === "GS" && two.ok && two.loc && one.ident === two.ident;
+      return __spreadProps(__spreadValues({}, shown2), {
+        lateral: lit2[0] ? shown2.lateral : "",
+        vertical: lit2[1] ? shown2.vertical : "",
+        active: shown2.lateral !== "",
+        vs: shown2.vertical === "VS",
+        slope: shown2.vertical === "GS",
         // a normal disconnection: red, flashing for 2 seconds; how it was disconnected is not known here
         autopilot: engaged ? "on" : this.sinceOff < 2 && this.sinceOff % 0.5 < 0.25 ? "off" : void 0,
-        arrow: !shown.lateral ? "" : dual ? "\u2190\u2192" : on4(now.couple) ? "\u2192" : "\u2190",
+        arrow: !shown2.lateral ? "" : dual ? "\u2190\u2192" : on4(now.couple) ? "\u2192" : "\u2190",
         // command bars need more than the two basic modes, PDF page 520
-        bars: on4(now.fd) && !on4(now.directorOff) && !(shown.lateral === "ROL" && shown.vertical === "PIT"),
+        bars: on4(now.fd) && !on4(now.directorOff) && !(shown2.lateral === "ROL" && shown2.vertical === "PIT"),
         lowBank: now.maxBank > 0 && now.maxBank < 18
         // the reduced limit is 17 degrees
       });
@@ -5613,11 +5977,11 @@ LBL`, x, y, left3),
     }
   };
   function bugs2(now, ias, up) {
-    const found = BUGS.map(([label2, key]) => ({ label: label2, speed: now[key], up: up(now[key]), aside: 0 })).filter((one) => one.speed > 0 && Math.abs(one.up) < TAPE.half && !((one.label === "1" || one.label === "R") && ias > one.speed + 2)).sort((a, b) => a.up - b.up);
-    for (let i = 1; i < found.length; i++) {
-      if (found[i].up - found[i - 1].up < 17) found[i].aside = (found[i - 1].aside + 1) % 3;
+    const found2 = BUGS.map(([label2, key]) => ({ label: label2, speed: now[key], up: up(now[key]), aside: 0 })).filter((one) => one.speed > 0 && Math.abs(one.up) < TAPE.half && !((one.label === "1" || one.label === "R") && ias > one.speed + 2)).sort((a, b) => a.up - b.up);
+    for (let i = 1; i < found2.length; i++) {
+      if (found2[i].up - found2[i - 1].up < 17) found2[i].aside = (found2[i - 1].aside + 1) % 3;
     }
-    return found;
+    return found2;
   }
   function foot(now, top4, ground3, mach, fail, colour) {
     if (fail) return { text: "-.--", colour: "amber" };
@@ -5680,15 +6044,15 @@ LBL`, x, y, left3),
           sources: { attitude: named2("ATT", now.attSource), air: named2("ADC", now.adcSource) }
         };
       },
-      draw(pen, shown) {
-        drawBall(pen, shown.ball, shown.mode.lowBank);
-        if (!shown.ball.declutter) drawModes(pen, shown.mode, shown.ball.fail);
-        drawAround(pen, shown.ball, shown.mode, shown.sources);
-        if (shown.deviations) drawDeviations(pen, shown.deviations);
-        drawSpeed(pen, shown.speed);
-        drawAltitude(pen, shown.altitude);
-        drawVertical(pen, shown.vertical);
-        drawCompass(pen, shown.rose);
+      draw(pen, shown2) {
+        drawBall(pen, shown2.ball, shown2.mode.lowBank);
+        if (!shown2.ball.declutter) drawModes(pen, shown2.mode, shown2.ball.fail);
+        drawAround(pen, shown2.ball, shown2.mode, shown2.sources);
+        if (shown2.deviations) drawDeviations(pen, shown2.deviations);
+        drawSpeed(pen, shown2.speed);
+        drawAltitude(pen, shown2.altitude);
+        drawVertical(pen, shown2.vertical);
+        drawCompass(pen, shown2.rose);
       }
     });
   }
@@ -5846,14 +6210,14 @@ LBL`, x, y, left3),
   }
   function drawClearance(pen, picture) {
     const small = { size: 20, align: "left", width: 3, narrow: 0.95 };
-    const figure2 = { wide: 33, high: 58, pitch: 68, thick: 7, lean: 6 };
+    const figure3 = { wide: 33, high: 58, pitch: 68, thick: 7, lean: 6 };
     pen.text("1", 16, 24, small);
     pen.text("COM", 16, 72, small);
     pen.text("NAV", 16, 186, small);
     const y = picture.cursor ? 186 : 72;
     pen.shape([[92, y - 15], [92, y + 15], [120, y]], { fill: "white", bare: true });
-    figures2(pen, picture.com, 143, 72, figure2);
-    figures2(pen, picture.nav, 143, 186, figure2);
+    figures2(pen, picture.com, 143, 72, figure3);
+    figures2(pen, picture.nav, 143, 186, figure3);
     if (picture.audio) pen.text("NAV AUDIO", 16, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
     if (picture.squelch) pen.text("SQ", 392, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
     if (picture.emergency) pen.text("E\nM\nR\nG", 466, 66, { size: 23, width: 3 });
@@ -5882,8 +6246,8 @@ LBL`, x, y, left3),
         if (memory.go.pressed(now.start)) memory.runs = !memory.runs;
         if (memory.runs) memory.gone += seconds;
         if (memory.reset.pressed(now.reset)) memory.gone = 0;
-        const shown = memory.watch ? memory.gone : now.time;
-        const [hours, minutes2, rest] = [shown / 3600 % 24, shown / 60 % 60, shown % 60].map(Math.floor);
+        const shown2 = memory.watch ? memory.gone : now.time;
+        const [hours, minutes2, rest] = [shown2 / 3600 % 24, shown2 / 60 % 60, shown2 % 60].map(Math.floor);
         return memory.watch && !hours ? { name: "ET", big: `${digits(minutes2, 2)}:${digits(rest, 2)}`, small: "" } : {
           name: memory.watch ? "ET" : "GMT",
           big: `${digits(hours, 2)}:${digits(minutes2, 2)}`,
@@ -6009,10 +6373,10 @@ LBL`, x, y, left3),
     const { route } = now, distance = clamp(now.distance, 0, 9999);
     const index = clamp(Math.round(now.index), 1, Math.max(1, route.length - 1));
     const known = route.length > 1 && (!now.next || route[index].ident === now.next);
-    const found = [{ ident: (known ? route[index - 1].ident : now.previous) || "-----" }];
+    const found2 = [{ ident: (known ? route[index - 1].ident : now.previous) || "-----" }];
     let far = distance;
     const wait = () => now.speed > MOVES ? far / now.speed * 3600 : void 0;
-    found.push({
+    found2.push({
       ident: (known ? route[index].ident : now.next) || "-----",
       course: circle(now.track),
       miles: distance,
@@ -6023,9 +6387,9 @@ LBL`, x, y, left3),
     for (let i = index + 1; known && i < route.length; i++) {
       const { course: course6, miles } = leg(route[i - 1], route[i]);
       far += miles;
-      found.push({ ident: route[i].ident, course: circle(course6 - now.magvar), miles, far, wait: wait() });
+      found2.push({ ident: route[i].ident, course: circle(course6 - now.magvar), miles, far, wait: wait() });
     }
-    return found;
+    return found2;
   }
   function clockOf(seconds) {
     if (seconds === void 0 || !(Math.abs(seconds) < 1e7)) return "----";
@@ -6158,6 +6522,7 @@ LBL`, x, y, left3),
 
   // src/small/rmu_sources.ts
   var number = (name) => [name, "number"];
+  var engine5 = (name, otherwise, unit2, n) => ours(`ENG_${name}_${n === 1 ? "LH" : "RH"}`, `${otherwise}:${n}`, unit2);
   var EACH2 = {
     com: (n) => [`COM ACTIVE FREQUENCY:${n}`, "MHz"],
     comNext: (n) => [`COM STANDBY FREQUENCY:${n}`, "MHz"],
@@ -6183,18 +6548,20 @@ LBL`, x, y, left3),
     beacon: (n) => [`ADF RADIAL MAG:${n}`, "degrees"],
     tq: (n) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
     np: (n) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
-    itt: (n) => [`TURB ENG ITT:${n}`, "celsius"],
+    itt: (n) => engine5("ITT", "TURB ENG ITT", "celsius", n),
     // The gas generator of the model is this engine's NH.
     nh: (n) => [`TURB ENG N1:${n}`, "percent"],
-    fuel: (n) => [`FUELSYSTEM TANK WEIGHT:${n}`, "kilograms"],
+    fuel: (n) => quantity(n, "kilograms"),
+    fuelShown: (n) => result("QTY_#_SHOWN", n),
+    // 0 gauged, 1 calculated, 2 none
     igniting: (n) => [`TURB ENG IS IGNITING:${n}`, "bool"],
     flow: (n) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
-    oilHeat: (n) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
-    oilPress: (n) => [`GENERAL ENG OIL PRESSURE:${n}`, "psi"],
+    oilHeat: (n) => engine5("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius", n),
+    oilPress: (n) => engine5("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi", n),
     batteryFail: (n) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"]
     // systems/sim/src/writes.rs
   };
-  var ONCE = {
+  var ONCE = __spreadProps(__spreadValues({
     code: ["TRANSPONDER CODE:1", "number"],
     state: ["TRANSPONDER STATE:1", "enum"],
     ident: ["TRANSPONDER IDENT:1", "bool"],
@@ -6202,16 +6569,18 @@ LBL`, x, y, left3),
     altitude: ["PRESSURE ALTITUDE", "feet"],
     ground: ["SIM ON GROUND", "bool"],
     heading: ["HEADING INDICATOR", "degrees"],
-    marker: ["MARKER BEACON STATE", "enum"],
-    cabin: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
-    pressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+    marker: ["MARKER BEACON STATE", "enum"]
+  }, CABIN), {
+    cabinManual: number("L:DO328_PRESS_AUTO_MAN"),
+    cabinFail: number("L:DO328_CPCS_AUTO_FAIL"),
     standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
+    standbyPitotFail: number("L:DO328_ICE_PITOT_STBY_FAIL"),
     // Ours, shared by both units, the clearance head and whoever shows the traffic.
     emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
     tcas: ["L:DO328_TCAS_MODE", "number"],
     view: ["L:DO328_TCAS_VIEW", "number"],
     absolute: ["L:DO328_TCAS_ABSOLUTE", "number"]
-  };
+  });
   var KEYS4 = [
     "L1",
     "L2",
@@ -6234,17 +6603,17 @@ LBL`, x, y, left3),
     "DME"
   ];
   function sourcesOf(side2) {
-    const found = __spreadValues({}, ONCE);
-    for (const [key, make] of Object.entries(EACH2)) for (const n of [1, 2]) found[key + n] = make(n);
-    for (const key of [...KEYS4, "TUNE_OUTER", "TUNE"]) found[key] = number(`L:DO328_RMU${side2 === 2 ? 2 : 1}_${key}`);
-    return found;
+    const found2 = __spreadValues({}, ONCE);
+    for (const [key, make] of Object.entries(EACH2)) for (const n of [1, 2]) found2[key + n] = make(n);
+    for (const key of [...KEYS4, "TUNE_OUTER", "TUNE"]) found2[key] = number(`L:DO328_RMU${side2 === 2 ? 2 : 1}_${key}`);
+    return found2;
   }
-  var of = (now, key, n) => now[`${key}${n}`];
+  var of2 = (now, key, n) => now[`${key}${n}`];
   function sample2(changed = {}) {
     const both4 = (key, first, second = first) => ({ [`${key}1`]: first, [`${key}2`]: second });
     const quiet = { TUNE_OUTER: 0, TUNE: 0 };
     for (const key of KEYS4) quiet[key] = 0;
-    return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, quiet), both4("com", 121.7, 119.1)), both4("comNext", 126.35, 135.725)), both4("comThere", 1)), both4("spacing", 0)), both4("squelch", 0)), both4("nav", 110.4, 114.3)), both4("navNext", 109.6, 113.5)), both4("navThere", 1)), both4("hasNav", 1)), both4("hasDme", 1)), both4("localizer", 0)), both4("slope", 0)), both4("dme", 57.2)), both4("radial", 191)), both4("course", 5)), both4("toFrom", 1)), both4("cdi", 25)), both4("gsi", 0)), both4("adf", 278, 429.5)), both4("adfThere", 1)), both4("adfSignal", 60)), both4("beacon", 330)), both4("tq", 85.2, 84.7)), both4("np", 99.8)), both4("itt", 745, 740)), both4("nh", 98, 97.8)), both4("fuel", 1450, 1440)), both4("igniting", 0)), both4("flow", 600, 610)), both4("oilHeat", 85, 84)), both4("oilPress", 61)), both4("batteryFail", 0)), {
+    return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, quiet), both4("com", 121.7, 119.1)), both4("comNext", 126.35, 135.725)), both4("comThere", 1)), both4("spacing", 0)), both4("squelch", 0)), both4("nav", 110.4, 114.3)), both4("navNext", 109.6, 113.5)), both4("navThere", 1)), both4("hasNav", 1)), both4("hasDme", 1)), both4("localizer", 0)), both4("slope", 0)), both4("dme", 57.2)), both4("radial", 191)), both4("course", 5)), both4("toFrom", 1)), both4("cdi", 25)), both4("gsi", 0)), both4("adf", 278, 429.5)), both4("adfThere", 1)), both4("adfSignal", 60)), both4("beacon", 330)), both4("tq", 85.2, 84.7)), both4("np", 99.8)), both4("itt", 745, 740)), both4("nh", 98, 97.8)), both4("fuel", 1450, 1440)), both4("fuelShown", 0)), both4("igniting", 0)), both4("flow", 600, 610)), both4("oilHeat", 85, 84)), both4("oilPress", 61)), both4("batteryFail", 0)), {
       code: 1200,
       state: 4,
       ident: 0,
@@ -6253,9 +6622,17 @@ LBL`, x, y, left3),
       ground: 0,
       heading: 358,
       marker: 0,
-      cabin: 5e3,
-      pressure: 5.5,
+      systems: 0,
+      cabinAltitude: 5e3,
+      cabinRate: 0,
+      cabinPressure: 5.5,
+      ownAltitude: 0,
+      ownRate: 0,
+      ownPressure: 0,
+      cabinManual: 0,
+      cabinFail: 0,
       standbyPitot: 1,
+      standbyPitotFail: 0,
       emergency: 0,
       tcas: 2,
       view: 0,
@@ -6300,10 +6677,10 @@ LBL`, x, y, left3),
 
   // src/small/rmu_send.ts
   var hertz = (mhz) => Math.round(mhz * 1e6);
-  var own3 = (name, value2) => [`L:DO328_${name}`, "number", value2];
-  var band2 = (now, kind, n) => kind === "nav" ? NAV : of(now, "spacing", n) > 0.5 ? COM_NARROW : COM;
+  var own4 = (name, value2) => [`L:DO328_${name}`, "number", value2];
+  var band2 = (now, kind, n) => kind === "nav" ? NAV : of2(now, "spacing", n) > 0.5 ? COM_NARROW : COM;
   function free(now, kind, n) {
-    return of(now, `${kind}There`, n) > 0.5 && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
+    return of2(now, `${kind}There`, n) > 0.5 && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
   }
   function preset(now, kind, n, mhz) {
     if (!free(now, kind, n)) return [];
@@ -6320,9 +6697,9 @@ LBL`, x, y, left3),
   var code = (value2) => [["K:XPNDR_SET", "Frequency BCD16", packed(value2)]];
   var spacing = (n) => [[`K:COM_${n}_SPACING_MODE_SWITCH`, "number", 1]];
   var course4 = (n, degrees2) => [[`K:VOR${n}_SET`, "number", degrees2]];
-  var squelch = (now, n) => [own3(`COM${n}_SQUELCH`, of(now, "squelch", n) > 0.5 ? 0 : 1)];
-  var absolute = (on5) => [own3("TCAS_ABSOLUTE", on5 ? 1 : 0)];
-  var view = (now, clicks) => [own3("TCAS_VIEW", round(Math.round(now.view) + clicks, 3))];
+  var squelch = (now, n) => [own4(`COM${n}_SQUELCH`, of2(now, "squelch", n) > 0.5 ? 0 : 1)];
+  var absolute = (on5) => [own4("TCAS_ABSOLUTE", on5 ? 1 : 0)];
+  var view = (now, clicks) => [own4("TCAS_VIEW", round(Math.round(now.view) + clicks, 3))];
   var MODES = ["STANDBY", "ATC ON", "ATC ALT", "TA ONLY", "TA/RA"];
   var STATES = [1, 3, 4, 4, 4];
   var TRAFFIC = [0, 0, 0, 1, 2];
@@ -6331,26 +6708,26 @@ LBL`, x, y, left3),
     if (now.state < 3.5) return 1;
     return now.tcas > 1.5 ? 4 : now.tcas > 0.5 ? 3 : 2;
   }
-  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own3("TCAS_MODE", TRAFFIC[wanted])];
+  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own4("TCAS_MODE", TRAFFIC[wanted])];
   function turn(now, memory, outer, inner) {
     const { cursor: cursor2 } = memory;
     switch (cursor2) {
       case "com":
       case "nav": {
         const n = memory.radio(cursor2);
-        return preset(now, cursor2, n, tuned(band2(now, cursor2, n), of(now, `${cursor2}Next`, n), outer, inner));
+        return preset(now, cursor2, n, tuned(band2(now, cursor2, n), of2(now, `${cursor2}Next`, n), outer, inner));
       }
       case "comName":
       case "navName": {
         const kind = cursor2 === "comName" ? "com" : "nav", n = memory.radio(kind);
         const known = memory.stored[kind].filter((one) => one !== void 0);
         if (!known.length) return [];
-        const at = known.findIndex((one) => Math.abs(one - of(now, `${kind}Next`, n)) < 5e-4);
+        const at = known.findIndex((one) => Math.abs(one - of2(now, `${kind}Next`, n)) < 5e-4);
         return preset(now, kind, n, known[at < 0 ? 0 : round(at + outer + inner, known.length)]);
       }
       case "adf": {
         const n = memory.radio("adf");
-        return adf(now, n, tunedAdf(of(now, "adf", n) || ADF.low, outer, inner));
+        return adf(now, n, tunedAdf(of2(now, "adf", n) || ADF.low, outer, inner));
       }
       case "adfMode":
         memory.adfMode = round(memory.adfMode + outer + inner, 4);
@@ -6566,9 +6943,9 @@ LBL`, x, y, left3),
     emergency: ["L:DO328_CLEARANCE_EMRG", "number"]
   };
   function fmsSources() {
-    const found = __spreadValues({}, VALUES2);
-    for (const key of ALL) found[key] = [`L:DO328_FMS1_${key}`, "number"];
-    return found;
+    const found2 = __spreadValues({}, VALUES2);
+    for (const key of ALL) found2[key] = [`L:DO328_FMS1_${key}`, "number"];
+    return found2;
   }
   var down2 = (now, key) => now[key];
   var ROUTE = [
@@ -6804,7 +7181,7 @@ LBL`, x, y, left3),
         const send = [];
         if (moved) {
           memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP2, LOWEST2, HIGHEST);
-          send.push(["L:DO328_LAND_ELEV", "number", memory.feet]);
+          send.push(["L:DO328_LAND_ELEV", "number", memory.feet], ["L:DO328_LAND_ELEV_SET", "number", 1]);
         }
         const words2 = now.manual > 0.5 ? "" : memory.feet === void 0 ? "-----" : String(memory.feet).padStart(5);
         return { words: words2, send };
@@ -6818,27 +7195,40 @@ LBL`, x, y, left3),
   // src/small/rmu_engine.ts
   var BOTH = [1, 2];
   function row(name, now, key, places, limit = Infinity, step = 0.1 ** places) {
-    const [left5, right3] = BOTH.map((n) => clamp(of(now, key, n), -999, 9999));
+    const [left5, right3] = BOTH.map((n) => clamp(of2(now, key, n), -999, 9999));
     const write2 = (value2) => (Math.round(value2 / step) * step).toFixed(places);
     const colour = (value2) => value2 > limit ? "red" : "white";
     return { name, left: write2(left5), right: write2(right3), leftColour: colour(left5), rightColour: colour(right3) };
   }
+  function fuel2(now) {
+    const known = row("FQ", now, "fuel", 0, Infinity, 10), [one, two] = BOTH.map((n) => of2(now, "fuelShown", n));
+    const told3 = (text, shown2) => shown2 === NOTHING ? "----" : text + (shown2 ? "C" : "");
+    const colour = (shown2) => shown2 ? "amber" : "white";
+    return __spreadProps(__spreadValues({}, known), {
+      left: told3(known.left, one),
+      right: told3(known.right, two),
+      leftColour: colour(one),
+      rightColour: colour(two)
+    });
+  }
   function enginesOf(now, sheet) {
     const cautions = [
-      ...now.standbyPitot > 0.5 ? [] : ["PITOT S HEAT FAIL"],
-      ...BOTH.filter((n) => of(now, "batteryFail", n) > 0.5).map((n) => `BATT ${n} FAIL`)
+      ...now.cabinFail > 0.5 ? ["CPCS AUTO FAIL"] : [],
+      ...now.standbyPitot > 0.5 && !(now.standbyPitotFail > 0.5) ? [] : ["PITOT S HEAT FAIL"],
+      ...BOTH.filter((n) => of2(now, "batteryFail", n) > 0.5).map((n) => `BATT ${n} FAIL`)
     ];
-    const torque2 = BOTH.map((n) => clamp(of(now, "tq", n), 0, 120));
-    const cabin3 = String(Math.round(clamp(now.cabin, -9990, 99990) / 10) * 10);
+    const torque2 = BOTH.map((n) => clamp(of2(now, "tq", n), 0, 120));
+    const { altitude, pressure } = cabinOf(now), byHand = now.cabinManual > 0.5;
+    const cabin3 = byHand ? "-----" : String(Math.round(clamp(altitude, -9990, 99990) / 10) * 10);
     const rows = sheet === 1 ? [
       row("NP", now, "np", 1, 102.5),
       row("ITT", now, "itt", 0, 800),
       row("NH", now, "nh", 1, 102.7),
-      row("FQ", now, "fuel", 0, Infinity, 10),
+      fuel2(now),
       {
         name: "ALT DP",
         left: cabin3,
-        right: clamp(now.pressure, -9, 99).toFixed(2),
+        right: byHand ? "----" : clamp(pressure, -9, 99).toFixed(2),
         leftColour: "white",
         rightColour: "white"
       }
@@ -6850,7 +7240,7 @@ LBL`, x, y, left3),
       torque: torque2,
       cautions,
       over: torque2.map((one) => one > 100),
-      igniting: BOTH.map((n) => of(now, "igniting", n) > 0.5)
+      igniting: BOTH.map((n) => of2(now, "igniting", n) > 0.5)
     };
   }
   var FOOT3 = 226;
@@ -6898,24 +7288,24 @@ LBL`, x, y, left3),
     { words: "IM", colour: "white" }
   ];
   function navigationOf(now, memory) {
-    const n = memory.side, there = of(now, "navThere", n) > 0.5, heard = there && of(now, "hasNav", n) > 0.5;
-    const adfThere = of(now, "adfThere", n) > 0.5, localizer2 = heard && of(now, "localizer", n) > 0.5;
-    const to = of(now, "toFrom", n), khz = of(now, "adf", n), mhz = of(now, "nav", n);
+    const n = memory.side, there = of2(now, "navThere", n) > 0.5, heard = there && of2(now, "hasNav", n) > 0.5;
+    const adfThere = of2(now, "adfThere", n) > 0.5, localizer2 = heard && of2(now, "localizer", n) > 0.5;
+    const to = of2(now, "toFrom", n), khz = of2(now, "adf", n), mhz = of2(now, "nav", n);
     return {
       page: "navigation",
       cursor: memory.cursor,
       heading: circle(now.heading),
       nav: there && mhz > 0 && mhz < 1e3 ? mhz.toFixed(2) : "---.--",
       adf: adfThere && khz >= 0 && khz < 1e4 ? khz.toFixed(1) : "---.-",
-      course: circle(of(now, "course", n)),
+      course: circle(of2(now, "course", n)),
       localizer: localizer2,
       /** The way to each station. A localizer gives none. */
-      vor: heard && !localizer2 ? circle(of(now, "radial", n) + 180) : void 0,
-      beacon: adfThere && of(now, "adfSignal", n) > 0 ? circle(of(now, "beacon", n)) : void 0,
-      aside: heard ? clamp(of(now, "cdi", n) / 127, -1, 1) : void 0,
-      slope: localizer2 && of(now, "slope", n) > 0.5 ? clamp(of(now, "gsi", n) / 119, -1, 1) : void 0,
+      vor: heard && !localizer2 ? circle(of2(now, "radial", n) + 180) : void 0,
+      beacon: adfThere && of2(now, "adfSignal", n) > 0 ? circle(of2(now, "beacon", n)) : void 0,
+      aside: heard ? clamp(of2(now, "cdi", n) / 127, -1, 1) : void 0,
+      slope: localizer2 && of2(now, "slope", n) > 0.5 ? clamp(of2(now, "gsi", n) / 119, -1, 1) : void 0,
       way: !heard || localizer2 ? "" : to > 0.5 && to < 1.5 ? "TO" : to > 1.5 && to < 2.5 ? "FR" : "",
-      dme: there && of(now, "hasDme", n) > 0.5 ? clamp(of(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
+      dme: there && of2(now, "hasDme", n) > 0.5 ? clamp(of2(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
       marker: MARKERS2[Math.round(now.marker) - 1]
     };
   }
@@ -7271,10 +7661,10 @@ LBL`, x, y, left3),
       if (box3 !== "code" || modeOf(now)) memory.cross[box3] = !memory.cross[box3];
     }
     if (key === "STO" && /^(com|nav)/.test(cursor2)) {
-      const mhz = of(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
+      const mhz = of2(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
       if (place >= 0 && memory.place(kind, mhz) < 0) memory.stored[kind][place] = mhz;
     }
-    if (key === "DME") memory.dmeHeld = memory.dmeHeld ? void 0 : of(now, "nav", memory.radio("nav"));
+    if (key === "DME") memory.dmeHeld = memory.dmeHeld ? void 0 : of2(now, "nav", memory.radio("nav"));
     const boxes = BOXES[key];
     if (!boxes || !memory.trafficShown && (key === "L5" || key === "L6")) return [];
     const at = boxes.indexOf(cursor2);
@@ -7290,7 +7680,7 @@ LBL`, x, y, left3),
     if (memory.page !== "radios") return [];
     const n = memory.radio("adf");
     if (key === "STO" && memory.cursor === "code") memory.code = now.code;
-    if (key === "STO" && memory.cursor === "adf") memory.adf = of(now, "adf", n);
+    if (key === "STO" && memory.cursor === "adf") memory.adf = of2(now, "adf", n);
     if (key === "L3" && memory.code !== void 0) return code(memory.code);
     if (key === "R3" && memory.adf !== void 0) return adf(now, n, memory.adf);
     return [];
@@ -7305,10 +7695,10 @@ LBL`, x, y, left3),
     if (memory.page !== "navigation") return [];
     const n = memory.side;
     if (memory.cursor === "nav") {
-      return active(now, "nav", n, tuned(band2(now, "nav", n), of(now, "nav", n), outer, inner));
+      return active(now, "nav", n, tuned(band2(now, "nav", n), of2(now, "nav", n), outer, inner));
     }
-    if (memory.cursor === "adf") return adf(now, n, tunedAdf(of(now, "adf", n), outer, inner));
-    return of(now, "navThere", n) > 0.5 ? course4(n, circle(Math.round(of(now, "course", n)) + outer * 10 + inner)) : [];
+    if (memory.cursor === "adf") return adf(now, n, tunedAdf(of2(now, "adf", n), outer, inner));
+    return of2(now, "navThere", n) > 0.5 ? course4(n, circle(Math.round(of2(now, "course", n)) + outer * 10 + inner)) : [];
   }
   function stored(key, now, memory, kind) {
     const list = memory.stored[kind], n = memory.radio(kind), place = ["L2", "L3", "L4", "R2", "R3", "R4"].indexOf(key);
@@ -7327,7 +7717,7 @@ LBL`, x, y, left3),
         break;
       case "R5":
         list.length = Math.max(list.length, memory.slot);
-        list.splice(memory.slot, 0, of(now, `${kind}Next`, n));
+        list.splice(memory.slot, 0, of2(now, `${kind}Next`, n));
         list.length = Math.min(list.length, SLOTS);
         break;
       case "R6":
@@ -7347,17 +7737,17 @@ LBL`, x, y, left3),
   };
   var plain = (words2) => words2.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8);
   function radio3(now, memory, kind) {
-    const n = memory.radio(kind), there = of(now, `${kind}There`, n) > 0.5;
-    const narrow = kind === "com" && of(now, "spacing", n) > 0.5, next = of(now, `${kind}Next`, n);
+    const n = memory.radio(kind), there = of2(now, `${kind}There`, n) > 0.5;
+    const narrow = kind === "com" && of2(now, "spacing", n) > 0.5, next = of2(now, `${kind}Next`, n);
     const place = memory.place(kind, next), empty = memory.empty(kind);
     const held = kind === "nav" ? memory.dmeHeld : void 0;
     return {
       title: `${kind.toUpperCase()} ${n}`,
       cross: memory.cross[kind],
-      active: there ? written2(of(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
+      active: there ? written2(of2(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
       preset: there ? written2(next, narrow) : narrow ? "---.---" : "---.--",
       name: !there ? "" : held ? `DME H ${written2(held)}` : place >= 0 ? `MEMORY ${place + 1}` : `TEMP ${empty < 0 ? SLOTS : empty + 1}`,
-      squelch: kind === "com" && of(now, "squelch", n) > 0.5
+      squelch: kind === "com" && of2(now, "squelch", n) > 0.5
     };
   }
   function radiosOf(now, memory) {
@@ -7380,7 +7770,7 @@ LBL`, x, y, left3),
         title: `ADF ${n}`,
         cross: memory.cross.adf,
         mode: ADF_MODES[memory.adfMode],
-        active: of(now, "adfThere", n) > 0.5 && of(now, "adf", n) < 1e4 ? of(now, "adf", n).toFixed(1) : "---.-"
+        active: of2(now, "adfThere", n) > 0.5 && of2(now, "adf", n) < 1e4 ? of2(now, "adf", n).toFixed(1) : "---.-"
       },
       tcas: memory.trafficShown ? {
         altitude: now.absolute > 0.5 ? "FL" : "REL",
@@ -7402,7 +7792,7 @@ LBL`, x, y, left3),
     { key: "R6", words: "SETUP" }
   ];
   function memories(now, memory, kind) {
-    const n = memory.radio(kind), narrow = kind === "com" && of(now, "spacing", n) > 0.5;
+    const n = memory.radio(kind), narrow = kind === "com" && of2(now, "spacing", n) > 0.5;
     const places = ["L2", "L3", "L4", "R2", "R3", "R4"].map((key, i) => {
       const slot = memory.first + i, mhz = memory.stored[kind][slot];
       return {
@@ -7414,9 +7804,9 @@ LBL`, x, y, left3),
         boxed: slot === memory.slot
       };
     });
-    const there = of(now, `${kind}There`, n) > 0.5;
+    const there = of2(now, `${kind}There`, n) > 0.5;
     return [
-      { key: "L1", words: "", value: there ? written2(of(now, kind, n), narrow) : "---.--", size: 36, colour: "white" },
+      { key: "L1", words: "", value: there ? written2(of2(now, kind, n), narrow) : "---.--", size: 36, colour: "white" },
       ...kind === "com" ? [{ key: "R1", words: "BANDWIDTH\nSELECT" }] : [],
       ...places,
       { key: "L5", words: "MORE" },
@@ -7440,7 +7830,7 @@ LBL`, x, y, left3),
         return list(`SYSTEM ${memory.side} PAGE MENU`, MENU2);
       case "com":
       case "nav": {
-        const n = memory.radio(page), narrow = of(now, "spacing", n) > 0.5 ? "NARROW" : "WIDE";
+        const n = memory.radio(page), narrow = of2(now, "spacing", n) > 0.5 ? "NARROW" : "WIDE";
         return list(page === "com" ? `COM ${n} ${narrow}` : `NAV ${n}`, memories(now, memory, page), "MEMORIES");
       }
       case "traffic":
@@ -7625,13 +8015,13 @@ LBL`, x, y, left3),
   var number2 = (value2) => typeof value2 === "number" ? value2 : NaN;
   function read2(plan2) {
     var _a, _b, _c;
-    const found = [];
+    const found2 = [];
     for (const one of Array.isArray(plan2 == null ? void 0 : plan2.waypoints) ? plan2.waypoints : []) {
       const place = (_a = one == null ? void 0 : one.lla) != null ? _a : one, lat = number2(place == null ? void 0 : place.lat), lon = number2((_b = place == null ? void 0 : place.long) != null ? _b : place == null ? void 0 : place.lon);
       const ident = String((one == null ? void 0 : one.ident) || String((_c = one == null ? void 0 : one.icao) != null ? _c : "").slice(7).trim());
-      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon)) found.push({ ident, lat, lon });
+      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon)) found2.push({ ident, lat, lon });
     }
-    return found;
+    return found2;
   }
   var Route = class {
     constructor(asked) {
@@ -7657,18 +8047,6 @@ LBL`, x, y, left3),
     }
   };
 
-  // src/kit/supply.ts
-  var LEAST = 12;
-  var RUNNING2 = "L:DO328_SYSTEMS_STEPS";
-  var OTHERWISE = "CIRCUIT GENERAL PANEL ON";
-  function fed(supply, ask2) {
-    if (!(ask2(RUNNING2, "number") > 0)) return ask2(OTHERWISE, "bool") > 0.5 ? 1 : 0;
-    return supply.split(" ").some((feed2) => {
-      const [bus2, breaker] = feed2.split(":");
-      return ask2(`L:DO328_DC_${bus2}_VOLTS`, "number") >= LEAST && !(breaker && ask2(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);
-    }) ? 1 : 0;
-  }
-
   // src/kit/sim.ts
   var LONGEST2 = 1;
   function clean(value2, unit2) {
@@ -7676,19 +8054,24 @@ LBL`, x, y, left3),
     const number3 = Number(value2);
     return Number.isFinite(number3) ? number3 : 0;
   }
-  var ask = ([name, unit2]) => unit2 === "supply" ? fed(name, (...one) => Number(ask(one))) : clean(SimVar.GetSimVarValue(name, unit2), unit2);
+  var figure2 = (...one) => Number(ask(one));
+  function ask([name, unit2, instead]) {
+    if (unit2 === "supply") return fed(name, figure2);
+    if ((instead == null ? void 0 : instead.length) && !running(figure2)) return instead.reduce((sum, one) => sum + figure2(...one), 0);
+    return clean(SimVar.GetSimVarValue(name, unit2), unit2);
+  }
   var brightness = (dimmer) => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
-  function paint2(canvas, shown, picture, light = 1) {
+  function paint2(canvas, shown2, picture, light = 1) {
     const on5 = canvas.getContext("2d");
     if (!on5) return;
-    on5.setTransform(canvas.width / shown.width, 0, 0, canvas.height / shown.height, 0, 0);
+    on5.setTransform(canvas.width / shown2.width, 0, 0, canvas.height / shown2.height, 0, 0);
     const pen = new Pen(on5);
-    pen.cover(shown.width, shown.height);
+    pen.cover(shown2.width, shown2.height);
     if (light <= 0) return;
     on5.save();
-    shown.draw(pen, picture);
+    shown2.draw(pen, picture);
     on5.restore();
-    if (light < 1) pen.cover(shown.width, shown.height, "black", 1 - light);
+    if (light < 1) pen.cover(shown2.width, shown2.height, "black", 1 - light);
   }
   function show(canvas) {
     canvas.style.opacity = canvas.style.opacity === "1" ? "0.999" : "1";
@@ -7708,27 +8091,27 @@ LBL`, x, y, left3),
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (!canvas) return;
         (_b = this.shown) != null ? _b : this.shown = make(Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1);
-        const shown = this.shown, gone2 = now - this.last;
-        if (gone2 >= 0 && gone2 < 1 / shown.rate) return;
+        const shown2 = this.shown, gone2 = now - this.last;
+        if (gone2 >= 0 && gone2 < 1 / shown2.rate) return;
         this.last = now;
-        if (shown.power && !ask(shown.power)) {
+        if (shown2.power && !ask(shown2.power)) {
           this.memory = void 0;
-          paint2(canvas, shown, void 0, 0);
+          paint2(canvas, shown2, void 0, 0);
           show(canvas);
           return;
         }
-        (_c = this.memory) != null ? _c : this.memory = shown.start();
+        (_c = this.memory) != null ? _c : this.memory = shown2.start();
         const seconds = gone2 > 0 && gone2 < LONGEST2 ? gone2 : 0;
         const values = {};
-        for (const key of Object.keys(shown.sources)) {
-          const source = shown.sources[key];
+        for (const key of Object.keys(shown2.sources)) {
+          const source = shown2.sources[key];
           values[key] = source[1] === "route" ? this.plan(seconds) : ask(source);
         }
-        const picture = shown.step(values, this.memory, seconds);
+        const picture = shown2.step(values, this.memory, seconds);
         const { send = [] } = picture != null ? picture : {};
         for (const [name2, unit2, value2] of send) SimVar.SetSimVarValue(name2, unit2, value2);
-        const dimmer = shown.dimmer ? Number(ask([shown.dimmer, "number"])) : 100;
-        paint2(canvas, shown, picture, brightness(dimmer));
+        const dimmer = shown2.dimmer ? Number(ask([shown2.dimmer, "number"])) : 100;
+        paint2(canvas, shown2, picture, brightness(dimmer));
         show(canvas);
       }
       plan(seconds) {

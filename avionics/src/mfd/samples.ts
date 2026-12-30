@@ -1,6 +1,7 @@
 /** Made-up values for tests and pictures: a cruise with a flight plan, a localizer approach, the ramp, and faults. The
  * waypoints and the flight are invented. */
 import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
+import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
 import type { Now } from "./sources.ts";
 
 /** Both of a pair, for the values that are alike. */
@@ -45,7 +46,8 @@ const POWER = {
   ...twice("low", 26), truSwitch: 1, tru: 0,
 };
 const SYSTEMS = {
-  ...SILENT, elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
+  ...SILENT, ...SILENT_ONE, ...SILENT_PAIRS,
+  elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
   ...twice("flap", 0), lever: 0, rudderFree: 0,
   ...twice("brake", 40, 42), parking: 0, antiSkid: 1, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
   ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,
@@ -100,5 +102,13 @@ export const SAMPLES = {
     lever: 1, mainOff: 1, antiSkid: 0, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
     ...twice("bleed", 1, 0), cabinAltitude: 11200, cabinRate: 1400, cabinPressure: 3.1, pressureManual: 1, ice: 6,
     ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1,
+  },
+  /** Our systems run, and much is wrong with the air. */
+  air: {
+    ...cruise, ...HEALTHY_PAIRS, ...HEALTHY_ONE, ...twice("mainValve", 2, 1), highValve2: 2, crossValve: 2, bleedLeak1: 1,
+    bleedHot1: 1, packHot1: 1, packFan2: 1, mixingFail: 1, cpcsFail: 1, cpcsDiffers: 1, oxygen: 62, oxygenLittle: 1,
+    oxygenFlows: 1, crewLow: 1, iceSingle: 1, airfoilFail: 1, boot2: 1, boot4: 2, intakeBoot1: 1, intakeBoot2: 2,
+    ...twice("intake", 1), propFail2: 1, frontPane1: 2, sidePane2: 2, iceLow1: 1, iceBlind2: 1, detected: 1,
+    detectorFail: 1,
   },
 } satisfies Record<string, Now>;

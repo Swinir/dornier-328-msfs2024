@@ -22,7 +22,7 @@ type Pair<T> = [T; 2];
 const PLACES: [f64; 3] = [0.0, 39.5, 100.0];
 
 /// Variables of the simulator's that are read, in the order of [`Link::read`].
-const GIVEN: [(&str, &str); 14] = [
+const GIVEN: [(&str, &str); 13] = [
     ("GENERAL ENG STARTER", "bool"),
     ("TURB ENG IGNITION SWITCH", "bool"),
     ("TURB ENG CONDITION LEVER POSITION", "enum"),
@@ -34,7 +34,6 @@ const GIVEN: [(&str, &str); 14] = [
     ("TURB ENG MAX TORQUE PERCENT", "percent"),
     ("TURB ENG ITT", "celsius"),
     ("PROP BETA", "degrees"),
-    ("BLEED AIR ENGINE", "bool"),
     ("PROP SYNC ACTIVE", "bool"),
     ("SIM ON GROUND", "bool"),
 ];
@@ -52,7 +51,6 @@ pub struct Link {
     held: [Own; HELD.len()],
     condition: Pair<Own>,
     idle_test: Pair<Own>,
-    pack_off: Pair<Own>,
     cold_cross: Own,
     autofeather: Own,
     speed: Pair<Taken>,
@@ -73,7 +71,7 @@ impl Link {
         let blade = ["PROP BETA FORCED ACTIVE", "PROP BETA FORCED POSITION"];
         let names = results(&Engines::default());
         let mut side = |name: &str| SIDES.map(|side| vars.own(&format!("DO328_{name}_{side}")));
-        let (idle_test, pack_off) = (side("TEST_FI"), side("AIR_PACK"));
+        let idle_test = side("TEST_FI");
         Link {
             now: Engines::default(),
             inputs: Inputs::default(),
@@ -83,7 +81,6 @@ impl Link {
             held: HELD.map(|name| vars.own(&format!("DO328_{name}"))),
             condition: ["L", "R"].map(|side| vars.own(&format!("DO328_CONDITION_{side}"))),
             idle_test,
-            pack_off,
             cold_cross: vars.own("DO328_COLD_CROSS"),
             autofeather: vars.own("DO328_FEATHER_AUTO"),
             speed: [1, 2].map(|n| Taken::new(vars, speed, "percent", n)),
@@ -99,15 +96,15 @@ impl Link {
     }
 
     /// Reads the levers and the simulator's engines. What the electrics have read already is taken from them;
-    /// `feeds` says which engines have fuel.
-    pub fn read(&mut self, vars: &mut impl Vars, electric: &electrics::Inputs, feeds: Pair<bool>) {
+    /// `gets` says whether each engine has fuel, and what part of its bleed is taken.
+    pub fn read(&mut self, vars: &mut impl Vars, electric: &electrics::Inputs, gets: Pair<(bool, f64)>) {
         (self.inputs.on_ground, self.inputs.outside) = (electric.on_ground, electric.outside);
         self.inputs.cold_cross = vars.own_value(self.cold_cross) > 0.5;
         self.inputs.autofeather = vars.own_value(self.autofeather) > 0.5;
         let held = self.held.map(|own| vars.own_value(own).round());
         // before the cockpit has put them to OFF, 1, they stand at 0, which would be a test of the left engine
         self.rested.iter_mut().zip(held).for_each(|(rested, place)| *rested |= place == 1.0);
-        for i in 0..2 {
+        for (i, gets) in gets.into_iter().enumerate() {
             let value = |n: usize| self.given[i][n].map_or(0.0, |given| vars.given_value(given));
             let on = |n: usize| value(n) > 0.5;
             let own = |n: usize| vars.own_value(self.ours[i][n]);
@@ -129,9 +126,7 @@ impl Link {
             one.idle_test = vars.own_value(self.idle_test[i]) > 1.5;
             (one.burns, one.power, one.nh, one.np) = (on(4), value(5), value(6), value(7));
             (one.torque, one.itt, one.blade, one.feathered) = (value(8), value(9), value(10), on(3));
-            one.feed = feeds[i];
-            // until the air system tells: the bleed is open and its pack takes the air
-            one.bleed = f64::from(u8::from(on(11) && vars.own_value(self.pack_off[i]) < 0.5));
+            (one.feed, one.bleed) = gets;
             let moved = self.begun && condition != self.seen[i].condition && !self.tell[i].ours(condition);
             let lever = self.condition[i];
             if moved {
@@ -141,7 +136,7 @@ impl Link {
             one.condition = vars.own_value(lever);
             self.seen[i] = seen;
         }
-        self.synced = self.given[1][12].is_some_and(|given| vars.given_value(given) > 0.5);
+        self.synced = self.given[1][11].is_some_and(|given| vars.given_value(given) > 0.5);
         self.begun = true;
     }
 

@@ -4,15 +4,13 @@
 import { LOW_FEED } from "./engine.ts";
 import { HYDRAULIC_CAUTIONS } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
+import { AIR_CAUTIONS } from "./messages_air.ts";
 import { type Plane, RUNS } from "./plane.ts";
 import type { Side } from "./sources.ts";
 
 const running = (one: Side) => one.nh >= RUNS;
 /** The alternators hang on the propeller's gearbox. */
 const turning = (one: Side) => one.np >= RUNS;
-/** Bleed air for the de-icing boots: the engine gives it and neither button shuts it off. */
-const iceAir = (one: Side) => running(one) && on(one.bleed) && !on(one.iceBleedOff);
-const deicing = (plane: Plane) => plane.iceCycle !== 1 || on(plane.iceSingle);
 /** In flight a stopped engine's generator, valves and pumps are no news any more. */
 const news = (plane: Plane, one: Side) => on(plane.ground) || running(one);
 /** Volts under which a bus of direct or of alternating current has failed, PDF pages 239 to 241. */
@@ -89,23 +87,7 @@ export const CAUTIONS: readonly Message[] = [
   { words: "APU GEN FAIL", held: "123", page: 657,                         // phases: as the other generators
     when: plane => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95 },
   ...HYDRAULIC_CAUTIONS,
-  // ice protection
-  { words: "AIRFOIL DEICE FAIL", held: "12", page: 429,
-    when: (plane, one, other) => deicing(plane) && !iceAir(one) && !iceAir(other) },
-  { words: "# DEICE PRSS LOW", each: "LR", held: "23", page: 430,
-    when: (plane, one) => deicing(plane) && !iceAir(one) && !plane.stopped },
-  { words: "# ENG DEICE FAIL", each: "LR", held: "12", page: 430,
-    when: (plane, one) => on(one.intake) && !iceAir(one) && news(plane, one) },
-  { words: "# PROP HEAT", each: "LR", held: "123", page: 430,
-    when: (plane, one) => one.propHeat !== 1 && one.np < 46 || one.propHeat === 0 && plane.outside > 10 },
-  { words: "PITOT # HEAT FAIL", each: "12", held: "12", page: 430, when: (_plane, one) => !on(one.pitot) },
-  { words: "PITOT S HEAT FAIL", held: "12", page: 430, when: plane => !on(plane.standbyPitot) },
-  { words: "PITOT HEAT OFF", held: "1", page: 430,
-    when: (plane, one, other) => !plane.stopped && [one.pitot, other.pitot, plane.standbyPitot].some(it => !on(it)) },
-  // cabin and doors
-  { words: "CAB DIFF PRSS", held: "23", page: 122,
-    when: plane => on(plane.ground) ? plane.cabinPressure > 0.725
-      : plane.cabinPressure > 6.9 || plane.cabinPressure < -0.2 },
+  ...AIR_CAUTIONS,
   { words: "DOOR SWITCH FAIL", held: "", page: 77,                         // open doors light the red panel instead
     when: plane => !on(plane.ground) && Math.max(plane.door0, plane.door1, plane.door2) > 1 },
 ];

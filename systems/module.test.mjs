@@ -76,10 +76,9 @@ test("it opens the line of a light whose bus is dead, and closes it again", () =
   const { given, events, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 0, "SIM ON GROUND": 1,
     "AMBIENT TEMPERATURE": 15, "LINE CONNECTION ON:9": 1 });
   const set = 0x10000 + 2082;                                                      // ELECTRICAL_LINE_CONNECTION_SET
-  const lines = () => events.filter(([event]) => event === set);
+  const lines = () => events.filter(([event, line]) => event === set && line === 9);
   init(1n, 0);
   const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
-  const lines = () => events.filter(([event]) => event === set);
   update(1n, 0.05);
   assert.deepEqual(lines(), [[set, 9, 0]]);
   given["LINE CONNECTION ON:9"] = 0, run();
@@ -91,9 +90,10 @@ test("it opens the line of a light whose bus is dead, and closes it again", () =
 test("the engines' control runs in it: it takes the speed over when the electronic one is off, and gives it back", () => {
   const start = { "GENERAL ENG COMBUSTION": 1, "TURB ENG N1": 95, "PROP MAX RPM PERCENT": 81, "TURB ENG ITT": 650,
     "GENERAL ENG THROTTLE LEVER POSITION": 80, "TURB ENG CONDITION LEVER POSITION": 2, "PROP BETA": 35,
-    "TURB ENG COMMANDED N1 OVERRIDE ACTIVE": 0, "GENERAL ENG FUEL VALVE": 1 };
+    "TURB ENG COMMANDED N1 OVERRIDE ACTIVE": 0, "FUELSYSTEM TANK QUANTITY": 28 };
   const { own, given, init, update } = load({ "AMBIENT TEMPERATURE": 15, "PLANE ALTITUDE": 9000, "SIM ON GROUND": 0,
-    ...Object.fromEntries([1, 2].flatMap(n => Object.entries(start).map(([name, value]) => [`${name}:${n}`, value]))) });
+    ...Object.fromEntries([1, 2].flatMap(n => Object.entries(start).map(([name, value]) => [`${name}:${n}`, value]))),
+    ...Object.fromEntries([3, 4, 5, 6].map(n => ["FUELSYSTEM TANK QUANTITY:" + n, 28])) });
   init(1n, 0), own.DO328_CONDITION_L = own.DO328_CONDITION_R = 100;
   const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
   run();
@@ -139,6 +139,17 @@ test("it switches the simulator's fuel pumps and valves, and fills its tanks", (
   Object.assign(own, { DO328_REFUEL_MASTER: 1, DO328_REFUEL_TRUCK: 1, DO328_REFUEL_VALVE_LH: 1 });
   run(10);
   assert.ok(given["FUELSYSTEM TANK QUANTITY:5"] > 25 && given["FUELSYSTEM TANK QUANTITY:6"] === 20);
+});
+
+test("the air runs in it: the cabin has its pressure high up, and a dead pitot heater opens its line", () => {
+  const { own, events, init, update } = load({ "TURB ENG N1:1": 95, "TURB ENG N1:2": 95, "SIM ON GROUND": 0,
+    "AMBIENT PRESSURE": 376, "TOTAL AIR TEMPERATURE": -20, "AIRSPEED INDICATED": 200, "BLEED AIR ENGINE:1": 1,
+    "BLEED AIR ENGINE:2": 1, "PITOT HEAT SWITCH:1": 1, "LINE CONNECTION ON:26": 1 });
+  init(1n, 0);
+  for (let i = 0; i < 100; i++) update(1n, 0.05);
+  assert.ok(own.DO328_CABIN_PSI > 6, String(own.DO328_CABIN_PSI));
+  assert.equal(own.DO328_ICE_PITOT_LH_FAIL, 1);
+  assert.ok(events.some(one => one[1] === 26 && one[2] === 0));
 });
 
 // The tablet's made-up flights are what the module gives. TABLET_SCENES=1 in the environment writes them anew.

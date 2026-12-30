@@ -1,0 +1,104 @@
+//! Scenes through the whole module: variables go in and come out.
+use super::*;
+
+#[test]
+fn it_counts_its_steps() {
+    let mut sim = vars::Fake::default();
+    let mut running = Running::new(&mut sim);
+    for _ in 0..60 {
+        running.update(&mut sim, 1.0 / 60.0);
+    }
+    assert_eq!(sim.own["DO328_SYSTEMS_STEPS"], 20.0);
+}
+
+/// An aircraft in cruise with everything on, as the simulator shows it.
+fn cruise() -> vars::Fake {
+    let mut sim = vars::Fake::default();
+    for (name, value) in [
+        ("ELECTRICAL MASTER BATTERY", 1.0),
+        ("ELECTRICAL GENERATOR SWITCH", 1.0),
+        ("EXTERNAL POWER ON", 0.0),
+        ("EXTERNAL POWER AVAILABLE", 0.0),
+        ("GENERAL ENG STARTER", 0.0),
+        ("TURB ENG N1", 95.0),
+        ("PROP MAX RPM PERCENT", 83.0),
+    ] {
+        sim.given.extend((1..=2).map(|n| (format!("{name}:{n}"), value)));
+    }
+    sim.given.insert("SIM ON GROUND".into(), 0.0);
+    sim.given.insert("AMBIENT TEMPERATURE".into(), -20.0);
+    sim.own.insert("DO328_ELEC_TRU".into(), 1.0);
+    sim
+}
+
+#[test]
+fn switches_go_in_and_volts_and_lights_come_out() {
+    let mut sim = cruise();
+    let mut running = Running::new(&mut sim);
+    let mut run = |sim: &mut vars::Fake| (0..100).for_each(|_| running.update(sim, 0.05));
+    run(&mut sim);
+    assert!(sim.own["DO328_DC_MAIN_1_VOLTS"] > 28.0 && sim.own["DO328_DC_ESS_VOLTS"] > 28.0);
+    assert_eq!((sim.own["DO328_ELEC_NON_ESS_1_BAR"], sim.own["DO328_ELEC_GEN_LH_FAIL"]), (1.0, 0.0));
+    sim.own.insert("DO328_FAIL_GEN_LH".into(), 1.0);
+    run(&mut sim);
+    assert_eq!((sim.own["DO328_ELEC_NON_ESS_1_BAR"], sim.own["DO328_ELEC_GEN_LH_FAIL"]), (0.0, 1.0));
+    sim.own.insert("DO328_ELEC_DC_TIE".into(), 1.0);
+    run(&mut sim);
+    assert_eq!((sim.own["DO328_ELEC_NON_ESS_1_BAR"], sim.own["DO328_ELEC_DC_TIE_LEVEL"]), (1.0, 1.0));
+    sim.own.insert("DO328_ELEC_INV_2".into(), 1.0);
+    run(&mut sim);
+    assert_eq!((sim.own["DO328_ELEC_INV_2_OFF"], sim.own["DO328_INV_2_ONLINE"]), (1.0, 0.0));
+    assert_eq!(sim.own["DO328_INV_BUS_2_VOLTS"], 115.0);
+}
+
+#[test]
+fn the_displays_live_on_battery_2_while_ground_power_starts_an_engine() {
+    let mut sim = cruise();
+    let mut running = Running::new(&mut sim);
+    let mut after = |sim: &mut vars::Fake, changes: &[(&str, f64)]| {
+        sim.given.extend(changes.iter().map(|&(name, value)| (name.into(), value)));
+        (0..20).for_each(|_| running.update(sim, 0.05));
+        sim.own["DO328_DC_DISPLAY_VOLTS"]
+    };
+    let ground = [("SIM ON GROUND", 1.0), ("TURB ENG N1:1", 0.0), ("TURB ENG N1:2", 0.0)];
+    assert_eq!(after(&mut sim, &ground), 0.0);
+    assert_eq!(after(&mut sim, &[("EXTERNAL POWER AVAILABLE:1", 1.0), ("EXTERNAL POWER ON:1", 1.0)]), 0.0);
+    assert!(after(&mut sim, &[("GENERAL ENG STARTER:1", 1.0)]) > 22.0);
+}
+
+#[test]
+fn lit_words_and_lettering_live_on_their_buses_and_breakers() {
+    let mut sim = cruise();
+    let mut running = Running::new(&mut sim);
+    let mut after = |sim: &mut vars::Fake, changes: &[(&str, f64)]| {
+        sim.own.extend(changes.iter().map(|&(name, value)| (format!("DO328_{name}"), value)));
+        (0..100).for_each(|_| running.update(sim, 0.05));
+        ["WARN_PANEL", "DIMMER", "STBY_LETTERS"].map(|name| sim.own[&format!("DO328_POWER_{name}")])
+    };
+    assert_eq!(after(&mut sim, &[]), [1.0, 1.0, 1.0]);
+    assert_eq!(after(&mut sim, &[("BREAKER_C08", 1.0), ("BREAKER_A03", 1.0)]), [1.0, 1.0, 0.0]);
+    assert_eq!(after(&mut sim, &[("BREAKER_C09", 1.0), ("BREAKER_D03", 1.0)]), [0.0, 1.0, 0.0]);
+    assert_eq!(after(&mut sim, &[("FAIL_SHORT_BUS_2", 1.0)]), [0.0, 0.0, 0.0]);
+}
+
+#[test]
+fn the_breakers_of_the_cockpit_are_those_of_the_table() {
+    let cockpit = include_str!("../../../data/cockpit-controls.json");
+    for breaker in do328_core::electrics::breakers::ALL.iter() {
+        let clip = format!("\"CTL_{}\"", reads::breaker(breaker.place));
+        assert!(cockpit.contains(&clip), "{clip} is no breaker of the cockpit");
+    }
+    assert_eq!(cockpit.matches("\"CTL_BREAKER_").count(), do328_core::electrics::breakers::ALL.len());
+}
+
+#[test]
+fn a_breaker_pulled_in_the_cockpit_stops_its_part() {
+    let mut sim = cruise();
+    let mut running = Running::new(&mut sim);
+    for name in ["BREAKER_A22", "BREAKER_WALL_R_M7"] {
+        sim.own.insert(format!("DO328_{name}"), 1.0);
+    }
+    (0..100).for_each(|_| running.update(&mut sim, 0.05));
+    assert_eq!((sim.own["DO328_INV_1_ONLINE"], sim.own["DO328_INV_2_ONLINE"]), (0.0, 1.0));
+    assert_eq!((sim.own["DO328_ELEC_NON_ESS_1_BAR"], sim.own["DO328_ELEC_NON_ESS_2_BAR"]), (1.0, 0.0));
+}

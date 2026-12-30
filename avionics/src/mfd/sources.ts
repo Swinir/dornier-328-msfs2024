@@ -1,6 +1,7 @@
 /** What the multifunction display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
  * L:DO328_... are held by the model's knobs, keys and switches, data/cockpit-controls.json: a lit button is 1 when its
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
+import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
@@ -129,9 +130,7 @@ const AIR = {
   cabinManual: ["L:DO328_AIR_CABIN", "number"],
   cockpitManual: ["L:DO328_AIR_COCKPIT", "number"], cabinKnob: ["L:DO328_AIR_TEMP_CABIN", "number"],
   cockpitKnob: ["L:DO328_AIR_TEMP_COCKPIT", "number"], high: ["L:DO328_AIR_FLOW_MODE", "number"],
-  cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
-  cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
-  cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"], pressureManual: ["L:DO328_PRESS_AUTO_MAN", "number"],
+  ...AIR_ONE, ...AIR_PAIRS, pressureManual: ["L:DO328_PRESS_AUTO_MAN", "number"],
   oxygenOff: ["L:DO328_OXY_PAX_SUPPLY", "number"], masks: ["L:DO328_OXY_DROP_OUT", "number"],
   ice: ["STRUCTURAL ICE PCT", "percent"], iceTest: ["L:DO328_ICE_DETECTOR_TEST", "number"],
   ...both("intake", "ENG ANTI ICE", "bool"), ...sides("screenOff", "ICE_WINDSHIELD"),
