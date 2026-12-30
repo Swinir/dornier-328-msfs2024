@@ -61,12 +61,12 @@
     ]
   },
   "power": {
-    "about": "Whether what shines has power: WORDS (buttons and lamps), LETTERS or STBY_LETTERS, from systems/sim/src/supplies.rs. Without our systems the simulator's own circuit decides. The words in `without_battery` tell that ground power is plugged in and live on that: an estimate.",
+    "about": "Whether what shines has power, from systems/sim/src/supplies.rs: WARN_PANEL for the red warning panel, STBY_LETTERS for the standby instruments' lettering, DIMMER for all other words, lamps and lettering. Without our systems the simulator's own circuit decides. The words in `from_plug` get their power from the plug of the ground power itself: training manual, chapter 24, figure 30.",
     "code": "(L:DO328_SYSTEMS_STEPS) 0 == (A:CIRCUIT GENERAL PANEL ON, bool) * (L:DO328_POWER_%s) or"
   },
   "lights": {
     "about": "The lights of the panels: the words of the buttons, <BUTTON>_<WORD>, and lamps, LAMP_<NAME>. What each one means is on the pages of AOM volume 2 that the tables in tools/blender/panels name. One without a code here shows L:DO328_ and its name, which the systems write (systems/sim/src/writes.rs) or will; a button with `toggle` in data/cockpit-controls.json lights its words by itself. `around` is put round every code: all shine at the lamp test, with power (`power`, below), and at 0.3 of their brightness when the switch ANNUN stands at NIGHT, an estimate. The warning's half second, the APU's 95 %, the oil pressure and the 1 % of ice are estimates too.",
-    "without_battery": ["ELEC_EXT_DC_AVAIL", "ELEC_EXT_AC_AVAIL"],
+    "from_plug": ["ELEC_EXT_DC_AVAIL", "ELEC_EXT_DC_ON"],
     "around": "%(code)s (L:DO328_LAMP_TEST) or %(power)s * (L:DO328_ANNUNCIATOR_BRIGHTNESS) 0.7 * 0.3 + *",
     "codes": {
       "WARN_LH_FIRE_LH_ENG_FIRE": "(A:ENG ON FIRE:1, bool) (L:DO328_FIRE_TEST_LH) 2 == or",

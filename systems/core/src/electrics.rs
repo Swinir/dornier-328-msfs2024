@@ -58,6 +58,7 @@ impl Default for Electrics {
 }
 
 const MAIN: [Bus; 2] = [Bus::Main1, Bus::Main2];
+const INVERTERS: [Bus; 2] = [Bus::Essential, Bus::Extra2];
 /// Main bus, auxiliary bus and what shorts it, in the order of the control unit's fuses.
 const FUSED: [(Bus, Option<Fault>); 5] = [
     (Bus::Bus1, Some(Fault::ShortBus1)),
@@ -80,7 +81,7 @@ impl Electrics {
 
     /// One step. The relays follow the voltages of the step before, as real ones do after a moment.
     pub fn step(&mut self, inputs: &Inputs, faults: Faults, seconds: f64) {
-        self.ac.step(inputs, faults, [self.at(Bus::Essential), self.at(Bus::Extra2)]);
+        self.ac.step(inputs, faults, INVERTERS.map(|bus| self.at(bus)), self.control.external);
         let orders = self.orders(inputs, faults);
         for (i, generator) in self.generators.iter_mut().enumerate() {
             generator.decide(orders[i], self.volts[MAIN[i] as usize], seconds);
@@ -98,7 +99,6 @@ impl Electrics {
         let generators =
             [0, 1].map(|i| self.generators[i].source(MAIN[i] as usize, orders[i]).map(|source| net.source(source)));
         let now = net.solve();
-
         self.volts = now.volts;
         self.amps = batteries.map(|number| now.sources[number]);
         let burning =
@@ -135,7 +135,7 @@ impl Electrics {
             net.load(bus as usize, amps, loads::AT);
         }
         let both = self.ac.inverters[0] && self.ac.inverters[1];
-        for (i, bus) in [Bus::Essential, Bus::Extra2].into_iter().enumerate() {
+        for (i, bus) in INVERTERS.into_iter().enumerate() {
             if self.ac.inverters[i] {
                 net.load(bus as usize, loads::INVERTER * if both { 0.5 } else { 1.0 }, loads::AT);
             }

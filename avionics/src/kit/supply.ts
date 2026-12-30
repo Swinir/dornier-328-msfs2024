@@ -4,7 +4,8 @@
  *
  * A supply is a source of the unit "supply", so a display may also read it: ["BUS_1:A07 ESS:A23", "supply"] is 1 while
  * bus 1 has volts and breaker A7 is in, or the essential bus and breaker A23. A bus without a breaker: that one is on
- * the wall behind the seats, which the 3D model has as one piece. */
+ * the wall behind the seats, which the 3D model has as one piece. DISPLAY is a small bus of battery 2 that keeps the
+ * big screens alive while an engine starts on ground power; that a screen's breaker cuts it too is an estimate. */
 
 /** Volts under which a screen goes dark. Estimate: starting the second engine takes a bus down to 14 V, and the
  * screens live through that. */

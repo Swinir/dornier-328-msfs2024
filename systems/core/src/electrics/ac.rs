@@ -53,10 +53,11 @@ pub struct Alternating {
 }
 
 impl Alternating {
-    /// One step, with the volts of the DC buses that feed the inverters.
-    pub fn step(&mut self, inputs: &Inputs, faults: Faults, supply: [f64; 2]) {
+    /// One step, with the volts of the DC buses that feed the inverters, and whether ground power feeds those buses:
+    /// without it the AC ground unit cannot be switched on.
+    pub fn step(&mut self, inputs: &Inputs, faults: Faults, supply: [f64; 2], ground: bool) {
         let broken = [Fault::Alternator1, Fault::Alternator2].map(|fault| faults.has(fault));
-        self.external = inputs.external_ac && inputs.plugged_ac && inputs.on_ground;
+        self.external = inputs.external_ac && inputs.plugged_ac && inputs.on_ground && ground;
         for (i, &broken) in broken.iter().enumerate() {
             let turning = inputs.propeller[i] >= SPINS;
             self.alternators[i] = inputs.alternator[i] && turning && !broken;

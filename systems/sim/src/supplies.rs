@@ -1,5 +1,6 @@
 //! Power for what has no circuit in the core: the lit words of the buttons and the lettering. From the list of circuit
-//! breakers, AOM volume 2, PDF page 293. The screens ask for their buses by themselves: avionics/src/kit/supply.ts.
+//! breakers, AOM volume 2, PDF page 293; that the words hang on the dimmer is in the training manual, chapter 24. The
+//! screens ask for their buses by themselves: avionics/src/kit/supply.ts.
 use do328_core::electrics::{Bus, Electrics};
 
 use crate::vars::{Own, Vars};
@@ -10,9 +11,8 @@ const LEAST: f64 = 12.0;
 /// What is fed, and from which buses, each with its breaker on the overhead panel. One without is on the wall behind
 /// the seats, which the 3D model has as one piece.
 const FEEDS: [(&str, &[(Bus, &str)]); 3] = [
-    // "WARN PANEL": that it also feeds the words of all buttons is an estimate
-    ("WORDS", &[(Bus::Bus1, "C08"), (Bus::Essential, "C09")]),
-    ("LETTERS", &[(Bus::Bus2, ""), (Bus::Bus1, "D03")]),
+    ("WARN_PANEL", &[(Bus::Bus1, "C08"), (Bus::Essential, "C09")]),
+    ("DIMMER", &[(Bus::Bus2, ""), (Bus::Bus1, "D03")]),
     ("STBY_LETTERS", &[(Bus::Emergency, "A03")]),
 ];
 

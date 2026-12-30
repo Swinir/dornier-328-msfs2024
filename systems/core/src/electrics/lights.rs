@@ -1,5 +1,5 @@
 //! The words that shine in the buttons of the ELECTRIC panel. Operating manual volume 2, section 06-01-00.
-use super::{Electrics, Inputs};
+use super::{Bus, Electrics, Inputs};
 
 /// Degrees Celsius of a battery at which the red panel warns. Training manual, chapter 24-32.
 const OVERHEAT: f64 = 71.0;
@@ -55,7 +55,7 @@ impl Electrics {
             tie_open: !relays.tie,
             alternator_fail: [0, 1].map(|i| inputs.alternator[i] && !ac.alternators[i] && !ac.external),
             alternator_off: inputs.alternator.map(|button| !button),
-            external_ac_ready: inputs.plugged_ac && inputs.on_ground && !ac.external,
+            external_ac_ready: inputs.plugged_ac && inputs.on_ground && !ac.external && self.live(Bus::Bus2),
             external_ac_on: ac.external,
             tie_ac_closed: ac.tie,
             tie_ac_open: !ac.tie,

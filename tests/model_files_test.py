@@ -474,7 +474,8 @@ class BehavioursTest(unittest.TestCase):
         for name, code in behaviours.lights(table, cockpit).items():
             with self.subTest(name):
                 self.assertEqual(depth(behaviours.filled(code)), 1)
-                self.assertEqual(depth(behaviours.filled(behaviours.lamp_code(table, cockpit, "PANELS_LAMP_" + name))), 1)
+                shining = behaviours.lamp_code(table, cockpit, "PANELS_LAMP_" + name)
+                self.assertEqual(depth(behaviours.filled(shining)), 1)
         clips = {control["clip"] for control in cockpit["controls"]}
         for row in table["lettering"]["knobs"]:
             self.assertTrue(not row["knob"] or "CTL_DIM_" + row["knob"] in clips, row)
@@ -483,7 +484,8 @@ class BehavioursTest(unittest.TestCase):
     def test_what_shines_has_the_power_of_its_own_breakers(self):
         table, cockpit = behaviours.load(), controls.load()
         written = (ROOT / "systems/sim/src/supplies.rs").read_text(encoding="utf-8")
-        for node, power in (("PANELS_LEGEND_ELEC_GEN_LH_FAIL", "WORDS"), ("PANELS_LETTERS_OVERHEAD", "LETTERS"),
+        for node, power in (("PANELS_LEGEND_ELEC_GEN_LH_FAIL", "DIMMER"), ("PANELS_LETTERS_OVERHEAD", "DIMMER"),
+                            ("PANELS_LEGEND_WARN_LH_FIRE_LH_ENG_FIRE", "WARN_PANEL"),
                             ("PANELS_LETTERS_STBY", "STBY_LETTERS")):
             self.assertIn("(L:DO328_POWER_%s) or" % power, behaviours.lamp_code(table, cockpit, node))
             self.assertIn('("%s", ' % power, written)
@@ -491,7 +493,7 @@ class BehavioursTest(unittest.TestCase):
         for breaker, word in (("C08", "WARN"), ("C09", "WARN"), ("D03", "DIMMER"), ("A03", "STBY INST LTS")):
             self.assertIn('"%s"' % breaker, written)
             self.assertIn(word, names["CTL_BREAKER_" + breaker])
-        for word in table["lights"]["without_battery"]:
+        for word in table["lights"]["from_plug"]:
             self.assertNotIn("POWER", behaviours.lamp_code(table, cockpit, "PANELS_LEGEND_" + word))
 
     def test_a_legend_a_lamp_and_lettering_find_their_code(self):

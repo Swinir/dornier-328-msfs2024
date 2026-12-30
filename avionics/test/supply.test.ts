@@ -53,7 +53,7 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
     assert.equal(supplies.length, 1, display);
     for (const feed of supplies[0].split(" ")) {
       const [bus, breaker] = feed.split(":");
-      assert.ok(written.includes(`"${bus}"`), bus);
+      assert.ok(written.includes(`"${bus}"`) || written.includes(`"DC_${bus}_VOLTS"`), bus);
       if (breaker) assert.ok(labels[breaker]?.includes(words[display]), `${display}: ${breaker} ${labels[breaker]}`);
     }
   }
