@@ -1,6 +1,18 @@
 {
   "aircraft": "Dornier 328-110",
   "sources": {
+    "training-24": {
+      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996 (the owner's copy)",
+      "url": "https://www.scribd.com/document/393144225/259981850-24-Electrical-pdf"
+    },
+    "training-73": {
+      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995 (the owner's copy)",
+      "url": "https://www.scribd.com/document/283141406"
+    },
+    "pwc-training": {
+      "title": "Pratt & Whitney Canada, small PW100 series training manual, August 2006 (the owner's copy)",
+      "url": "https://www.scribd.com/document/668688583"
+    },
     "easa-tcds": {
       "title": "EASA Type-Certificate Data Sheet EASA.A.096, Dornier 328 Series, Issue 09, 1 March 2023",
       "url": "https://www.easa.europa.eu/en/downloads/7337/en"
@@ -666,8 +678,8 @@
       "how": "LP spool limit 28,900 rpm / 104.4 %"
     },
     "engine.gearbox_ratio": {
-      "value": 15.4, "unit": "ratio", "source": "wikipedia-pw100", "confidence": "estimate",
-      "how": "The PW100 family's gearboxes are between 15.4 and 17.16 to 1; an engine turning its propeller at 1,300 rpm would be at the 15.4 end if the power turbine runs at 20,000 rpm. Not in the type certificate."
+      "value": 15.38, "unit": "ratio", "source": "pwc-training", "confidence": "manufacturer",
+      "note": "Page 4.2, for the PW118 and PW119: two stages, 4.01 and 3.85 to 1. So the power turbine turns at 20,000 rpm at 100 % NP."
     },
     "engine.sfc_takeoff": {
       "value": 0.303, "unit": "kg/kWh", "source": "wikipedia-pw100", "confidence": "secondary",
@@ -747,9 +759,45 @@
       "note": "Each engine, at 190 kt indicated, ISA, about 11 t."
     },
     "engine.autofeather": {
-      "value": "Fitted. It must be armed for take-off; if not, the take-off configuration warning sounds.",
-      "unit": "text", "source": "flight-1995", "confidence": "secondary",
-      "note": "The logic that triggers it was not found."
+      "value": "Used for take-off only. The take-off configuration warning sounds when it is not armed.",
+      "unit": "text", "source": "training-73", "confidence": "manufacturer",
+      "note": "Page 73-16. Armed: its button is in, both power levers are in the take-off range and both torques are high. It goes off when one of these ends, and once it has feathered a propeller, so it never feathers both. The configuration warning is from flight-1995."
+    },
+    "engine.autofeather_torque_arm": {
+      "value": 50.4, "unit": "percent", "source": "training-73", "confidence": "manufacturer",
+      "note": "Both engines above this, within 5.1 %."
+    },
+    "engine.autofeather_torque_trigger": {
+      "value": 19.4, "unit": "percent", "source": "training-73", "confidence": "manufacturer",
+      "note": "One engine below this, within 5.1 %, while the other is above the arming torque."
+    },
+    "engine.autofeather_delay": {
+      "value": 0.5, "unit": "s", "source": "training-73", "confidence": "manufacturer",
+      "note": "Then the propeller feathers, the feathering pump runs and the engine's NP governing is cancelled."
+    },
+    "engine.nh_overspeed_cutoff": {
+      "value": 103, "unit": "percent", "source": "training-73", "confidence": "manufacturer",
+      "note": "Page 73-15: here the electronic control switches itself off."
+    },
+    "engine.eec_awake_nh": {
+      "value": 25, "unit": "percent", "source": "training-73", "confidence": "manufacturer",
+      "note": "The electronic control is off below this and resets itself above it at the start."
+    },
+    "engine.np_governing_max": {
+      "value": 105, "unit": "percent", "source": "training-73", "confidence": "manufacturer",
+      "note": "Above 100 % NP the electronic control takes fuel away to stay within this; active above 80 % NP."
+    },
+    "engine.fuel_flow_min_stop": {
+      "value": 40.8, "unit": "kg/h", "source": "training-73", "confidence": "manufacturer",
+      "note": "90 lb/h, the lower stop of the metering valve."
+    },
+    "engine.fuel_flow_max_stop": {
+      "value": 612.3, "unit": "kg/h", "source": "training-73", "confidence": "manufacturer",
+      "note": "1,350 lb/h, the upper stop of the metering valve."
+    },
+    "engine.starter_cutout_nh": {
+      "value": 45, "unit": "percent", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 264. training-24 gives 5,400 rpm, within 100, of the starter generator."
     },
     "engine.power_uptrim": {
       "value": "None.", "unit": "text", "source": "easa-engine-tcds", "confidence": "estimate",
@@ -1320,33 +1368,52 @@
       "unit": "text", "source": "flight-1995", "confidence": "secondary"
     },
     "systems.dc_generator_current": {
-      "value": 400, "unit": "A", "source": "jet-cards", "confidence": "secondary",
-      "note": "Each of two. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. DLR quotes 400 A at 28 V for the cabin supply of its 328-100."
+      "value": 400, "unit": "A", "source": "training-24", "confidence": "manufacturer",
+      "note": "Each of two starter generators, 12 kW; 600 A for 2 min, 800 A for 8 s. Regulated to 28.5 V."
     },
+
     "systems.apu_generator_current": {
       "value": 400, "unit": "A", "source": "jet-cards", "confidence": "secondary",
       "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
     },
     "systems.ac_alternator_voltage": {
-      "value": 115, "unit": "V", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 115, "unit": "V", "source": "training-24", "confidence": "manufacturer",
+      "note": "115/200 V in three phases, 290 to 440 Hz with the propeller's speed."
     },
+
     "systems.ac_alternator_rating": {
-      "value": 30, "unit": "kVA", "source": "jet-cards", "confidence": "secondary",
-      "note": "Each of two. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 20, "unit": "kVA", "source": "training-24", "confidence": "manufacturer",
+      "note": "Each of two, page 24-13. The jet's have 30 kVA."
     },
+
     "systems.ac_alternator_current": {
-      "value": 90, "unit": "A", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 58, "unit": "A", "source": "training-24", "confidence": "manufacturer",
+      "note": "In each phase; 87 A for 2 min, 116 A for 5 s."
     },
+
     "systems.deice_alternators": {
       "value": "Separate alternators of varying frequency feed the electric de-icing, with the propeller heater mats.",
       "unit": "text", "source": "flight-1995", "confidence": "secondary"
     },
     "systems.batteries": {
       "value": 2, "unit": "count", "source": "flight-1995", "confidence": "secondary",
-      "note": "In the main gear fairings. Type and capacity were not found."
+      "note": "Nickel-cadmium, in the front of the main gear fairings."
     },
+    "systems.battery_capacity": {
+      "value": 40, "unit": "Ah", "source": "training-24", "confidence": "manufacturer",
+      "note": "Each, at 24 V: the text of page 24-41. The drawing on page 24-65 says 27 Ah.",
+      "also": [{"value": 27, "source": "training-24"}]
+    },
+    "systems.battery_overheat": {
+      "value": 71, "unit": "degC", "source": "training-24", "confidence": "manufacturer",
+      "note": "The warning comes on."
+    },
+
+    "systems.generator_overheat": {
+      "value": 165.5, "unit": "degC", "source": "training-24", "confidence": "manufacturer",
+      "note": "In the winding; the warning goes out again at 149.5 degrees."
+    },
+
     "systems.battery_endurance_ifr": {
       "value": 30, "unit": "min", "source": "flight-1995", "confidence": "secondary",
       "note": "After the loss of all generators, once about two dozen marked circuit breakers are pulled."
@@ -1356,22 +1423,38 @@
       "note": "A further 30 min after the IFR time."
     },
     "systems.hydraulics": {
-      "value": "Electric pumps alone power the normal hydraulics.",
-      "unit": "text", "source": "flight-1995", "confidence": "secondary",
-      "note": "The system pressure was not found."
+      "value": "One main system. An electric AC pump on AC bus 2 feeds it; a DC pump with its own reservoir stands by, and can be kept for the roll spoilers alone by the priority valve. A hand pump with a third reservoir makes the auxiliary system.",
+      "unit": "text", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF pages 399 to 410. Accumulators: main system, normal brakes, emergency and park brake."
     },
-    "systems.hydraulic_systems": {
-      "value": 2, "unit": "count", "source": "jet-cards", "confidence": "secondary",
-      "note": "Called A and B. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+    "systems.hydraulic_pressure_normal_min": {
+      "value": 1813, "unit": "psi", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 405: below this the readout is amber."
+    },
+    "systems.hydraulic_pressure_normal_max": {
+      "value": 3191, "unit": "psi", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 405: above this the readout is amber. The working pressure itself is not in the pages read."
+    },
+    "systems.hydraulic_standby_on": {
+      "value": 1958, "unit": "psi", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 399: at AUTO the DC pump starts below this."
+    },
+    "systems.hydraulic_standby_off": {
+      "value": 2888, "unit": "psi", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 399: and stops from this on."
+    },
+    "systems.hydraulic_low_warning": {
+      "value": 1740, "unit": "psi", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 400, 120 bar: HYD MAIN PRSS LOW."
     },
     "systems.hydraulic_fluid": {
       "value": "MIL-H-5606", "unit": "name", "source": "jet-cards", "confidence": "secondary",
       "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
     },
     "systems.hydraulic_consumers": {
-      "value": "Flaps, roll spoilers, ground spoilers where fitted and nose-wheel steering.",
-      "unit": "text", "source": "aaib-gbwir", "confidence": "secondary",
-      "note": "The landing gear and the wheel brakes are presumed hydraulic too; no source says so."
+      "value": "Landing gear, wheel brakes, nose-wheel steering, flaps and roll spoilers.",
+      "unit": "text", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 409. Ground spoilers where they are fitted: aaib-gbwir."
     },
     "systems.pressurisation_max_differential": {
       "value": 46.5, "unit": "kPa", "source": "flight-1995", "confidence": "secondary",
@@ -1407,12 +1490,17 @@
       "note": "Icing conditions: this or colder, with visible moisture. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
     },
     "systems.boots_min_temperature": {
-      "value": -40, "unit": "degC", "source": "jet-cards", "confidence": "secondary",
-      "note": "The boots are not used below this. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": -40, "unit": "degC", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 442: the boots are not used below this, nor above 55 degrees."
     },
+
     "systems.oxygen": {
       "value": "Stored in the main gear fairings.", "unit": "text", "source": "flight-1995", "confidence": "secondary",
-      "note": "Capacities were not found."
+      "note": "One cylinder in the operating manual's option 350-001."
+    },
+    "systems.oxygen_capacity": {
+      "value": 2180, "unit": "L", "source": "aom-2", "confidence": "manufacturer",
+      "note": "77 cubic feet of gas at 1,850 psi, PDF page 943; a valve lowers it to 70 psi for the masks."
     },
     "systems.apu_model": {
       "value": "AlliedSignal (Garrett) 36-150DD",
@@ -1900,14 +1988,14 @@
     "Fuselage outer width and height: measured from photos, data/airframe-shape.json.",
     "Door positions by frame or station: to be taken from photos and the side view.",
     "A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.",
-    "The reduction gearbox ratio, the power turbine speed and the specific fuel consumption of the PW119B itself: the ratio is estimated at 15.4 and the fuel flow is fitted to the flight test's figures.",
-    "The logic and arming conditions of the autofeather, and tables of take-off torque: an estimate after other PW100 installations will be needed.",
-    "The engine start sequence in detail (starter cut-out speed, time limits, duty cycle): only the flight test's description is known.",
+    "The specific fuel consumption of the PW119B itself: the fuel flow is fitted to the flight test's figures.",
+    "Tables of take-off torque: volume 1 of the operating manual or the flight manual should have them.",
+    "The time limits and the duty cycle of the engine start.",
     "Long-range cruise speed and fuel flow tables, single-engine rate of climb and ceiling, take-off speeds by weight and landing distance tables: to be worked out from the few measured points.",
     "Max tailwind, max demonstrated crosswind and runway slope for the turboprop: the 328JET's figures stand in.",
-    "Hydraulic pressure, number of pumps and accumulators; battery type and capacity; the layout of the electrical buses; oxygen capacities; the fire protection of engines, APU and cargo: estimates after similar aircraft will be needed.",
+    "The working pressure of the hydraulics between its two amber limits.",
     "The order and place of the EICAS gauges, the names of the guidance panel's buttons, the keys of the display controllers and the RMUs and the sections of the overhead panel: to be read off the cockpit photos.",
-    "A complete normal checklist or operating manual for the turboprop.",
+    "Volume 1 of the operating manual and the quick reference handbook, with the checklists.",
     "The manufacturer's data sheet of the 328-100 (behind a contact form on the manufacturer's page) and the 1991 Flight International description: the owner can ask the manufacturer for the first."
   ]
 }

@@ -91,9 +91,10 @@ AIR = [
     ("AIR_BLEED_LH", "button", 205, 18.1, {"label": "LH", "at": (0, -13), "legends": flow(1), "wide": 18.0,
                                            "says": "BLEED LH"}),
     ("AIR_BLEED_APU", "button", 260, 18.1, {
-        "label": "APU", "at": (0, -13), "legends": legend("EXT", "ON", above=GREEN), "wide": 18.0, "page": None,
-        "says": "APU or external bleed", "sure": False,
-        "note": "APU option: button and its name in the owner's photo, lit words from the jet"}),
+        "label": "APU", "at": (0, -13), "legends": legend("AVAIL", "ON", above=GREEN), "wide": 18.0, "page": None,
+        "says": "BLEED APU", "sure": False,
+        "note": "APU option: the button and its name in the owner's photo; ON in an equipment list of the 328-100, item "
+                "49; AVAIL and the colours in the jet's training manual, page 36-33"}),
     ("AIR_BLEED_RH", "button", 288, 18.1, {"label": "RH", "at": (0, -13), "legends": flow(-1), "wide": 18.0,
                                            "says": "BLEED RH"})]
 OXYGEN = [
