@@ -15,7 +15,8 @@ In a template, a number of the real aircraft is not typed. It is asked for:
 
 and the line's comment then names in [brackets] the data sheet entries the line took, after "estimate:" and how
 it was made when the number is one.
-The cameras have no template: common/config/cameras.cfg comes from the table in tools/package_cameras.py.
+The cameras and the flight planner's file have no template: common/config/cameras.cfg comes from the table in
+tools/package_cameras.py, common/config/flight_performance.cfg from tools/package_performance.py.
 
 A number typed in a template is a setting of the simulator, or an estimate whose comment says so.
 """
@@ -28,6 +29,7 @@ sys.path.insert(0, str(TOOLS))
 import check_tables as tables  # noqa: E402
 import datasheet  # noqa: E402
 import package_cameras  # noqa: E402
+import package_performance  # noqa: E402
 import package_ground  # noqa: E402
 import package_lights  # noqa: E402
 import package_values  # noqa: E402
@@ -116,6 +118,8 @@ def files(sheet=None, templates=TEMPLATES):
         found[name] = render(path.read_text(encoding="utf-8"), name, sheet, values)
     if templates == TEMPLATES:
         found[package_cameras.NAME] = package_cameras.text(sheet)
+        found[package_performance.NAME] = package_performance.text(
+            found["common/config/flight_model.cfg"], found["common/config/engines.cfg"], sheet)
     return found
 
 
