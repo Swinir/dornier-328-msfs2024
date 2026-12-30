@@ -62,6 +62,9 @@ impl Running {
             return;
         }
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
+        if self.engines.take_over(vars) {
+            self.fuel.take_over();
+        }
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         let (feeds, bled) = (self.fuel.feeds(), self.air.bled());
         self.engines.read(vars, &inputs, [0, 1].map(|side| (feeds[side], bled[side])));

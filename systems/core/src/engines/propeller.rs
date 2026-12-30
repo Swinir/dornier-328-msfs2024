@@ -26,6 +26,9 @@ const FEATHERED: f64 = 77.0;
 /// Degrees a second that the overspeed governor turns the blades for each percent too fast, and at the most. Estimates.
 const TURNS: (f64, f64) = (0.8, 5.0);
 
+/// Degrees a second to feather. Estimate, as `feathering_prop_pitch_rate` of `engines.cfg`.
+const FEATHERS: f64 = 20.0;
+
 /// One propeller.
 #[derive(Debug, Clone)]
 pub struct Propeller {
@@ -126,7 +129,8 @@ impl Propeller {
             self.floor = None;
         }
         if self.feathered {
-            return None;
+            // the simulator's feather switch alone left them near 8 degrees on the ground, where its lever has a say
+            return Some((self.blade.unwrap_or(one.blade) + FEATHERS * seconds).min(FEATHERED));
         }
         if !moves {
             return (one.np > 20.0).then(|| self.blade.unwrap_or(one.blade));
@@ -145,7 +149,7 @@ impl Propeller {
             self.floor = None;
         }
         // the solenoid drives the blades out of the ground range while the lever is above flight idle
-        let flies = !around.on_ground && one.power > 1.0 && one.np > 20.0;
+        let flies = !around.on_ground && one.power > levers::BETA && one.np > 20.0;
         let edge = if self.guarding { FLIGHT_IDLE } else { FLIGHT_IDLE - 2.0 };
         self.guarding = around.powered && (flies || one.idle_test) && one.blade < edge;
         self.guarding.then_some(FLIGHT_IDLE + 0.5)

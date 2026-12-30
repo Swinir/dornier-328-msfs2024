@@ -1,4 +1,5 @@
 /** Choices about the aircraft itself: clean or dirty. The app only sets L:DO328_DIRT; the 3D model shows it. */
+import { size } from "../kit/draw.ts";
 import { h, type Node } from "../kit/tree.ts";
 
 /** Without "L:". 0 is clean, 1 is dirty. */
@@ -31,5 +32,5 @@ export const aircraft = (now: Dirt): Node => h("div", { class: "choices" },
   h("div", { class: "pair" }, CHOICES.map(({ dirt, name, about }) =>
     h("div", { class: "choice" + (dirt === now ? " chosen" : ""), role: "button", "aria-pressed": String(dirt === now),
       "data-press": "dirt" + dirt }, skin(dirt), h("div", { class: "line" }, h("h2", {}, name),
-      dirt === now && h("span", { class: "tick" }, h("svg", { viewBox: "0 0 24 24", width: 28, height: 28 },
+      dirt === now && h("span", { class: "tick" }, h("svg", { viewBox: "0 0 24 24", style: size(28) },
         h("polyline", { points: "4,13 10,19 20,6" })), "Chosen")), h("p", {}, about)))));

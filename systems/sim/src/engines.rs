@@ -5,16 +5,18 @@
 //! While we run, the condition levers, the feather buttons and the start selectors in `data/cockpit-controls.json` leave
 //! the simulator's events to us; while we do not, they send them themselves, so the engines start without us too.
 use do328_core::electrics::{self, Electrics};
-use do328_core::engines::{Engines, Inputs, start::Selector};
+use do328_core::engines::{Engines, Inputs, levers::CUT_OFF, start::Selector};
 use do328_core::faults::Faults;
 
 use crate::reads::SIDES;
 use crate::vars::{Given, Own, Vars};
 
+mod latch;
 mod results;
 mod tell;
+use latch::Latch;
 use results::results;
-use tell::{PATIENCE, SYNC_TOGGLE, Seen, Taken, Tell};
+use tell::{PATIENCE, RUNS, SYNC_TOGGLE, Seen, Taken, Tell};
 
 type Pair<T> = [T; 2];
 
@@ -49,6 +51,7 @@ pub struct Link {
     given: Pair<[Option<Given>; GIVEN.len()]>,
     ours: Pair<[Own; OURS.len()]>,
     held: [Own; HELD.len()],
+    latch: Pair<Latch>,
     condition: Pair<Own>,
     idle_test: Pair<Own>,
     cold_cross: Own,
@@ -59,6 +62,7 @@ pub struct Link {
     tell: Pair<Tell>,
     rested: [bool; HELD.len()],
     begun: bool,
+    burned: [bool; 2],
     synced: bool,
     sync_waits: u32,
     writes: Vec<Own>,
@@ -78,6 +82,7 @@ impl Link {
             given: [1, 2]
                 .map(|n| GIVEN.map(|(name, unit)| vars.given(name, unit, (name != "SIM ON GROUND").then_some(n)))),
             ours: SIDES.map(|side| OURS.map(|name| vars.own(&format!("DO328_{name}_{side}")))),
+            latch: [1, 2].map(|n| Latch::new(vars.given(GIVEN[5].0, GIVEN[5].1, Some(n)))),
             held: HELD.map(|name| vars.own(&format!("DO328_{name}"))),
             condition: ["L", "R"].map(|side| vars.own(&format!("DO328_CONDITION_{side}"))),
             idle_test,
@@ -89,10 +94,31 @@ impl Link {
             tell: [Tell::new(0), Tell::new(1)],
             rested: Default::default(),
             begun: false,
+            burned: [false; 2],
             synced: false,
             sync_waits: 0,
             writes: names.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
         }
+    }
+
+    /// Finds the engines that the simulator has set running without us, and puts our levers to where they belong then.
+    /// It loads an aircraft cold and starts a flight on the runway or in the air a moment later, with its own condition
+    /// levers at cut off.
+    pub fn take_over(&mut self, vars: &mut impl Vars) -> bool {
+        let mut found = false;
+        for i in 0..2 {
+            let value = |n: usize| self.given[i][n].map_or(0.0, |given| vars.given_value(given));
+            let (starter, burns, nh) = (value(0) > 0.5, value(4) > 0.5, value(6));
+            if burns && !self.burned[i] && !starter && nh > RUNS && !self.tell[i].feeds() {
+                self.now.take_over(i);
+                if vars.own_value(self.condition[i]) <= CUT_OFF {
+                    vars.set_own(self.condition[i], PLACES[2]);
+                }
+                found = true;
+            }
+            self.burned[i] = burns;
+        }
+        found
     }
 
     /// Reads the levers and the simulator's engines. What the electrics have read already is taken from them;
@@ -105,6 +131,7 @@ impl Link {
         // before the cockpit has put them to OFF, 1, they stand at 0, which would be a test of the left engine
         self.rested.iter_mut().zip(held).for_each(|(rested, place)| *rested |= place == 1.0);
         for (i, gets) in gets.into_iter().enumerate() {
+            let power = self.latch[i].hold(vars, electric.on_ground);
             let value = |n: usize| self.given[i][n].map_or(0.0, |given| vars.given_value(given));
             let on = |n: usize| value(n) > 0.5;
             let own = |n: usize| vars.own_value(self.ours[i][n]);
@@ -124,7 +151,7 @@ impl Link {
             (one.enrich, one.governor_test, one.speed_test, one.pump_test) =
                 (is_held(0), is_held(1), is_held(2), is_held(3));
             one.idle_test = vars.own_value(self.idle_test[i]) > 1.5;
-            (one.burns, one.power, one.nh, one.np) = (on(4), value(5), value(6), value(7));
+            (one.burns, one.power, one.nh, one.np) = (on(4), power, value(6), value(7));
             (one.torque, one.itt, one.blade, one.feathered) = (value(8), value(9), value(10), on(3));
             (one.feed, one.bleed) = gets;
             let moved = self.begun && condition != self.seen[i].condition && !self.tell[i].ours(condition);
@@ -152,7 +179,7 @@ impl Link {
     /// Tells the simulator what its engines must do otherwise, and ourselves the rest.
     pub fn send(&mut self, vars: &mut impl Vars, steps: u32) {
         for (i, orders) in self.now.orders().into_iter().enumerate() {
-            self.tell[i].send(vars, self.seen[i], orders, self.inputs.each[i].condition, steps);
+            self.tell[i].send(vars, (self.seen[i], self.given[i][2]), orders, self.inputs.each[i].condition, steps);
             self.speed[i].send(vars, orders.nh);
             self.blade[i].send(vars, orders.blade);
         }

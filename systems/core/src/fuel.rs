@@ -93,6 +93,11 @@ impl Fuel {
         self.starved[side] < LINES
     }
 
+    /// The simulator has set an engine running, or a flight has begun: the valves then stand as their switches do.
+    pub fn take_over(&mut self) {
+        (self.started, self.starved) = (false, [0.0; 2]);
+    }
+
     /// One step.
     pub fn step(&mut self, inputs: &Inputs, supply: &Supply, faults: Faults, seconds: f64) {
         let pair = |one, two| [faults.has(one), faults.has(two)];
