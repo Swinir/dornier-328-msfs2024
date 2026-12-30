@@ -77,15 +77,16 @@ def pad(solid):
         screw(solid, face @ place(spot), 0.0026, "STEEL", turn)
 
 
-def switches(solid):
-    """The outer horn: two cross-hatched rockers in a black plate with a wavy edge, a button in a light blue ring and a
-    ribbed oval slide below it (research photo img/fl_26707011172.jpg)."""
-    at = Vector((-0.122, -0.0462, 0.181 - DROP))
-    face = frame(at, (0, -1, 0), (-0.26, 0, 1))
-    half = [(0.0055, -0.0240), (0.0085, -0.0185), (0.0170, -0.0175), (0.0190, -0.0145), (0.0190, 0.0145),
-            (0.0170, 0.0175), (0.0085, 0.0185), (0.0055, 0.0240)]
-    plate = [(0, -0.0262)] + half + [(0, 0.0262)] + [(-x, z) for x, z in half[::-1]]
-    solid.plate(plate, 0.004, "PLASTIC_BLACK", face @ place((0, 0, 0.0025)), bevel=0.0008, steps=1)
+AT = Vector((-0.122, -0.0462, 0.181 - DROP))  # the middle of the outer horn's switch plate
+PLATE = ((0, -1, 0), (-0.26, 0, 1))           # the way it looks and its up
+BUTTON = AT + Vector((0.0275, 0.0012, -0.017))
+TCS = (-0.146, 0.135 - DROP)                  # across and up, on the far side of the outer horn
+TRAVEL = 0.0015                               # of a button: estimate
+
+
+def rockers(solid):
+    """The double pitch trim switch: two cross-hatched rockers side by side."""
+    face = frame(AT, *PLATE)
     for x in (-0.0083, 0.0083):
         for z, tilt in ((-0.0076, 10), (0.0076, -10)):
             key = face @ place((x, z, 0.0045), x=tilt)
@@ -94,12 +95,34 @@ def switches(solid):
                 knob = key @ place((0.0032 * (i % 4 - 1.5), 0.0032 * (i // 4 - 1.5), 0.0034))
                 solid.loft([[(x * half, y * half, z) for x, y in ((1, -1), (1, 1), (-1, 1), (-1, -1))]
                             for half, z in ((0.0013, 0.0), (0.0008, 0.0006))], "PLASTIC_BLACK", knob, (False, True))
+
+
+def cap(solid):
+    """The autopilot disconnect button's black cap."""
+    solid.lathe([(0.0054, 0.001), (0.0050, 0.0040), (0.0, 0.0044)], "PLASTIC_BLACK", frame(BUTTON, (0, -1, 0)), 16)
+
+
+def touch(solid, y):
+    """The touch control steering button on the far side of the outer horn, where the jet has it; the turboprop's own
+    place is not known. Its size is an estimate."""
+    solid.lathe([(0.0068, -0.003), (0.0068, 0.0012), (0.0050, 0.0016), (0.0048, 0.0040), (0.0, 0.0045)],
+                "PLASTIC_BLACK", frame((TCS[0], y, TCS[1]), (0, 1, 0)), 16)
+
+
+def switches(solid):
+    """The outer horn: a black plate with a wavy edge, the button's light blue ring and a ribbed oval slide below it
+    (research photo img/fl_26707011172.jpg). The rockers and the button's cap move and are objects of their own."""
+    at = AT
+    face = frame(at, *PLATE)
+    half = [(0.0055, -0.0240), (0.0085, -0.0185), (0.0170, -0.0175), (0.0190, -0.0145), (0.0190, 0.0145),
+            (0.0170, 0.0175), (0.0085, 0.0185), (0.0055, 0.0240)]
+    plate = [(0, -0.0262)] + half + [(0, 0.0262)] + [(-x, z) for x, z in half[::-1]]
+    solid.plate(plate, 0.004, "PLASTIC_BLACK", face @ place((0, 0, 0.0025)), bevel=0.0008, steps=1)
     for z in (-0.0212, 0.0212):
         screw(solid, face @ place((0, z, 0.0024)), 0.0024, "CHROME")
-    button = frame(at + Vector((0.0275, 0.0012, -0.017)), (0, -1, 0))
+    button = frame(BUTTON, (0, -1, 0))
     solid.lathe([(0.0082, 0), (0.0082, 0.0024), (0.0072, 0.0030), (0.0056, 0.0030), (0.0054, 0.0016)], "LINE_BLUE",
                 button, 40)
-    solid.lathe([(0.0054, 0.001), (0.0050, 0.0040), (0.0, 0.0044)], "PLASTIC_BLACK", button, 16)
     ribbed = frame(at + Vector((0.0200, 0.0012, -0.0375)), (0, -1, 0)) @ place(z=35)
     oval = [(0.0112 * math.cos(turn), 0.0088 * math.sin(turn)) for turn in (math.tau * i / 16 for i in range(16))]
     solid.plate(oval, 0.004, "PLASTIC_BLACK", ribbed @ place((0, 0, 0.003)), 0.0008, 1)
@@ -123,13 +146,37 @@ def build(into, side, parent, at):
     small = Solid()
     switches(small)
     pad(small)
-    for i, point in enumerate(small.points):
-        small.points[i] = mirror @ point
-    small.faces = [face[::-1] for face in small.faces] if side > 0 else small.faces
-    small.thing("COCKPIT_YOKE_SWITCHES_%s" % tag, into, made)
+    mirrored(small, mirror, side).thing("COCKPIT_YOKE_SWITCHES_%s" % tag, into, made)
+    moving(into, made, mirror, side, tag)
     kit.moves(made, "CTL_YOKE_ROLL", [(0, {"turn": ((0, 1, 0), -85)}), (50, {}), (100, {"turn": ((0, 1, 0), 85)})])
     labels(into, made, side, tag)
     return made
+
+
+def mirrored(solid, mirror, side):
+    """A solid drawn for the captain's wheel, turned over for the other one."""
+    for i, point in enumerate(solid.points):
+        solid.points[i] = mirror @ point
+    solid.faces = [face[::-1] for face in solid.faces] if side > 0 else solid.faces
+    return solid
+
+
+def moving(into, made, mirror, side, tag):
+    """The trim switch and the two buttons of one wheel, each with its clip."""
+    hit, place_, _, _ = made.ray_cast(mirror @ Vector((TCS[0], 0.2, TCS[1])), (0, -1, 0))
+    if not hit:
+        raise ValueError("the horn is not where the TCS button belongs")
+    inwards = {"slide": (0, TRAVEL, 0)}
+    for name, draw, pivot, keys in (
+            ("TRIM", rockers, AT, [(0, {"turn": ((1, 0, 0), 10)}), (50, {}), (100, {"turn": ((1, 0, 0), -10)})]),
+            ("AP_DISC", cap, BUTTON, [(0, {}), (100, inwards)]),
+            ("TCS", lambda solid: touch(solid, place_.y), Vector((TCS[0], place_.y, TCS[1])),
+             [(0, {}), (100, {"slide": (0, -TRAVEL, 0)})])):
+        solid = Solid()
+        draw(solid)
+        thing = mirrored(solid, mirror, side).thing("COCKPIT_YOKE_%s_%s" % (name, tag), into, made,
+                                                    pivot=mirror @ pivot)
+        kit.moves(thing, "CTL_%s_%s" % (name, tag), keys)
 
 
 def labels(into, made, side, tag):

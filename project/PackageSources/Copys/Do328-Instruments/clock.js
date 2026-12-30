@@ -2134,6 +2134,14 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       this.sinceCourse = this.course !== void 0 && course6 !== this.course ? 0 : this.sinceCourse + seconds;
       this.course = course6;
     }
+    /** The minimum descent altitude, 0 while none is set, for the altitude knob's steps of 10 ft. Told when new. */
+    orders() {
+      var _a;
+      const feet = (_a = this.set.MDA) != null ? _a : 0;
+      if (feet === this.told) return [];
+      this.told = feet;
+      return [[`L:DO328_MDA_SET_${this.side === 2 ? "R" : "L"}`, "number", feet]];
+    }
     setMinimum(clicks, preset2, seconds) {
       var _a;
       const { low, high: high2, preset: usual } = MINIMA[this.minimum];
@@ -6043,6 +6051,7 @@ LBL`, x, y, left3),
           altitude,
           rose: rose2,
           speed: memory.speed.update(now, seconds, declutter),
+          send: panel.orders(),
           ball: memory.attitude.update(now, seconds, panel, mode2, primary, altitude.below),
           vertical: vertical(now, mode2.vs && !declutter),
           deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),

@@ -1,7 +1,7 @@
 /** What a pilot has chosen on the guidance and display panel: units, minimum, format, bearing pointers and navigation
  * source. The keys and knobs only tell that they moved, so the choices live here. AOM volume 2, PDF pages 505
  * to 507. */
-import { Press, Turn } from "../kit/display.ts";
+import { Press, Turn, type Orders } from "../kit/display.ts";
 import { clamp } from "../kit/numbers.ts";
 import type { Now } from "./sources.ts";
 
@@ -65,6 +65,7 @@ export class Panel {
   private readonly format = new Press();
   private readonly keys = [new Press(), new Press()] as const;
   private course: number | undefined;
+  private told: number | undefined;
 
   constructor(side: number) {
     this.side = side;
@@ -83,6 +84,14 @@ export class Panel {
     const course = this.side === 2 ? now.obs2 : now.obs1;
     this.sinceCourse = this.course !== undefined && course !== this.course ? 0 : this.sinceCourse + seconds;
     this.course = course;
+  }
+
+  /** The minimum descent altitude, 0 while none is set, for the altitude knob's steps of 10 ft. Told when new. */
+  orders(): Orders {
+    const feet = this.set.MDA ?? 0;
+    if (feet === this.told) return [];
+    this.told = feet;
+    return [[`L:DO328_MDA_SET_${this.side === 2 ? "R" : "L"}`, "number", feet]];
   }
 
   private setMinimum(clicks: number, preset: boolean, seconds: number): void {

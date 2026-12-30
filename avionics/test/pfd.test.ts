@@ -169,3 +169,12 @@ test("failed data gives crosses, dashes and red words, not old values", () => {
 test("a silent receiver knows a localizer by its frequency", () => {
   assert.deepEqual([109.5, 110.3, 111.95, 109.4, 113.1].map(localizer), [true, true, true, false, false]);
 });
+
+test("the altitude knob is told the minimum descent altitude when it changes", () => {
+  const told = (...steps: [Change, number][]) => fly("cruise", [[{ minimumPush: 0 }, 1], ...steps]).send;
+  assert.deepEqual(told(), []);
+  assert.deepEqual(told([{ minimumRing: 5 }, 1], [{ minimumPush: 1 }, 0.05]), [["L:DO328_MDA_SET_L", "number", 1500]]);
+  assert.deepEqual(told([{ minimumRing: 5 }, 1], [{ minimumPush: 1 }, 1], [{}, 1]), []);
+  assert.deepEqual(fly("cruise", []).send, [["L:DO328_MDA_SET_L", "number", 0]]);             // nothing set at first
+  assert.deepEqual(pfd(2).step(pfd(2).samples.cruise, pfd(2).start(), 0.1).send, [["L:DO328_MDA_SET_R", "number", 0]]);
+});
