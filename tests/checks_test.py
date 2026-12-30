@@ -346,6 +346,52 @@ circuit.3 = Name:LandingRight #Type:CIRCUIT_LIGHT_LANDING
         self.one(self.found(more={gear: VERSION + "[LIGHTS]\n" + self.LEFT.replace("Index:1", "Index:3", 1)}), gear)
 
 
+class Electrics(Fixture):
+    """Sources and loads. The simulator crashed on a file in which some lacked a number."""
+    SYSTEMS = COMMON + "config/systems.cfg"
+    TEXT = VERSION + """[ELECTRICAL]
+supplier.1 = Name:Cells #SType:Battery #BatteryType:NiCd
+consumer.1 = Name:Charge #CType:Battery #Capacity:40 #Voltage:24 #Amperage:4
+battery.1 = Name:Battery #SupplierCfg:Cells #ConsumerCfg:Charge
+generator.1 = Name:Generator #Vrms:28 #PowerRating:11 #GovernedRPM:2000
+externalpower.1 = Name:Plug #SType:DC #Voltage:28
+externalpower.2 = Name:Other #SupplierCfg:Cells
+bus.1 = Name:Main
+circuit.1 = Name:Pump #Type:CIRCUIT_FUEL_PUMP #ConsumerCfg:Charge
+circuit.2 = Name:Lamp #Type:CIRCUIT_LIGHT_NAV #Voltage:28 #Wattage:50
+line.1 = Name:One #Connection:Battery,Main
+line.2 = Name:Two #Connection:Diode(Main,Lamp)
+"""
+
+    def found(self, old="", new=""):
+        self.assertIn(old, self.TEXT)
+        return checks.electrics(self.build({self.SYSTEMS: self.TEXT.replace(old, new, 1)}))
+
+    def test_good_electrics_pass(self):
+        self.assertEqual(self.found(), [])
+        self.assertEqual(self.found("#Voltage:28 #Wattage:50", "#Voltage:28 #ResistanceMin:1 #ResistanceMax:2"), [])
+
+    def test_direct_current_needs_its_voltage_by_that_name(self):
+        self.one(self.found("DC #Voltage:28", "DC #Vrms:28"), "project/%s:10: [ELECTRICAL] externalpower.1: found no "
+                 "Voltage" % self.SYSTEMS)
+
+    def test_alternating_current_is_what_a_source_without_a_type_gives(self):
+        self.one(self.found(" #GovernedRPM:2000", ""), "generator.1: found no GovernedRPM", "type AC")
+        self.one(self.found("SType:DC", "SType:Direct"), "SType: found Direct")
+
+    def test_a_load_needs_two_numbers(self):
+        self.one(self.found(" #Wattage:50", ""), "circuit.2: found Voltage, wanted two of")
+        self.one(self.found(" #Amperage:4", ""), "consumer.1: found Voltage, wanted two of")
+        self.one(self.found("Capacity:40", "Size:40"), "consumer.1: found no Capacity")
+
+    def test_a_circuit_s_type_is_a_name_alone(self):
+        self.one(self.found("CIRCUIT_FUEL_PUMP", "CIRCUIT_FUEL_PUMP:1"), "circuit.1: Type: found CIRCUIT_FUEL_PUMP:1")
+        self.one(self.found(" #Type:CIRCUIT_FUEL_PUMP", ""), "circuit.1: found no Type")
+
+    def test_only_a_bus_is_on_two_lines(self):
+        self.one(self.found("Diode(Main,Lamp)", "Diode(Main,Battery)"), "line.2: Connection: Battery is on another line")
+
+
 class Named(Fixture):
     """Tanks, pumps and lines, joined by their names."""
     MODEL = COMMON + "config/flight_model.cfg"
