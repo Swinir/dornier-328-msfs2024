@@ -1529,7 +1529,7 @@
         0,
         `A stream from the ${WORDS[side]} engine's own pump drives it, so it works as long as the engine turns.`,
         jet,
-        (now2) => on(now2(jet)) ? "Off" : "Engine off",
+        (now2) => now2("ENG_NH_" + name) > TURNS2 ? "Off" : "Engine off",
         [["Its button", (now2) => on(now2(jet)) ? "OFF" : "In"], ...plugs(side ? "C24" : "C15")],
         (now2) => on(now2(jet + "_FAIL")) && now2("ENG_NH_" + name) > TURNS2 ? "No pressure" : void 0
       ),

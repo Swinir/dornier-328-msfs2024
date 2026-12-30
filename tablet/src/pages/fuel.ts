@@ -49,7 +49,7 @@ function pumps(side: Side): readonly Part[] {
   });
   return [
     pump("jet", "Jet pump", 0, `A stream from the ${WORDS[side]} engine's own pump drives it, so it works as long as`
-      + " the engine turns.", jet, now => on(now(jet)) ? "Off" : "Engine off",
+      + " the engine turns.", jet, now => now("ENG_NH_" + name) > TURNS ? "Off" : "Engine off",
       [["Its button", now => on(now(jet)) ? "OFF" : "In"], ...plugs(side ? "C24" : "C15")],
       now => on(now(jet + "_FAIL")) && now("ENG_NH_" + name) > TURNS ? "No pressure" : undefined),
     pump("electric", "El. pump", 1, "For the start, for crossfeed, and when the jet pump is weak. AUTO switches it on"

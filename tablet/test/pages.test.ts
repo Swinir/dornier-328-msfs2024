@@ -82,6 +82,12 @@ test("a valve stops what flows, and lets it through when it is open", () => {
   assert.equal(valve("cold", "shutOff0"), "stops");
 });
 
+test("a jet pump that crossfeed has stopped is off, and one whose engine stands says so", () => {
+  const jet = PAGES[1].scheme!.parts.find(one => one.id === "jet0")!;
+  assert.deepEqual(["fuel", "cold"].map(name => jet.read(key => scenes[name][key] ?? 0).values[0]),
+    ["Off", "Engine off"]);
+});
+
 test("nothing is broken on a cold aircraft: what has no power is off", () => {
   for (const { id, scheme } of PAGES) for (const one of scheme?.parts ?? []) {
     assert.equal(one.read(key => scenes.cold[key] ?? 0).fault, undefined, id + ": " + one.name);
