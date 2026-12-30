@@ -43,6 +43,7 @@ class Chosen {
 export function mfd(side: number, page?: Page) {
   return display({
     width: 730, height: 895, rate: 12, sources: sources(side), samples: SAMPLES,
+    power: [side === 2 ? "BUS_2:A28" : "ESS:A12", "supply"],
     dimmer: side === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
     start: () => ({ controls: new Controls(side, page), panel: new Chosen(side), clock: 0 }),
     step(now: Now, memory, seconds) {

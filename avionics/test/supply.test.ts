@@ -1,0 +1,60 @@
+/** Which bus and which breaker feeds which screen, and that both darken it. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { DISPLAYS } from "../src/displays.ts";
+import { fed } from "../src/kit/supply.ts";
+
+const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+const RUNS = { "L:DO328_SYSTEMS_STEPS": 100 };
+const in_ = (world: Record<string, number>) => (name: string) => world[name] ?? 0;
+const fedBy = (supply: string, volts: Record<string, number>, pulled: string[] = []) => fed(supply, in_({ ...RUNS,
+  ...Object.fromEntries(Object.entries(volts).map(([bus, value]) => [`L:DO328_DC_${bus}_VOLTS`, value])),
+  ...Object.fromEntries(pulled.map(one => [`L:DO328_BREAKER_${one}`, 1])) }));
+
+test("a screen lives on its bus and its breaker", () => {
+  assert.equal(fedBy("ESS:A11", { ESS: 28 }), 1);
+  assert.equal(fedBy("ESS:A11", { ESS: 28 }, ["A11"]), 0);
+  assert.equal(fedBy("ESS:A11", { ESS: 0, BUS_1: 28 }), 0);
+  assert.equal(fedBy("ESS:A11", { ESS: 14.1 }), 1);                                     // while an engine starts
+});
+
+test("one with two feeds lives on either", () => {
+  const radio = "BUS_1:A07 ESS:A23";
+  assert.deepEqual([fedBy(radio, { ESS: 24 }), fedBy(radio, { BUS_1: 24 }), fedBy(radio, { ESS: 24 }, ["A23"]),
+    fedBy(radio, { ESS: 24, BUS_1: 24 }, ["A23"])], [1, 1, 0, 1]);
+});
+
+test("without our systems the simulator's circuit decides", () => {
+  assert.equal(fed("ESS:A11", in_({ "CIRCUIT GENERAL PANEL ON": 1 })), 1);
+  assert.equal(fed("ESS:A11", in_({})), 0);
+});
+
+test("a lost bus 2 takes the first officer's screens, a lost essential bus the captain's", () => {
+  const dark = (lost: string) => read("../screens.json").screens.filter(({ display, side }: any) => {
+    const { power } = DISPLAYS[display](side), all = ["ESS", "EMERG", "BUS_1", "BUS_2", "NON_ESS_1", "NON_ESS_2",
+      "MAIN_1", "MAIN_2"].filter(bus => bus !== lost);
+    return power && !fedBy(power[0], Object.fromEntries(all.map(bus => [bus, 28])));
+  }).map((one: any) => one.material);
+  assert.deepEqual(dark("BUS_2"), ["SCREEN_MFD2", "SCREEN_PFD2"]);
+  assert.deepEqual(dark("ESS"), ["SCREEN_PFD1", "SCREEN_MFD1", "SCREEN_EICAS", "SCREEN_CLEARANCE"]);
+  assert.deepEqual(dark("BUS_1"), ["SCREEN_FMS1"]);
+});
+
+test("each breaker and bus is there, and the breaker carries the screen's name", () => {
+  const labels = Object.fromEntries(read("../../data/cockpit-controls.json").controls
+    .filter((one: any) => one.clip?.startsWith("CTL_BREAKER_")).map((one: any) => [one.clip.slice(12), one.label]));
+  const words: Record<string, string> = { pfd: "PFD", mfd: "MFD", eicas: "EICAS", rmu: "RMU", fms: "FMS", clock: "CLOCK",
+    clearance: "CLR DLY", landing: "PRSS", standby: "STBY ATT" };
+  const written = readFileSync(new URL("../../systems/sim/src/writes.rs", import.meta.url), "utf8");
+  for (const { display, side } of read("../screens.json").screens) {
+    const shown = DISPLAYS[display](side), supplies = [shown.power, ...Object.values(shown.sources)]
+      .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0]);
+    assert.equal(supplies.length, 1, display);
+    for (const feed of supplies[0].split(" ")) {
+      const [bus, breaker] = feed.split(":");
+      assert.ok(written.includes(`"${bus}"`), bus);
+      if (breaker) assert.ok(labels[breaker]?.includes(words[display]), `${display}: ${breaker} ${labels[breaker]}`);
+    }
+  }
+});

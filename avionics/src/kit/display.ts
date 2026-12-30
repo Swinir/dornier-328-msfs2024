@@ -5,8 +5,8 @@ import type { Pen } from "./pen.ts";
 import type { Fix } from "./route.ts";
 
 /** A value of the simulator: its name ("AIRSPEED INDICATED", "L:DO328_CRS_L", "NAV CDI:1") and unit. The unit
- * "string" gives a text and the unit "route" the simulator's flight plan, whatever the name; every other one a
- * number. */
+ * "string" gives a text, the unit "route" the simulator's flight plan, whatever the name, and the unit "supply" 1 or 0
+ * for power on our buses (supply.ts); every other one a number. */
 export type Source = readonly [name: string, unit: string];
 export type Sources = Readonly<Record<string, Source>>;
 export type Values<S extends Sources> = {
@@ -25,8 +25,8 @@ export interface Display<S extends Sources = Sources, M = unknown, P = unknown> 
   readonly sources: S;
   /** How often it is drawn, times a second. */
   readonly rate: number;
-  /** Its supply: the screen is dark at 0. Left out, that is the avionics circuit. */
-  readonly power?: Source;
+  /** Its supply (supply.ts): the screen is dark without. Left out, it is always drawn. */
+  readonly power?: readonly [supply: string, unit: "supply"];
   /** Its dimmer, 0 to 100: a variable of ours. */
   readonly dimmer?: string;
   /** What it remembers between two pictures: menu pages, timers, filtered trends. */

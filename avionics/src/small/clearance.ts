@@ -25,7 +25,7 @@ const written = (mhz: number) => mhz >= 100 && mhz < 1000 ? (Math.floor(mhz * 10
 
 export function clearance(_side: number) {
   return display({
-    width: 500, height: 240, rate: 10, sources, power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+    width: 500, height: 240, rate: 10, sources, power: ["ESS:B19", "supply"],
     samples: { day: sample, audio: { ...sample, audio: 1, squelch: 1, com: 127.25, emergency: 1 } },
     start: () => ({
       nav: false, swap: new Press(), sq: new Press(), navKey: new Press(), modes: new Turn(1),

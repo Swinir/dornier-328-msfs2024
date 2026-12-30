@@ -13,7 +13,7 @@ export function clock(side: number) {
   } as const;
   const sample: Values<typeof sources> = { time: 51753, mode: 0, start: 0, reset: 0 };
   return display({
-    width: 440, height: 220, rate: 5, sources, power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+    width: 440, height: 220, rate: 5, sources, power: [side === 2 ? "NON_ESS_2" : "EMERG:A04", "supply"],
     samples: { day: sample },
     start: () => ({ watch: false, runs: false, gone: 0, mode: new Press(), go: new Press(), reset: new Press() }),
     step(now, memory, seconds) {

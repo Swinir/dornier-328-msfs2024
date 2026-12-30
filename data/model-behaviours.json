@@ -60,9 +60,14 @@
       {"node": "BODY_STAIRS_TREADS", "name": "Stairs", "type": 10, "index": 1, "position": [0, 1.4, 2.4], "rotation": [0, 0, 0], "effect": "LIGHT_ASOBO_CabinBounceSmall", "potentiometer": 15, "when": "(A:INTERACTIVE POINT OPEN EX1:'Entrance'_n, percent) 1 >", "about": "0.35 m over the middle of the steps"}
     ]
   },
+  "power": {
+    "about": "Whether what shines has power: WORDS (buttons and lamps), LETTERS or STBY_LETTERS, from systems/sim/src/supplies.rs. Without our systems the simulator's own circuit decides. The words in `without_battery` tell that ground power is plugged in and live on that: an estimate.",
+    "code": "(L:DO328_SYSTEMS_STEPS) 0 == (A:CIRCUIT GENERAL PANEL ON, bool) * (L:DO328_POWER_%s) or"
+  },
   "lights": {
-    "about": "The lights of the panels: the words of the buttons, <BUTTON>_<WORD>, and lamps, LAMP_<NAME>. What each one means is on the pages of AOM volume 2 that the tables in tools/blender/panels name. One without a code here shows L:DO328_ and its name, which the systems write (systems/sim/src/writes.rs) or will; a button with `toggle` in data/cockpit-controls.json lights its words by itself. `around` is put round every code: all shine at the lamp test, with power on the panels' circuit, and at 0.3 of their brightness when the switch ANNUN stands at NIGHT, an estimate. The warning's half second, the APU's 95 %, the oil pressure and the 1 % of ice are estimates too.",
-    "around": "%s (L:DO328_LAMP_TEST) or (A:CIRCUIT GENERAL PANEL ON, bool) * (L:DO328_ANNUNCIATOR_BRIGHTNESS) 0.7 * 0.3 + *",
+    "about": "The lights of the panels: the words of the buttons, <BUTTON>_<WORD>, and lamps, LAMP_<NAME>. What each one means is on the pages of AOM volume 2 that the tables in tools/blender/panels name. One without a code here shows L:DO328_ and its name, which the systems write (systems/sim/src/writes.rs) or will; a button with `toggle` in data/cockpit-controls.json lights its words by itself. `around` is put round every code: all shine at the lamp test, with power (`power`, below), and at 0.3 of their brightness when the switch ANNUN stands at NIGHT, an estimate. The warning's half second, the APU's 95 %, the oil pressure and the 1 % of ice are estimates too.",
+    "without_battery": ["ELEC_EXT_DC_AVAIL", "ELEC_EXT_AC_AVAIL"],
+    "around": "%(code)s (L:DO328_LAMP_TEST) or %(power)s * (L:DO328_ANNUNCIATOR_BRIGHTNESS) 0.7 * 0.3 + *",
     "codes": {
       "WARN_LH_FIRE_LH_ENG_FIRE": "(A:ENG ON FIRE:1, bool) (L:DO328_FIRE_TEST_LH) 2 == or",
       "FIRE_LH_FIRE": "(A:ENG ON FIRE:1, bool) (L:DO328_FIRE_TEST_LH) 2 == or",
@@ -170,14 +175,14 @@
   },
   "lettering": {
     "about": "Which of the overhead's knobs DIM_ dims the lit lettering of a node, by the start of its name: the first row that fits. A knob keeps its place in a variable of our own and also sends it to the simulator's potentiometer of its number, which dims the lights of systems.cfg.",
-    "code": "(L:DO328_DIM_%s) 100 / (A:CIRCUIT GENERAL PANEL ON, bool) *",
+    "code": "(L:DO328_DIM_%(knob)s) 100 / %(power)s *",
     "knobs": [
       {"nodes": "PANELS_LETTERS_OVERHEAD$", "knob": "OVERHEAD"},
       {"nodes": "PANELS_(LETTERS_PEDESTAL$|RMU|FMS1_|MARKER_MUTE_)", "knob": "PEDESTAL"},
       {"nodes": "PANELS_(LETTERS_INSTRUMENTS$|MFD1_KEY_)", "knob": "INSTRUMENTS"},
       {"nodes": "PANELS_(LETTERS_INSTRUMENTS_INNER$|MFD2_KEY_)", "knob": "INSTRUMENTS_INNER"},
       {"nodes": "PANELS_(LETTERS_INSTRUMENTS_CENTER$|EICAS_KEY_|CLEARANCE_|CRS_|HDG_|DH_MDA_|BARO_|FMT_|BRG_|V_L_|MLS_|FMS_|AP_|YD_|CPL)", "knob": "INSTRUMENTS_CENTER"},
-      {"nodes": "PANELS_LETTERS_STBY$", "knob": "STBY"},
+      {"nodes": "PANELS_LETTERS_STBY$", "knob": "STBY", "power": "STBY_LETTERS"},
       {"nodes": "PANELS_(STATIC$|BREAKER_|LEVER_)|COCKPIT_", "knob": "", "about": "printed only, it never shines"}
     ]
   },

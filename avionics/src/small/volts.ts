@@ -13,7 +13,7 @@ const sources = {
 
 export function volts(_side: number) {
   return display({
-    width: 720, height: 140, rate: 2, sources, power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+    width: 720, height: 140, rate: 2, sources, power: ["MAIN_1 MAIN_2", "supply"],
     samples: { flight: { first: 28.02, second: 27.96 }, battery: { first: 24.4, second: 24.4 } },
     start: () => ({}),
     step: now => ({ windows: [now.first, now.second].map(one => clamp(one, 0, 99.9).toFixed(1).padStart(4)) }),

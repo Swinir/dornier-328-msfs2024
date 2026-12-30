@@ -5,6 +5,7 @@
 import type { Display, Orders, Source, Values } from "./display.ts";
 import { Pen } from "./pen.ts";
 import { type Fix, Route } from "./route.ts";
+import { fed } from "./supply.ts";
 
 declare class BaseInstrument extends HTMLElement {
   get templateID(): string;
@@ -20,7 +21,6 @@ declare const SimVar: {
 };
 
 type Any = Display<any, any, any>;
-const SUPPLY: Source = ["CIRCUIT AVIONICS ON", "bool"];
 /** More seconds than this between two pictures were a pause or a load, and do not count. */
 const LONGEST = 1;
 
@@ -30,7 +30,8 @@ export function clean(value: unknown, unit: string): string | number {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
 }
-const ask = ([name, unit]: Source) => clean(SimVar.GetSimVarValue(name, unit), unit);
+const ask = ([name, unit]: Source): string | number => unit === "supply"
+  ? fed(name, (...one) => Number(ask(one))) : clean(SimVar.GetSimVarValue(name, unit), unit);
 
 /** How much of the light a dimmer from 0 to 100 leaves. The knobs start at half, which has to be read by day, and the
  * tubes never go quite dark: estimates. */
@@ -69,7 +70,7 @@ export function register(name: string, make: (side: number) => Any): void {
       const shown = this.shown, gone = now - this.last;
       if (gone >= 0 && gone < 1 / shown.rate) return;
       this.last = now;
-      if (!ask(shown.power ?? SUPPLY)) {
+      if (shown.power && !ask(shown.power)) {
         this.memory = undefined;                            // a unit that comes back on starts afresh
         paint(canvas, shown, undefined, 0);
         return;

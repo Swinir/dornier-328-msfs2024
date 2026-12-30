@@ -1,0 +1,23 @@
+/** Where a screen gets its power: the buses that our systems simulate (systems/sim/src/writes.rs) and the circuit
+ * breakers of the overhead panel. Bus and breaker of each screen are from the list in AOM volume 2, PDF pages 288 to
+ * 296.
+ *
+ * A supply is a source of the unit "supply", so a display may also read it: ["BUS_1:A07 ESS:A23", "supply"] is 1 while
+ * bus 1 has volts and breaker A7 is in, or the essential bus and breaker A23. A bus without a breaker: that one is on
+ * the wall behind the seats, which the 3D model has as one piece. */
+
+/** Volts under which a screen goes dark. Estimate: starting the second engine takes a bus down to 14 V, and the
+ * screens live through that. */
+const LEAST = 12;
+/** Counts up while our systems run. Without them the simulator's own circuit decides, so that a module that does not
+ * load leaves the screens readable. */
+const RUNNING = "L:DO328_SYSTEMS_STEPS", OTHERWISE = "CIRCUIT GENERAL PANEL ON";
+
+export function fed(supply: string, ask: (name: string, unit: string) => number): number {
+  if (!(ask(RUNNING, "number") > 0)) return ask(OTHERWISE, "bool") > 0.5 ? 1 : 0;
+  return supply.split(" ").some(feed => {
+    const [bus, breaker] = feed.split(":");
+    return ask(`L:DO328_DC_${bus}_VOLTS`, "number") >= LEAST
+      && !(breaker && ask(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);              // 1: pulled
+  }) ? 1 : 0;
+}
