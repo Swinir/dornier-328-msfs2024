@@ -10,20 +10,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build_systems  # noqa: E402
 import cfg  # noqa: E402
+from build_systems import number  # noqa: E402
 
 # Functions of the SDK's Vars API that systems/sim/src/vars.rs declares.
 GIVEN = {"fsVarsGetUnitId", "fsVarsRegisterLVar", "fsVarsLVarGet", "fsVarsLVarSet", "fsVarsGetAVarId", "fsVarsAVarGet",
          "fsEventsTriggerKeyEvent"}
-
-
-def number(data, at):
-    """An unsigned LEB128 number of the binary format, and the place after it."""
-    value = shift = 0
-    while True:
-        value |= (data[at] & 127) << shift
-        shift, at = shift + 7, at + 1
-        if data[at - 1] < 128:
-            return value, at
 
 
 def text(data, at):
@@ -66,6 +57,55 @@ def surface(data):
     return taken, given
 
 
+def code(data):
+    """The bytes of each function's instructions, without its list of local variables."""
+    at = 8
+    while at < len(data):
+        section, (size, start) = data[at], number(data, at + 1)
+        at = start + size
+        if section == 10:
+            count, here = number(data, start)
+            for _ in range(count):
+                size, here = number(data, here)
+                kinds, first = number(data, here)
+                for _ in range(kinds):
+                    first = number(data, first)[1] + 1
+                yield data[first:here + size]
+                here += size
+
+
+def newer(body):
+    """The instructions in a function that the first WebAssembly did not have, but for memory.copy and memory.fill.
+    A call through the table whose table number is written long counts too: old compilers want a single 0 there."""
+    at, found = 0, []
+    while at < len(body):
+        what, start, at = body[at], at, at + 1
+        if what in (0x02, 0x03, 0x04):                          # block, loop, if: what they give
+            if body[at] not in (0x40, 0x7C, 0x7D, 0x7E, 0x7F):
+                found.append("a block of several values at %d" % start)
+            at = number(body, at)[1]
+        elif what in (0x0C, 0x0D, 0x10, 0x20, 0x21, 0x22, 0x23, 0x24, 0x3F, 0x40, 0x41, 0x42):   # one number follows
+            at = number(body, at)[1]
+        elif what == 0x0E:                                      # br_table: a list of numbers and one more
+            count, at = number(body, at)
+            for _ in range(count + 1):
+                at = number(body, at)[1]
+        elif what == 0x11:
+            at = number(body, at)[1]
+            if body[at] != 0:
+                found.append("call_indirect with a long table number at %d" % start)
+            at = number(body, at)[1]
+        elif 0x28 <= what <= 0x3E:                              # load and store: alignment and offset
+            at = number(body, number(body, at)[1])[1]
+        elif what in (0x43, 0x44):
+            at += 4 if what == 0x43 else 8
+        elif what == 0xFC and number(body, at)[0] in (10, 11):
+            at += 3 if body[at] == 10 else 2
+        elif not (what <= 0x01 or what in (0x05, 0x0B, 0x0F, 0x1A, 0x1B) or 0x45 <= what <= 0xBF):
+            return found + ["instruction %#x at %d" % (what, start)]    # how long it is, this does not know
+    return found
+
+
 class Systems(unittest.TestCase):
     def setUp(self):
         self.module = build_systems.MODULE.read_bytes()
@@ -77,6 +117,29 @@ class Systems(unittest.TestCase):
 
     def test_it_is_a_module(self):
         self.assertEqual(self.module[:8], b"\0asm\1\0\0\0")
+
+    def test_the_simulator_s_old_compiler_knows_its_instructions(self):
+        bodies = list(code(self.module))
+        self.assertGreater(len(bodies), 100)
+        self.assertEqual([one for body in bodies for one in newer(body)], [])
+
+    def test_newer_instructions_are_found(self):
+        self.assertEqual(newer(bytes([0x41, 0x80, 0x01, 0x1A, 0x0B])), [])
+        self.assertEqual(newer(bytes([0x41, 0x00, 0xC0, 0x0B])), ["instruction 0xc0 at 2"])      # i32.extend8_s
+        self.assertEqual(newer(bytes([0x11, 0x02, 0x80, 0x80, 0x00, 0x0B])), ["call_indirect with a long table number "
+                                                                              "at 0"])
+
+    def test_it_has_no_part_that_the_simulator_stumbles_over(self):
+        for part in build_systems.UNWANTED:
+            self.assertNotIn(bytes([len(part)]) + part, self.module)
+
+    def test_only_unwanted_parts_are_cut(self):
+        head, wanted, code = b"\0asm\1\0\0\0", b"\0\4\3abc", b"\x0a\1\0"
+        unwanted = b"\0\6\4name\7", b"\0\x13\x11StackSizesSection\1"
+        self.assertEqual(build_systems.cleaned(head + unwanted[0] + wanted + unwanted[1] + code), head + wanted + code)
+
+    def test_it_does_not_name_folders_of_the_computer_that_built_it(self):
+        self.assertIsNone(re.search(rb"(?<![A-Za-z])[A-Za-z]:[\\/]|/home/|/Users/", self.module))
 
     def test_it_gives_what_the_simulator_calls(self):
         given = surface(self.module)[1]

@@ -7533,6 +7533,9 @@ LBL`, x, y, left3),
     on5.restore();
     if (light < 1) pen.cover(shown.width, shown.height, "black", 1 - light);
   }
+  function show(canvas) {
+    canvas.style.opacity = canvas.style.opacity === "1" ? "0.999" : "1";
+  }
   function register(name, make) {
     class Screen extends BaseInstrument {
       constructor() {
@@ -7554,6 +7557,7 @@ LBL`, x, y, left3),
         if (shown.power && !ask(shown.power)) {
           this.memory = void 0;
           paint2(canvas, shown, void 0, 0);
+          show(canvas);
           return;
         }
         (_c = this.memory) != null ? _c : this.memory = shown.start();
@@ -7568,6 +7572,7 @@ LBL`, x, y, left3),
         for (const [name2, unit2, value2] of send) SimVar.SetSimVarValue(name2, unit2, value2);
         const dimmer = shown.dimmer ? Number(ask([shown.dimmer, "number"])) : 100;
         paint2(canvas, shown, picture, brightness(dimmer));
+        show(canvas);
       }
       plan(seconds) {
         var _a;
