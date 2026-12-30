@@ -1,0 +1,65 @@
+// Loads the built module as the simulator does, with made-up simulator functions, and runs it. Node's test runner.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const PLACE = "../project/PackageSources/SimObjects/Airplanes/Do328-110/common/wasm/do328.wasm";
+const FILE = new WebAssembly.Module(readFileSync(new URL(PLACE, import.meta.url)));
+
+/** The module with a simulator that has the variables in `given`, each called as in NAME:index. */
+function load(given = {}) {
+  const own = {}, names = [], units = [], calls = {};
+  const number = (list, name) => (list.includes(name) || list.push(name), list.indexOf(name));
+  const bytes = () => new DataView(module.exports.memory.buffer);
+  const text = at => {
+    const from = new Uint8Array(module.exports.memory.buffer, at);
+    return new TextDecoder().decode(from.slice(0, from.indexOf(0)));
+  };
+  const answer = (at, value) => value === undefined ? 1 : (bytes().setFloat64(at, value, true), 0);
+  const env = {
+    fsVarsGetUnitId: at => number(units, text(at)),
+    fsVarsRegisterLVar(at) { const name = text(at); own[name] ??= 0; return number(names, name); },
+    fsVarsLVarGet: (name, _unit, at) => answer(at, own[names[name]]),
+    fsVarsLVarSet(name, _unit, value) { own[names[name]] = value; return 0; },
+    fsVarsGetAVarId: at => number(names, text(at)) + 1,
+    fsVarsAVarGet(name, _unit, extra, at) {
+      const indexed = bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
+      return answer(at, given[names[name - 1] + indexed]);
+    },
+  };
+  // the C library's calls: none has anything to do here
+  const system = new Proxy({}, { get: (_, name) => () => { calls[name] = true; return 0; } });
+  const module = new WebAssembly.Instance(FILE, { env, wasi_snapshot_preview1: new Proxy({}, {
+    get: (_, name) => name === "proc_exit" ? () => { throw new Error("the module stopped"); } : system[name] }) });
+  module.exports.__wasm_call_ctors();
+  const { Do328_system_init: init, Do328_system_update: update, Do328_system_kill: kill } = module.exports;
+  return { own, given, calls, init, update, kill };
+}
+
+test("it starts, counts its steps and ends", () => {
+  const { own, init, update, kill } = load();
+  assert.equal(init(7n, 0), 1);
+  for (let picture = 0; picture < 60; picture++) assert.equal(update(7n, 1 / 60), 1);
+  assert.equal(own.DO328_SYSTEMS_STEPS, 20);
+  assert.equal(kill(7n), 1);
+  assert.equal(update(7n, 1 / 60), 0);
+});
+
+test("two aircraft do not share a count", () => {
+  const { own, init, update } = load();
+  init(1n, 0), init(2n, 0);
+  for (let picture = 0; picture < 20; picture++) update(1n, 0.05);
+  update(2n, 0.05);
+  assert.equal(own.DO328_SYSTEMS_STEPS, 1);
+});
+
+test("the electrics run in it: a battery switched on brings the essential bus to life", () => {
+  const { own, given, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 0, "ELECTRICAL MASTER BATTERY:2": 0,
+    "SIM ON GROUND": 1, "AMBIENT TEMPERATURE": 15 });
+  init(1n, 0), own.DO328_ELEC_TRU = 1;
+  const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
+  run();
+  assert.ok(own.DO328_DC_ESS_VOLTS < 1 && own.DO328_DC_HOT_1_VOLTS > 24);
+  given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
+  assert.ok(own.DO328_DC_ESS_VOLTS > 23 && own.DO328_ELEC_BAT_1_OFF === 0 && own.DO328_ELEC_BAT_2_OFF === 1);
+});

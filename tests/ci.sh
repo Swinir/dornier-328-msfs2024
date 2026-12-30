@@ -22,12 +22,23 @@ ORDER=(python)  # how the suites run and are listed
 NODE="$(command -v node || true)"
 if [ -n "$NODE" ] && [ "$("$NODE" -p 'process.versions.node.split(".")[0] >= 24')" = true ]; then
 	RUNS[avionics]="$NODE --test avionics/test/*.test.ts"
-	ORDER+=(avionics)
+	RUNS[module]="$NODE --test systems/module.test.mjs"
+	ORDER+=(avionics module)
 elif [ -n "${GITHUB_ACTIONS:-}" ]; then
 	echo "::error::Node 24 or newer is not installed"
 	exit 1
 else
-	echo "left out: the tests of avionics/ need Node 24 or newer"
+	echo "left out: the tests of avionics/ and of the built module need Node 24 or newer"
+fi
+# The systems' tests need Rust. The same rule.
+if command -v cargo > /dev/null; then
+	RUNS[systems]="bash systems/test.sh"
+	ORDER+=(systems)
+elif [ -n "${GITHUB_ACTIONS:-}" ]; then
+	echo "::error::Rust is not installed"
+	exit 1
+else
+	echo "left out: the tests of systems/ need Rust"
 fi
 [ $# -gt 0 ] && ORDER=("$@")
 

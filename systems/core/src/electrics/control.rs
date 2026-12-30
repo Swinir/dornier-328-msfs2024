@@ -1,0 +1,119 @@
+//! The bus power control unit (BPCU): which relays are closed. Operating manual volume 2, sections 06-04, 06-05-02 and
+//! 06-07; training manual, chapter 24-60.
+use super::generator::Generator;
+use super::{BUSES, Bus, DEAD, Inputs, loads};
+use crate::faults::{Fault, Faults};
+
+/// Seconds after which it cuts a bus with a short circuit off: 3 to 4 in the training manual.
+const PATIENCE: f64 = 3.5;
+/// Volts under which a bus that is fed counts as shorted. A start on the batteries alone stays above. Estimate.
+const SHORTED: f64 = 8.0;
+/// Volts at which a battery's own relay opens so as not to be overcharged. Estimate.
+const OVERCHARGE: f64 = 30.5;
+/// Volts by which the other main bus must be better before the essential bus goes over to it. Estimate.
+const BETTER: f64 = 1.0;
+/// Seconds that a fuse carries twice its amperes. Estimate.
+const FUSE_HOLDS: f64 = 20.0;
+
+/// What feeds the essential bus.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Feed {
+    /// DC main bus 1.
+    #[default]
+    Main1,
+    /// DC main bus 2.
+    Main2,
+    /// No main bus: the transformer rectifier unit has it.
+    Nothing,
+}
+
+/// The relays, true when closed.
+#[derive(Debug, Default, Clone)]
+pub struct Control {
+    /// The batteries on their main buses.
+    pub battery: [bool; 2],
+    /// Ground power on main bus 1.
+    pub external: bool,
+    /// Ground power is there and good, but not used.
+    pub available: bool,
+    /// The main buses joined.
+    pub tie: bool,
+    /// The non essential buses on their main buses.
+    pub extra: [bool; 2],
+    /// What the essential bus hangs on.
+    pub essential: Feed,
+    /// Main buses cut off after a short circuit. Both of its buttons out reset it.
+    pub isolated: [bool; 2],
+    /// Fuses gone: DC bus 1 and 2, non essential bus 1 and 2, essential bus. Only a mechanic replaces them.
+    pub blown: [bool; 5],
+    lost: bool,
+    short: [f64; 2],
+    heat: [f64; 5],
+}
+
+impl Control {
+    /// Sets the relays from the voltages of the last step.
+    pub(super) fn decide(
+        &mut self,
+        inputs: &Inputs,
+        faults: Faults,
+        generators: &[Generator; 2],
+        emergency: bool,
+        volts: &[f64; BUSES],
+        seconds: f64,
+    ) {
+        let at = |bus: Bus| volts[bus as usize];
+        let main = [at(Bus::Main1), at(Bus::Main2)];
+        let feeds = [0, 1].map(|i| self.battery[i] || generators[i].online || self.external || self.tie);
+        for i in [0, 1] {
+            self.short[i] = if feeds[i] && main[i] < SHORTED { self.short[i] + seconds } else { 0.0 };
+        }
+        // The buses joined fall together. The shorted one goes first in truth too: its own current is the higher.
+        let shorts = [Fault::ShortMain1, Fault::ShortMain2].map(|fault| faults.has(fault));
+        for i in [0, 1] {
+            self.isolated[i] |= self.short[i] >= PATIENCE && (shorts[i] || !shorts[1 - i]);
+            self.isolated[i] &= inputs.battery[i] || inputs.generator[i];
+        }
+
+        // ground power: in the air the control unit gives it no right of way; once lost, the button must be pushed anew
+        let there = inputs.plugged && inputs.on_ground;
+        self.lost = inputs.external && (self.lost || self.external && !there || self.isolated[0]);
+        self.external = inputs.external && there && !self.lost;
+        self.available = there && !self.external;
+
+        let cut = [Fault::Battery1, Fault::Battery2].map(|fault| faults.has(fault));
+        // its own supply: the packs, or a battery that the emergency switch connects past the control unit
+        let awake = at(Bus::Backup) > DEAD || inputs.battery[0] || inputs.battery[1];
+        for i in [0, 1] {
+            let wanted = inputs.battery[i] && awake && !self.external && !self.isolated[i] && !cut[i];
+            self.battery[i] = wanted && (main[i] < OVERCHARGE || self.battery[i] && !generators[i].online);
+        }
+
+        let online = generators.each_ref().map(|generator| generator.online);
+        let any = online[0] || online[1];
+        let whole = !self.isolated[0] && !self.isolated[1] && !faults.has(Fault::Tie);
+        let alone = !any && (self.battery[0] || self.battery[1]);
+        self.tie = whole && (inputs.tie || self.external || alone);
+        self.extra = [0, 1].map(|i| {
+            inputs.extra[i]
+                && !self.isolated[i]
+                && (online[i] || self.external && (i == 0 || self.tie) || self.tie && any)
+        });
+
+        self.essential = match self.essential {
+            _ if emergency => Feed::Nothing,
+            Feed::Main2 if main[1] + BETTER > main[0] && !self.tie => Feed::Main2,
+            Feed::Main1 | Feed::Nothing if main[1] > main[0] + BETTER => Feed::Main2,
+            _ => Feed::Main1,
+        };
+    }
+
+    /// Warms the fuses with the amperes through them.
+    pub(super) fn fuses(&mut self, amps: [f64; 5], seconds: f64) {
+        for (i, amps) in amps.into_iter().enumerate() {
+            let load = (amps / loads::FUSE).powi(2) - 1.0;
+            self.heat[i] = (self.heat[i] + load * seconds / 3.0 / FUSE_HOLDS).max(0.0);
+            self.blown[i] |= self.heat[i] >= 1.0;
+        }
+    }
+}

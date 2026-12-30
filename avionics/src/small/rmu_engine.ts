@@ -18,10 +18,10 @@ function row(name: string, now: Now, key: Name, places: number, limit = Infinity
 }
 
 export function enginesOf(now: Now, sheet: 1 | 2) {
-  // Under 18 V a battery counts as failed, as on the engine screen. For the other lines of the page there is no value.
+  // For the other lines of the page there is no value.
   const cautions = [
     ...(now.standbyPitot > 0.5 ? [] : ["PITOT S HEAT FAIL"]),
-    ...BOTH.filter(n => of(now, "battery", n) < 18).map(n => `BATT ${n} FAIL`),
+    ...BOTH.filter(n => of(now, "batteryFail", n) > 0.5).map(n => `BATT ${n} FAIL`),
   ];
   const torque = BOTH.map(n => clamp(of(now, "tq", n), 0, 120));
   const cabin = String(Math.round(clamp(now.cabin, -9990, 99990) / 10) * 10);
