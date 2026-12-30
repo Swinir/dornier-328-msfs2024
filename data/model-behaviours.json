@@ -187,6 +187,11 @@
       {"nodes": "PANELS_(STATIC$|BREAKER_|LEVER_)|COCKPIT_", "knob": "", "about": "printed only, it never shines"}
     ]
   },
+  "dirt": {
+    "about": "How much of the dirt over the paint shows, 0 to 1, on every node whose name ends in the word. The tablet sets the variable: 0 clean, 1 dirty. A clean aircraft keeps a trace: photos of aircraft in service. The share is an estimate.",
+    "nodes": "_WORN",
+    "code": "(L:DO328_DIRT) 0.9 * 0.1 +"
+  },
   "propellers": [
     {"engine": 1, "slow": "PROP_L", "fast": "PROP_L_FAST"},
     {"engine": 2, "slow": "PROP_R", "fast": "PROP_R_FAST"}

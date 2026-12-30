@@ -59,6 +59,8 @@ impl Running {
 
 thread_local! {
     /// By the context the simulator gives each aircraft.
+    // clippy asks for the `const` that stands there: a false report of its version 0.1.99 on Windows
+    #[allow(clippy::missing_const_for_thread_local)]
     static AIRCRAFT: RefCell<BTreeMap<u64, Running>> = const { RefCell::new(BTreeMap::new()) };
 }
 

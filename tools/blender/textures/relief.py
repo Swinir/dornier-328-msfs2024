@@ -14,7 +14,7 @@ def dents(along, across, name):
     return DEEP * bay * (np.sin(np.pi * along) * np.sin(np.pi * across)) ** 2
 
 
-def slopes(atlas, coat):
+def slopes(atlas):
     """How steep the skin's relief is, across and up the sheet."""
     size, aside = atlas.size, np.abs(atlas.side)
     round_ = (np.arange(size, dtype=np.float32)[::-1, None] + 0.5) * atlas.pixel
@@ -26,7 +26,6 @@ def slopes(atlas, coat):
     height = metal * dents((atlas.back - FRAME_23) / FRAME, np.broadcast_to(round_ / STRINGER, metal.shape), "body")
     spar = wing * noise.step(atlas.back, 8.0, 8.1) * (1 - noise.step(atlas.back, 9.05, 9.15))
     height += spar * 0.7 * dents(aside / RIB, atlas.back / 0.13, "wing")
-    height -= 0.00005 * coat.chips
     across, up = pictures.slopes(height, atlas.pixel, (False, False))
     peel = noise.cloud(size, "livery peel", size / 40, size / 7, 0.7)
     more = pictures.slopes(peel, 1.0, (False, False))

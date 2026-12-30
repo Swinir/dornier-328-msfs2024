@@ -328,6 +328,12 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
   coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the
   build runs for those that are missing or older than its scripts.
+- **Paint and dirt are apart.** `livery.py` draws the clean paint in one of the schemes of `design.py`: `blank`, all
+  white, is what the aircraft wears without a livery, `house` is an example with colours. The dirt of `wear.py` is a
+  picture of its own on the same texture coordinates, so that it fits every livery. It lies 0.3 mm over the paint as
+  a node `<NODE>_WORN` in the three nearest levels, farther off on large parts only. `L:DO328_DIRT` says how much of
+  it shows: 0 clean, 1 dirty (`dirt` in `data/model-behaviours.json`). The pictures have 4096 pixels a side, about
+  4 mm each. `livery.py --fine` draws the colour in 8192 for computers with much video memory.
 - **Few materials.** Every material costs the sim time, and the documentation allows 65 for the whole interior. `JOINED`
   and `JOINED_INSIDE` in `looks.py` list those that are painted as another of nearly the same colour. Inside, a material
   that covers little of a part has no baked shade, so that it is one with that of the panels and the cabin.
