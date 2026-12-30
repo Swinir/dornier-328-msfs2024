@@ -74,11 +74,22 @@ test("it opens the line of a light whose bus is dead, and closes it again", () =
     "AMBIENT TEMPERATURE": 15, "LINE CONNECTION ON:9": 1 });
   const set = 0x10000 + 2082;                                                      // ELECTRICAL_LINE_CONNECTION_SET
   init(1n, 0);
-  const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
+  const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); }, told = () => events.filter(one => one[1] === 9);
   update(1n, 0.05);
-  assert.deepEqual(events, [[set, 9, 0]]);
+  assert.deepEqual(told(), [[set, 9, 0]]);
   given["LINE CONNECTION ON:9"] = 0, run();
-  assert.equal(events.length, 1);
+  assert.equal(told().length, 1);
   given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
-  assert.deepEqual(events[1], [set, 9, 1]);
+  assert.deepEqual(told()[1], [set, 9, 1]);
+});
+
+test("the air runs in it: the cabin has its pressure high up, and a dead pitot heater opens its line", () => {
+  const { own, events, init, update } = load({ "TURB ENG N1:1": 95, "TURB ENG N1:2": 95, "SIM ON GROUND": 0,
+    "AMBIENT PRESSURE": 376, "TOTAL AIR TEMPERATURE": -20, "AIRSPEED INDICATED": 200, "BLEED AIR ENGINE:1": 1,
+    "BLEED AIR ENGINE:2": 1, "PITOT HEAT SWITCH:1": 1, "LINE CONNECTION ON:24": 1 });
+  init(1n, 0);
+  for (let i = 0; i < 100; i++) update(1n, 0.05);
+  assert.ok(own.DO328_CABIN_PSI > 6, String(own.DO328_CABIN_PSI));
+  assert.equal(own.DO328_ICE_PITOT_LH_FAIL, 1);
+  assert.ok(events.some(one => one[1] === 24 && one[2] === 0));
 });

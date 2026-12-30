@@ -1,5 +1,6 @@
 /** What a radio management unit reads, and the values it is drawn with outside the simulator. Unit 1 has COM 1, NAV 1
  * and ADF 1, unit 2 the second ones; the 1/2 key shows those of the other side, so each unit reads both. */
+import { CABIN } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 
 const number = (name: string): Source => [name, "number"];
@@ -37,8 +38,8 @@ const ONCE = {
   ident: ["TRANSPONDER IDENT:1", "bool"],
   flight: ["ATC ID", "string"], altitude: ["PRESSURE ALTITUDE", "feet"], ground: ["SIM ON GROUND", "bool"],
   heading: ["HEADING INDICATOR", "degrees"], marker: ["MARKER BEACON STATE", "enum"],
-  cabin: ["PRESSURIZATION CABIN ALTITUDE", "feet"], pressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
-  standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
+  ...CABIN, cabinManual: number("L:DO328_PRESS_AUTO_MAN"), cabinFail: number("L:DO328_CPCS_AUTO_FAIL"),
+  standbyPitot: ["PITOT HEAT SWITCH:3", "enum"], standbyPitotFail: number("L:DO328_ICE_PITOT_STBY_FAIL"),
   // Ours, shared by both units, the clearance head and whoever shows the traffic.
   emergency: ["L:DO328_CLEARANCE_EMRG", "number"], tcas: ["L:DO328_TCAS_MODE", "number"],
   view: ["L:DO328_TCAS_VIEW", "number"], absolute: ["L:DO328_TCAS_ABSOLUTE", "number"],
@@ -78,8 +79,10 @@ function sample(changed: Partial<Now> = {}): Values<Read> {
     ...both("beacon", 330), ...both("tq", 85.2, 84.7), ...both("np", 99.8), ...both("itt", 745, 740),
     ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("igniting", 0), ...both("flow", 600, 610),
     ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("batteryFail", 0),
-    code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0, cabin: 5000,
-    pressure: 5.5, standbyPitot: 1, emergency: 0, tcas: 2, view: 0, absolute: 0, ...changed,
+    code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0,
+    systems: 0, cabinAltitude: 5000, cabinRate: 0, cabinPressure: 5.5, ownAltitude: 0, ownRate: 0, ownPressure: 0,
+    cabinManual: 0, cabinFail: 0, standbyPitot: 1, standbyPitotFail: 0,
+    emergency: 0, tcas: 2, view: 0, absolute: 0, ...changed,
   } as Values<Read>;
 }
 

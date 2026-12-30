@@ -1,4 +1,5 @@
 /** The lower right: the cabin, the trims and the flaps. AOM volume 2, PDF pages 641 to 644 and 330 to 332. */
+import { cabinOf, told } from "../kit/air.ts";
 import type { Colour } from "../kit/colours.ts";
 import { clamp, follow, nearest } from "../kit/numbers.ts";
 import { on } from "./message.ts";
@@ -18,12 +19,13 @@ export const PITCH = { low: -5, high: 15, from: 4.5, to: 10.5 } as const;
 /** The flap lever's positions, degrees. */
 export const DETENTS = [0, 12, 20, 32] as const;
 
-/** The simulator has no cabin temperature: with a pack running it goes to what the knob asks for, 18 to 30 degrees,
- * and else to the air outside, slowly. An estimate. */
+/** Our systems tell the cabin's temperature. Without them, with a pack running it goes to what the knob asks for,
+ * 18 to 30 degrees, * and else to the air outside, slowly. An estimate. */
 export class Cabin {
   private heat?: number;
 
   step(plane: Plane, seconds: number): number {
+    if (told(plane)) return plane.cabinHeat;
     const blown = plane.sides.some(one => one.nh > 64 && on(one.bleed) && !on(one.packOff));
     const wanted = blown ? 18 + clamp(plane.cabinKnob, 0, 100) * 0.12 : clamp(plane.outside, -40, 50);
     this.heat = this.heat === undefined ? wanted : follow(this.heat, wanted, seconds, blown ? 300 : 1800);
@@ -33,7 +35,7 @@ export class Cabin {
 
 /** `takeoff` is the take-off mode: T/O chosen on the menu, until some height after lift-off. */
 export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlaps: number): Flight {
-  const rate = clamp(nearest(plane.cabinRate, 50), -9950, 9950);
+  const cabin = cabinOf(plane), rate = clamp(nearest(cabin.rate, 50), -9950, 9950);
   const elevator = clamp(plane.elevatorTrim, PITCH.low, PITCH.high);
   const band = takeoff && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
   const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
@@ -41,7 +43,7 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
   const colours = angles.map((it): Colour => takeoff && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
   return {
     cabin: {
-      altitude: String(clamp(nearest(plane.cabinAltitude, 50), -1000, 25000) || 0), climbs: rate >= 0,
+      altitude: String(clamp(nearest(cabin.altitude, 50), -1000, 25000) || 0), climbs: rate >= 0,
       rate: String(Math.abs(rate)), heat: heat.toFixed(0),
     },
     trims: {

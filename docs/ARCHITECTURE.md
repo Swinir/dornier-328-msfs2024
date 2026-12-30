@@ -137,9 +137,13 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
+| `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
+| `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
+| `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
+| `systems/core/src/power.rs` | Asks for a system whether a breaker's place, a bus or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `systems/sim/src/air.rs` and `systems/sim/src/air/` link air, ice protection and oxygen. |
 | `systems/module.test.mjs` | Runs the built module without the sim. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
 
@@ -167,6 +171,36 @@ For the lights that shine on something the module opens their line in the sim's 
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
 module does not run, the sim's circuit feeds them all.
 
+### Air, ice protection and oxygen
+
+Who owns what:
+
+| Ours, in `systems/` | The sim's |
+|---|---|
+| Bleed air, packs, fans, temperatures, the pressure in the cabin, the timing of the boots, what each heater and valve does without power, the detector, oxygen, every message and lamp of these | The ice that grows and what it does to the flying, a pitot probe that freezes, and the switches of bleed air, engine intakes, probes and dump, which we read |
+
+The sim also works out a cabin pressure of its own from `[PRESSURIZATION]` in `systems.cfg`. Nothing of ours reads it,
+except the screens while the module does not run.
+
+So that a dead heater of ours is felt, the sim's pitot heat, propeller heat and structural de-icing each hang on a line
+of `systems.cfg`, which `systems/sim/src/air/heat.rs` opens and closes by its number, as with the lights. The airframe
+sheds ice only while the boots go through a turn with air behind them; the sim calls that kind of de-icing electrical,
+the only one that hangs on a circuit. Two things follow the button alone, for the sim has no circuit for them: the
+windshield and the engine intakes. And the sim has one switch for both propellers, so one that works keeps both free.
+
+What other systems get and give:
+
+| Variable or field | Meaning |
+|---|---|
+| `L:DO328_BLEED_LH_FLOW`, `_RH_FLOW`; `taken` in `systems/core/src/air/bleed.rs` | Air taken from each engine in kg/s, for engine control. One pack takes 0.17 in the economy mode. |
+| `speed` in the inputs of `systems/core/src/air.rs` and `systems/core/src/ice.rs` | Percent of each gas generator's speed. `bleed::ports` makes pressure and heat of both bleed ports from it, until engine control gives them. |
+| `apu_speed` | The sim's auxiliary power unit, until ours is there. |
+| `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
+| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen. |
+
+`systems/sim/src/air/results.rs` lists every variable that they write. The screens read them through
+`avionics/src/kit/air.ts`; while the module does not run, they estimate from the switches as before.
+
 The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
 than its sources, or asks for something that the sim does not have.
 
@@ -183,7 +217,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `route.ts` (the flight plan), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `route.ts` (the flight plan), `air.ts` (what our air, ice protection and oxygen tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { choices, type Page } from "../src/mfd/choices.ts";
 import { left, quantity, split, used } from "../src/mfd/fuel.ts";
 import { mfd } from "../src/mfd/mfd.ts";
+import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
 import { flat, type Part } from "../src/mfd/parts.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";
@@ -127,6 +128,30 @@ test("CPCS: cabin limits", () => {
   assert.equal(seen("7.60", "CPCS OXYGEN", { cabinPressure: 7.6 }), "red");
   assert.equal(seen("1500", "CPCS OXYGEN", { cabinRate: 1500 }), "amber");
   assert.equal(seen("PAX OFF", "CPCS OXYGEN", { oxygenOff: 1 }), "cyan");
+});
+
+test("ECS, ICE PROTECT and CPCS: what our systems tell goes before the estimates", () => {
+  const well = { ...HEALTHY_PAIRS, ...HEALTHY_ONE };
+  const amber = (page: Page, more: Partial<Now>) => parts(page, { ...well, ...more })
+    .flatMap(part => part.kind === "words" && part.how.colour === "amber" ? [part.words] : []);
+  for (const page of ["ECS", "ICE PROTECT", "CPCS OXYGEN"] as const) assert.deepEqual(amber(page, {}), []);
+  assert.ok(seen("22", "ECS", well) && seen("21", "ECS", well));
+  assert.deepEqual(amber("ECS", { mainValve1: 2, highValve2: 2, crossValve: 2 }), ["FAIL", "FAIL", "FAIL"]);
+  assert.deepEqual(amber("ECS", { bleedLeak1: 1, bleedHot2: 1, packHot1: 1, packFan2: 1, bleedPressed1: 1 }).sort(),
+    ["HX FAN FAIL", "LEAK", "OVHT", "OVPRSS", "PACK OVHT"]);
+  assert.deepEqual(amber("ICE PROTECT", { iceSingle: 1, airfoilFail: 1 }), ["SINGLE FAIL"]);
+  const icy = { propFail1: 1, frontPane2: 2, iceLow1: 1, iceBlind2: 1, detectorFail: 1 };
+  assert.deepEqual(amber("ICE PROTECT", icy).sort(), ["FAIL", "FAIL", "ICE DETECTOR FAIL", "PRSS LOW", "SENS FAIL"]);
+  // section 2 fills the left outer and the right inner tail and the upper fin
+  const full = parts("ICE PROTECT", { ...well, boot2: 1 }).flatMap(part =>
+    part.kind === "shape" && part.how.fill === "green" && part.places[0][1] > 600 ? [part.places] : []);
+  assert.deepEqual(full.map(([[left], [right]]) => (left + right) / 2), [231, 413, 355]);
+  assert.deepEqual(amber("CPCS OXYGEN", { cpcsFail: 1, cpcsDiffers: 1, oxygenLittle: 1 }),
+    ["AUTO CTRL FAIL", "MISCOMPARE", "OXY QTY LOW"]);
+  assert.equal(seen("PAX PRSS LOW", "CPCS OXYGEN", { ...well, paxLow: 1 }), "red");
+  assert.equal(seen("5300", "CPCS OXYGEN", well), "white");
+  assert.equal(seen("1500", "CPCS OXYGEN", well), "green");
+  assert.equal(seen("-----", "CPCS OXYGEN", { ...well, elevationSet: 0 }), "white");
 });
 
 test("DOORS: red and named when open", () => {

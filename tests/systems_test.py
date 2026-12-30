@@ -173,6 +173,14 @@ class Systems(unittest.TestCase):
                 lights[number] = end
         self.assertEqual(named, lights)
 
+    def test_the_lines_against_ice_are_those_of_systems_cfg(self):
+        config = cfg.read(build_systems.MODULE.parents[1] / "config/systems.cfg")
+        code = (ROOT / "systems/sim/src/air/heat.rs").read_text(encoding="utf-8")
+        named = re.findall(r'\((\d+), "(\w+)"\)', code)
+        self.assertEqual(len(named), 5)
+        for line, part in named:
+            self.assertEqual(config.hashmap("ELECTRICAL", "line." + line)["Connection"], "MainBus," + part)
+
 
 if __name__ == "__main__":
     unittest.main()

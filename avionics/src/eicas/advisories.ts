@@ -1,12 +1,10 @@
 /** The cyan messages whose condition the simulator can tell; see cautions.ts. */
 import { on, type Message } from "./message.ts";
+import { AIR_ADVISORIES } from "./messages_air.ts";
 import { RUNS, type Plane } from "./plane.ts";
 import type { Side } from "./sources.ts";
 
 const turning = (one: Side) => one.np >= RUNS && !on(one.alternatorOff);
-/** Air for a side's pack: its own engine's, or the other one's through the open cross-bleed valve (page 123). */
-const packAir = (plane: Plane, one: Side, other: Side) => one.nh >= RUNS && on(one.bleed)
-  || on(plane.crossBleed) && other.nh >= RUNS && on(other.bleed);
 const down = (plane: Plane) => Math.max(plane.gearLeft, plane.gearRight) > 99;
 
 export const ADVISORIES: readonly Message[] = [
@@ -37,19 +35,7 @@ export const ADVISORIES: readonly Message[] = [
   { words: "HYD STBY PMP MAN", held: "", page: 402, when: plane => plane.hydStandby === 2 || plane.hydValve === 2 },
   { words: "HYD STBY PMP OFF", held: "1", page: 402,
     when: (plane, one, other) => plane.hydStandby === 0 && (one.np >= RUNS || other.np >= RUNS) },
-  // ice; the message stays for five minutes after the last ice (page 446)
-  { words: "ICE DETECTED", held: "12", page: 431, stay: 300,
-    when: (plane, one, other) => on(plane.iceTest)
-      || plane.ice > 1 && (!on(plane.ground) || one.np >= RUNS && other.np >= RUNS) },
-  // air and oxygen
-  { words: "AIR COND ON", held: "123", page: 121,
-    when: (plane, one, other) => on(plane.ground) && !plane.stopped
-      && [[one, other], [other, one]].some(([it, far]) => !on(it.packOff) && packAir(plane, it, far)) },
-  { words: "# PACK INOP", each: "LR", held: "123", page: 123,
-    when: (plane, one, other) => !(on(plane.ground) && plane.stopped)
-      && (on(one.packOff) || !packAir(plane, one, other)) },
-  { words: "CPCS CTRL MODE MAN", held: "2", page: 122, when: plane => on(plane.cabinManual) },
-  { words: "OXY-PAX OFF", held: "", page: 671, when: plane => on(plane.oxygenOff) },
+  ...AIR_ADVISORIES,
   // the reversion switches and the beacon, PDF pages 668 to 673
   { words: "CAT 2 SG REV", held: "", page: 671, when: plane => plane.sourceSg !== 1 },
   { words: "CAT 2 ATT/HDG", held: "", page: 671, when: plane => plane.sourceAtt !== 1 },

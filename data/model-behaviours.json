@@ -65,7 +65,7 @@
     "code": "(L:DO328_SYSTEMS_STEPS) 0 == (A:CIRCUIT GENERAL PANEL ON, bool) * (L:DO328_POWER_%s) or"
   },
   "lights": {
-    "about": "The lights of the panels: the words of the buttons, <BUTTON>_<WORD>, and lamps, LAMP_<NAME>. What each one means is on the pages of AOM volume 2 that the tables in tools/blender/panels name. One without a code here shows L:DO328_ and its name, which the systems write (systems/sim/src/writes.rs) or will; a button with `toggle` in data/cockpit-controls.json lights its words by itself. `around` is put round every code: all shine at the lamp test, with power (`power`, below), and at 0.3 of their brightness when the switch ANNUN stands at NIGHT, an estimate. The warning's half second, the APU's 95 %, the oil pressure and the 1 % of ice are estimates too.",
+    "about": "The lights of the panels: the words of the buttons, <BUTTON>_<WORD>, and lamps, LAMP_<NAME>. What each one means is on the pages of AOM volume 2 that the tables in tools/blender/panels name. One without a code here shows L:DO328_ and its name, which the systems write (systems/sim/src/) or will; a button with `toggle` in data/cockpit-controls.json lights its words by itself. `around` is put round every code: all shine at the lamp test, with power (`power`, below), and at 0.3 of their brightness when the switch ANNUN stands at NIGHT, an estimate. The warning's half second, the APU's 95 % and the oil pressure are estimates too.",
     "from_plug": ["ELEC_EXT_DC_AVAIL", "ELEC_EXT_DC_ON"],
     "around": "%(code)s (L:DO328_LAMP_TEST) or %(power)s * (L:DO328_ANNUNCIATOR_BRIGHTNESS) 0.7 * 0.3 + *",
     "codes": {
@@ -144,8 +144,6 @@
       "PRESS_CAB_DUMP_DUMP": "(A:PRESSURIZATION DUMP SWITCH, bool)",
       "FUEL_XFEED_FLOW_LEVEL": "(L:DO328_FUEL_XFEED) 1 !=",
       "FUEL_XFEED_FLOW_BAR": "(L:DO328_FUEL_XFEED) 1 ==",
-      "ICE_DETECTOR_TEST_FAIL": "(L:DO328_ICE_DETECTOR_TEST)",
-      "ICE_DETECTOR_TEST_ICE": "(A:STRUCTURAL ICE PCT, percent) 1 > (L:DO328_ICE_DETECTOR_TEST) or",
       "ICE_PROBE_STBY_OFF": "(A:PITOT HEAT SWITCH:3, enum) 0 ==",
       "AIR_BLEED_APU_ON": "(A:BLEED AIR APU, bool)",
       "AIR_BLEED_APU_AVAIL": "(A:APU PCT RPM, percent) 95 >",

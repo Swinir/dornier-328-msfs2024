@@ -5,6 +5,7 @@ import { ADVISORIES } from "../src/eicas/advisories.ts";
 import { CAUTIONS } from "../src/eicas/cautions.ts";
 import { eicas } from "../src/eicas/eicas.ts";
 import { angle, GENERATOR, HEAT, PROPELLER, TORQUE } from "../src/eicas/scales.ts";
+import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
 import { fake, shows } from "./fake.ts";
 
 const shown = eicas(1), { samples } = shown;
@@ -122,6 +123,32 @@ test("the message tables: 40 and more, short enough, each once, with a page", ()
     assert.ok(page > 70 && page < 1010, words);
   }
   for (const table of [CAUTIONS, ADVISORIES]) assert.equal(new Set(table.map(one => one.words)).size, table.length);
+});
+
+/** Our systems run and all is well: kit/air.ts. */
+const WELL = { ...HEALTHY_PAIRS, ...HEALTHY_ONE };
+test("air, ice and oxygen: our systems tell the causes, and their silence is no failure", () => {
+  assert.deepEqual(start("cruise", WELL).lines(15), ["END"]);
+  const told = (changed: Partial<Seen>) => start("cruise", { ...WELL, ...changed }).lines(15);
+  for (const [changed, words] of [
+    [{ mainValve2: 2 }, "BLEED SOV FAIL"], [{ crossValve: 2 }, "X-BLEED FAIL"], [{ bleedLeak1: 1 }, "L BLEED LEAK"],
+    [{ bleedHot1: 1, packHot2: 1 }, "L-R PACK FAIL"], [{ packFan1: 1 }, "HX FAN FAIL"],
+    [{ packOpen1: 0 }, "L PACK INOP"],
+    [{ mixingFail: 1 }, "REC FAN FAIL"], [{ ownPressure: 7 }, "CAB DIFF PRSS"], [{ cpcsFail: 1 }, "CPCS AUTO FAIL"],
+    [{ cpcsDiffers: 1 }, "CPCS MISCOMPARE"], [{ airfoilFail: 1 }, "AIRFOIL DEICE FAIL"],
+    [{ iceBlind2: 1 }, "DEICE SENS FAIL"], [{ iceLow2: 1 }, "R DEICE PRSS LOW"], [{ hornFail1: 1 }, "L ELEV HEAT FAIL"],
+    [{ intakeBoot2: 2 }, "R ENG DEICE FAIL"], [{ propFail1: 1 }, "L PROP HEAT"],
+    [{ pitotFail2: 1 }, "PITOT 2 HEAT FAIL"],
+    [{ standbyPitotFail: 1 }, "PITOT S HEAT FAIL"], [{ thermometerFail: 1 }, "TAT HEAT FAIL"],
+    [{ screenFail1: 1 }, "WSHLD HEAT FAIL"], [{ detectorFail: 1 }, "ICE DETECTOR FAIL"],
+    [{ detected: 1 }, "ICE DETECTED"],
+    [{ oxygenBlind: 1 }, "OXY QTY FAIL"], [{ oxygenLittle: 1 }, "OXY QTY LOW"],
+    [{ elevationSet: 0 }, "NO VALID LAND ELEV"], [{ efisFanFail: 1 }, "EFIS FAN FAIL"],
+    [{ avionicFanFail: 1 }, "AVIONIC FAN FAIL"],
+    [{ elevation: 13300, altitude: 14600, ownAltitude: 9400 }, "OXY DROP OUT AUTO"],
+  ] as const) assert.deepEqual(told(changed), [words, "END"]);
+  // both buttons out at rest are a choice, not a failure
+  assert.deepEqual(told({ iceLow1: 1, iceBleedOff1: 1 }), ["END"]);
 });
 
 test("a quiet cruise shows END alone; the parked aircraft its parking brake", () => {
@@ -328,6 +355,8 @@ test("the cabin box", () => {
   const { cabin } = start("trouble").run(0.1).flight;
   assert.deepEqual([cabin.altitude, cabin.rate, cabin.climbs, cabin.heat], ["5400", "450", true, "24"]);
   assert.equal(start("cruise", { cabinRate: -320 }).run(0.1).flight.cabin.climbs, false);
+  const ours = start("cruise", { ...WELL, ownRate: 300, cabinHeat: 19.4 }).run(0.1).flight.cabin;
+  assert.deepEqual([ours.altitude, ours.rate, ours.heat], ["5300", "300", "19"]);
 });
 
 test("the picture stays cheap", () => {

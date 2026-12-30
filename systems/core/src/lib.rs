@@ -1,7 +1,11 @@
 //! The systems of the aircraft: electrics, fuel, hydraulics, air and what depends on them.
 //!
 //! Nothing here knows the simulator. The same inputs always give the same results.
+pub mod air;
 pub mod clock;
 pub mod electrics;
 pub mod faults;
+pub mod ice;
 pub mod network;
+pub mod oxygen;
+pub mod power;
