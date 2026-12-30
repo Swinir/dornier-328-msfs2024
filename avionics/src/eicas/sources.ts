@@ -17,7 +17,7 @@ const numbered = (name: string, unit: string) => (n: Two): Source => [`${name}:$
 
 /** What there is once for each side; the key gets a 1 for the left one and a 2 for the right one. */
 export const EACH = {
-  tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
+  tq: engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"),
   np: numbered("PROP MAX RPM PERCENT", "percent"),
   itt: engine("ITT", "TURB ENG ITT", "celsius"),
   nh: numbered("TURB ENG N1", "percent"),                        // the model's gas generator is this engine's NH

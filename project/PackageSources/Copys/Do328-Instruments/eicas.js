@@ -237,7 +237,7 @@
   var engine = (name, otherwise, unit2) => (n) => ours(`ENG_${name}_${HAND2[n - 1]}`, `${otherwise}:${n}`, unit2);
   var numbered = (name, unit2) => (n) => [`${name}:${n}`, unit2];
   var EACH = __spreadValues({
-    tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
+    tq: engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"),
     np: numbered("PROP MAX RPM PERCENT", "percent"),
     itt: engine("ITT", "TURB ENG ITT", "celsius"),
     nh: numbered("TURB ENG N1", "percent"),
@@ -6551,7 +6551,7 @@ LBL`, x, y, left3),
     adfThere: (n) => [`ADF AVAILABLE:${n}`, "bool"],
     adfSignal: (n) => number(`ADF SIGNAL:${n}`),
     beacon: (n) => [`ADF RADIAL MAG:${n}`, "degrees"],
-    tq: (n) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
+    tq: (n) => engine5("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent", n),
     np: (n) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
     itt: (n) => engine5("ITT", "TURB ENG ITT", "celsius", n),
     // The gas generator of the model is this engine's NH.

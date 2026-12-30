@@ -1,4 +1,5 @@
 //! What the engines tell the screens and the lit words, as variables of ours.
+use do328_core::engines::autofeather::Autofeather;
 use do328_core::engines::{Engines, Inputs};
 
 use crate::reads::SIDES;
@@ -24,7 +25,8 @@ pub fn results(now: &Engines, inputs: &Inputs) -> Vec<(String, f64)> {
             // for the tablet, which reads our variables only: what the simulator's engine does, and the states between
             (format!("ENG_NH_{side}"), one.nh),
             (format!("ENG_NP_{side}"), one.np),
-            (format!("ENG_TORQUE_{side}"), one.torque),
+            // the screens read it too
+            (format!("ENG_TORQUE_{side}"), Autofeather::shown(one)),
             (format!("ENG_BLADE_{side}"), one.blade),
             (format!("ENG_BURNS_{side}"), is(engine.start.burning)),
             (format!("ENG_FEATHERED_{side}"), is(engine.propeller.feathered)),

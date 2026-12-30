@@ -259,3 +259,17 @@ fn the_latch_stops_the_power_lever_at_flight_idle_in_the_air() {
     assert_eq!((after(&mut sim, 0.0, 0.0), after(&mut sim, 0.0, 30.0)), (10.5, 30.0));
     assert_eq!(after(&mut sim, 1.0, 30.0), 30.0);
 }
+
+/// AOM volume 1, PDF page 156: with the autofeather's TEST buttons held the screens show more than 50 % torque.
+#[test]
+fn a_held_test_button_shows_torque() {
+    let mut sim = sim(false);
+    let mut running = Running::new(&mut sim);
+    given(&mut sim, "TURB ENG MAX TORQUE PERCENT:1", 4.0);
+    own(&mut sim, "FEATHER_TEST_LH", 1.0);
+    run(&mut running, &mut sim, 0.5);
+    assert!(sim.own["DO328_ENG_TORQUE_LH"] > 50.0);
+    own(&mut sim, "FEATHER_TEST_LH", 0.0);
+    run(&mut running, &mut sim, 0.5);
+    assert_eq!(sim.own["DO328_ENG_TORQUE_LH"], 4.0);
+}
