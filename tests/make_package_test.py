@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -14,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import cfg  # noqa: E402
 import datasheet  # noqa: E402
 import make_package  # noqa: E402
+import package_cameras  # noqa: E402
 import package_values  # noqa: E402
 from model import reader  # noqa: E402
 
@@ -61,7 +63,22 @@ class Files(unittest.TestCase):
 
     def test_every_file_names_the_tool_that_wrote_it(self):
         for name, text in make_package.files().items():
-            self.assertIn("Written by tools/make_package.py from tools/package/" + name, text)
+            source = "tools/package_cameras.py" if name == package_cameras.NAME else "tools/package/" + name
+            self.assertIn("Written by tools/make_package.py from " + source, text)
+
+    def test_the_eyes_are_where_the_cockpit_was_built_round_them(self):
+        places = (ROOT / "tools/blender/panels/places.py").read_text(encoding="utf-8")
+        x, y, z = (float(value) for value in re.search(r"^EYE = \((.*?)\)", places, re.M)[1].split(","))
+        self.assertEqual(package_cameras.EYE, (-x, -y, z))
+        eyes = re.search(r"eyepoint = (.*?) ;", package_cameras.text())[1]
+        for value, metres in zip(eyes.split(","), (-3.98, -0.455, 3.056), strict=True):  # behind, left of, above the datum
+            self.assertAlmostEqual(float(value) * FT, metres, delta=0.002)
+
+    def test_a_camera_looks_at_its_target(self):
+        look = package_cameras.direction
+        self.assertEqual(look((0, 5, 1), (0, 2, 1)), (0, 0))            # towards the nose
+        self.assertEqual([round(value) for value in look((0, 5, 1), (3, 5, 1))], [0, 90])   # to the right
+        self.assertEqual([round(value) for value in look((0, 5, 1), (0, 4, 0))], [-45, 0])  # down
 
     def test_check_says_what_is_out_of_date_and_writes_nothing(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as temp, contextlib.redirect_stdout(io.StringIO()) as said:
