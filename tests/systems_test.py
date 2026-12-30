@@ -2,6 +2,7 @@
 simulator calls, and asks only for functions that the simulator has. What the systems do is tested with Rust."""
 import hashlib
 import pathlib
+import re
 import sys
 import unittest
 
@@ -11,7 +12,8 @@ import build_systems  # noqa: E402
 import cfg  # noqa: E402
 
 # Functions of the SDK's Vars API that systems/sim/src/vars.rs declares.
-GIVEN = {"fsVarsGetUnitId", "fsVarsRegisterLVar", "fsVarsLVarGet", "fsVarsLVarSet", "fsVarsGetAVarId", "fsVarsAVarGet"}
+GIVEN = {"fsVarsGetUnitId", "fsVarsRegisterLVar", "fsVarsLVarGet", "fsVarsLVarSet", "fsVarsGetAVarId", "fsVarsAVarGet",
+         "fsEventsTriggerKeyEvent"}
 
 
 def number(data, at):
@@ -96,6 +98,17 @@ class Systems(unittest.TestCase):
     def test_systems_cfg_names_the_module(self):
         inside = build_systems.MODULE.relative_to(ROOT / "project/PackageSources").as_posix()
         self.assertEqual(self.system()["ModulePath"], inside)
+
+    def test_the_lines_of_the_lights_are_those_of_systems_cfg(self):
+        config = cfg.read(build_systems.MODULE.parents[1] / "config/systems.cfg")
+        code = (ROOT / "systems/sim/src/lines.rs").read_text(encoding="utf-8")
+        named = {int(line): light for line, light in re.findall(r'^    \((\d+), "(\w+)"', code, re.M)}
+        lights = {}
+        for number, _ in config.numbered("ELECTRICAL", "line"):
+            end = config.hashmap("ELECTRICAL", "line.%d" % number)["Connection"].split(",")[1]
+            if end.startswith("Light"):
+                lights[number] = end
+        self.assertEqual(named, lights)
 
 
 if __name__ == "__main__":

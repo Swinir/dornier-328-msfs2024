@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
+mod lines;
 mod reads;
 mod supplies;
 pub mod vars;
@@ -20,6 +21,7 @@ struct Running {
     reads: reads::Reads,
     writes: writes::Writes,
     supplies: supplies::Supplies,
+    lines: lines::Lines,
     electrics: Electrics,
 }
 
@@ -32,6 +34,7 @@ impl Running {
             reads: reads::Reads::new(vars),
             writes: writes::Writes::new(vars),
             supplies: supplies::Supplies::new(vars),
+            lines: lines::Lines::new(vars),
             electrics: Electrics::default(),
         }
     }
@@ -48,6 +51,7 @@ impl Running {
         }
         self.writes.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
+        self.lines.send(vars, &self.electrics, &inputs.pulled, due);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }

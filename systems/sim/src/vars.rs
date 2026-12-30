@@ -27,6 +27,8 @@ pub trait Vars {
     fn given(&mut self, name: &str, unit: &str, index: Option<u32>) -> Option<Given>;
     /// Its value, 0 when the simulator cannot say.
     fn given_value(&self, given: Given) -> f64;
+    /// Closes or opens a line of the simulator's own electrics, by its number in `systems.cfg`.
+    fn connect(&mut self, line: u32, closed: bool);
 }
 
 /// The simulator itself.
@@ -54,6 +56,8 @@ mod real {
     const WHOLE_NUMBER: u8 = 0;
     const USER_AIRCRAFT: u32 = 0;
     const NONE: i32 = -1;
+    /// `KEY_ELECTRICAL_LINE_CONNECTION_SET` of the SDK: the line, then whether it is closed.
+    const LINE_CONNECTION_SET: i32 = 0x10000 + 2082;
 
     #[link(wasm_import_module = "env")]
     unsafe extern "C" {
@@ -63,6 +67,7 @@ mod real {
         fn fsVarsLVarSet(var: i32, unit: i32, value: f64) -> u32;
         fn fsVarsGetAVarId(name: *const c_char) -> i32;
         fn fsVarsAVarGet(var: i32, unit: i32, params: Params, result: *mut f64, target: u32) -> u32;
+        fn fsEventsTriggerKeyEvent(event: i32, params: Params);
     }
 
     fn text(name: &str) -> CString {
@@ -104,6 +109,14 @@ mod real {
             let error = unsafe { fsVarsAVarGet(given.name, given.unit, params, &mut value, USER_AIRCRAFT) };
             if error == 0 { value } else { 0.0 }
         }
+
+        fn connect(&mut self, line: u32, closed: bool) {
+            let values =
+                [line, u32::from(closed)].map(|value| Param { kind: WHOLE_NUMBER, value: [value, 0, 0, 0, 0, 0] });
+            let params = Params { size: 2, array: values.as_ptr() };
+            // SAFETY: `values` lives until the call is over.
+            unsafe { fsEventsTriggerKeyEvent(LINE_CONNECTION_SET, params) };
+        }
     }
 }
 
@@ -124,6 +137,9 @@ impl Vars for Sim {
     fn given_value(&self, _: Given) -> f64 {
         unreachable!("only the simulator has it")
     }
+    fn connect(&mut self, _: u32, _: bool) {
+        unreachable!("only the simulator has it")
+    }
 }
 
 /// A simulator of made-up values, for the tests. A variable of the simulator's is known once it is in `given`, with
@@ -135,6 +151,8 @@ pub struct Fake {
     pub own: BTreeMap<String, f64>,
     /// The simulator's variables by name.
     pub given: BTreeMap<String, f64>,
+    /// How often it was told to close or open a line.
+    pub told: u32,
     names: Vec<String>,
 }
 
@@ -175,6 +193,11 @@ impl Vars for Fake {
 
     fn given_value(&self, given: Given) -> f64 {
         self.given[self.name(given.name)]
+    }
+
+    fn connect(&mut self, line: u32, closed: bool) {
+        self.told += 1;
+        self.given.insert(format!("LINE CONNECTION ON:{line}"), f64::from(u8::from(closed)));
     }
 }
 
