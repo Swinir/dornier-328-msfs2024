@@ -23,6 +23,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
+| `tools/package_ground.py` | Where doors, fuel hose and ground power cable are, from the 3D model: the simulator's vehicles drive there. |
 | `tools/package_cameras.py` | The aircraft's cameras: where each one stands and what it looks at. Writes `cameras.cfg`. |
 | `tools/package/` | The templates of the config files. |
 | `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
@@ -39,6 +40,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `data/cockpit-controls.json` | The cockpit's controls, and which variable and event of the sim stand behind them. |
 | `tools/blender/build_aircraft.py` | Builds all parts in Blender and exports them. See [From Blender to the sim](#from-blender-to-the-sim). |
 | `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py`, `tints.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
+| `tools/blender/close_ups.py` | Draws the finished cockpit from fixed places close by, by day and at night, to compare two states of the model. It shows Blender's light, not the sim's. |
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
@@ -153,7 +155,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place, a bus or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -168,7 +170,8 @@ python tools/build_systems.py              # or with the kit's folder as its arg
 
 The systems read the switches and the sim's engines, and write variables of ours: `L:DO328_DC_ESS_VOLTS` and the like for
 the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting `L:DO328_FAIL_<NAME>` to 1, with a name
-from `faults.rs`, makes that part fail. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
+from `faults.rs`, makes that part fail for good. At 2 it fails until the crew does the reset of the quick reference
+handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
 for what it must know itself: its lights, its starters and its electric fuel pumps.
 
 Each of the 182 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Those of the
@@ -326,7 +329,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
@@ -364,16 +367,17 @@ paint on a canvas does not count, so `kit/sim.ts` changes a style after each pic
 ## The tablet
 
 The app "Do 328 systems" shows on the sim's own tablet (EFB) what the systems do. It works nothing out itself: every
-state and number is a variable that `systems/sim/` writes.
+state and number is a variable that `systems/sim/` writes. Only the page for the ground shows states of the simulator's
+own (`GIVEN` in `ground.ts`).
 
 | Path | What it holds |
 |---|---|
 | `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
 | `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
 | `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `letters.ts` (what fits into a box), `breakers.ts` (the breakers, and what has power), `sides.ts` (left and right as in a mirror), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
-| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `aircraft.ts` is the choice between clean and dirty. |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `aircraft.ts` is the choice between clean and dirty. |
 | `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
-| `tablet/test/` | The tests. `scenes.json` has made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
+| `tablet/test/` | The tests. `stands.ts` has made-up stands for the page about the ground, `scenes.json` made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
 
 **A new page** is a schematic as data: parts with their place on a grid, wires with their corners, and for each the
 variables that tell its state. Write it as `tablet/src/pages/fuel.ts` does and give it to its page in
@@ -385,6 +389,11 @@ yet goes into that system's `results.rs` in `systems/sim/src/`: the app must not
 three (`words`). In fuel, oil and air (`flows`) a line is live only when something moves through it. What has no
 electric power is off, not broken, whatever the lit words in the cockpit say. The app also says when the module does
 not run (`L:DO328_SYSTEMS_STEPS` is 0) or stands still.
+
+**The ground.** A button gives the simulator an order: the doors by `INTERACTIVE POINT GOAL`, vehicles by its events.
+Which vehicles may come stands in `[SERVICES]` of `aircraft.cfg`: one that is not named there never does. There are no
+jetway and no steps, since the passenger door has its own stairs. The simulator does not say where fuel truck, baggage
+loader and catering are, so the page shows a call for two minutes and then forgets it.
 
 **Clean or dirty** is `L:DO328_DIRT`, 0 or 1. The app writes it, and stores the choice in the sim under `do328.dirt`. It
 sets it when the tablet starts, not only when somebody opens the app.
@@ -559,6 +568,8 @@ real model. Git ignores that folder: the pictures are far bigger than all the re
 make them again. `project/` keeps the placeholder. Only the model's own files are replaced: glTF files, pictures, their
 XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes, by the lines that name the propellers.
 
+- The simulator draws only the side that a face looks to, Blender's pictures show both. The build therefore counts
+  closed shapes that are inside out (`tools/blender/look.py`); open sheets it cannot judge.
 - **One model per part.** The sim picks a level of detail by its number of vertices, so a heavy aircraft in one file
   would show its best level only when it fills the screen. Each part (body, wing, tail, nacelle, propeller, gear,
   cockpit, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
@@ -573,6 +584,17 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
   coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the
   build runs for those that are missing or older than its scripts.
+- **What hands touch.** Yokes, columns, tiller, pedals, levers, the lever drum, the hand pump's cover and the belts'
+  buckles share one picture `TOUCHED`, on which each of their faces has a place of its own. `textures/touched.py` lays it
+  out and bakes edges and corners, `touched_look.py` paints wear, grease and dirt where they belong. Its grain is drawn
+  in space, so there are no seams. Add a thing to `WANTED` in `touched_faces.py` to put it there; all share the same
+  pixels.
+- **Smooth from close by.** The lining, the yokes and the cushions take their normals from the shape they were made of
+  (`cockpit/smooth.py`), not from their triangles, and are unrolled for an even grain.
+- **A seal where two parts meet.** The glareshield's face runs into the lining. `panels/seal.py` finds the line where
+  they cut each other in the finished scene and lays a rubber bead on it, so the cockpit is built before the panels.
+- **Dust where shoes get to.** `cockpit/dirt.py` lays patches of `DECAL_DIRT` at the foot of the consoles, the racks and
+  the door. They are always there: `L:DO328_DIRT` is for the outside.
 - **Paint and dirt are apart.** `livery.py` draws the clean paint in one of the schemes of `design.py`: `blank`, all
   white, is what the aircraft wears without a livery, `house` is an example with colours. The dirt of `wear.py` is a
   picture of its own on the same texture coordinates, so that it fits every livery. It lies 0.3 mm over the paint as

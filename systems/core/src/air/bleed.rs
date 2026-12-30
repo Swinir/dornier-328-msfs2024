@@ -135,7 +135,7 @@ impl Bleed {
 
         // the air itself drives the valve: without any it stays shut, and that is no failure
         let some = source.pressure > 3.0;
-        self.main[i].step(inputs.bleed[i] && some, on && some, false, seconds);
+        self.main[i].step(inputs.bleed[i] && some, on && some, has([Fault::BleedMain1, Fault::BleedMain2]), seconds);
         let runs_up = has([Fault::BleedRegulator1, Fault::BleedRegulator2]);
         let most = if runs_up { source.pressure } else { source.pressure.min(HELD[1]) };
         let lost = if has([Fault::BleedLeak1, Fault::BleedLeak2]) { LEAK.1 } else { 0.0 };

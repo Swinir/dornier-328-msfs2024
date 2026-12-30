@@ -6,25 +6,27 @@ from blender.cockpit import fit, wall
 from blender.cockpit.details import screw
 from blender.cockpit.names import BLUE, LINING
 from blender.cockpit.places import SIDES
+from blender.cockpit.rings import inset
+from blender.cockpit.soft import smooth_path
 from blender.cockpit.shapes import Solid, frame, place
 
 # corners of the hatch on the right wall: photo 031 through its camera for the front half, 034 for the shape
 HATCH = ((0.858, -1.880, -0.056), (0.900, -2.060, -0.066), (0.935, -2.170, -0.095), (0.985, -2.060, -0.285),
          (0.957, -1.790, -0.272))
 LATCH = (-1.936, -0.075)
-LATCH_COLOUR = "LINE_BLUE"      # teal in the photo of a 1999 aircraft (owner/dcmhb_cockpit.png): the nearest there is
+LATCH_COLOUR = "PLASTIC_TEAL"   # the photo of a 1999 aircraft: owner/dcmhb_cockpit.png
 BREAKERS = ((-2.560, -0.5099, 1.0227), (-2.940, -0.5099, 1.0227), (-2.940, -0.0901, 1.0373),
             (-2.560, -0.0901, 1.0373))    # y, z, x of the plate's corners: the panels part's layout
 
 
 # the underside of the glareshield's padded edge near its end, measured on the panels part's mesh
 SHADE_END = ((0.600, -1.915, 0.112), (0.622, -1.945, 0.113), (0.640, -1.980, 0.122), (0.655, -2.020, 0.130),
-             (0.670, -2.060, 0.137), (0.685, -2.100, 0.144), (0.697, -2.140, 0.152))
+             (0.666, -2.052, 0.1355))
 
 
 def document_hatch(solid, side):
     """A thin moulded door with a dark gap round it, a latch at the top and a lip along its foot."""
-    fit.laid(solid, [(side * x, y, z) for x, y, z in HATCH], LINING, 0.010, [0.012, 0.03, 0.03, 0.02, 0.012], 0.045,
+    fit.laid(solid, [(side * x, y, z) for x, y, z in HATCH], LINING, 0.010, [0.014, 0.40, 0.040, 0.090, 0.018], 0.040,
              "PANEL_DARK")
     at = fit.on_wall(*LATCH, side, 0.010)
     solid.box((0.052, 0.036, 0.004), "BLACK", at @ place((0, 0, 0.0005)), 0.001, 1)
@@ -57,16 +59,18 @@ def lamp_box(solid, side):
     """The small dark box let into the belt beside the glareshield's end (photo 031); its use is not known."""
     here, out = wall.near((side * 0.690, -2.025, 0.084))
     at = frame(here, out)
-    solid.box((0.050, 0.044, 0.012), "PLASTIC_BLACK", at @ place((0, 0, 0.002)), 0.003, 1)
-    solid.box((0.036, 0.012, 0.012), "STEEL", at @ place((0, -0.012, 0.008), x=-25), 0.002, 1)
-    solid.box((0.036, 0.018, 0.002), "BLACK", at @ place((0, 0.009, 0.0085)), 0.0005, 1)
+    ring = fit.rounded([(-0.025, -0.022), (0.025, -0.022), (0.025, 0.022), (-0.025, 0.022)], 0.005, 5)
+    solid.plate(ring, 0.012, "PLASTIC_BLACK", at @ place((0, 0, 0.007)), 0.0022, 3)
+    solid.box((0.037, 0.030, 0.004), "BLACK", at @ place((0, 0, 0.0063)), 0.0014, 2)
+    solid.tube([at @ Vector((x, -0.0095, 0.0085)) for x in (-0.0165, -0.0155, 0.0155, 0.0165)],
+               [0.0030, 0.0046, 0.0046, 0.0030], "STEEL", sides=16)
 
 
 def shade_seal(solid, side):
     """A black rubber strip that closes the joint between the end of the glareshield and the belt, so that the sunlit
     ledge of the windscreen does not shine through. Photo 031 shows no light there; the strip itself is an estimate."""
     rings = []
-    for x, y, z in SHADE_END:
+    for x, y, z in smooth_path(SHADE_END, 5):
         edge = Vector((side * x, y, z))
         goal, out = wall.near(edge + Vector((side * 0.030, 0, -0.012)))
         goal -= out * 0.006
@@ -79,15 +83,22 @@ def shade_seal(solid, side):
 def hook(solid, side):
     """The pale U-shaped holder under the side window (photo 034), used here for the headset."""
     at = fit.on_wall(-2.462, -0.020, side, 0.0)
-    solid.box((0.060, 0.034, 0.005), "PLASTIC_WHITE", at @ place((0, 0, 0.0025)), 0.002, 1)
-    for x in (-0.024, 0.024):
-        solid.box((0.011, 0.032, 0.040), "PLASTIC_WHITE", at @ place((x, -0.002, 0.020)), 0.003, 1)
-        solid.box((0.011, 0.014, 0.008), "PLASTIC_WHITE", at @ place((x, 0.010, 0.038)), 0.003, 1)
+    plate = fit.rounded([(-0.032, -0.019), (0.032, -0.019), (0.032, 0.019), (-0.032, 0.019)], 0.007, 5)
+    solid.plate(plate, 0.005, "TRIM_LIGHT", at @ place((0, 0, 0.004)), 0.0015, 3)
+    side_view = [(-0.017, 0.000), (0.015, 0.000), (0.012, 0.024), (0.013, 0.032), (0.018, 0.039), (0.015, 0.045),
+                 (0.008, 0.044), (0.000, 0.034), (-0.009, 0.022)]      # an arm that ends in an upturned nose
+    line = [tuple(p)[:2] for p in smooth_path([(*p, 0) for p in side_view + side_view[:1]], 4)][:-1]
+    for x in (-0.022, 0.022):
+        rows = [[(x + across, y, z) for y, z in inset(line, by)] for across, by in (
+            (-0.0055, 0.0018), (-0.0050, 0.0006), (-0.0037, 0.0), (0.0037, 0.0), (0.0050, 0.0006), (0.0055, 0.0018))]
+        solid.loft(rows, "TRIM_LIGHT", at)
+    for y in (-0.011, 0.011):
+        screw(solid, at @ place((0, y, 0.0040)), 0.0026)
 
 
 def screws(solid, side):
     """The domed screws that hold the belt and the wall panels (photos 031 to 034)."""
-    for spot in ((0.700, -1.960, 0.000), (0.780, -2.075, 0.075), (0.640, -1.760, -0.010), (0.570, -2.340, 0.410),
+    for spot in ((0.700, -1.960, 0.000), (0.780, -2.075, 0.105), (0.640, -1.760, -0.010), (0.570, -2.340, 0.410),
                  (0.705, -2.185, 0.185), (0.905, -2.330, 0.050), (0.500, -2.330, 0.600), (0.560, -2.560, 0.585),
                  (0.620, -2.800, 0.600), (0.340, -2.135, 0.540), (0.850, -2.945, 0.450), (1.060, -2.960, 0.070)):
         here, out = wall.near((side * spot[0], spot[1], spot[2]))

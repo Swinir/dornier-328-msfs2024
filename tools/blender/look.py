@@ -69,6 +69,29 @@ def through(photo, path, scale=1.0, samples=24, box=None):
     world.render.use_border = False
 
 
+def islands(work):
+    """The faces of a bmesh in groups that hang together."""
+    left = set(work.faces)
+    while left:
+        ahead, group = [left.pop()], []
+        while ahead:
+            face = ahead.pop()
+            group.append(face)
+            for edge in face.edges:
+                near = [one for one in edge.link_faces if one in left]
+                left.difference_update(near)
+                ahead += near
+        yield group
+
+
+def volume(faces):
+    """What a closed group of faces holds: less than 0 when they look inwards. The simulator draws only the side that a
+    face looks to, while Blender's pictures show both, so such a part is a hole that no picture of ours shows."""
+    start = faces[0].verts[0].co
+    return sum((a.co - start).dot((b.co - start).cross(c.co - start)) for face in faces
+               for a, b, c in ((face.verts[0], one, other) for one, other in zip(face.verts[1:], face.verts[2:])))
+
+
 def problems(things=None):
     """What is wrong with the meshes, and how many triangles there are."""
     wrong, count = [], 0
@@ -79,6 +102,12 @@ def problems(things=None):
         for what, number in (("loose points", sum(not v.link_faces for v in work.verts)),
                              ("edges with three or more faces", sum(len(e.link_faces) > 2 for e in work.edges)),
                              ("faces without area", sum(f.calc_area() < 1e-10 for f in work.faces))):
+            if number:
+                wrong.append("%s: %d %s" % (thing.name, number, what))
+        shells = [shell for shell in islands(work) if all(len(e.link_faces) == 2 for f in shell for e in f.edges)]
+        for what, number in (("closed shells inside out", sum(volume(shell) < 0 for shell in shells)),
+                             ("edges between faces that look opposite ways",
+                              len({e for shell in shells for f in shell for e in f.edges if not e.is_contiguous}))):
             if number:
                 wrong.append("%s: %d %s" % (thing.name, number, what))
         work.free()

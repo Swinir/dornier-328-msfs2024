@@ -43,7 +43,7 @@ export const HYDRAULIC_CAUTIONS: readonly Message[] = [
 
 export const HYDRAULIC_ADVISORIES: readonly Message[] = [
   { words: "ANTI SKID INOP", held: "12", page: 707,
-    when: plane => (told(plane) ? on(plane.skidInop) : !on(plane.antiSkid)) && down(plane) && !standing(plane) },
+    when: plane => (told(plane) ? on(plane.skidInop) : on(plane.skidOff)) && down(plane) && !standing(plane) },
   { words: "NWS INOP", held: "12", page: 707, when: plane => on(plane.steeringOff) && !standing(plane) },
   { words: "PROXI HYD SINGLE", held: "123", page: 400, when: plane => Math.round(plane.hydProxi) === 1 },
   { words: "HYD MAIN PMP INOP", held: "123", page: 402,

@@ -44,7 +44,7 @@ function pumps(now: Now): Parts {
 
 /** What stands on the right. */
 function users(now: Now): Parts {
-  const ours = told(now), off = ours ? on(now.skidInop) : !on(now.antiSkid);
+  const ours = told(now), off = ours ? on(now.skidInop) : on(now.skidOff);
   return notes(572, 204, 230, [
     [on(now.skidFail), "ANTI SKID FAIL", "amber"], [off, "ANTI SKID INOP", "cyan"],
     [on(now.steeringFail), "NWS FAIL", "amber"], [on(now.steeringOff), "NWS INOP", "cyan"],

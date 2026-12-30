@@ -323,10 +323,18 @@ test("electrics: a dead bus is told, and a standing engine's parts only where th
 });
 
 test("the take-off configuration: flaps, trim, propellers, brake", () => {
-  const wrong = start("takeoff", { flapLeft: 0, flapRight: 0, elevatorTrim: 2, condition1: 76, parkingBrake: 1 });
+  const wrong = start("takeoff", { flapLeft: 0, flapRight: 0, elevatorTrim: 13, condition1: 76, parkingBrake: 1 });
   wrong.run(1);
   const seen = wrong.answer().window.rows.filter(row => row.colour === "amber").map(row => row.text);
   assert.deepEqual(seen, ["FLAPS", "ELEV TRIM", "PROP SPEED", "P-BRK ON"]);
+  const texts = (changes: Parameters<typeof start>[1]) => {
+    const one = start("takeoff", changes);
+    one.run(1);
+    return one.answer().window.rows.map(row => row.text).filter(it => ["FLAPS", "ELEV TRIM"].includes(it));
+  };
+  assert.deepEqual(texts({ elevatorTrim: 50 }), []);
+  assert.deepEqual(texts({ flapLeft: 20, flapRight: 20, elevatorTrim: -90 }), ["FLAPS", "ELEV TRIM"],
+    "take-off is with 12 degrees only");
   const parked = start("ground", { testConfig: 1, nh1: 80, burning1: 1 });
   parked.run(1);
   assert.ok(parked.answer().window.rows.some(row => row.text === "P-BRK ON" && row.colour === "amber"));
@@ -384,7 +392,7 @@ test("flaps and trims in take-off mode", () => {
   const right = run(0.3).flight;
   assert.deepEqual([right.trims.band, right.trims.colour, right.flaps.colours[0]], [true, "green", "cyan"]);
   assert.equal(right.flaps.asked, undefined);
-  const wrong = run(0.1, { flapLeft: 5, flapRight: 5, elevatorTrim: 1 }).flight;
+  const wrong = run(0.1, { flapLeft: 5, flapRight: 5, elevatorTrim: 7 }).flight;
   assert.deepEqual([wrong.trims.band, wrong.trims.colour, wrong.flaps.colours[0]], [false, "white", "amber"]);
   assert.equal(wrong.flaps.asked, 12);
   assert.equal(run(0.1, { ground: 0, altitude: 900 }).flight.flaps.colours[0], "cyan");

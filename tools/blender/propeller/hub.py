@@ -59,7 +59,7 @@ def screws():
             foot = np.array([far * math.sin(turn), SCREW_AT, far * math.cos(turn)])
             yield turned(((-0.001, HEAD), (HIGH * 0.6, HEAD * 0.85), (HIGH, HEAD * 0.45), (HIGH, 0.0)), 7,
                          lambda along, a, b, *at, foot=foot, out=out, side=side, third=third:
-                         foot + out * along + side * a - third * b)
+                         foot + out * along + side * a + third * b)
 
 
 def collars():
@@ -68,7 +68,7 @@ def collars():
         turn = math.tau * blade / BLADES
         out, side = np.array([math.sin(turn), 0, math.cos(turn)]), np.array([math.cos(turn), 0, -math.sin(turn)])
         yield turned(COLLAR, 18,
-                     lambda along, a, b, out=out, side=side: out * along + side * a + np.array([0, 1, 0]) * b)
+                     lambda along, a, b, out=out, side=side: out * along + side * a - np.array([0, 1, 0]) * b)
 
 
 def block():
@@ -81,6 +81,13 @@ def block():
 def cylinder():
     """The black pitch cylinder ahead of the hub, and the oil tube."""
     return turned(CYLINDER, 18, lambda along, a, b: np.array([a, along, b]))
+
+
+def lining():
+    """The spinner's inside: a dark sheet that faces inwards, or one looks through the far side of the dome."""
+    ahead = (0.42, 0.30, 0.18, 0.06, -0.06, spinner.PROFILE[0][0])
+    return turned([(forward, spinner.radius(forward) - 2 * spinner.SKIN) for forward in ahead], 18,
+                  lambda along, a, b: np.array([a, along, b]))
 
 
 def plate(around):

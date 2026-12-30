@@ -8,12 +8,13 @@ import { subjects } from "../src/kit/scheme.ts";
 import { all, type Node, words } from "../src/kit/tree.ts";
 import { PAGES } from "../src/pages/index.ts";
 import SCENES from "./scenes.json" with { type: "json" };
+import { STANDS } from "./stands.ts";
 
-const scenes: Readonly<Record<string, Readonly<Record<string, number>>>> = SCENES;
+const scenes: Readonly<Record<string, Readonly<Record<string, number>>>> = { ...SCENES, ...STANDS };
 const view = (scene: string, taps: string[] = [], pulse: "running" | "never" | "still" = "running") => {
-  const frame = new Frame();
-  taps.forEach(tap => frame.press(tap));
-  return frame.view(1400, 900, name => scenes[scene][name] ?? 0, pulse);
+  const frame = new Frame(), now = (name: string) => scenes[scene][name] ?? 0;
+  taps.forEach(tap => frame.press(tap, now));
+  return frame.view(1400, 900, now, pulse);
 };
 const pressable = (node: Node, name: string) => [...all(node)].find(one => one.attributes["data-press"] === name)!;
 /** What stands in a part, and its state. */
@@ -148,6 +149,51 @@ test("clean or dirty: the present one is marked, and a tap changes it", () => {
     "dirt1"].map(name => pressable(view("cold", ["page-aircraft", ...taps]), name).attributes["aria-pressed"]);
   assert.deepEqual(chosen([]), ["true", "false"]);
   assert.deepEqual(chosen(["dirt1"]), ["false", "true"]);
-  assert.equal(new Frame().press("dirt1"), true);
-  assert.equal(new Frame().press("gen1"), false);
+  assert.deepEqual(new Frame().press("dirt1", () => 0), { variable: "L:DO328_DIRT", unit: "number", value: 1 });
+  assert.equal(new Frame().press("gen1", () => 0), undefined);
+});
+
+/** A row of the page about the ground: the state's word and the button, with a mark when it is off. */
+const thing = (scene: string, name: string, taps: string[] = []) => {
+  const row = [...all(view(scene, ["page-ground", ...taps]))].find(one => one.attributes.class === "thing"
+    && words(one)[0] === name)!;
+  const button = row.children[3] as Node;
+  return [words(row)[2], words(row)[3] + (button.attributes["data-press"] ? "" : " (off)")];
+};
+const told = (scene: string, name: string) => new Frame().press("do-" + name, key => scenes[scene][key] ?? 0);
+
+test("ground: doors say how they stand, and their buttons what they do next", () => {
+  assert.deepEqual(thing("shut", "Passenger door"), ["Shut", "Open"]);
+  assert.deepEqual(["Passenger door", "Baggage door", "Service door"].map(name => thing("served", name)),
+    [["Open", "Close"], ["Opening", "Close"], ["Closing", "Open"]]);
+  assert.deepEqual([told("shut", "door2"), told("served", "door0")], [
+    { variable: "A:INTERACTIVE POINT GOAL:2", unit: "percent", value: 100 },
+    { variable: "A:INTERACTIVE POINT GOAL:0", unit: "percent", value: 0 }]);
+});
+
+test("ground: a vehicle is called by the simulator's event, and the call fades", () => {
+  const events = ["power", "fuel", "baggage", "catering", "tug"].map(name => told("shut", name)!.variable);
+  assert.deepEqual(events, ["K:REQUEST_POWER_SUPPLY", "K:REQUEST_FUEL_KEY", "K:REQUEST_LUGGAGE", "K:REQUEST_CATERING",
+    "K:TOGGLE_PUSHBACK"]);
+  assert.deepEqual(thing("shut", "Fuel truck"), ["Not called", "Call"]);
+  assert.deepEqual(thing("shut", "Fuel truck", ["do-fuel"]), ["Called", "Call"]);
+  const frame = new Frame(), at = (time: number) => (name: string) => name === "GROUND_TIME" ? time
+    : STANDS.shut[name] ?? 0;
+  ["page-ground", "do-fuel"].forEach(tap => frame.press(tap, at(1000)));
+  assert.ok(words(frame.view(1400, 900, at(1119), "running")).includes("Called"));
+  assert.ok(!words(frame.view(1400, 900, at(1121), "running")).includes("Called"));
+  assert.deepEqual(thing("served", "Ground power"), ["Feeds the aircraft", "Call (off)"]);
+  assert.deepEqual(thing("served", "Tug"), ["Attached", "Stop"]);
+});
+
+test("ground: while the aircraft moves nothing comes or opens, but a door can be shut", () => {
+  assert.deepEqual(thing("taxi", "Passenger door"), ["Shut", "Open (off)"]);
+  assert.deepEqual(thing("taxi", "Baggage door"), ["Open", "Close"]);
+  assert.deepEqual([told("taxi", "door0"), told("taxi", "fuel"), told("cold", "door0")], [undefined, undefined, undefined]);
+  const said = words(view("taxi", ["page-ground"]));
+  for (const word of ["Aircraft moves", "Both engines run", "Parking brake off"]) assert.ok(said.includes(word), word);
+});
+
+test("ground: the page works without the module of the systems", () => {
+  assert.ok(!words(view("shut", ["page-ground"], "never")).includes("The aircraft's systems do not run"));
 });

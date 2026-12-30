@@ -9,9 +9,11 @@ PALE, DARK, REDDISH = (0.82, 0.81, 0.76), (0.04, 0.04, 0.05), (0.70, 0.03, 0.04)
 
 
 def screw(solid, at, size=0.0048, material="STEEL", turn=20):
-    """A domed quarter-turn screw with its slot, as on all lining panels (photos 033, 035)."""
-    solid.lathe([(size * 1.35, 0), (size, 0.0010), (size * 0.8, 0.0020), (0, 0.0022)], material, at, 8)
-    solid.mark(size * 1.5, 0.0010, "BLACK", at @ place((0, 0, 0.0026), z=turn))
+    """A quarter-turn screw in its cupped washer, as on all lining panels (photos 033, 035): a low dome with a slot
+    that is worn bright along its edges."""
+    solid.lathe([(size * 1.42, -0.0004), (size * 1.30, 0.0009), (size * 1.01, 0.0002), (size * 0.90, 0.0016),
+                 (size * 0.55, 0.0022), (0, 0.0024)], material, at, 12, soft=True)
+    solid.mark(size * 1.62, 0.0011, "BLACK", at @ place((0, 0, 0.0026), z=turn))
 
 
 def text(into, name, words, height, at, style="plain", colour=PALE, parent=None, onto=None, width=None):

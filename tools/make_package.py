@@ -3,7 +3,7 @@ Usage: python tools/make_package.py [--check]
 
 Each file under tools/package/ becomes the file of the same path in the aircraft's folder,
 project/PackageSources/SimObjects/Airplanes/Do328-110/. Never edit those by hand: change the template, the data
-sheet (data/do328-110.json), tools/package_values.py or tools/package_lights.py and run this again. --check writes
+sheet (data/do328-110.json), tools/package_values.py, _lights.py or _ground.py and run this again. --check writes
 nothing and exits 1 when a file is out of date.
 
 In a template, a number of the real aircraft is not typed. It is asked for:
@@ -28,6 +28,7 @@ sys.path.insert(0, str(TOOLS))
 import check_tables as tables  # noqa: E402
 import datasheet  # noqa: E402
 import package_cameras  # noqa: E402
+import package_ground  # noqa: E402
 import package_lights  # noqa: E402
 import package_values  # noqa: E402
 
@@ -48,7 +49,7 @@ def unique(items):
 def worked_out(sheet):
     """name -> (value, data sheet names it used, how it was estimated or None), from both tables of values."""
     found = {}
-    for name, (work, how) in {**package_values.VALUES, **package_lights.VALUES}.items():
+    for name, (work, how) in {**package_values.VALUES, **package_lights.VALUES, **package_ground.VALUES}.items():
         used = []
 
         def get(entry, unit=None):

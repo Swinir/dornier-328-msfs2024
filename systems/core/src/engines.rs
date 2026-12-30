@@ -74,6 +74,8 @@ const HUNG: [Fault; 2] = [Fault::HungStart1, Fault::HungStart2];
 const CONTROL: [Fault; 2] = [Fault::EngineControl1, Fault::EngineControl2];
 const LEAK: [Fault; 2] = [Fault::OilLoss1, Fault::OilLoss2];
 const STUCK: [Fault; 2] = [Fault::Feathering1, Fault::Feathering2];
+const LEVER: [Fault; 2] = [Fault::FeatherLever1, Fault::FeatherLever2];
+const ALONE: [Fault; 2] = [Fault::SelfFeather1, Fault::SelfFeather2];
 
 impl Engines {
     /// One step. The electrics are those of the step before.
@@ -95,6 +97,8 @@ impl Engines {
                 powered: supply.feather[i],
                 tests: supply.governor_test[i],
                 stuck: faults.has(STUCK[i]),
+                lever_dead: faults.has(LEVER[i]),
+                by_itself: faults.has(ALONE[i]),
                 oil: engine.oil.pressure,
                 on_ground: inputs.on_ground,
             };

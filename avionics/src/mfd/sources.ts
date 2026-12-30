@@ -110,7 +110,7 @@ const SURFACES = {
   elevator: ["ELEVATOR DEFLECTION PCT", "percent"], aileron1: ["AILERON LEFT DEFLECTION PCT", "percent"],
   aileron2: ["AILERON RIGHT DEFLECTION PCT", "percent"], rudder: ["RUDDER DEFLECTION PCT", "percent"],
   aileronTrim: ["AILERON TRIM PCT", "percent"], rudderTrim: ["RUDDER TRIM PCT", "percent"],
-  elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
+  elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"], lever: ["FLAPS HANDLE INDEX", "number"],
   rudderFree: ["L:DO328_RUDDER_LIMIT", "number"],
 } as const;
@@ -118,7 +118,7 @@ const SURFACES = {
 const PRESSURE = {
   ...HYDRAULICS,
   brake1: ["BRAKE LEFT TEMPERATURE", "celsius"], brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
-  parking: ["BRAKE PARKING POSITION", "bool"], antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+  parking: ["BRAKE PARKING POSITION", "bool"], skidOff: ["L:DO328_ANTI_SKID", "number"],
   steeringOff: ["L:DO328_NWS", "number"], mainOff: ["L:DO328_HYD_MAIN", "number"],
   standby: ["L:DO328_HYD_STBY_PUMP", "number"],                                          // 0 OFF, 1 AUTO, 2 MAN
   priority: ["L:DO328_HYD_VALVE", "number"],                                             // 0 ALL, 1 AUTO, 2 ROLL

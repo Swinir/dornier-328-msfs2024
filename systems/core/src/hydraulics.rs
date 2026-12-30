@@ -118,8 +118,9 @@ impl Hydraulics {
                 Priority::Auto => self.levels.critical(),
                 Priority::Roll => true,
             };
-        if !faults.has(Fault::PriorityValve) && (!wanted || psi > CONTROL) {
-            self.roll_only = wanted;
+        let closed = wanted || faults.has(Fault::PriorityCloses);
+        if !faults.has(Fault::PriorityValve) && (!closed || psi > CONTROL) {
+            self.roll_only = closed;
         }
         self.sensing = !self.roll_only && psi > SENSING[usize::from(!self.sensing)];
         self.pumps.step(inputs, supply, wanted, psi, faults, seconds);

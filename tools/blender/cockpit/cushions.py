@@ -8,9 +8,8 @@ Axes of a seat: x right, y forward, z up from the floor; y = 0 where the back me
 import math
 
 import numpy as np
-from mathutils import Vector
 
-from blender.cockpit import soft
+from blender.cockpit import sewing, smooth, soft
 from blender.cockpit.shapes import Solid
 
 LEAN = math.radians(15)       # of the back from upright, photo 031
@@ -25,8 +24,9 @@ BACK = ((0.000, 0.205, 0.060), (0.063, 0.228, 0.068), (0.163, 0.234, 0.070), (0.
 
 def fleece(p, size=0.0022):
     """The uneven nap of sheepskin."""
-    x, y, z = (p * 1.0).T
-    wave = np.sin(181 * x + 3 * np.sin(97 * y)) * np.sin(163 * y + 2 * np.sin(119 * z)) + np.sin(211 * z + 140 * x)
+    x, along = p[:, 0], p[:, 1] + p[:, 2]       # on the seat it runs to the front, on the back upwards
+    wave = np.sin(173 * x + 2.1 * np.sin(83 * along)) * np.sin(167 * along + 2.3 * np.sin(91 * x))
+    wave = wave + 0.6 * np.sin(97 * x - 1.7 * np.sin(61 * along)) * np.sin(103 * along + 2.0 * np.sin(57 * x))
     return size * wave * 0.5
 
 
@@ -105,10 +105,17 @@ def woolly_back(p):
     """Above 0 where it covers the back cushion: the front and the top, a little round the edges."""
     x, out, high = to_back(p)
     front = out - back_front(high) + 0.012 + 0.030 * np.exp(-(x / 0.14) ** 4)     # the last part for the hollow
-    return np.maximum(front, high - BACK_HIGH + 0.030)
+    over, round_ = high - BACK_HIGH + 0.030, 0.060      # both edges run into each other in an arc
+    near = np.maximum(round_ - np.abs(front - over), 0) / round_
+    return np.maximum(front, over) + near * near * round_ / 4
 
 
-def cushion(name, shapes, low, high, woolly, into, parent):
+# Where the sheepskin is sewn together: across the thighs, and across the back under the head.
+SEAMS_SEAT = tuple([(side * x, 0.285, SEAT_TOP) for x in (0.080, 0.150, 0.216)] for side in (-1, 1))
+SEAMS_BACK = ([from_back(x, float(back_front(0.485)), 0.485) for x in np.linspace(-0.150, 0.150, 9)],)
+
+
+def cushion(name, shapes, low, high, woolly, seams, into, parent):
     """One cushion's object. The points between both cloths are moved onto the line where the sheepskin ends."""
     points, faces = soft.skin(shapes[0], low, high, 0.0136, shapes[1])
     ring = np.array(faces)
@@ -121,11 +128,23 @@ def cushion(name, shapes, low, high, woolly, into, parent):
             size = np.maximum((slope * slope).sum(1), 0.2)
             points[edge] = spots - np.clip(slope * (measure(spots) / size)[:, None], -0.007, 0.007)
     names = ["SHEEPSKIN" if one else "FABRIC" for one in wool]
-    solid = Solid().add(points, faces, "FABRIC", slots=names)
+    solid = Solid().add(points, faces, "FABRIC", slots=names, normals=soft.facing(shapes[1], points, 0.0030))
+    tree = sewing.tree_of(points, faces)
     for line in borders(ring[wool]):
-        seam = [Vector(point) for point in evened(points[line])]
-        solid.tube(seam, [0.0036] * len(seam), "FABRIC", sides=5, closed=True)
-    return solid.thing(name, into, parent, sharp=70)
+        sewing.seam(solid, tree, evened(points[line]), 0.0036, "FABRIC", (-0.0085, 0.0085), closed=True)
+    for line in seams:
+        sewing.seam(solid, tree, sewing.even(line, 0.012), 0.0026, "SHEEPSKIN", (-0.0070, 0.0070))
+    made = solid.thing(name, into, parent, sharp=70)
+    smooth.unfold(made, panels(points, ring, wool))
+    return made
+
+
+def panels(points, ring, wool):
+    """The pieces the cloth is cut from, a number for each face: the sheepskin is one, and each side of the cushion."""
+    a, b, c, d = (points[ring[:, i]] for i in range(4))
+    out = np.cross(c - a, d - b)
+    way = np.abs(out).argmax(1)
+    return np.where(wool, 0, 1 + 2 * way + (np.take_along_axis(out, way[:, None], 1)[:, 0] > 0)).tolist()
 
 
 def borders(faces):
@@ -154,7 +173,7 @@ def build(name, into, parent):
     """Both cushions as two objects: the back one comes off as a swimming aid."""
     top, foot = SEAT_TOP, BACK_FOOT[1]
     seat = cushion(name + "_CUSHION", seat_shape(), (-0.29, -0.09, top - 0.15), (0.29, 0.57, top + 0.05),
-                   woolly_seat, into, parent)
+                   woolly_seat, SEAMS_SEAT, into, parent)
     back = cushion(name + "_BACK", back_shape(), (-0.27, -0.36, foot - 0.07), (0.27, 0.10, foot + BACK_HIGH + 0.04),
-                   woolly_back, into, parent)
+                   woolly_back, SEAMS_BACK, into, parent)
     return seat, back

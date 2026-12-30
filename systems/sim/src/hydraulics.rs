@@ -24,6 +24,8 @@ const JUMP: f64 = 0.5;
 const WHOLE: f64 = flaps::STOPS[3];
 /// Radians that the nose wheel turns if the simulator does not say: `gear.nose_steering_tiller` of the data sheet.
 const TILLER: f64 = 1.047;
+/// The same by the pedals alone: `gear.nose_steering_pedals`.
+const PEDALS: f64 = 10.0 * std::f64::consts::PI / 180.0;
 
 /// The hydraulics with their variables.
 pub struct Link {
@@ -138,6 +140,8 @@ impl Link {
         }
     }
 
+    /// The simulator turns the wheel by tiller and pedals alike, up to one angle. With a condition lever above HIGH TAXI
+    /// only the pedals steer, so that angle is theirs: AOM volume 2, PDF page 727.
     /// Without steering the wheel stays straight: whether the simulator can let it turn freely is not documented.
     fn steer(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
         let Some(steer) = self.reads.outside.steer else { return };
@@ -145,7 +149,8 @@ impl Link {
             let angle = vars.given_value(steer);
             self.angle = if angle > 0.1 { angle } else { TILLER };
         }
-        let want = if inputs.on_ground { self.angle * now.gear.steering } else { self.angle };
+        let whole = if inputs.above_taxi { self.angle.min(PEDALS) } else { self.angle };
+        let want = if inputs.on_ground { whole * now.gear.steering } else { self.angle };
         if (vars.given_value(steer) - want).abs() > 0.01 {
             vars.set_given(steer, want);
         }

@@ -120,8 +120,9 @@ def cover(into):
     """The pale cover behind the panels, under which the hand pump lies: step warnings and a blue plate."""
     long = AFT.origin.y - COVER_REAR
     wide = 0.2930                                           # it lies between the folded edges of the sides
-    solid = loft([[(x, y, z) for x, y in rect(wide - 2 * cut, long - 2 * cut, 0.0040)] for z, cut in
-                  ((-0.030, 0.0), (0.0040, 0.0), (0.0070, 0.0012), (0.0080, 0.0040))], paints.SIDES)
+    solid = loft([[(x, y, z) for x, y in rect(wide - 2 * cut, long - 2 * cut, 0.0070 - cut, 6)] for z, cut in
+                  ((-0.030, 0.0), (0.0040, 0.0), (0.0056, 0.0003), (0.0069, 0.0011), (0.0077, 0.0024),
+                   (0.0080, 0.0040))], paints.SIDES)
     frame = AFT.moved(0, -long / 2 - 0.0010, 0.0)
     make("PANELS_PUMP_COVER", solid, into, matrix=frame.matrix())
     board = Board("PANELS_PUMP_COVER_MARKS", frame.moved(0, 0.010, 0.0080), into)

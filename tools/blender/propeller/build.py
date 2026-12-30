@@ -45,7 +45,7 @@ def body(fast):
     if not fast:
         for screw in hub.screws():
             add(screw, lambda across, up: sheet.in_box("screws", across, up))
-        for black in (*hub.collars(), hub.cylinder()):
+        for black in (*hub.collars(), hub.cylinder(), hub.lining()):
             add(black, lambda across, up: sheet.in_box("cuff", across, up))
         add(hub.block(), lambda across, up: sheet.in_box("hub", across, up))
     add(hub.plate(12 if fast else 36), lambda across, up: sheet.in_box("plate", across, up))

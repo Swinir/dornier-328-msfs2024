@@ -86,35 +86,13 @@
     }
   ],
   "known_off": {
-    "max_cruise_speed": {
-      "issue": 8, "reason": "Too little drag: drag_coef_zero_lift is 0.024 and 0.0305 fits both cruise speeds."
-    },
-    "cruise_speed_at_flown_torque": {
-      "issue": 8, "reason": "Too little drag, as for the max cruise speed."
-    },
-    "fuel_flow_20000ft": {
-      "issue": 8, "reason": "Too little drag, so too little power is needed."
-    },
-    "fuel_flow_31000ft": {
-      "issue": 8, "reason": "Too little drag, so too little power is needed."
-    },
-    "climb_15000ft": {
-      "issue": 9,
-      "reason": "The engine keeps too much power with height: engines.cfg has no density_on_torque_table, and the SDK's default still gives 92 % torque at 25,000 ft, where the flight test had 66 %."
-    },
-    "climb_22000ft": {
-      "issue": 9, "reason": "The engine keeps too much power with height, as at 15,000 ft."
-    },
-    "climb_31000ft": {
-      "issue": 9, "reason": "The engine keeps too much power with height, as at 15,000 ft."
-    },
     "time_to_31000ft": {
       "issue": 9,
-      "reason": "The engine keeps too much power with height. Part of the difference stays: the real time runs from the take-off."
+      "reason": "The real time runs from the take-off, with its turns and levelling off; ours is the climb alone. No climb table was found to settle the rest."
     },
     "service_ceiling": {
       "issue": 9,
-      "reason": "The engine keeps too much power with height. Part of the difference may stay: 31,000 ft is the certified limit, not where the climb ends."
+      "reason": "31,000 ft is the certified limit, not where the climb ends."
     },
     "take_off_distance": {
       "issue": 9,
@@ -124,7 +102,7 @@
       "issue": 9, "reason": "As the take-off distance at the max take-off weight."
     },
     "flight_range": {
-      "issue": 8, "reason": "Too little drag, so too little fuel is burnt."
+      "issue": 8, "reason": "Worked out with the fuel that the simulator burnt before engines.cfg got more fuel at full power: see psfc. To be measured again."
     }
   },
   "assumptions": {

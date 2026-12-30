@@ -98,7 +98,7 @@ impl Electrics {
         let mut net = Network::<BUSES>::default();
         let mut places = Places::default();
         self.loads(&mut net, faults, inputs, &mut places);
-        self.wires(&mut net, inputs, &mut places);
+        self.wires(&mut net, inputs, faults, &mut places);
         let batteries = [Bus::Hot1, Bus::Hot2].map(|bus| net.source(self.batteries[bus as usize].source(bus as usize)));
         // the packs are armed by the battery buttons: estimate, or they would empty in a parked aircraft
         let armed = inputs.battery[0] || inputs.battery[1];
@@ -110,8 +110,9 @@ impl Electrics {
         self.volts = now.volts;
         self.flows = Flows::read(&now, &places, &self.ac);
         self.amps = batteries.map(|number| now.sources[number]);
-        let burning =
-            [Fault::BatteryHeat1, Fault::BatteryHeat2].map(|fault| if faults.has(fault) { 4000.0 } else { 0.0 });
+        // off its bus it cools down: quick reference handbook, PDF page 82
+        let hot = [Fault::BatteryHeat1, Fault::BatteryHeat2].map(|fault| faults.has(fault));
+        let burning = [0, 1].map(|i| if hot[i] && self.control.battery[i] { 4000.0 } else { 0.0 });
         for (i, battery) in self.batteries.iter_mut().enumerate() {
             battery.step(self.amps[i], burning[i], inputs.outside, seconds);
         }
@@ -165,7 +166,7 @@ impl Electrics {
     }
 
     /// Joins the buses as the relays stand.
-    fn wires(&self, net: &mut Network<BUSES>, inputs: &Inputs, places: &mut Places) {
+    fn wires(&self, net: &mut Network<BUSES>, inputs: &Inputs, faults: Faults, places: &mut Places) {
         let relays = &self.control;
         for (i, main) in MAIN.into_iter().enumerate() {
             if relays.battery[i] {
@@ -185,7 +186,7 @@ impl Electrics {
             Some(MAIN[1]),
             relays.extra[0].then_some(MAIN[0]),
             relays.extra[1].then_some(MAIN[1]),
-            essential,
+            essential.filter(|_| !faults.has(Fault::EssentialFeed)),
         ];
         breakers::small_buses(net, &inputs.pulled, |bus| self.live(bus));
         places.fuses = [0, 1, 2, 3, 4].map(|i| {

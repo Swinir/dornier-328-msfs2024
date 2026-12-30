@@ -342,6 +342,13 @@ fn a_leak_empties_the_main_reservoir_and_the_priority_valve_saves_the_roll_spoil
 }
 
 #[test]
+fn a_priority_valve_that_closes_by_itself_leaves_the_flaps_without_pressure() {
+    let scene = Scene::cruise().fail(Fault::PriorityCloses).with(|i| i.flaps = 1).run(10.0);
+    assert!(scene.now.roll_only && scene.now.flaps.at == [0.0; 2]);
+    assert_ne!(scene.now.pumps.standby, Reason::Manual, "nobody has asked for ROLL");
+}
+
+#[test]
 fn without_switches_nobody_sees_the_low_level() {
     let blind = Scene::cruise().fail(Fault::HydLeak).fail(Fault::ProxiA).fail(Fault::ProxiB).run(300.0);
     assert!(!blind.now.roll_only && blind.now.notes.quantity_failed[0] && blind.now.notes.switches == 2);

@@ -3,6 +3,7 @@ and in the texture scripts, so all parts change together.
 
 Each has: kind (what the exporter writes), colour, metal and roughness for pictures made in Blender. Kinds:
   paint   the livery sheets: its texture coordinates come from paint.py
+  strip   a picture that is laid out for its own faces
   tile    a repeating texture: texture coordinates are metres, made by kit.box_uv when a part gives none
   decal   lies on another surface: see decals.py
   glass, windscreen, light, screen, plain
@@ -22,6 +23,7 @@ MATERIALS = {
     "BRONZE": ("tile", (0.17, 0.12, 0.08), 1.0, 0.42),          # window rails (fl_22167141133), APU outlet (013)
     "RUBBER": ("tile", (0.022, 0.022, 0.024), 0.0, 0.82),
     "TYRE": ("strip", (0.022, 0.022, 0.024), 0.0, 0.82),
+    "TOUCHED": ("strip", (0.05, 0.08, 0.15), 0.0, 0.40),       # all that hands hold: textures/touched.py
     "DEICE_BOOT": ("tile", (0.015, 0.015, 0.016), 0.0, 0.45),
     "PROPELLER": ("tile", (0.035, 0.037, 0.040), 0.0, 0.42),
     "BLACK": ("tile", (0.018, 0.018, 0.020), 0.0, 0.50),
@@ -51,6 +53,7 @@ MATERIALS = {
     "LEVER_GREY": ("tile", (0.080, 0.104, 0.122), 0.0, 0.36),
     "PLASTIC_BLACK": ("tile", (0.020, 0.020, 0.022), 0.0, 0.38),
     "PLASTIC_GREY": ("tile", (0.20, 0.21, 0.22), 0.0, 0.45),
+    "PLASTIC_TEAL": ("tile", (0.012, 0.105, 0.135), 0.0, 0.42),
     "PLASTIC_WHITE": ("tile", (0.75, 0.75, 0.72), 0.0, 0.42),
     "GLARESHIELD": ("tile", (0.018, 0.018, 0.019), 0.0, 0.88),
     "FABRIC": ("tile", (0.10, 0.122, 0.16), 0.0, 0.92),

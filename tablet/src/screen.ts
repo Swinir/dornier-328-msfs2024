@@ -4,7 +4,7 @@ import { Frame } from "./frame.ts";
 import { Alive } from "./kit/alive.ts";
 import type { Now } from "./kit/scheme.ts";
 import { pressed, Shown } from "./kit/tree.ts";
-import type { Dirt } from "./pages/aircraft.ts";
+import type { Order } from "./pages/ground.ts";
 
 /** Milliseconds between two looks at the values: numbers that change faster cannot be read. */
 const EVERY = 250;
@@ -17,12 +17,13 @@ export class Screen {
   private readonly glass: HTMLElement;
   private readonly now: Now;
 
-  constructor(glass: HTMLElement, now: Now, chosen: (dirt: Dirt) => void) {
+  constructor(glass: HTMLElement, now: Now, give: (order: Order) => void) {
     [this.glass, this.now, this.shown] = [glass, now, new Shown(glass)];
     glass.addEventListener("click", event => {
       const name = pressed(event.target);
       if (!name) return;
-      if (this.frame.press(name)) chosen(this.frame.dirt);
+      const order = this.frame.press(name, now);
+      if (order) give(order);
       this.draw(0);
     });
   }
