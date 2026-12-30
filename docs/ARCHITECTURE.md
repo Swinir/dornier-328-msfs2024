@@ -78,7 +78,8 @@ project/
       engines.cfg                           the two turboprops and their propellers
       systems.cfg                           electricity, lights and the least of the other systems
       cameras.cfg                           the pilot's eyes, and the views inside and outside
-      ai.cfg, cockpit.cfg                   mandatory, nearly empty
+      ai.cfg                                mandatory, nearly empty
+      cockpit.cfg                           three separate altimeters, horizons and airspeed indicators
     common/panel/panel.cfg                empty, but without it the sim hides the aircraft: the screens stand with
                                           the part that holds their glass (tools/model/panel_cfg.py)
     common/wasm/do328.wasm                the systems' own simulation: see "The systems"
@@ -209,9 +210,14 @@ The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there 
 them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
 model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
 
-The cockpit model has no hand pump yet. It is ready as `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
-(1 charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 to 1, to and fro). Until then the sim's event
-`GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps.
+The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
+(1 pulled up: it charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 stowed, 1 left, 2 right; each click is a
+stroke). The cover closes only over a stowed lever and a selector that is pushed down. The sim's event
+`GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps too.
+
+`L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. The gust lock, `L:DO328_GUST_LOCK`, is in
+`systems/sim/src/gust_lock.rs`: it holds the sim's ailerons in the middle and its elevators down once the crew has
+brought them there, and the throttles at flight idle or below.
 
 ### The engines and propellers
 

@@ -9,6 +9,7 @@ use do328_core::electrics::Electrics;
 mod air;
 mod engines;
 mod fuel;
+mod gust_lock;
 mod hydraulics;
 mod lines;
 mod places;
@@ -37,6 +38,7 @@ struct Running {
     engines: engines::Link,
     fuel: fuel::Link,
     air: air::Link,
+    gust_lock: gust_lock::GustLock,
 }
 
 impl Running {
@@ -57,6 +59,7 @@ impl Running {
             engines: engines::Link::new(vars),
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
+            gust_lock: gust_lock::GustLock::new(vars),
         }
     }
 
@@ -65,6 +68,10 @@ impl Running {
         let due = self.clock.due(seconds);
         if due == 0 {
             self.hydraulics.hold(vars, seconds);
+            // not before the first step, which puts the levers where the flight begins
+            if self.steps > 0.0 {
+                self.gust_lock.hold(vars);
+            }
             return;
         }
         let found = self.engines.take_over(vars);
@@ -72,6 +79,7 @@ impl Running {
             self.fuel.take_over();
         }
         self.places.step(vars, found);
+        self.gust_lock.hold(vars);
         self.resets.step(vars);
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);

@@ -3,10 +3,10 @@
 Each face has its own SCREEN_ material and texture coordinates that run from 0 to 1 over what can be seen of it.
 """
 from blender import kit
-from blender.panels import buttons, fasteners, knobs, paints
-from blender.panels.board import Board, write_down
+from blender.panels import buttons, fasteners, paints
+from blender.panels.board import Board
 from blender.panels.kinds import lay_out
-from blender.panels.solids import block, level, loft, rect, ring, prism
+from blender.panels.solids import block, level, loft, rect, ring
 
 MM = 0.001
 UNIT_WIDE, UNIT_HIGH = 0.178, 0.238     # the tube part is 7 x 8 inches, the key strip under it 38 mm (photo 035)
@@ -91,14 +91,3 @@ def clock(side, u, v, frame, into):
         front.fix(fasteners.screw(0.0020), du * MM, dv * MM, small=True)
     front.finish()
     board.finish()
-
-
-def needle(name, frame, into, length, clip, turn, label):
-    """A pointer on its hub; the clip turns it over the whole scale."""
-    outline = [(0.0009, -0.004), (0.0009, length * 0.7), (0.0, length), (-0.0009, length * 0.7), (-0.0009, -0.004)]
-    board = Board(name, frame, into)
-    made = board.thing(name, prism(outline, 0.0010, 0.0014, paints.WHITE) + knobs.lathe(
-        [(0.0024, 0.0004), (0.0024, 0.0020), (0.0016, 0.0024)], paints.KNOB, 12), 0, 0)
-    keys = [[100 * i / 8, {"turn": ((0, 0, 1), -turn * i / 8)}] for i in range(9)]
-    kit.moves(made, clip, keys)
-    write_down(clip, made, "needle", label, {"start of the scale": 0, "end of the scale": 100})

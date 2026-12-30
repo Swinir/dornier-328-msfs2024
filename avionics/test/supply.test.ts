@@ -51,7 +51,8 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   for (const { display, side } of read("../screens.json").screens) {
     const shown = DISPLAYS[display](side), supplies = [shown.power, ...Object.values(shown.sources)]
       .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0]);
-    assert.equal(supplies.length, 1, display);
+    assert.equal(supplies.length, display === "altimeter" ? 0 : 1, display);           // that one works with air alone
+    if (!supplies.length) continue;
     for (const feed of supplies[0].split(" ")) {
       const [bus, breaker] = feed.split(":");
       assert.ok(written.includes(`"${bus}"`) || written.includes(`"DC_${bus}_VOLTS"`), bus);
