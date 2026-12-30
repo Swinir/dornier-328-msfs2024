@@ -16,6 +16,7 @@ import cfg  # noqa: E402
 import datasheet  # noqa: E402
 import make_package  # noqa: E402
 import package_cameras  # noqa: E402
+import package_checklists  # noqa: E402
 import package_values  # noqa: E402
 from model import reader  # noqa: E402
 
@@ -62,8 +63,11 @@ class Files(unittest.TestCase):
             self.assertTrue(used or how, name + " neither comes from the data sheet nor says how it was made")
 
     def test_every_file_names_the_tool_that_wrote_it(self):
+        made = {package_cameras.NAME: "tools/package_cameras.py",  # without a template
+                package_checklists.LIBRARY: "tools/package_checklists.py",
+                package_checklists.NORMAL: "tools/package_checklists.py"}
         for name, text in make_package.files().items():
-            source = "tools/package_cameras.py" if name == package_cameras.NAME else "tools/package/" + name
+            source = made.get(name, "tools/package/" + name)
             self.assertIn("Written by tools/make_package.py from " + source, text)
 
     def test_the_eyes_are_where_the_cockpit_was_built_round_them(self):
