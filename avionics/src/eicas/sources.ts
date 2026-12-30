@@ -117,6 +117,7 @@ export const ONE = {
   iceSingle: own("ICE_SINGLE"), iceTest: own("ICE_DETECTOR_TEST"),
   cabinManual: own("PRESS_AUTO_MAN"), crossBleed: own("AIR_XBLEED"), // 1 LEVEL is open, PDF page 961
   oxygenOff: own("OXY_PAX_SUPPLY"),
+  test1: own("TEST_MFD1"), test2: own("TEST_MFD2"),               // see self_test.ts
   sourceSg: own("SOURCE_SG"), sourceAtt: own("SOURCE_ATT_HDG"),  // 1 is NORM
   sourceDau: own("SOURCE_DAU"), sourceAdc: own("SOURCE_ADC"),
 } as const satisfies Readonly<Record<string, Source>>;

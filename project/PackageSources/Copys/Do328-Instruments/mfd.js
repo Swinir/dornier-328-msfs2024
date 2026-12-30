@@ -363,6 +363,9 @@
     crossBleed: own3("AIR_XBLEED"),
     // 1 LEVEL is open, PDF page 961
     oxygenOff: own3("OXY_PAX_SUPPLY"),
+    test1: own3("TEST_MFD1"),
+    test2: own3("TEST_MFD2"),
+    // see self_test.ts
     sourceSg: own3("SOURCE_SG"),
     sourceAtt: own3("SOURCE_ATT_HDG"),
     // 1 is NORM
@@ -1915,6 +1918,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     cabinManual: 0,
     crossBleed: 0,
     oxygenOff: 0,
+    test1: 0,
+    test2: 0,
     sourceSg: 1,
     sourceAtt: 1,
     sourceDau: 1,
@@ -2005,6 +2010,23 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     })
   };
 
+  // src/eicas/self_test.ts
+  var SCREENS = 4;
+  var GROUND2 = 5;
+  var END = { text: "END", colour: "white" };
+  function tested(window, keys) {
+    if (keys.includes(SCREENS)) {
+      const rows2 = Array.from({ length: ROWS - 1 }, (_, i) => ({ text: "CAS TEST", colour: i < (ROWS - 1) / 2 ? "amber" : "cyan" }));
+      return { window: { rows: [...rows2, END], above: 0, below: 0 }, caution: true };
+    }
+    if (!keys.includes(GROUND2)) return { window, caution: false };
+    const rows = [{ text: "GPWS FAIL", colour: "amber" }, ...window.rows];
+    return {
+      window: __spreadProps(__spreadValues({}, window), { rows: rows.slice(0, ROWS), below: window.below + Math.max(0, rows.length - ROWS) }),
+      caution: true
+    };
+  }
+
   // src/eicas/eicas.ts
   var CLICK = 1;
   var CAUTION = "MASTER CAUTION ACTIVE";
@@ -2042,7 +2064,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         const presses = memory.keys.map((key, i) => key.pressed(down3[i]) ? i : -1).filter((i) => i >= 0);
         const clicks = menus.step(presses, memory.knob.clicks(now.knob), now.outside, seconds);
         const answered = memory.answer.pressed(now.acknowledged);
-        const { fresh, amber, window } = memory.alerts.step(plane, answered, clicks, seconds);
+        const { fresh, amber: waiting, window: messages } = memory.alerts.step(plane, answered, clicks, seconds);
+        const { window, caution } = tested(messages, [now.test1, now.test2]), amber = waiting || caution;
         const send = [];
         if (fresh) send.push([ANSWERED, "bool", 0]);
         if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
@@ -2912,7 +2935,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   // src/mfd/draw_rose.ts
   var DOT = 44;
   var BAR = 88;
-  var END = 196;
+  var END2 = 196;
   function pointers(pen, { pointers: pointers2 }) {
     const { x, y } = ROSE;
     pointers2.forEach((one, i) => {
@@ -2923,11 +2946,11 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       pen.text(one.word, 58, low, { size: 18, align: "left", colour });
       if (one.bearing === void 0) return;
       pen.at(x, y, one.bearing, () => {
-        pen.line([[0, -END + 16], [0, -BAR - 12]], { colour, width: 2 });
-        pen.line([[0, BAR + 12], [0, END]], { colour, width: 2 });
+        pen.line([[0, -END2 + 16], [0, -BAR - 12]], { colour, width: 2 });
+        pen.line([[0, BAR + 12], [0, END2]], { colour, width: 2 });
         const head = { colour, fill: "black", width: 2 };
-        if (i) pen.shape([[0, -END], [8, -END + 13], [0, -END + 26], [-8, -END + 13]], head);
-        else pen.arc(0, -END + 12, 9, 0, 360, head);
+        if (i) pen.shape([[0, -END2], [8, -END2 + 13], [0, -END2 + 26], [-8, -END2 + 13]], head);
+        else pen.arc(0, -END2 + 12, 9, 0, 360, head);
       });
     });
   }
@@ -2936,9 +2959,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     const { angle: angle2, lateral, to } = course6;
     pen.at(ROSE.x, ROSE.y, angle2, () => {
       for (const dot of [-2, -1, 1, 2]) pen.arc(dot * DOT, 0, 6, 0, 360, { width: 2 });
-      pen.line([[0, -END + 18], [0, -BAR]], { colour, width: 5 });
-      pen.shape([[0, -END], [11, -END + 24], [-11, -END + 24]], { colour, fill: colour, width: 1 });
-      pen.line([[0, BAR], [0, END]], { colour, width: 5 });
+      pen.line([[0, -END2 + 18], [0, -BAR]], { colour, width: 5 });
+      pen.shape([[0, -END2], [11, -END2 + 24], [-11, -END2 + 24]], { colour, fill: colour, width: 1 });
+      pen.line([[0, BAR], [0, END2]], { colour, width: 5 });
       if (Number.isFinite(lateral)) {
         pen.line([[lateral * DOT, -BAR + 8], [lateral * DOT, BAR - 8]], { colour, width: 5 });
       }
@@ -3080,8 +3103,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
 
   // src/pfd/radio.ts
   var on3 = (value2) => value2 > 0.5;
-  var END2 = 2.4;
-  var dots = (needle, full, at) => clamp(needle / full * at, -END2, END2);
+  var END3 = 2.4;
+  var dots = (needle, full, at) => clamp(needle / full * at, -END3, END3);
   var localizer = (mhz) => mhz >= 108 && mhz < 112 && Math.floor(mhz * 10 + 0.01) % 2 === 1;
   function radio(now, which) {
     const ok = on3(now[`has${which}`]) && !on3(now.failNav), to = now[`to${which}`];
@@ -3119,10 +3142,10 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   var guide = (now, nav) => nav === "FMS" ? fms(now) : radio(now, nav);
 
   // src/mfd/guide.ts
-  var END3 = 2.3;
+  var END4 = 2.3;
   var LONGEST = 8 * 60 + 31;
   var minutes = (value2) => value2 >= 0 && value2 <= LONGEST ? Math.round(value2) : void 0;
-  var dots2 = (needle, full, at) => clamp(needle / full * at, -END3, END3);
+  var dots2 = (needle, full, at) => clamp(needle / full * at, -END4, END4);
   function fms2(now) {
     const ok = now.wpId !== "" && !on2(now.failNav), course6 = circle(now.wpTrack);
     return {
@@ -4555,7 +4578,7 @@ LBL`, x, y, left3),
 
   // src/mfd/self_test.ts
   var FIGURES = 4;
-  function tested(now, { menu, held, heldFor }) {
+  function tested2(now, { menu, held, heldFor }) {
     if (menu !== "TEST" || held !== 4) return now;
     return heldFor < FIGURES ? __spreadProps(__spreadValues({}, now), {
       wpId: now.wpId || "TEST",
@@ -4611,7 +4634,7 @@ LBL`, x, y, left3),
           send,
           menu,
           parts: parts && flat(parts),
-          nav: parts ? void 0 : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock))
+          nav: parts ? void 0 : navigation(tested2(now, chosen), chosen, chosenThere, blink(memory.clock))
         };
       },
       draw(pen, { menu, parts, nav }) {
@@ -5012,9 +5035,9 @@ LBL`, x, y, left3),
     if (left5) pen.line([[X2 - 12, 64], [X2 - 21, 72], [X2 - 12, 80]], how);
     if (right3) pen.line([[X2 + 12, 64], [X2 + 21, 72], [X2 + 12, 80]], how);
   }
-  function drawAround(pen, ball2, mode2, sources8, tested3) {
+  function drawAround(pen, ball2, mode2, sources8, tested4) {
     if (mode2.autopilot) pen.text("AP", 184, 128, { colour: mode2.autopilot === "on" ? "green" : "red", size: 21 });
-    if (ball2.fail) boxed(pen, tested3 ? "ATT\nTEST" : "ATT\nFAIL", X2, Y2 - 84, tested3 ? "amber" : "red", 21);
+    if (ball2.fail) boxed(pen, tested4 ? "ATT\nTEST" : "ATT\nFAIL", X2, Y2 - 84, tested4 ? "amber" : "red", 21);
     pen.text(sources8.attitude, 222, 88, { colour: "amber", size: 17 });
     pen.text(sources8.air, 478, 88, { colour: "amber", size: 17 });
     if (ball2.alert) boxed(pen, ball2.alert, X2 - 108, Y2 - 58, "amber");
@@ -5348,7 +5371,7 @@ LBL`, x, y, left3),
     pen.text(rose2.source, 350, 526, { colour: rose2.source === "TEST" ? "red" : "amber", size: 15 });
     if (rose2.screens) boxed(pen, rose2.screens, 262, 526, "amber", 15);
   }
-  function drawCompass(pen, rose2, tested3) {
+  function drawCompass(pen, rose2, tested4) {
     scale2(pen, rose2);
     if (rose2.course) deviation(pen, rose2.course);
     bearings(pen, rose2);
@@ -5361,7 +5384,7 @@ LBL`, x, y, left3),
     }
     pen.shape([[X4, Y5 - R5 + 1], [X4 - 11, Y5 - R5 - 17], [X4 + 11, Y5 - R5 - 17]], { width: 2.5 });
     pen.line([[X4, Y5 - R5], [X4, Y5 - R5 + 24]], { width: 2.5 });
-    if (rose2.fail) boxed(pen, tested3 ? "HDG\nTEST" : "HDG\nFAIL", X4, Y5 - 84, tested3 ? "amber" : "red", 21);
+    if (rose2.fail) boxed(pen, tested4 ? "HDG\nTEST" : "HDG\nFAIL", X4, Y5 - 84, tested4 ? "amber" : "red", 21);
     names(pen, rose2);
   }
 
@@ -5821,8 +5844,8 @@ LBL`, x, y, left3),
   // src/pfd/self_test.ts
   var RADIO = 1;
   var UNITS = 2;
-  var SCREENS = 4;
-  var GROUND2 = 5;
+  var SCREENS2 = 4;
+  var GROUND3 = 5;
   var FIGURES2 = 4;
   var CLIMB = 50;
   var TREND = 40;
@@ -5835,15 +5858,15 @@ LBL`, x, y, left3),
     }
     update(now, seconds, side2) {
       const own5 = side2 === 2 ? now.test2 : now.test1, other = side2 === 2 ? now.test1 : now.test2;
-      const key = own5 > 0.5 ? own5 : other === SCREENS || other === GROUND2 ? other : 0;
+      const key = own5 > 0.5 ? own5 : other === SCREENS2 || other === GROUND3 ? other : 0;
       this.time = key === this.key ? this.time + seconds : 0;
       this.key = key;
       return {
         now: this.values(now),
         trend: key !== UNITS ? void 0 : this.time < FIGURES2 ? -TREND : TREND,
         units: key === UNITS,
-        screens: key === SCREENS,
-        glide: key === GROUND2,
+        screens: key === SCREENS2,
+        glide: key === GROUND3,
         radio: own5 === RADIO || other === RADIO
       };
     }
@@ -5861,7 +5884,7 @@ LBL`, x, y, left3),
             altitude2: 1e3,
             vertical: 5e3
           });
-        case SCREENS:
+        case SCREENS2:
           return early ? __spreadProps(__spreadValues({}, now), {
             wpId: now.wpId || "TEST",
             wpDistance: 100,
@@ -7757,17 +7780,17 @@ LBL`, x, y, left3),
     if (tcas) title(pen, LEFT5, THIRD, "TCAS DSPY 1", false);
     pen.box(222, SECOND - 13, 16, 26, { fill: atc.ident ? "yellow" : "tube", width: 3 });
     for (const [x2, box3, name] of [[COM2, com, "com"], [NAV2, nav, "nav"]]) {
-      if ((test2 == null ? void 0 : test2.box) === name) tested2(pen, x2, 100, test2.done);
+      if ((test2 == null ? void 0 : test2.box) === name) tested3(pen, x2, 100, test2.done);
       else big(pen, x2, 100, box3.active, box3.cross ? "amber" : "white");
       big(pen, x2, 176, box3.preset, box3.cross ? "amber" : "cyan");
       pen.text(box3.name, "squelch" in box3 && box3.squelch ? x2 + 26 : x2, 230, { size: 18, narrow: 0.9 });
       if (box3.squelch) pen.text("SQ", x2 - 98, 230, { size: 18, align: "left", colour: "green" });
     }
-    if ((test2 == null ? void 0 : test2.box) === "code") tested2(pen, COM2, 338, test2.done);
+    if ((test2 == null ? void 0 : test2.box) === "code") tested3(pen, COM2, 338, test2.done);
     else big(pen, COM2, 338, atc.code, atc.cross ? "amber" : "white");
     pen.text(atc.mode, COM2, 394, { size: 24, narrow: 0.88, colour: "green" });
     pen.text(atc.ident ? "ID" : atc.flight, COM2, 440, { size: 18, narrow: 0.9, colour: atc.ident ? "yellow" : "white" });
-    if ((test2 == null ? void 0 : test2.box) === "adf") tested2(pen, NAV2, 338, test2.done);
+    if ((test2 == null ? void 0 : test2.box) === "adf") tested3(pen, NAV2, 338, test2.done);
     else big(pen, NAV2, 338, adf2.active, adf2.cross ? "amber" : "white");
     pen.text(adf2.mode, NAV2, 394, { size: 24, narrow: 0.88, colour: "green" });
     if (tcas) {
@@ -7789,7 +7812,7 @@ LBL`, x, y, left3),
     const colourNow = words2.includes("-") ? "amber" : colour;
     pen.text(words2, x, y, { size: 42, narrow: words2.length > 6 ? 0.76 : 0.88, width: 5, colour: colourNow });
   }
-  var tested2 = (pen, x, y, done) => pen.text(done ? "PASS" : "TEST", x, y, { size: 34, width: 4, colour: done ? "green" : "amber" });
+  var tested3 = (pen, x, y, done) => pen.text(done ? "PASS" : "TEST", x, y, { size: 34, width: 4, colour: done ? "green" : "amber" });
   function drawList(pen, { title: name, items, line: line2 }) {
     const size = 25, long2 = Pen.long(name, size, 0.9);
     pen.text(name, 252, 42, { size, narrow: 0.9 });

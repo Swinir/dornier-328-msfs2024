@@ -30,7 +30,7 @@ const CRUISE: Whole = {
   door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, rudderFree: 0, testConfig: 0, crossFeed: 0,
   crossFail: 0, connected: 0,
   hydMainOff: 0, hydStandby: 1, hydValve: 1, iceCycle: 1, iceSingle: 0, iceTest: 0, cabinManual: 0,
-  crossBleed: 0, oxygenOff: 0, sourceSg: 1, sourceAtt: 1, sourceDau: 1, sourceAdc: 1,
+  crossBleed: 0, oxygenOff: 0, test1: 0, test2: 0, sourceSg: 1, sourceAtt: 1, sourceDau: 1, sourceAdc: 1,
 };
 const GROUND: Partial<Whole> = {
   ground: 1, speed: 0, height: 0, altitude: 350, outside: 18, cabinAltitude: 350, cabinPressure: 0, rudderTrim: 0,
