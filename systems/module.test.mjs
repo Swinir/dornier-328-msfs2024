@@ -16,16 +16,16 @@ function load(given = {}) {
     return new TextDecoder().decode(from.slice(0, from.indexOf(0)));
   };
   const answer = (at, value) => value === undefined ? 1 : (bytes().setFloat64(at, value, true), 0);
+  const indexed = extra => bytes().getUint32(extra, true)
+    ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
   const env = {
     fsVarsGetUnitId: at => number(units, text(at)),
     fsVarsRegisterLVar(at) { const name = text(at); own[name] ??= 0; return number(names, name); },
     fsVarsLVarGet: (name, _unit, at) => answer(at, own[names[name]]),
     fsVarsLVarSet(name, _unit, value) { own[names[name]] = value; return 0; },
     fsVarsGetAVarId: at => number(names, text(at)) + 1,
-    fsVarsAVarGet(name, _unit, extra, at) {
-      const indexed = bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
-      return answer(at, given[names[name - 1] + indexed]);
-    },
+    fsVarsAVarGet: (name, _unit, extra, at) => answer(at, given[names[name - 1] + indexed(extra)]),
+    fsVarsAVarSet(name, _unit, extra, value) { given[names[name - 1] + indexed(extra)] = value; return 0; },
     fsEventsTriggerKeyEvent(event, extra) {
       const first = bytes().getUint32(extra + 4, true);
       events.push([event, ...Array.from({ length: bytes().getUint32(extra, true) },
@@ -73,12 +73,32 @@ test("it opens the line of a light whose bus is dead, and closes it again", () =
   const { given, events, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 0, "SIM ON GROUND": 1,
     "AMBIENT TEMPERATURE": 15, "LINE CONNECTION ON:9": 1 });
   const set = 0x10000 + 2082;                                                      // ELECTRICAL_LINE_CONNECTION_SET
+  const lines = () => events.filter(([event]) => event === set);
   init(1n, 0);
   const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
   update(1n, 0.05);
-  assert.deepEqual(events, [[set, 9, 0]]);
+  assert.deepEqual(lines(), [[set, 9, 0]]);
   given["LINE CONNECTION ON:9"] = 0, run();
-  assert.equal(events.length, 1);
+  assert.equal(lines().length, 1);
   given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
-  assert.deepEqual(events[1], [set, 9, 1]);
+  assert.deepEqual(lines()[1], [set, 9, 1]);
+});
+
+test("it switches the simulator's fuel pumps and valves, and fills its tanks", () => {
+  const given = { "ELECTRICAL MASTER BATTERY:1": 1, "ELECTRICAL MASTER BATTERY:2": 1, "SIM ON GROUND": 1,
+    "FUEL WEIGHT PER GALLON": 6.7 };
+  for (let n = 1; n <= 6; n++) given["FUELSYSTEM TANK QUANTITY:" + n] = 20;
+  const { own, events, init, update } = load(given);
+  const pump = 0x10000 + 1656, valve = 0x10000 + 1660;                 // FUELSYSTEM_PUMP_SET, FUELSYSTEM_VALVE_SET
+  const run = seconds => { for (let i = 0; i < seconds * 20; i++) update(1n, 0.05); };
+  init(1n, 0), Object.assign(own, { DO328_FUEL_XFEED: 1, DO328_REFUEL_QTY: 1, DO328_CONDITION_L: 76.7 });
+  run(3);
+  const told = event => new Set(events.filter(one => one[0] === event).map(one => one.slice(1).join()));
+  assert.deepEqual([...told(pump)].sort(), ["3,1", "4,1"]);
+  assert.deepEqual([...told(valve)], ["3,1"]);
+  assert.equal(given["FUELSYSTEM TANK QUANTITY:5"], 20);
+  own.DO328_REFUEL_QTY = 2, run(20), own.DO328_REFUEL_QTY = 1;
+  Object.assign(own, { DO328_REFUEL_MASTER: 1, DO328_REFUEL_TRUCK: 1, DO328_REFUEL_VALVE_LH: 1 });
+  run(10);
+  assert.ok(given["FUELSYSTEM TANK QUANTITY:5"] > 25 && given["FUELSYSTEM TANK QUANTITY:6"] === 20);
 });

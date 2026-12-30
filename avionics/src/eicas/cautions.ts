@@ -1,7 +1,7 @@
 /** The amber messages whose condition the simulator can tell. `held` and `page` are from the message tables of AOM
  * volume 2; the engine-off rules of pages 86 to 88 are part of the conditions. Where the page gives no value or our
  * model has no such part, "estimate" says so. */
-import { LOW_FEED, LOW_FUEL } from "./engine.ts";
+import { LOW_FEED } from "./engine.ts";
 import { on, type Message } from "./message.ts";
 import { type Plane, RUNS } from "./plane.ts";
 import type { Side } from "./sources.ts";
@@ -17,8 +17,12 @@ const news = (plane: Plane, one: Side) => on(plane.ground) || running(one);
 /** Volts under which a bus of direct or of alternating current has failed, PDF pages 239 to 241. */
 const DIRECT = 18, ALTERNATING = 98;
 const flap = (plane: Plane) => Math.max(plane.flapLeft, plane.flapRight);
-/** The side that the fuel goes to while the cross-feed is open: 0 LH feeds the right engine (page 374). */
-const fedAcross = (plane: Plane, index: number) => plane.crossFeed === (index ? 0 : 2);
+/** Degrees Celsius that the fuel may have in the tanks and behind the heaters (pages 373 and 374). */
+const TANK_HEAT = [-38, 55] as const, FEED_HEAT = [3, 58] as const;
+const beyond = (value: number, [low, high]: readonly [number, number]) => value < low || value > high;
+/** One message for both sides. */
+const either = (test: (one: Side, plane: Plane) => boolean) =>
+  (plane: Plane, one: Side, other: Side) => test(one, plane) || test(other, plane);
 
 export const CAUTIONS: readonly Message[] = [
   // engines and propellers
@@ -42,23 +46,30 @@ export const CAUTIONS: readonly Message[] = [
   { words: "FLAP OVERSPEED", held: "", page: 328,
     when: plane => plane.speed > (flap(plane) > 21 ? 160 : flap(plane) > 13 ? 180 : flap(plane) > 1 ? 200 : 999) },
   { words: "RUDDER NOT LIMITED", held: "23", page: 330, when: plane => plane.speed > 160 && on(plane.rudderFree) },
-  // fuel
-  { words: "# FUEL LEVEL LOW", each: "LR", held: "123", page: 375, wait: 10,
-    when: (_plane, one) => one.fuel < LOW_FUEL },
-  { words: "# FEED TANK LOW", each: "LR", held: "23", page: 374,           // no feeder tank of its own: estimate
-    when: (_plane, one) => one.fuel < LOW_FEED },
-  { words: "# FUEL PRSS LOW", each: "LR", held: "1", page: 375,            // nothing burns: guards a missing value
-    when: (plane, one) => one.feed < 5 && !on(one.burning) && one.condition >= 10 && news(plane, one) },
+  // fuel: most of it is judged by our fuel system, its waiting times too (systems/core/src/fuel/signals.rs)
+  { words: "# FUEL LEVEL LOW", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.fuelLow) },
+  { words: "# FUEL LOW FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.lowFail) },
+  { words: "# FEED TANK LOW", each: "LR", held: "23", page: 374, when: (_plane, one) => one.feeder < LOW_FEED },
+  { words: "# FUEL QTY FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.fuelFail) },
+  { words: "# FUEL PRSS LOW", each: "LR", held: "1", page: 375,            // not with the lever on FUEL OFF: estimate
+    when: (plane, one) => one.feed < 5 && one.condition >= 10 && news(plane, one) },
   { words: "# FUEL SOV CLSD", each: "LR", held: "12", page: 376, wait: 5,
     when: (plane, one) => !on(one.valve) && news(plane, one) },
+  { words: "# FUEL SOV FAIL", each: "LR", held: "12", page: 376, when: (_plane, one) => on(one.valveFail) },
+  { words: "# FUEL TRANSFER", each: "LR", held: "2", page: 376, when: (_plane, one) => on(one.transfer) },
   { words: "FUEL ASYM", held: "23", page: 373, when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 210 },
-  { words: "FUEL JETPMP FAIL", held: "123", page: 373,                     // its fuel comes from the engine: estimate
-    when: (plane, one, other) => !plane.stopped && [one, other].some(it => !running(it) && !on(it.jetPumpOff)) },
-  { words: "FUEL JETPMP ON", held: "23", page: 373,
-    when: (plane, one, other) => [one, other].some((it, i) =>
-      fedAcross(plane, i) && running(it) && !on(it.jetPumpOff)) },
-  { words: "FUEL ELPMP ON", held: "23", page: 373,
-    when: (plane, one, other) => [one, other].some((it, i) => fedAcross(plane, i) && on(it.pump)) },
+  { words: "FUEL JETPMP FAIL", held: "123", page: 373,                     // engine-off rule: page 87
+    when: either((one, plane) => on(one.jetFail) && news(plane, one)) },
+  { words: "FUEL JETPMP ON", held: "23", page: 373, when: either(one => on(one.jetAcross)) },
+  { words: "FUEL ELPMP FAIL", held: "23", page: 373, when: either(one => on(one.pumpFail)) },
+  { words: "FUEL ELPMP ON", held: "23", page: 373, when: either(one => on(one.pumpAcross)) },
+  { words: "FUEL XFEED PMP", held: "23", page: 374, when: either(one => on(one.jetAcross) || on(one.pumpAcross)) },
+  { words: "FUEL XFEED FAIL", held: "2", page: 374, when: plane => on(plane.crossFail) },
+  { words: "FUEL TANK TEMP", held: "23", page: 374, when: either(one => beyond(one.tankHeat, TANK_HEAT)) },
+  { words: "FUEL FEED TEMP", held: "23", page: 373,                        // behind a cold heater no news: estimate
+    when: either(one => running(one) && beyond(one.feedHeat, FEED_HEAT)) },
+  { words: "FUEL FILT BYPASS", held: "23", page: 373, when: either(one => on(one.filter)) },
+  { words: "FUEL CONN VLV OPEN", held: "23", page: 373, when: plane => on(plane.connected) },
   // electrics
   { words: "# DC GEN FAIL", each: "LR", held: "123", page: 240,
     when: (plane, one) => on(one.generatorFail) && news(plane, one) },

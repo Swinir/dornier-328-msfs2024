@@ -76,10 +76,25 @@ test("FUEL SET: a second push on FUEL, LMAN sets the count and CALC shows it", (
 
 test("FUEL: pumps, valves and the low feeder", () => {
   assert.equal(seen("ELPMP ON", "FUEL", { pump1: 1 }), "cyan");
-  assert.equal(seen("JETPMP OFF", "FUEL", { jetOff2: 1 }), "amber");
+  // PDF page 378: switched off is blue, failed and still pushing across are amber
+  assert.equal(seen("JETPMP OFF", "FUEL", { jetOff2: 1 }), "cyan");
+  assert.equal(seen("JETPMP FAIL", "FUEL", { jetFail2: 1 }), "amber");
+  assert.equal(seen("ELPMP ON", "FUEL", { pump1: 1, pumpAcross1: 1 }), "amber");
+  assert.equal(seen("FAIL", "FUEL"), undefined);
+  assert.equal(seen("FAIL", "FUEL", { crossFail: 1 }), "amber");
+  assert.equal(seen("FAIL", "ENGINE", { valveFail1: 1 }), "amber");
+  assert.equal(seen("4000", "FUEL", { chosen: 4000 }), "white");
   // in the feeder amber, in the sum below it white
-  assert.ok(parts("FUEL", { fuel1: 60 }).some(part => part.kind === "words" && part.words === "60"
+  assert.ok(parts("FUEL", { feeder1: 60 }).some(part => part.kind === "words" && part.words === "60"
     && part.how.colour === "amber"));
+});
+
+test("FUEL: a failed gauge takes the drawing of the tanks away", () => {
+  assert.equal(seen("633", "FUEL", { fuelShown1: 1, fuelShown2: 1 }), undefined);
+  assert.deepEqual([seen("KG C", "FUEL", { fuelShown1: 1 }), seen("880", "FUEL", { fuelShown1: 1 })],
+    ["white", "amber"]);
+  assert.equal(quantity({ ...SAMPLES.map, fuelShown1: 2 }, 1), undefined);
+  assert.equal(seen("----", "FUEL", { fuelShown1: 2 }), "amber");
 });
 
 test("ELECTR: each bus has its own colour, and the transformer rectifier fails only when asked for", () => {

@@ -64,12 +64,14 @@ export function engine(now: Now): Parts {
     }),
     XS.map((x, i) => {
       const side = (i + 1) as 1 | 2, open = on(now[`valve${side}`]), feed = now[`feed${side}`];
+      const stuck = on(now[`valveFail${side}`]);
       return [
         line([[x, 470], [x, 706]], { colour: open ? "green" : "white" }),
         on(now[`igniting${side}`]) && note("IGN", x, 466, "cyan"),
         value((now[`flow${side}`] * KILOGRAMS).toFixed(0), x, 526, 74),
         runs[i] > 0.5 && feed < LOW && note("PRSS LOW", x, 580, "amber"),
-        valve(x, 648, open, "up", open ? "green" : "amber", 25), words("FUEL", x, 726),
+        valve(x, 648, open, "up", stuck ? "amber" : "green", 25),
+        stuck && note("FAIL", x, 686, "amber"), words("FUEL", x, 726),
       ];
     }),
     words("FF KG/HR", 252, 526),

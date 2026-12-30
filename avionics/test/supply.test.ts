@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DISPLAYS } from "../src/displays.ts";
-import { fed } from "../src/kit/supply.ts";
+import { fed, running } from "../src/kit/supply.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const RUNS = { "L:DO328_SYSTEMS_STEPS": 100 };
@@ -28,6 +28,7 @@ test("one with two feeds lives on either", () => {
 test("without our systems the simulator's circuit decides", () => {
   assert.equal(fed("ESS:A11", in_({ "CIRCUIT GENERAL PANEL ON": 1 })), 1);
   assert.equal(fed("ESS:A11", in_({})), 0);
+  assert.deepEqual([running(in_(RUNS)), running(in_({}))], [true, false]);
 });
 
 test("a lost bus 2 takes the first officer's screens, a lost essential bus the captain's", () => {

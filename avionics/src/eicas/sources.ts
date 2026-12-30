@@ -1,6 +1,7 @@
 /** What the engine display reads. Names are in the 2024 SDK, "Simulation Variables"; the variables of ours are the
  * controls of data/cockpit-controls.json (a lit button is 1 when its first word is lit: OFF, MAN or ON). */
 import type { Source, Values } from "../kit/display.ts";
+import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
@@ -17,13 +18,22 @@ export const EACH = {
   oilHeat: numbered("GENERAL ENG OIL TEMPERATURE", "celsius"),
   oilPress: numbered("GENERAL ENG OIL PRESSURE", "psi"),
   flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
-  fuel: numbered("FUELSYSTEM TANK WEIGHT", "pounds"),            // tank 1 is the left wing's, 2 the right wing's
-  feed: numbered("FUELSYSTEM ENGINE PRESSURE", "psi"),
+  // the fuel system is ours: systems/sim/src/fuel/results.rs
+  fuel: (n: Two) => quantity(n, "pounds"),
+  feeder: (n: Two) => tank("feeder", n, "pounds"),
+  fuelShown: (n: Two) => result("QTY_#_SHOWN", n),               // 0 gauged, 1 calculated, 2 nothing
+  fuelFail: (n: Two) => result("QTY_#_FAIL", n), fuelInexact: (n: Two) => result("QTY_#_ACCUR", n),
+  fuelLow: (n: Two) => result("LEVEL_LOW_#", n), lowFail: (n: Two) => result("LOW_#_FAIL", n),
+  feed: inlet, valve: shutOff, valveFail: (n: Two) => result("SOV_#_FAIL", n),
+  pump: electric, pumpFail: (n: Two) => result("ELPMP_#_FAIL", n), pumpAcross: (n: Two) => result("ELPMP_#_XFEED", n),
+  jetFail: (n: Two) => result("JETPMP_#_FAIL", n), jetAcross: (n: Two) => result("JETPMP_#_XFEED", n),
+  transfer: (n: Two) => result("TRANSFER_#", n), filter: (n: Two) => result("FILTER_#", n),
+  tankHeat: (n: Two) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
+  feedHeat: (n: Two) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
   blade: numbered("PROP BETA", "degrees"),
   sync: numbered("PROP SYNC ACTIVE", "bool"),
   igniting: numbered("TURB ENG IS IGNITING", "bool"),
   burning: numbered("GENERAL ENG COMBUSTION", "bool"),
-  valve: numbered("GENERAL ENG FUEL VALVE", "bool"),
   power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
   // the electrics are ours: systems/sim/src/writes.rs
   generatorFail: (n: Two): Source => [`L:DO328_ELEC_GEN_${HAND[n - 1]}_FAIL`, "number"],
@@ -37,10 +47,8 @@ export const EACH = {
   pitot: numbered("PITOT HEAT SWITCH", "enum"),
   intake: numbered("ENG ANTI ICE", "bool"),
   bleed: numbered("BLEED AIR ENGINE", "bool"),
-  pump: (n: Two): Source => [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"],
   condition: (n: Two): Source => [`L:DO328_CONDITION_${LETTER[n - 1]}`, "number"],
   alternatorOff: lit("ELEC_ALT"),
-  jetPumpOff: lit("FUEL_JETPMP"),
   packOff: lit("AIR_PACK"),
   iceBleedOff: lit("ICE_BLEED"),
   horns: lit("ICE_HORNS"),
@@ -91,7 +99,7 @@ export const ONE = {
   beacon: ["ELT ACTIVATED", "bool"],
   steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), rudderFree: own("RUDDER_LIMIT"),
   testConfig: own("TEST_TO_CONF"),
-  crossFeed: own("FUEL_XFEED"),                                  // 0 LH, 1 OFF, 2 RH
+  crossFeed: own("FUEL_XFEED_FLOW_LEVEL"), crossFail: own("FUEL_XFEED_FAIL"), connected: own("FUEL_CONN_VLV"),
   hydMainOff: own("HYD_MAIN"), hydStandby: own("HYD_STBY_PUMP"), // 0 OFF, 1 AUTO, 2 MAN
   hydValve: own("HYD_VALVE"),                                    // 0 ALL, 1 AUTO, 2 ROLL
   iceCycle: own("ICE_CYCLE"),                                    // 0 S, 1 OFF, 2 F

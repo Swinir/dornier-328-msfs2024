@@ -1,6 +1,7 @@
 /** What a radio management unit reads, and the values it is drawn with outside the simulator. Unit 1 has COM 1, NAV 1
  * and ADF 1, unit 2 the second ones; the 1/2 key shows those of the other side, so each unit reads both. */
 import type { Source, Values } from "../kit/display.ts";
+import { quantity, result } from "../kit/fuel.ts";
 
 const number = (name: string): Source => [name, "number"];
 
@@ -24,7 +25,8 @@ const EACH = {
   tq: (n: number) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
   np: (n: number) => [`PROP MAX RPM PERCENT:${n}`, "percent"], itt: (n: number) => [`TURB ENG ITT:${n}`, "celsius"],
   // The gas generator of the model is this engine's NH.
-  nh: (n: number) => [`TURB ENG N1:${n}`, "percent"], fuel: (n: number) => [`FUELSYSTEM TANK WEIGHT:${n}`, "kilograms"],
+  nh: (n: number) => [`TURB ENG N1:${n}`, "percent"], fuel: (n: number) => quantity(n as Two, "kilograms"),
+  fuelShown: (n: number) => result("QTY_#_SHOWN", n as Two),                       // 0 gauged, 1 calculated, 2 none
   igniting: (n: number) => [`TURB ENG IS IGNITING:${n}`, "bool"],
   flow: (n: number) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
   oilHeat: (n: number) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
@@ -76,7 +78,8 @@ function sample(changed: Partial<Now> = {}): Values<Read> {
     ...both("dme", 57.2), ...both("radial", 191), ...both("course", 5), ...both("toFrom", 1), ...both("cdi", 25),
     ...both("gsi", 0), ...both("adf", 278, 429.5), ...both("adfThere", 1), ...both("adfSignal", 60),
     ...both("beacon", 330), ...both("tq", 85.2, 84.7), ...both("np", 99.8), ...both("itt", 745, 740),
-    ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("igniting", 0), ...both("flow", 600, 610),
+    ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("fuelShown", 0),
+    ...both("igniting", 0), ...both("flow", 600, 610),
     ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("batteryFail", 0),
     code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0, cabin: 5000,
     pressure: 5.5, standbyPitot: 1, emergency: 0, tcas: 2, view: 0, absolute: 0, ...changed,

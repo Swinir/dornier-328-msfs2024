@@ -2,14 +2,18 @@
 import { both, type Seen, type Side, type Whole } from "./sources.ts";
 
 const RUNNING: Side = {
-  tq: 82.3, np: 80.8, itt: 680, nh: 95.5, oilHeat: 82, oilPress: 60, flow: 727, fuel: 1873, feed: 25, blade: 35,
+  tq: 82.3, np: 80.8, itt: 680, nh: 95.5, oilHeat: 82, oilPress: 60, flow: 727, fuel: 1873,
+  feeder: 187, fuelShown: 0, fuelFail: 0,
+  fuelInexact: 0, fuelLow: 0, lowFail: 0, valveFail: 0, pumpFail: 0, pumpAcross: 0, jetFail: 0, jetAcross: 0,
+  transfer: 0, filter: 0, tankHeat: -10, feedHeat: 30, feed: 20, blade: 35,
   sync: 1, igniting: 0, burning: 1, valve: 1, power: 78, pitot: 1, generatorFail: 0,
-  intake: 0, bleed: 1, pump: 0, condition: 76.7, alternatorFail: 0, alternatorOff: 0, jetPumpOff: 0,
+  intake: 0, bleed: 1, pump: 0, condition: 76.7, alternatorFail: 0, alternatorOff: 0,
   batteryFail: 0, inverter: 1, busVolts: 28, extraVolts: 28, phaseVolts: 115, inverterVolts: 115,
   packOff: 0, iceBleedOff: 0, horns: 0, propHeat: 1, ecuManual: 0,
 };
 const STOPPED: Partial<Side> = {
-  tq: 0, np: 0, itt: 22, nh: 0, oilHeat: 21, oilPress: 0, flow: 0, feed: 0, blade: 77, sync: 0, burning: 0, valve: 0,
+  tq: 0, np: 0, itt: 22, nh: 0, oilHeat: 21, oilPress: 0, flow: 0, feed: 0, jetFail: 1, tankHeat: 18,
+  feedHeat: 18, blade: 77, sync: 0, burning: 0, valve: 0,
   power: 0, alternatorFail: 1, busVolts: 24.4, extraVolts: 0, phaseVolts: 0, pitot: 0, condition: 0,
 };
 const CRUISE: Whole = {
@@ -18,7 +22,8 @@ const CRUISE: Whole = {
   cabinPressure: 6.6, cabinKnob: 50, aileronTrim: 0, rudderTrim: 8, elevatorTrim: 2.5, flapLeft: 0, flapRight: 0,
   flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, antiSkid: 1, ice: 0, standbyPitot: 1,
   essentialVolts: 28, autofeather: 0, autopilot: 1, yawDamper: 1, director: 1, apu: 0, apuSpeed: 0, apuGenerator: 0, apuGenerating: 0,
-  door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, rudderFree: 0, testConfig: 0, crossFeed: 1,
+  door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, rudderFree: 0, testConfig: 0, crossFeed: 0,
+  crossFail: 0, connected: 0,
   hydMainOff: 0, hydStandby: 1, hydValve: 1, iceCycle: 1, iceSingle: 0, iceTest: 0, cabinManual: 0,
   crossBleed: 0, oxygenOff: 0, sourceSg: 1, sourceAtt: 1, sourceDau: 1, sourceAdc: 1,
 };
@@ -40,12 +45,12 @@ export const SAMPLES: Readonly<Record<string, Seen>> = {
   },
   /** The right engine has lost its oil and much else is wrong. */
   trouble: {
-    ...both({ ...RUNNING, tq: 104.6, itt: 812, nh: 99.1, fuel: 160, propHeat: 0, sync: 0 }, {
-      ...STOPPED, np: 38.5, itt: 310, nh: 24.8, oilHeat: 119, oilPress: 12, fuel: 960, condition: 76.7, blade: 60,
-      valve: 1, propHeat: 0, intake: 1, pitot: 0,
+    ...both({ ...RUNNING, tq: 104.6, itt: 812, nh: 99.1, fuel: 160, feeder: 160, fuelLow: 1, propHeat: 0, sync: 0 }, {
+      ...STOPPED, np: 38.5, itt: 310, nh: 24.8, oilHeat: 119, oilPress: 12, fuel: 960, feeder: 187, fuelLow: 0,
+      condition: 76.7, blade: 60, valve: 1, propHeat: 0, intake: 1, pitot: 0,
     }), ...CRUISE,
     altitude: 9000, height: 7000, speed: 188, outside: -12, cabinAltitude: 5400, cabinRate: 450, ice: 4, iceCycle: 0,
-    aileronTrim: -30, rudderTrim: 45, elevatorTrim: 5, flapLeft: 9, flapRight: 9, flapLever: 1, crossFeed: 2,
+    aileronTrim: -30, rudderTrim: 45, elevatorTrim: 5, flapLeft: 9, flapRight: 9, flapLever: 1, crossFeed: 1,
     hydStandby: 2, hydValve: 2, steeringOff: 1, oxygenOff: 1, sourceSg: 0, cabinManual: 1, autopilot: 0,
     rudderFree: 1, antiSkid: 0,
   },

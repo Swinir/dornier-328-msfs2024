@@ -57,21 +57,59 @@ faults! {
     ShortEssential = "SHORT_ESS",
     /// The relay between the main buses does not close.
     Tie = "DC_TIE",
+    /// The left jet pump gives nothing.
+    JetPump1 = "JETPMP_LH",
+    /// The right one.
+    JetPump2 = "JETPMP_RH",
+    /// The left electric fuel pump gives nothing.
+    ElectricPump1 = "ELPMP_LH",
+    /// The right one.
+    ElectricPump2 = "ELPMP_RH",
+    /// AUTO does not start the left electric fuel pump.
+    PumpAuto1 = "ELPMP_AUTO_LH",
+    /// Nor the right one.
+    PumpAuto2 = "ELPMP_AUTO_RH",
+    /// The pumps between the tanks of the left wing stand still.
+    Transfer1 = "FUEL_TRANSFER_LH",
+    /// Those of the right wing.
+    Transfer2 = "FUEL_TRANSFER_RH",
+    /// The left fuel gauge does not answer.
+    Gauge1 = "FUEL_QTY_LH",
+    /// The right one.
+    Gauge2 = "FUEL_QTY_RH",
+    /// One sensor of the left fuel gauge is broken.
+    Sensor1 = "FUEL_SENSOR_LH",
+    /// One of the right one.
+    Sensor2 = "FUEL_SENSOR_RH",
+    /// The low level sensors of the left wing do not answer.
+    LowSensor1 = "FUEL_LOW_LH",
+    /// Those of the right wing.
+    LowSensor2 = "FUEL_LOW_RH",
+    /// The left fuel shut-off valve stays where it is.
+    ShutOff1 = "FUEL_SOV_LH",
+    /// The right one.
+    ShutOff2 = "FUEL_SOV_RH",
+    /// The fuel crossfeed valve stays where it is.
+    Crossfeed = "FUEL_XFEED",
+    /// The left engine's fuel filter is blocked.
+    FuelFilter1 = "FUEL_FILTER_LH",
+    /// The right one's.
+    FuelFilter2 = "FUEL_FILTER_RH",
 }
 
 /// The failures present now.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Faults(u64);
+pub struct Faults(u128);
 
 impl Faults {
     /// Whether this one is there.
     pub fn has(self, fault: Fault) -> bool {
-        self.0 & (1 << fault as u32) != 0
+        self.0 & (1u128 << fault as u32) != 0
     }
 
     /// Makes it come or go.
     pub fn set(&mut self, fault: Fault, there: bool) {
-        self.0 = self.0 & !(1 << fault as u32) | u64::from(there) << fault as u32;
+        self.0 = self.0 & !(1u128 << fault as u32) | u128::from(there) << fault as u32;
     }
 }
 
@@ -81,7 +119,7 @@ mod tests {
 
     #[test]
     fn each_is_on_its_own() {
-        assert!(Fault::ALL.len() <= 64);
+        assert!(Fault::ALL.len() <= 128);
         for &one in Fault::ALL {
             let mut faults = Faults::default();
             faults.set(one, true);

@@ -1,6 +1,6 @@
 /** The SYS MAINT and SENSOR DATA pages. AOM volume 2, PDF pages 609 to 611. */
 import type { Choices } from "./choices.ts";
-import { quantity, split } from "./fuel.ts";
+import { split, tanks } from "./fuel.ts";
 import { line, type Parts, words } from "./parts.ts";
 import type { Now } from "./sources.ts";
 import { brakes } from "./sys_hydr.ts";
@@ -35,7 +35,7 @@ export const bits = (value: number): string => Math.min(65535, Math.max(0, Math.
 /** The computers' words as they come. The aircraft's own labels, filled with the values that the simulator has: an
  * estimate, as the manual does not tell what the bits mean. The other words rest at a fixed value. */
 export function sensors(now: Now): Parts {
-  const [one, two] = [split(quantity(now, 1) ?? 0), split(quantity(now, 2) ?? 0)];
+  const [one, two] = [tanks(now, 1) ?? split(0), tanks(now, 2) ?? split(0)];
   const shut = (way: number): number => way > 1 ? 0 : 1;
   const doors = [now.door0, now.door1, now.door2, now.exit1, now.exit2]
     .reduce((sum, way, i) => sum + shut(way) * 2 ** i, 0);

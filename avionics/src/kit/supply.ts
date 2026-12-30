@@ -15,8 +15,11 @@ const LEAST = 12;
  * load leaves the screens readable. */
 const RUNNING = "L:DO328_SYSTEMS_STEPS", OTHERWISE = "CIRCUIT GENERAL PANEL ON";
 
+/** Whether our systems run. */
+export const running = (ask: (name: string, unit: string) => number): boolean => ask(RUNNING, "number") > 0;
+
 export function fed(supply: string, ask: (name: string, unit: string) => number): number {
-  if (!(ask(RUNNING, "number") > 0)) return ask(OTHERWISE, "bool") > 0.5 ? 1 : 0;
+  if (!running(ask)) return ask(OTHERWISE, "bool") > 0.5 ? 1 : 0;
   return supply.split(" ").some(feed => {
     const [bus, breaker] = feed.split(":");
     return ask(`L:DO328_DC_${bus}_VOLTS`, "number") >= LEAST
