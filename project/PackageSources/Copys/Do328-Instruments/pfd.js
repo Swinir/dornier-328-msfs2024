@@ -346,7 +346,13 @@
     steeringOff: own3("NWS"),
     pusherOff: own3("STICK_PUSHER"),
     rudderFree: own3("RUDDER_LIMIT"),
-    testConfig: own3("TEST_TO_CONF"),
+    // the take-off configuration and phase: systems/sim/src/warnings/results.rs
+    takeoffPhase: own3("PHASE_TAKEOFF"),
+    wrongFlaps: own3("TO_CONF_FLAPS"),
+    wrongTrim: own3("TO_CONF_TRIM"),
+    wrongProps: own3("TO_CONF_PROPS"),
+    wrongBrake: own3("TO_CONF_BRAKE"),
+    wrongFeather: own3("TO_CONF_FEATHER"),
     crossFeed: own3("FUEL_XFEED_FLOW_LEVEL"),
     crossFail: own3("FUEL_XFEED_FAIL"),
     connected: own3("FUEL_CONN_VLV"),
@@ -399,7 +405,6 @@
       this.air = 0;
       this.wheels = 0;
       this.flown = false;
-      this.takeoff = false;
       this.landing = false;
       this.ran = [false, false];
     }
@@ -412,9 +417,6 @@
       const low = ground3 || this.air < LONG && seen2.altitude < this.field + CLIMBED;
       const landed = ground3 && this.flown && left5.np < 70 && right3.np < 70;
       this.flown = !ground3 || this.flown && !landed;
-      const strong = left5.tq >= 51 && right3.tq >= 51;
-      if (strong && seen2.speed >= 70 && ground3) this.takeoff = true;
-      if (left5.tq <= 50 || right3.tq <= 50 || seen2.speed <= 70 || !low) this.takeoff = false;
       const down3 = Math.min(seen2.gearLeft, seen2.gearNose, seen2.gearRight) > 99;
       if (left5.tq < 51 && right3.tq < 51 && down3 && seen2.height < 300 && !ground3) this.landing = true;
       if (left5.tq >= 51 || right3.tq >= 51 || !down3 || seen2.height >= 310 || this.wheels >= 5 || ground3 && seen2.speed <= 70) this.landing = false;
@@ -426,12 +428,10 @@
       return __spreadProps(__spreadValues({}, seen2), {
         sides: sides3,
         stopped,
-        phases: [ground3 && stopped, this.takeoff, this.landing],
+        phases: [ground3 && stopped, seen2.takeoffPhase > 0.5, this.landing],
         low,
         landed,
-        failed: [failed2[0], failed2[1]],
-        leaving: ground3 && (seen2.testConfig > 0.5 || left5.power > 60 && right3.power > 60)
-        // 60 %: estimate
+        failed: [failed2[0], failed2[1]]
       });
     }
   };
@@ -685,7 +685,7 @@
       // while it speeds up or down: estimate
       when: (plane) => on(plane.apu) ? plane.apuSpeed < 95 : plane.apuSpeed > 5
     },
-    { words: "P-BRK ON", held: "2", page: 708, when: (plane) => on(plane.parkingBrake) && !plane.leaving },
+    { words: "P-BRK ON", held: "2", page: 708, when: (plane) => on(plane.parkingBrake) && !on(plane.wrongBrake) },
     // autopilot, PDF page 154
     {
       words: "AP OFF-YD/FD AVAIL",
@@ -722,10 +722,6 @@
     { words: "DAU 1-2 REV", held: "", page: 671, when: (plane) => plane.sourceDau !== 1 },
     { words: "ELT ACTIV", held: "", page: 673, when: (plane) => on(plane.beacon) }
   ];
-
-  // src/kit/trim.ts
-  var TAB = { down: 5, up: 15 };
-  var tab = (percent) => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
 
   // src/eicas/scales.ts
   var TORQUE = [[0, 0], [100, 270], [120, 297]];
@@ -866,47 +862,6 @@
     return { sides: [made[0], made[1]], sync: synchronised(plane.sides[0], plane.sides[1]) };
   }
 
-  // src/eicas/flight.ts
-  var PITCH = { low: -TAB.down, high: TAB.up, from: 4.5, to: 10.5 };
-  var DETENTS = [0, 12, 20, 32];
-  var Cabin = class {
-    step(plane, seconds) {
-      if (told2(plane)) return plane.cabinHeat;
-      const blown = plane.sides.some((one) => one.nh > 64 && on(one.bleed) && !on(one.packOff));
-      const wanted = blown ? 18 + clamp(plane.cabinKnob, 0, 100) * 0.12 : clamp(plane.outside, -40, 50);
-      this.heat = this.heat === void 0 ? wanted : follow(this.heat, wanted, seconds, blown ? 300 : 1800);
-      return this.heat;
-    }
-  };
-  function flight(plane, heat3, takeoff2, takeoffFlaps) {
-    const cabin3 = cabinOf(plane), rate = clamp(nearest(cabin3.rate, 50), -9950, 9950);
-    const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
-    const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
-    const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
-    const angles = [plane.flapLeft, plane.flapRight].map((it) => clamp(it, 0, 32));
-    const colours = angles.map((it) => takeoff2 && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
-    return {
-      cabin: {
-        altitude: String(clamp(nearest(cabin3.altitude, 50), -1e3, 25e3) || 0),
-        climbs: rate >= 0,
-        rate: String(Math.abs(rate)),
-        heat: heat3.toFixed(0)
-      },
-      trims: {
-        aileron: clamp(plane.aileronTrim / 100, -1, 1),
-        rudder: clamp(plane.rudderTrim / 100, -1, 1),
-        elevator,
-        band: band3,
-        colour: band3 && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white"
-      },
-      flaps: {
-        angles: [angles[0], angles[1]],
-        colours: [colours[0], colours[1]],
-        asked: angles.some((it) => Math.abs(it - asked) > 0.5) ? asked : void 0
-      }
-    };
-  }
-
   // src/eicas/cautions.ts
   var running3 = (one) => one.nh >= RUNS;
   var turning = (one) => one.np >= RUNS;
@@ -948,31 +903,13 @@
       words: "AUTOFEATHER BUTTON",
       held: "1",
       page: 980,
-      when: (plane, one, other) => plane.height < 1e3 && !on(plane.autofeatherButton) && turning(one) && turning(other)
+      when: (plane, one, other) => on(plane.wrongFeather) || plane.height < 1e3 && !on(plane.autofeatherButton) && turning(one) && turning(other)
     },
-    // take-off configuration, PDF page 682
-    {
-      words: "FLAPS",
-      held: "23",
-      page: 328,
-      // take-off is with 12: volume 1, page 67
-      when: (plane) => plane.leaving && Math.abs(flap(plane) - 12) > 1
-    },
-    {
-      words: "ELEV TRIM",
-      held: "23",
-      page: 652,
-      // the green band of page 644
-      when: (plane) => plane.leaving && (tab(plane.elevatorTrim) < PITCH.from || tab(plane.elevatorTrim) > PITCH.to)
-    },
-    {
-      words: "PROP SPEED",
-      held: "23",
-      page: 657,
-      // condition levers not at MAX: estimate
-      when: (plane, one, other) => plane.leaving && Math.min(one.condition, other.condition) < 95
-    },
-    { words: "P-BRK ON", held: "23", page: 708, when: (plane) => plane.leaving && on(plane.parkingBrake) },
+    // take-off configuration, PDF page 682: judged by the systems (systems/core/src/warnings/configuration.rs)
+    { words: "FLAPS", held: "23", page: 328, when: (plane) => on(plane.wrongFlaps) },
+    { words: "ELEV TRIM", held: "23", page: 652, when: (plane) => on(plane.wrongTrim) },
+    { words: "PROP SPEED", held: "23", page: 657, when: (plane) => on(plane.wrongProps) },
+    { words: "P-BRK ON", held: "23", page: 708, when: (plane) => on(plane.wrongBrake) },
     // flight controls
     {
       words: "FLAP OVERSPEED",
@@ -1420,6 +1357,51 @@
     pen.text("OIL\nPRSS", MIDDLE, 670, { size: 13.5 });
     pen.text("FF KG/HR", MIDDLE, 719.5, { size: 16 });
     pen.text("FQ   KG", MIDDLE, 746.5, { size: 16 });
+  }
+
+  // src/kit/trim.ts
+  var TAB = { down: 5, up: 15 };
+  var tab = (percent) => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
+
+  // src/eicas/flight.ts
+  var PITCH = { low: -TAB.down, high: TAB.up, from: 4.5, to: 10.5 };
+  var DETENTS = [0, 12, 20, 32];
+  var Cabin = class {
+    step(plane, seconds) {
+      if (told2(plane)) return plane.cabinHeat;
+      const blown = plane.sides.some((one) => one.nh > 64 && on(one.bleed) && !on(one.packOff));
+      const wanted = blown ? 18 + clamp(plane.cabinKnob, 0, 100) * 0.12 : clamp(plane.outside, -40, 50);
+      this.heat = this.heat === void 0 ? wanted : follow(this.heat, wanted, seconds, blown ? 300 : 1800);
+      return this.heat;
+    }
+  };
+  function flight(plane, heat3, takeoff2, takeoffFlaps) {
+    const cabin3 = cabinOf(plane), rate = clamp(nearest(cabin3.rate, 50), -9950, 9950);
+    const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
+    const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
+    const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
+    const angles = [plane.flapLeft, plane.flapRight].map((it) => clamp(it, 0, 32));
+    const colours = angles.map((it) => takeoff2 && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
+    return {
+      cabin: {
+        altitude: String(clamp(nearest(cabin3.altitude, 50), -1e3, 25e3) || 0),
+        climbs: rate >= 0,
+        rate: String(Math.abs(rate)),
+        heat: heat3.toFixed(0)
+      },
+      trims: {
+        aileron: clamp(plane.aileronTrim / 100, -1, 1),
+        rudder: clamp(plane.rudderTrim / 100, -1, 1),
+        elevator,
+        band: band3,
+        colour: band3 && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white"
+      },
+      flaps: {
+        angles: [angles[0], angles[1]],
+        colours: [colours[0], colours[1]],
+        asked: angles.some((it) => Math.abs(it - asked) > 0.5) ? asked : void 0
+      }
+    };
   }
 
   // src/eicas/draw-flight.ts
@@ -1902,8 +1884,13 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     steeringOff: 0,
     pusherOff: 0,
     rudderFree: 0,
-    testConfig: 0,
     crossFeed: 0,
+    takeoffPhase: 0,
+    wrongFlaps: 0,
+    wrongTrim: 0,
+    wrongProps: 0,
+    wrongBrake: 0,
+    wrongFeather: 0,
     crossFail: 0,
     connected: 0,
     hydMainOff: 0,
@@ -2009,6 +1996,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   var CLICK = 1;
   var CAUTION = "MASTER CAUTION ACTIVE";
   var ANSWERED = "MASTER CAUTION ACKNOWLEDGED";
+  var CHIME = "L:DO328_NEW_CAUTION";
   function eicas(_side) {
     return display({
       width: 730,
@@ -2044,7 +2032,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         const answered = memory.answer.pressed(now.acknowledged);
         const { fresh, amber, window } = memory.alerts.step(plane, answered, clicks, seconds);
         const send = [];
-        if (fresh) send.push([ANSWERED, "bool", 0]);
+        if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);
         if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
         memory.lit = amber;
         for (const [name, knots] of menus.refs.bugs()) {
@@ -6176,7 +6164,7 @@ LBL`, x, y, left3),
       height: 240,
       rate: 10,
       sources: sources3,
-      power: ["ESS:B19", "supply"],
+      power: ["ESS:B19 COM1_HOT", "supply"],
       samples: { day: sample, audio: __spreadProps(__spreadValues({}, sample), { audio: 1, squelch: 1, com: 127.25, emergency: 1 }) },
       start: () => ({
         nav: false,

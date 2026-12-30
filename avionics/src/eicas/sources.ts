@@ -108,7 +108,9 @@ export const ONE = {
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],
   beacon: ["ELT ACTIVATED", "bool"],
   steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), rudderFree: own("RUDDER_LIMIT"),
-  testConfig: own("TEST_TO_CONF"),
+  // the take-off configuration and phase: systems/sim/src/warnings/results.rs
+  takeoffPhase: own("PHASE_TAKEOFF"), wrongFlaps: own("TO_CONF_FLAPS"), wrongTrim: own("TO_CONF_TRIM"),
+  wrongProps: own("TO_CONF_PROPS"), wrongBrake: own("TO_CONF_BRAKE"), wrongFeather: own("TO_CONF_FEATHER"),
   crossFeed: own("FUEL_XFEED_FLOW_LEVEL"), crossFail: own("FUEL_XFEED_FAIL"), connected: own("FUEL_CONN_VLV"),
   hydMainOff: own("HYD_MAIN"), hydStandby: own("HYD_STBY_PUMP"), // 0 OFF, 1 AUTO, 2 MAN
   hydValve: own("HYD_VALVE"),                                    // 0 ALL, 1 AUTO, 2 ROLL

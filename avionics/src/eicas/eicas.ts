@@ -16,6 +16,8 @@ import { SOURCES } from "./sources.ts";
 const CLICK = 1;
 /** The simulator has two variables for the master caution light that it leaves to the aircraft. */
 const CAUTION = "MASTER CAUTION ACTIVE", ANSWERED = "MASTER CAUTION ACKNOWLEDGED";
+/** For the single chime: our systems take it back to 0 (systems/sim/src/warnings/reads.rs). */
+const CHIME = "L:DO328_NEW_CAUTION";
 
 export function eicas(_side: number) {
   return display({
@@ -40,7 +42,7 @@ export function eicas(_side: number) {
       const { fresh, amber, window } = memory.alerts.step(plane, answered, clicks, seconds);
 
       const send: Orders[number][] = [];
-      if (fresh) send.push([ANSWERED, "bool", 0]);
+      if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);
       if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
       memory.lit = amber;
       for (const [name, knots] of menus.refs.bugs()) {

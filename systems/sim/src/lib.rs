@@ -7,6 +7,7 @@ use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
 mod air;
+mod cabin;
 mod engines;
 mod fuel;
 mod hydraulics;
@@ -16,7 +17,9 @@ mod reads;
 mod resets;
 mod supplies;
 mod tablet;
+mod trims;
 pub mod vars;
+mod warnings;
 mod writes;
 use vars::Vars;
 
@@ -37,6 +40,9 @@ struct Running {
     engines: engines::Link,
     fuel: fuel::Link,
     air: air::Link,
+    warnings: warnings::Link,
+    cabin: cabin::Link,
+    trims: trims::Trims,
 }
 
 impl Running {
@@ -57,6 +63,9 @@ impl Running {
             engines: engines::Link::new(vars),
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
+            warnings: warnings::Link::new(vars),
+            cabin: cabin::Link::new(vars),
+            trims: trims::Trims::new(vars),
         }
     }
 
@@ -88,6 +97,9 @@ impl Running {
         self.tablet.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
+        self.warnings.steps(vars, due, &self.electrics, &inputs.pulled);
+        self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
+        self.trims.step(vars, due, &self.electrics, &inputs.pulled);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }

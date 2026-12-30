@@ -2,7 +2,9 @@
  * (AOM volume 2, PDF pages 188, 189, 221 and 222; the look of its display from a photo).
  *
  * The transfer key moves the cursor between the two frequencies, and the double knob tunes the one with the cursor. A
- * click of MODES changes between normal and emergency: then no other unit tunes COM 1 and NAV 1. */
+ * click of MODES changes between normal and emergency: then no other unit tunes COM 1 and NAV 1.
+ *
+ * COM1_HOT is battery 2 by the button COM 1 HOT (PDF page 188); that it goes past the breaker is an estimate. */
 import { display, type Orders, Press, Turn, type Values } from "../kit/display.ts";
 import type { Pen } from "../kit/pen.ts";
 import { figures } from "./clearance_digits.ts";
@@ -25,7 +27,7 @@ const written = (mhz: number) => mhz >= 100 && mhz < 1000 ? (Math.floor(mhz * 10
 
 export function clearance(_side: number) {
   return display({
-    width: 500, height: 240, rate: 10, sources, power: ["ESS:B19", "supply"],
+    width: 500, height: 240, rate: 10, sources, power: ["ESS:B19 COM1_HOT", "supply"],
     samples: { day: sample, audio: { ...sample, audio: 1, squelch: 1, com: 127.25, emergency: 1 } },
     start: () => ({
       nav: false, swap: new Press(), sq: new Press(), navKey: new Press(), modes: new Turn(1),

@@ -25,6 +25,11 @@ test("one with two feeds lives on either", () => {
     fedBy(radio, { ESS: 24, BUS_1: 24 }, ["A23"])], [1, 1, 0, 1]);
 });
 
+test("the button COM 1 HOT keeps the clearance head alive on battery 2", () => {
+  const head = DISPLAYS.clearance(1).power![0];
+  assert.deepEqual([fedBy(head, { HOT_2: 24 }), fedBy(head, { HOT_2: 24, COM1_HOT: 24 })], [0, 1]);
+});
+
 test("without our systems the simulator's circuit decides", () => {
   assert.equal(fed("ESS:A11", in_({ "CIRCUIT GENERAL PANEL ON": 1 })), 1);
   assert.equal(fed("ESS:A11", in_({})), 0);
@@ -47,14 +52,15 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
     .filter((one: any) => one.clip?.startsWith("CTL_BREAKER_")).map((one: any) => [one.clip.slice(12), one.label]));
   const words: Record<string, string> = { pfd: "PFD", mfd: "MFD", eicas: "EICAS", rmu: "RMU", fms: "FMS", clock: "CLOCK",
     clearance: "CLR DLY", landing: "PRSS", standby: "STBY ATT" };
-  const written = readFileSync(new URL("../../systems/sim/src/writes.rs", import.meta.url), "utf8");
+  const written = ["writes", "supplies"].map(file =>
+    readFileSync(new URL(`../../systems/sim/src/${file}.rs`, import.meta.url), "utf8")).join();
   for (const { display, side } of read("../screens.json").screens) {
     const shown = DISPLAYS[display](side), supplies = [shown.power, ...Object.values(shown.sources)]
       .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0]);
     assert.equal(supplies.length, 1, display);
     for (const feed of supplies[0].split(" ")) {
       const [bus, breaker] = feed.split(":");
-      assert.ok(written.includes(`"${bus}"`) || written.includes(`"DC_${bus}_VOLTS"`), bus);
+      assert.ok(written.includes(`"${bus}"`) || written.includes(`DC_${bus}_VOLTS"`), bus);
       if (breaker) assert.ok(labels[breaker]?.includes(words[display]), `${display}: ${breaker} ${labels[breaker]}`);
     }
   }
