@@ -9,7 +9,7 @@ import { SAMPLES, sourcesOf } from "./rmu_sources.ts";
 export function rmu(side: number) {
   return display({
     width: 504, height: 688, rate: 15, sources: sourcesOf(side), samples: SAMPLES,
-    power: [side === 2 ? "BUS_2 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
+    power: [side === 2 ? "BUS_2:REAR_U1 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
     start: () => new Memory(side === 2 ? 2 : 1),
     step(now, memory, seconds) {
       const send = hands(now, memory, seconds);

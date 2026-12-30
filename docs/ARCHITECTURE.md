@@ -152,7 +152,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
 | `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance, not linked to the sim yet: what the buttons do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes in roll and pitch (`lateral.rs`, `vertical.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `HDG`, `VS`, `ALT` and `FLCH` can be chosen but have no law yet. |
 | `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
-| `systems/core/src/power.rs` | Asks for a system whether a breaker's place, a bus or an alternator's bus has power. |
+| `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
 | `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics. |
@@ -174,13 +174,18 @@ from `faults.rs`, makes that part fail for good. At 2 it fails until the crew do
 handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
 for what it must know itself: its lights, its starters and its electric fuel pumps.
 
-Each of the 182 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Those of the
-inverters, of the second generator's control unit, of the small buses and of the bars in the DC TIE and NON ESS buttons
-also stop their part; the others wait for the system that they feed. A new system asks `inputs.pulled.has("C10")`.
-`tests/breakers_test.py` compares the table with the 3D panels and the screens.
+Each of the 224 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Rows S and T hang
+behind the inverters (`Line::Inverter`), which take more the more hangs on them. Those of the inverters, of the
+generators' control units, of the ground unit for alternating current, of the small buses and of the bars in the DC TIE
+and NON ESS buttons also stop their part; the others stop what they feed, where we simulate it. A new system asks
+`power.fed("C10")`, or for two feeds `power.fed("X3") || power.fed("E16")`. The head of `breakers.rs` lists those of rows
+S to Z that only carry their load, since what they feed is not simulated. `tests/breakers_test.py` compares the table
+with the 3D panels and the screens.
 
 A dead bus or a pulled circuit breaker of ours darkens the
 screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the panels (`systems/sim/src/supplies.rs`).
+A trim whose signal has no power loses its pointer (`avionics/src/kit/trim.ts`), and a wiper stops
+(`data/model-behaviours.json`).
 For the lights that shine on something the module opens their line in the sim's own electrics with the event
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
 module does not run, the sim's circuit feeds them all.

@@ -2,7 +2,6 @@
 //! AOM volume 2, PDF pages 119 to 126 and 143 to 145.
 use super::sky::{PSI, altitude, pressure};
 use super::{Inputs, SIDES};
-use crate::electrics::Bus;
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
@@ -51,7 +50,7 @@ pub struct Control {
 impl Control {
     /// Where the rear valve goes, 0 to 1, in the automatic mode. `cabin` is the pressure inside in pascal.
     pub fn automatic(&mut self, inputs: &Inputs, power: Power, faults: Faults, cabin: f64, seconds: f64) -> f64 {
-        self.works = (power.fed("D5") || power.bus(Bus::Bus2)) && !faults.has(Fault::CabinControl);
+        self.works = (power.fed("D5") || power.fed("X6")) && !faults.has(Fault::CabinControl);
         if !self.works || inputs.pressure_manual {
             // it takes over from the pressure that it finds
             (self.held, self.learned, self.pace) = (cabin, 0.0, 0.0);

@@ -155,6 +155,38 @@
       ["BUS_2", "C28", "AHRS 2 PRI(F2)", "5", "BREAKER_C28"],
       ["BUS_2", "D27", "LDG LTS RH1", "3", "BREAKER_D27"],
       ["BUS_2", "D28", "LDG LTS RH2", "20", "BREAKER_D28"],
+      ["BUS_2", "U1", "RMU2 PRI(A24)", "5", "BREAKER_REAR_U1"],
+      ["BUS_2", "U2", "AUDIO 2", "2", "BREAKER_REAR_U2"],
+      ["BUS_2", "U3", "GPWS IND", "1", "BREAKER_REAR_U3"],
+      ["BUS_2", "U5", "ACCEL", "1", "BREAKER_REAR_U5"],
+      ["BUS_2", "V1", "ANTI COLL LTS", "3", "BREAKER_REAR_V1"],
+      ["BUS_2", "V2", "STROBE LTS", "5", "BREAKER_REAR_V2"],
+      ["BUS_2", "V3", "WING INSP LTS", "10", "BREAKER_REAR_V3"],
+      ["BUS_2", "V4", "BOARD LTS", "5", "BREAKER_REAR_V4"],
+      ["BUS_2", "V5", "DIMMER PRI(D3)", "15", "BREAKER_REAR_V5"],
+      ["BUS_2", "V7", "PROXI B", "5", "BREAKER_REAR_V7"],
+      ["BUS_2", "V8", "PROXI D", "5", "BREAKER_REAR_V8"],
+      ["BUS_2", "W1", "ENG TQ RH PRI(D24)", "3", "BREAKER_REAR_W1"],
+      ["BUS_2", "W3", "A-SKID SEC(C3)", "5", "BREAKER_REAR_W3"],
+      ["BUS_2", "W5", "WS HEAT FRONT RH", "2", "BREAKER_REAR_W5"],
+      ["BUS_2", "W6", "STBY PITOT HEAT", "10", "BREAKER_REAR_W6"],
+      ["BUS_2", "W7", "WIPER RH", "10", "BREAKER_REAR_W7"],
+      ["BUS_2", "W8", "EL-HORN RH", "2", "BREAKER_REAR_W8"],
+      ["BUS_2", "X1", "ECS PACK RH", "2", "BREAKER_REAR_X1"],
+      ["BUS_2", "X3", "X-BLEED PRI(E16)", "2", "BREAKER_REAR_X3"],
+      ["BUS_2", "X5", "ENG BLEED RH", "5", "BREAKER_REAR_X5"],
+      ["BUS_2", "X6", "CAB PRSS AUX(D5)", "3", "BREAKER_REAR_X6"],
+      ["BUS_2", "Y1", "APU START", "3", "BREAKER_REAR_Y1"],
+      ["BUS_2", "Y2", "APU ECU", "10", "BREAKER_REAR_Y2"],
+      ["BUS_2", "Y3", "APU GCU", "10", "BREAKER_REAR_Y3"],
+      ["BUS_2", "Y4", "APU PWR", "5", "BREAKER_REAR_Y4"],
+      ["BUS_2", "Y5", "APU BLEED", "2", "BREAKER_REAR_Y5"],
+      ["BUS_2", "Y6", "APU BLEED LEAK DET", "1", "BREAKER_REAR_Y6"],
+      ["BUS_2", "Z1", "AC EXT", "5", "BREAKER_REAR_Z1"],
+      ["BUS_2", "Z2", "GCU 1", "10", "BREAKER_REAR_Z2"],
+      ["BUS_2", "Z4", "WATER WASTE", "3", "BREAKER_REAR_Z4"],
+      ["BUS_2", "Z6", "REFUEL LH", "3", "BREAKER_REAR_Z6"],
+      ["BUS_2", "Z8", "SMOKE DET LAVAT", "1", "BREAKER_REAR_Z8"],
       ["NON_ESS_1", "F1", "AHRS1 PRI(A25)", "5", "BREAKER_WALL_L_F1"],
       ["NON_ESS_1", "F2", "AHRS2 AUX(C28)", "5", "BREAKER_WALL_L_F2"],
       ["NON_ESS_1", "F5", "WX RDR", "7.5", "BREAKER_WALL_L_F5"],
@@ -206,7 +238,17 @@
       ["NON_ESS_2", "R6", "GALLEY EQUIP", "3", "BREAKER_WALL_R_R6"],
       ["NON_ESS_2", "R7", "GALLEY PWR", "15", "BREAKER_WALL_R_R7"],
       ["NON_ESS_2", "R8", "PITOT HEAT RH", "10", "BREAKER_WALL_R_R8"],
-      ["NON_ESS_2", "R9", "AOA HEAT RH", "10", "BREAKER_WALL_R_R9"]
+      ["NON_ESS_2", "R9", "AOA HEAT RH", "10", "BREAKER_WALL_R_R9"],
+      ["NON_ESS_2", "X2", "FLOW MODE AUX(E3)", "2", "BREAKER_REAR_X2"],
+      ["NON_ESS_2", "X4", "CKPT TEMP CTL", "2", "BREAKER_REAR_X4"],
+      ["INV_BUS_1", "S1", "ELV TRIM IND LH", "1", "BREAKER_REAR_S1"],
+      ["INV_BUS_1", "S2", "AIL TRIM IND", "1", "BREAKER_REAR_S2"],
+      ["INV_BUS_1", "S5", "GPWS", "1", "BREAKER_REAR_S5"],
+      ["INV_BUS_1", "S7", "TCAS", "2", "BREAKER_REAR_S7"],
+      ["INV_BUS_2", "T1", "ELV TRIM IND RH", "1", "BREAKER_REAR_T1"],
+      ["INV_BUS_2", "T2", "RUDDER TRIM IND", "1", "BREAKER_REAR_T2"],
+      ["INV_BUS_2", "T5", "FDR", "1", "BREAKER_REAR_T5"],
+      ["INV_BUS_2", "T6", "CVR", "1", "BREAKER_REAR_T6"]
     ]
   };
 
@@ -872,7 +914,7 @@
           ["Flow", (now2) => minute(now2(pack2 + "_FLOW"))],
           ["Compressor", (now2) => degrees(now2(pack2 + "_HEAT"))],
           ["Its button", button("AIR_" + pack2)],
-          ...plugs(...side ? ["R2"] : ["E2", "L2"])
+          ...plugs(...side ? ["X1", "R2"] : ["E2", "L2"])
         ]
       }
     ];
@@ -916,7 +958,7 @@
       }
     ];
   }
-  var controlled = (now2) => powered("D5")(now2) || on(now2("DC_BUS_2_LIVE"));
+  var controlled = powered("D5", "X6");
   var middle2 = [
     {
       id: "apu",
@@ -925,7 +967,7 @@
       at: [2, 0],
       about: "The auxiliary power unit in the tail. On the ground it can give the air while the engines stand.",
       read: (now2) => on(now2("BLEED_APU")) ? { power: "live", values: ["Gives air"] } : { power: "dead", values: ["No air"] },
-      rows: [["Its air is in the ducts", (now2) => yes(now2("BLEED_APU"))]]
+      rows: [["Its air is in the ducts", (now2) => yes(now2("BLEED_APU"))], ...plugs("Y5")]
     },
     {
       id: "pressure",
@@ -946,7 +988,7 @@
         ["Over the outside", (now2) => fine(now2("CABIN_PSI"))],
         ["Control", (now2) => on(now2("PRESS_AUTO_MAN")) ? "MAN" : on(now2("CPCS_AUTO_FAIL")) ? "AUTO, failed" : "AUTO"],
         ["Both sensors agree", (now2) => on(now2("CPCS_MISCOMPARE")) ? "No" : "Yes"],
-        ...plugs("D5", "D26")
+        ...plugs("D5", "X6", "D26")
       ]
     }
   ];
@@ -958,14 +1000,14 @@
         "Main bleed valve " + name,
         "Lets the engine's air into the duct and holds its pressure down. Heat or too much pressure shuts it.",
         `BLEED_${name}_MAIN`,
-        side ? [] : plugs("E1")
+        plugs(side ? "X5" : "E1")
       ) },
       { from: "duct" + side, to: "pack" + side, way: places([1, 1], [1, 2]), contact: valve2(
         "packValve" + side,
         "Pack valve " + name,
         "Sets how much air the pack takes.",
         `PACK_${name}_OPEN`,
-        plugs("E3")
+        plugs("E3", "X2")
       ) },
       { from: "pack" + side, to: "room" + side, way: places([1, 2], [1, 3]) },
       { from: "fan" + side, to: "room" + side, way: places([0, 3], [1, 3]) },
@@ -987,7 +1029,7 @@
         "Crossbleed valve",
         "Joins both ducts, so that one engine can feed both packs.",
         "BLEED_CROSS",
-        plugs("E16")
+        plugs("X3", "E16")
       ) },
       { from: "apu", to: "duct0", way: [[1.72, 0], [1.72, 0.5], [1.28, 0.5], [1.28, 1]] }
     ]
@@ -1359,6 +1401,8 @@
     at: [number + 2, 5],
     span: number === 1 ? [2.57, 3.34] : [3.66, 4.43],
     about: "Two buses in one frame, 115 V and 26 V, for instruments and avionics.",
+    breakers: "INV_BUS_" + number,
+    pulled: (now2) => now2(`INV_BUS_${number}_BREAKERS_OUT`),
     read: (now2) => ({
       power: on(now2(`INV_BUS_${number}_VOLTS`)) ? "live" : "dead",
       values: [mains(now2(`INV_BUS_${number}_VOLTS`)), mains(now2(`INV_BUS_${number}_LOW_VOLTS`))]
@@ -1392,7 +1436,7 @@
       at: [1, 4],
       about: "The ground unit for alternating current. It feeds both buses, and only while the other ground unit is on.",
       read: (now2) => on(now2("ELEC_EXT_AC_ON")) ? { power: "live", values: ["On"] } : on(now2("ELEC_EXT_AC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["Unplugged"] },
-      rows: [["Feeds the buses", (now2) => on(now2("ELEC_EXT_AC_ON")) ? "Yes" : "No"]]
+      rows: [["Feeds the buses", (now2) => on(now2("ELEC_EXT_AC_ON")) ? "Yes" : "No"], ...plugs("Z1")]
     },
     alternator(1),
     inverter(1),
@@ -1837,7 +1881,14 @@
         from: "refuel",
         to: "feeder" + side,
         way: places([2, 1], [0.5, 1]),
-        contact: valve3("refuelValve" + side, "Refuelling valve " + name, "Fuel fills the feeder first, then the outer and the inner tank.", `FUEL_REFUEL_${name}_OPEN`)
+        contact: valve3(
+          "refuelValve" + side,
+          "Refuelling valve " + name,
+          "Fuel fills the feeder first, then the outer and the inner tank.",
+          `FUEL_REFUEL_${name}_OPEN`,
+          void 0,
+          plugs(side ? "C1" : "Z6")
+        )
       }
     ];
   };
@@ -2011,9 +2062,9 @@
         ["Accumulator", (now2) => psi(now2("HYD_NORMAL_PSI"))],
         ["On the gauge", (now2) => psi(now2("HYD_BRAKE_PSI"))],
         ["Anti-skid", (now2) => on(now2("ANTI_SKID_FAIL")) ? "Failed" : on(now2("ANTI_SKID_INOP")) ? "Off" : "Works"],
-        ...plugs("C2", "C3")
+        ...plugs("C2", "C3", "W3")
       ],
-      (now2) => on(now2("ANTI_SKID_FAIL")) && powered("C3")(now2) ? "Anti-skid" : void 0
+      (now2) => on(now2("ANTI_SKID_FAIL")) && powered("C3", "W3")(now2) ? "Anti-skid" : void 0
     ),
     {
       id: "gearLine",

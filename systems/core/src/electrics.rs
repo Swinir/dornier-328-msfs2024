@@ -89,7 +89,9 @@ impl Electrics {
     /// One step. The relays follow the voltages of the step before, as real ones do after a moment.
     pub fn step(&mut self, inputs: &Inputs, faults: Faults, seconds: f64) {
         let supply = [0, 1].map(|i| if inputs.pulled.has(breakers::INVERTER[i]) { 0.0 } else { self.at(INVERTERS[i]) });
-        self.ac.step(inputs, faults, supply, self.control.external);
+        // the ground unit's own control needs its breaker too
+        let ground = self.control.external && !inputs.pulled.has(breakers::EXTERNAL_AC);
+        self.ac.step(inputs, faults, supply, ground);
         let orders = self.orders(inputs, faults);
         for (i, generator) in self.generators.iter_mut().enumerate() {
             generator.decide(orders[i], self.volts[MAIN[i] as usize], seconds);
@@ -108,7 +110,7 @@ impl Electrics {
             [0, 1].map(|i| self.generators[i].source(MAIN[i] as usize, orders[i]).map(|source| net.source(source)));
         let now = net.solve();
         self.volts = now.volts;
-        self.flows = Flows::read(&now, &places, &self.ac);
+        self.flows = Flows::read(&now, &places);
         self.amps = batteries.map(|number| now.sources[number]);
         // off its bus it cools down: quick reference handbook, PDF page 82
         let hot = [Fault::BatteryHeat1, Fault::BatteryHeat2].map(|fault| faults.has(fault));
@@ -131,7 +133,7 @@ impl Electrics {
             [Fault::Regulator1, Fault::Regulator2].map(|fault| faults.has(fault)),
         );
         [0, 1].map(|i| generator::Orders {
-            wanted: inputs.generator[i] && !(i == 1 && inputs.pulled.has(breakers::REGULATOR_2)),
+            wanted: inputs.generator[i] && !inputs.pulled.has(breakers::REGULATORS[i]),
             start: inputs.start[i],
             speed: inputs.speed[i],
             dead: faults.has(dead[i]) || inputs.fire[i],
@@ -144,9 +146,10 @@ impl Electrics {
         for (bus, amps) in loads::LOADS {
             net.load(bus as usize, amps, loads::AT);
         }
-        breakers::load(net, &inputs.pulled);
+        breakers::load(net, &inputs.pulled, inputs.unit);
+        places.inverters = flows::inverters(&self.ac, breakers::inverted(&inputs.pulled));
         for (i, bus) in INVERTERS.into_iter().enumerate() {
-            net.load(bus as usize, flows::inverter(&self.ac, i), loads::AT);
+            net.load(bus as usize, places.inverters[i], loads::AT);
         }
         let shorts = [(Bus::Main1, Some(Fault::ShortMain1)), (Bus::Main2, Some(Fault::ShortMain2))];
         for (bus, fault) in shorts.into_iter().chain(FUSED) {

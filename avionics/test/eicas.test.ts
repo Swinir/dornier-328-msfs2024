@@ -398,6 +398,11 @@ test("flaps and trims in take-off mode", () => {
   assert.equal(run(0.1, { ground: 0, altitude: 900 }).flight.flaps.colours[0], "cyan");
 });
 
+test("a trim without a signal has no pointer", () => {
+  const { aileron, rudder, elevator } = start("cruise", { aileronSignal: 0, elevatorSignal1: 0 }).run(0.3).flight.trims;
+  assert.deepEqual([aileron, elevator, rudder === undefined], [undefined, undefined, false]);
+});
+
 test("the cabin box", () => {
   const { cabin } = start("trouble").run(0.1).flight;
   assert.deepEqual([cabin.altitude, cabin.rate, cabin.climbs, cabin.heat], ["5400", "450", true, "24"]);
