@@ -215,6 +215,7 @@ with its files. It reads them only: it cannot say that the simulator accepts the
 | Complete | The files, sections and keys that the SDK documentation calls mandatory are there. |
 | Traps | The package takes and puts the aircraft in `SimObjects/Airplanes/Do328-110`, and nothing is left from the 2020 sim (`[VARIATION]` or `[LOADING]` in `aircraft.cfg`, a `sound.cfg`). The sim reports none of these. |
 | Lights | Each light in `systems.cfg` has the keys it needs, and its `Index` is there. `Index` counts the circuits of the light's own type; it is not the number of the `circuit.N`. With 0 or none, every light circuit switches the light. |
+| Electrics | Each supplier, generator, external power, consumer and circuit in `systems.cfg` has the numbers that the SDK documentation calls required, and only a bus is on more than one line. The simulator crashed on a file that lacked some. |
 | Names | Each tank, pump, line and bus has a name of its own, and a name that another part refers to is there. |
 | Mirrored | A seat, wheel, tank, engine or light on one side has its other half at the same place on the other side. |
 | Consistent | What is written in several places, such as the number of engines, is the same in all of them. |

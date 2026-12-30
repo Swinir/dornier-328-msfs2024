@@ -105,6 +105,11 @@ SAME = [
 # In a named part (Name:LeftPump #Source:LeftWing), the fields that hold the names of other parts of the section.
 REFERENCES = ("Source", "Destination", "DestinationLine", "Connection", "SupplierCfg", "ConsumerCfg")
 
+# The electrics of systems.cfg: the numbers a supplier of each type must have, and those of which a consumer has two.
+ELECTRICS = CFG + "system/modular-electrical-system-information/"
+SUPPLIER_KEYS = {"AC": ("Vrms", "PowerRating", "GovernedRPM"), "DC": ("Voltage",), "BATTERY": ()}
+CONSUMER_KEYS = ("Amperage", "Voltage", "Wattage", "Resistance")
+
 # The lights of systems.cfg: the keys that each lightdef.N must have, and which circuits its Type stands for. Type 13,
 # an ambient light, has none (SYSTEMS, "[LIGHTS]").
 SYSTEMS = CFG + "systems.cfg/#lights"
