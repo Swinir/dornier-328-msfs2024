@@ -66,7 +66,8 @@ pub struct Supply {
     pub motive: [bool; 2],
     /// The motors of the shut-off valves, for the condition levers.
     pub shut_off: [bool; 2],
-    /// The same motors, for the fire buttons.
+    /// The same motors, for the fire buttons, from the hot buses: AOM volume 2, PDF page 388. That battery 1 has the left
+    /// one is an estimate.
     pub hot: [bool; 2],
     /// The crossfeed valve's motor, by the side selected.
     pub crossfeed: [bool; 2],
