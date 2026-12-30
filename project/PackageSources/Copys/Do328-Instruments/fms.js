@@ -207,6 +207,8 @@
   var OTHERWISE = "CIRCUIT GENERAL PANEL ON";
   var running = (ask2) => ask2(RUNNING, "number") > 0;
   var ours = (name, otherwise, unit2) => [`L:DO328_${name}`, "number", [[otherwise, unit2]]];
+  var GUIDES = "L:DO328_FGC_RUNS";
+  var guided = (name, otherwise, unit2) => [`L:DO328_${name}`, "guidance", [[otherwise, unit2]]];
   function fed(supply, ask2) {
     if (!running(ask2)) return ask2(OTHERWISE, "bool") > 0.5 ? 1 : 0;
     return supply.split(" ").some((feed2) => {
@@ -1065,7 +1067,7 @@
         if (sides3) seen2.until = now + stay;
         else if (seen2.sides && now < seen2.until) sides3 = seen2.sides;
         const added = sides3 & ~seen2.sides;
-        if (added && plane.phases.some((on5, phase) => on5 && held.includes(String(phase + 1)))) sides3 &= seen2.sides;
+        if (added && plane.phases.some((on6, phase) => on6 && held.includes(String(phase + 1)))) sides3 &= seen2.sides;
         else if (added) {
           Object.assign(seen2, { born: now, new: true });
           news3 = true;
@@ -1197,10 +1199,10 @@
   // src/kit/pen.ts
   var TURN = Math.PI / 180;
   var Pen = class _Pen {
-    constructor(on5) {
-      this.on = on5;
-      on5.lineCap = "round";
-      on5.lineJoin = "round";
+    constructor(on6) {
+      this.on = on6;
+      on6.lineCap = "round";
+      on6.lineJoin = "round";
     }
     ink({ colour = "white", width = 3, dash = [] }) {
       this.on.strokeStyle = COLOURS[colour];
@@ -1367,7 +1369,7 @@
   function drawEngines(pen, { sides: sides3, sync }, rating2) {
     engine2(pen, ACROSS[0], 1, sides3[0]);
     engine2(pen, ACROSS[1], -1, sides3[1]);
-    ["TQ", "NP", "ITT", "NH"].forEach((word, i) => pen.text(word, MIDDLE, DOWN[i] + (i ? 0 : 6), { size: 18 }));
+    ["TQ", "NP", "ITT", "NH"].forEach((word2, i) => pen.text(word2, MIDDLE, DOWN[i] + (i ? 0 : 6), { size: 18 }));
     if (rating2) framed(pen, rating2, MIDDLE, DOWN[0] - 25, 58, "cyan");
     if (sync) framed(pen, "SYNC", MIDDLE, DOWN[1] - 30, 66, "cyan");
     pen.text("OIL\nTEMP", MIDDLE, 629, { size: 13.5 });
@@ -2210,8 +2212,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     ground: ["SIM ON GROUND", "bool"],
     flight: ["ATC FLIGHT NUMBER", "string"],
     tail: ["ATC ID", "string"],
-    selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"],
-    selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+    selAltitude: guided("ALT_SELECT", "AUTOPILOT ALTITUDE LOCK VAR", "feet"),
     attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],
     // 1 is NORM
     failHeading: ["PARTIAL PANEL HEADING", "enum"],
@@ -2323,6 +2324,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       bearing2: [`L:DO328_BRG_2_${place}`, "number"],
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
+      selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
       // ours, sent by the DISPLAY menu for the primary flight display
       cross: ["L:DO328_FD_CROSS", "number"],
       directorOff: ["L:DO328_FD_OFF", "number"]
@@ -3290,12 +3292,12 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   function navigation(now, chosen, panel, lit2) {
     const { format } = chosen, plan2 = format === "plan", failed2 = on2(now.failHeading);
     const exceed = chosen.menu === "MAIN 2/2" && chosen.exceed;
-    const guided = guide2(now, panel.nav), colour = guided.fms ? "magenta" : "green";
+    const guided2 = guide2(now, panel.nav), colour = guided2.fms ? "magenta" : "green";
     const said = (text, dashes) => text === void 0 ? gone(dashes) : { text, colour };
     const turn2 = between(now.heading, now.selHeading), edge = format === "arc" && Math.abs(turn2) > ARC2.open;
-    const { distance, minutes: minutes2 } = guided;
-    const course6 = failed2 || guided.fms && !guided.ok ? void 0 : heading(guided.course);
-    const aside = guided.fms && guided.ok ? now.wpCross : 0, shares = Math.round(now.attSource) !== 1;
+    const { distance, minutes: minutes2 } = guided2;
+    const course6 = failed2 || guided2.fms && !guided2.ok ? void 0 : heading(guided2.course);
+    const aside = guided2.fms && guided2.ok ? now.wpCross : 0, shares = Math.round(now.attSource) !== 1;
     return {
       format,
       up: failed2 ? void 0 : circle(now.heading),
@@ -3305,14 +3307,14 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       bug: failed2 || plan2 ? void 0 : { angle: edge ? Math.sign(turn2) * ARC2.open : turn2, off: !edge ? 0 : turn2 < 0 ? -1 : 1 },
       drift: failed2 || plan2 || now.groundSpeed < 30 ? void 0 : between(now.heading, now.track),
       flight: (now.flight || now.tail).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 8),
-      source: { text: guided.word, colour: guided.fms && !guided.ok ? "red" : panel.same ? "amber" : colour },
+      source: { text: guided2.word, colour: guided2.fms && !guided2.ok ? "red" : panel.same ? "amber" : colour },
       preview: panel.preview ? guide2(now, panel.preview).word : "",
-      course: { label: guided.fms ? "DTK" : "CRS", value: said(course6, "---") },
+      course: { label: guided2.fms ? "DTK" : "CRS", value: said(course6, "---") },
       aside: Math.abs(aside) >= 0.05 ? `${Math.min(99.9, Math.abs(aside)).toFixed(1)}${aside > 0 ? "R" : "L"}` : "",
       goal: [
         said(distance === void 0 ? void 0 : `${distance.toFixed(distance < 1e3 ? 1 : 0)}NM`, "---.-NM"),
-        said(guided.ident, ""),
-        guided.fms ? "ETE" : "TTG",
+        said(guided2.ident, ""),
+        guided2.fms ? "ETE" : "TTG",
         said(minutes2 === void 0 ? void 0 : lasting(minutes2), "---")
       ],
       wind: failed2 || now.wind < 3 || on2(now.ground) ? void 0 : { angle: circle(now.windFrom + 180 - (plan2 ? 0 : now.trueHeading)), text: String(Math.round(now.wind)) },
@@ -3325,7 +3327,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       ],
       map: format === "rose" ? void 0 : map(now, chosen, lit2),
       profile: format === "rose" || exceed ? void 0 : profile(now, chosen),
-      rose: format === "rose" ? rose(now, panel, guided) : void 0,
+      rose: format === "rose" ? rose(now, panel, guided2) : void 0,
       note: exceed ? "NO EXCEEDANCE\nRECORDED" : ""
     };
   }
@@ -4738,7 +4740,7 @@ LBL`, x, y, left3),
     const size = Math.abs(feet), shown2 = size < 975 ? nearest(size, 50) : Math.min(9900, nearest(size, 100));
     return shown2 === 0 ? "0" : (shown2 < 1e3 ? feet < 0 ? "-" : "+" : "") + shown2;
   }
-  function vertical(now, target) {
+  function vertical(now, target, limiting = false) {
     const wanted = now.selVertical;
     return {
       fail: now.failVertical > 0.5,
@@ -4747,7 +4749,8 @@ LBL`, x, y, left3),
       target: !target ? void 0 : {
         text: `VS${wanted < 0 ? "\u2193" : "\u2191"}${Math.min(9900, Math.abs(Math.round(wanted)))}`,
         up: rung(wanted),
-        beyond: Math.abs(wanted) > 3500
+        beyond: Math.abs(wanted) > 3500,
+        colour: limiting ? "amber" : "cyan"
       }
     };
   }
@@ -4783,7 +4786,12 @@ LBL`, x, y, left3),
         declutter,
         slip: clamp(now.slip / 127, -1, 1),
         single: now.cross < 0.5,
-        bars: mode2.bars && !declutter && !fail ? { up: clamp(-now.fdPitch - pitch, -20, 20), right: clamp(between(bank, -now.fdBank), -30, 30) } : void 0,
+        // without a mode in roll the single cue stays level with the aircraft: estimate
+        bars: mode2.bars && !declutter && !fail ? {
+          up: clamp(mode2.command.pitch - pitch, -20, 20),
+          roll: mode2.bars === "both",
+          right: mode2.bars === "both" ? clamp(between(bank, mode2.command.bank), -30, 30) : 0
+        } : void 0,
         radio: shown2 && !(near && !blink(this.clock)) ? { text: String(radio4), colour: low ? "amber" : "green" } : void 0,
         minimum: declutter ? void 0 : minimum(panel, now.radio, low, below),
         alert: low && shown2 ? "DH" : below && !declutter ? "MDA" : "",
@@ -4983,7 +4991,7 @@ LBL`, x, y, left3),
     pen.text(words2, x, y - (rows.length - 1) * size * 0.75, { size, colour });
   }
   function drawModes(pen, mode2, fail) {
-    if (fail) {
+    if (fail || mode2.fail) {
       pen.text("FD FAIL", X2, 40, { colour: "amber", size: 22 });
       return;
     }
@@ -4998,8 +5006,13 @@ LBL`, x, y, left3),
     if (left5) pen.line([[X2 - 12, 64], [X2 - 21, 72], [X2 - 12, 80]], how);
     if (right3) pen.line([[X2 + 12, 64], [X2 + 21, 72], [X2 + 12, 80]], how);
   }
+  var AUTOPILOT = { on: ["AP", "green"], off: ["AP", "red"], tcs: ["TCS", "white"] };
   function drawAround(pen, ball2, mode2, sources7) {
-    if (mode2.autopilot) pen.text("AP", 184, 128, { colour: mode2.autopilot === "on" ? "green" : "red", size: 21 });
+    if (mode2.autopilot) {
+      const [text2, colour2] = AUTOPILOT[mode2.autopilot];
+      pen.text(text2, 184, 128, { colour: colour2, size: 21 });
+    }
+    if (mode2.categoryTwo && !ball2.declutter) pen.text("CAT 2", 524, 128, { colour: "green", size: 19 });
     if (ball2.fail) boxed(pen, "ATT\nFAIL", X2, Y2 - 84, "red", 21);
     pen.text(sources7.attitude, 222, 88, { colour: "amber", size: 17 });
     pen.text(sources7.air, 478, 88, { colour: "amber", size: 17 });
@@ -5128,14 +5141,15 @@ LBL`, x, y, left3),
       pen.window(left4 - 6, ZERO2 - REACH, right2 - left4 + 6, 2 * REACH, () => pen.line([[left4 - 4, ZERO2 - scale3.up], [PIVOT.x, PIVOT.y]], { width: 4 }));
       if (scale3.target && !scale3.target.beyond) {
         const y = ZERO2 - scale3.target.up;
-        pen.line([[left4 - 20, y + scale3.target.up * -0.1], [left4 + 10, y]], { colour: "cyan", width: 4.5 });
+        pen.line([[left4 - 20, y + scale3.target.up * -0.1], [left4 + 10, y]], { colour: scale3.target.colour, width: 4.5 });
       }
     }
     pen.box(643, ZERO2 - 14, right2 - 643, 28, { fill: "black", width: 2.5 });
     if (scale3.fail) crossed(pen, left4, ZERO2 - REACH, right2 - left4, 2 * REACH);
     else pen.text(scale3.text, right2 - 5, ZERO2, { size: 17, align: "right", narrow: 0.92 });
     pen.text("TCAS OFF", 658, ZERO2 + REACH + 20, { size: 14 });
-    if (scale3.target) pen.text(scale3.target.text, 658, ZERO2 - REACH - 17, { colour: "cyan", size: 17 });
+    if (!scale3.target) return;
+    pen.text(scale3.target.text, 658, ZERO2 - REACH - 17, { colour: scale3.target.colour, size: 17 });
   }
 
   // src/pfd/draw_ball.ts
@@ -5179,9 +5193,9 @@ LBL`, x, y, left3),
       pen.box(-5 + slip * 34, -R4 + 18, 10, 14, { fill: "black", width: 2 });
     });
   }
-  function crossBars(pen, up, right3) {
+  function crossBars(pen, { up, right: right3, roll }) {
     const x = X3 + clamp(right3 * 3, -95, 95), y = Y4 - up * DEGREE2;
-    pen.line([[x, Y4 - 104], [x, Y4 + 104]], { colour: "magenta", width: 4 });
+    if (roll) pen.line([[x, Y4 - 104], [x, Y4 + 104]], { colour: "magenta", width: 4 });
     pen.line([[X3 - 104, y], [X3 + 104, y]], { colour: "magenta", width: 4 });
   }
   function singleCue(pen, up, right3) {
@@ -5234,7 +5248,7 @@ LBL`, x, y, left3),
     rollScale(pen, lowBank && !ball2.declutter);
     if (ball2.bars && ball2.single) singleCue(pen, ball2.bars.up, ball2.bars.right);
     aircraft2(pen, ball2.single);
-    if (ball2.bars && !ball2.single) crossBars(pen, ball2.bars.up, ball2.bars.right);
+    if (ball2.bars && !ball2.single) crossBars(pen, ball2.bars);
   }
 
   // src/pfd/draw_compass.ts
@@ -5350,16 +5364,80 @@ LBL`, x, y, left3),
     names(pen, rose2);
   }
 
-  // src/pfd/modes.ts
+  // src/pfd/words.ts
+  var LATERAL = ["", "ROL", "HDG", "VOR", "*VOR", "OS", "*OS", "LOC", "BC", "LNAV", "AZ"];
+  var VERTICAL2 = [
+    "",
+    "PIT",
+    "VS",
+    "FLCH",
+    "ASEL",
+    "ALT",
+    "GS",
+    "GP",
+    "T/O",
+    "GA",
+    "VFLCH",
+    "VASEL",
+    "VALT",
+    "VPTH",
+    "VNAV",
+    "AL-GS",
+    "AL-GP",
+    "AL-VN"
+  ];
+  var word = (words2, number4) => {
+    var _a;
+    return (_a = words2[Math.round(number4)]) != null ? _a : "";
+  };
+
+  // src/pfd/ours.ts
   var on4 = (value2) => value2 > 0.5;
+  var CAPTURED = 5;
+  var ARROWS = ["\u2190", "\u2192", "\u2190\u2192"];
+  var Ours = class {
+    constructor() {
+      this.warned = 0;
+    }
+    // seconds since the autopilot went off
+    update(now, seconds) {
+      var _a;
+      const lateral = word(LATERAL, now.flownLateral), vertical2 = word(VERTICAL2, now.flownVertical);
+      const lit2 = (age) => age >= CAPTURED || blink(age);
+      const flown = Math.round(now.autopilot), warning2 = on4(now.warning);
+      this.warned = warning2 ? this.warned + seconds : 0;
+      const off = warning2 && this.warned % 0.5 < 0.25 ? "off" : void 0;
+      const shown2 = vertical2 === "T/O" || vertical2 === "GA" || !on4(now.directorOff) ? Math.round(now.bars) : 0;
+      return {
+        armedLateral: word(LATERAL, now.lateralArmed),
+        lateral: lit2(now.lateralAge) ? lateral : "",
+        vertical: lit2(now.verticalAge) ? vertical2 : "",
+        armedVertical: word(VERTICAL2, now.verticalArmed),
+        active: lateral !== "",
+        vs: vertical2 === "VS",
+        slope: vertical2 === "GS" || vertical2 === "GP",
+        autopilot: flown === 1 ? "on" : flown === 2 ? "tcs" : off,
+        arrow: lateral ? (_a = ARROWS[Math.round(now.couple)]) != null ? _a : "" : "",
+        bars: shown2 === 0 ? void 0 : shown2 === 1 ? "pitch" : "both",
+        command: { pitch: now.wantedPitch, bank: now.wantedBank },
+        lowBank: on4(now.lowBank),
+        limiting: on4(now.limiting),
+        categoryTwo: on4(now.categoryTwo),
+        fail: on4(now.directorFail)
+      };
+    }
+  };
+
+  // src/pfd/modes.ts
+  var on5 = (value2) => value2 > 0.5;
   var NONE = { armedLateral: "", lateral: "", vertical: "", armedVertical: "" };
   function modes(now, takeoff2) {
-    if (!on4(now.ap) && !on4(now.fd)) return NONE;
-    const course6 = on4(now.gps) ? "LNAV" : radio(now, 1).loc ? "LOC" : "VOR", path = on4(now.gps) ? "VPTH" : "GS";
-    const wanted = on4(now.bcMode) ? "BC" : on4(now.navMode) || on4(now.appMode) ? course6 : "";
-    const heading2 = on4(now.hdgMode);
-    const vertical2 = on4(now.gsActive) ? path : takeoff2 ? takeoff2 : on4(now.altMode) ? on4(now.altArm) ? "ASEL" : "ALT" : on4(now.flchMode) ? "FLCH" : on4(now.vsMode) ? "VS" : "PIT";
-    const level2 = on4(now.altArm) && vertical2 !== "ASEL", slope3 = on4(now.gsArm) && vertical2 !== path;
+    if (!on5(now.ap) && !on5(now.fd)) return NONE;
+    const course6 = on5(now.gps) ? "LNAV" : radio(now, 1).loc ? "LOC" : "VOR", path = on5(now.gps) ? "VPTH" : "GS";
+    const wanted = on5(now.bcMode) ? "BC" : on5(now.navMode) || on5(now.appMode) ? course6 : "";
+    const heading2 = on5(now.hdgMode);
+    const vertical2 = on5(now.gsActive) ? path : takeoff2 ? takeoff2 : on5(now.altMode) ? on5(now.altArm) ? "ASEL" : "ALT" : on5(now.flchMode) ? "FLCH" : on5(now.vsMode) ? "VS" : "PIT";
+    const level2 = on5(now.altArm) && vertical2 !== "ASEL", slope3 = on5(now.gsArm) && vertical2 !== path;
     return {
       armedLateral: heading2 ? wanted : "",
       lateral: heading2 ? "HDG" : wanted || "ROL",
@@ -5375,10 +5453,12 @@ LBL`, x, y, left3),
       this.takeoff = "";
       this.engaged = false;
       this.sinceOff = Infinity;
+      this.ours = new Ours();
     }
     update(now, seconds) {
-      if (!on4(now.takeoff)) this.takeoff = "";
-      else this.takeoff || (this.takeoff = on4(now.ground) ? "T/O" : "GA");
+      if (on5(now.guided)) return this.ours.update(now, seconds);
+      if (!on5(now.takeoff)) this.takeoff = "";
+      else this.takeoff || (this.takeoff = on5(now.ground) ? "T/O" : "GA");
       const shown2 = modes(now, this.takeoff), last = this.last;
       if (shown2.lateral !== last.lateral) this.captured[0] = last.armedLateral === shown2.lateral;
       if (shown2.vertical !== last.vertical) {
@@ -5389,11 +5469,11 @@ LBL`, x, y, left3),
       this.captured.forEach((yes, i) => {
         if (!yes) this.flashes[i].lit(false, seconds);
       });
-      const engaged = on4(now.ap);
+      const engaged = on5(now.ap);
       this.sinceOff = this.engaged && !engaged ? 0 : this.sinceOff + seconds;
       this.engaged = engaged;
       const one = radio(now, 1), two = radio(now, 2);
-      const dual = shown2.lateral === "LOC" && shown2.vertical === "GS" && two.ok && two.loc && one.ident === two.ident;
+      const dual2 = shown2.lateral === "LOC" && shown2.vertical === "GS" && two.ok && two.loc && one.ident === two.ident;
       return __spreadProps(__spreadValues({}, shown2), {
         lateral: lit2[0] ? shown2.lateral : "",
         vertical: lit2[1] ? shown2.vertical : "",
@@ -5402,16 +5482,23 @@ LBL`, x, y, left3),
         slope: shown2.vertical === "GS",
         // a normal disconnection: red, flashing for 2 seconds; how it was disconnected is not known here
         autopilot: engaged ? "on" : this.sinceOff < 2 && this.sinceOff % 0.5 < 0.25 ? "off" : void 0,
-        arrow: !shown2.lateral ? "" : dual ? "\u2190\u2192" : on4(now.couple) ? "\u2192" : "\u2190",
-        // command bars need more than the two basic modes, PDF page 520
-        bars: on4(now.fd) && !on4(now.directorOff) && !(shown2.lateral === "ROL" && shown2.vertical === "PIT"),
-        lowBank: now.maxBank > 0 && now.maxBank < 18
+        arrow: !shown2.lateral ? "" : dual2 ? "\u2190\u2192" : on5(now.couple) ? "\u2192" : "\u2190",
+        bars: on5(now.fd) && !on5(now.directorOff) ? bars(shown2) : void 0,
+        command: { pitch: -now.fdPitch, bank: -now.fdBank },
+        // the simulator counts both the other way round
+        lowBank: now.maxBank > 0 && now.maxBank < 18,
         // the reduced limit is 17 degrees
+        limiting: false,
+        categoryTwo: false,
+        fail: false
+        // it does not tell
       });
     }
   };
+  var bars = ({ lateral, vertical: vertical2 }) => lateral && lateral !== "ROL" ? "both" : vertical2 && vertical2 !== "PIT" ? "pitch" : void 0;
 
   // src/pfd/samples.ts
+  var number = (words2, word2) => words2.indexOf(word2);
   var IDLE2 = {
     pitch: 0,
     bank: 0,
@@ -5460,6 +5547,22 @@ LBL`, x, y, left3),
     couple: 0,
     cross: 1,
     directorOff: 0,
+    guided: 0,
+    autopilot: 0,
+    warning: 0,
+    flownLateral: 0,
+    lateralArmed: 0,
+    flownVertical: 0,
+    verticalArmed: 0,
+    lateralAge: 99,
+    verticalAge: 99,
+    bars: 0,
+    wantedPitch: 0,
+    wantedBank: 0,
+    lowBank: 0,
+    limiting: 0,
+    categoryTwo: 0,
+    directorFail: 0,
     v1: 0,
     vr: 0,
     v2: 0,
@@ -5623,6 +5726,47 @@ LBL`, x, y, left3),
     frequency2: 114.7,
     adfSignal1: 1,
     adf1: 201
+  });
+  var limited = __spreadProps(__spreadValues({}, cruise2), {
+    guided: 1,
+    autopilot: 2,
+    flownLateral: number(LATERAL, "HDG"),
+    lateralArmed: number(LATERAL, "VOR"),
+    flownVertical: number(VERTICAL2, "VS"),
+    verticalArmed: number(VERTICAL2, "ASEL"),
+    bars: 2,
+    wantedPitch: -2.5,
+    wantedBank: -17,
+    bank: 12,
+    lowBank: 1,
+    limiting: 1,
+    selAltitude: 8e3,
+    selVertical: -3e3,
+    vertical: -2300,
+    ias: 262,
+    selSpeed: 262,
+    mach: 0.49,
+    pitch: 2,
+    couple: 1,
+    altitude1: 15480,
+    altitude2: 15480
+  });
+  var dual = __spreadProps(__spreadValues({}, approach), {
+    guided: 1,
+    autopilot: 1,
+    flownLateral: number(LATERAL, "LOC"),
+    flownVertical: number(VERTICAL2, "GS"),
+    bars: 2,
+    wantedPitch: -0.4,
+    wantedBank: 0.5,
+    categoryTwo: 1,
+    couple: 2,
+    has2: 1,
+    loc2: 1,
+    slope2: 1,
+    flag2: 1,
+    ident2: "IAL",
+    frequency2: 109.5
   });
   var ground2 = __spreadProps(__spreadValues({}, IDLE2), {
     radio: 2,
@@ -5799,7 +5943,7 @@ LBL`, x, y, left3),
     vsMode: 1,
     ap: 1
   });
-  var SAMPLES3 = { cruise: cruise2, approach, ground: ground2, takeoff, arc, descent, failed, upset };
+  var SAMPLES3 = { cruise: cruise2, approach, ground: ground2, takeoff, arc, descent, failed, upset, limited, dual };
 
   // src/pfd/sources.ts
   function both3(key, name, unit2) {
@@ -5835,14 +5979,31 @@ LBL`, x, y, left3),
     gsArm: ["AUTOPILOT GLIDESLOPE ARM", "bool"],
     gsActive: ["AUTOPILOT GLIDESLOPE ACTIVE", "bool"],
     maxBank: ["AUTOPILOT MAX BANK", "degrees"],
-    selSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
-    selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"],
-    selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
-    selVertical: ["AUTOPILOT VERTICAL HOLD VAR", "feet per minute"],
-    couple: ["L:DO328_CPL", "number"],
+    selSpeed: guided("FGC_IAS", "AUTOPILOT AIRSPEED HOLD VAR", "knots"),
+    selAltitude: guided("ALT_SELECT", "AUTOPILOT ALTITUDE LOCK VAR", "feet"),
+    selVertical: guided("FGC_VS", "AUTOPILOT VERTICAL HOLD VAR", "feet per minute"),
+    couple: guided("FGC_COUPLED", "L:DO328_CPL", "number"),
     cross: ["L:DO328_FD_CROSS", "number"],
     directorOff: ["L:DO328_FD_OFF", "number"]
     // both are set in the menu of the other screen
+  };
+  var OURS = {
+    guided: [GUIDES, "number"],
+    autopilot: ["L:DO328_FGC_AP", "number"],
+    warning: ["L:DO328_FGC_AP_WARNING", "number"],
+    flownLateral: ["L:DO328_FGC_LATERAL", "number"],
+    lateralArmed: ["L:DO328_FGC_LATERAL_ARMED", "number"],
+    flownVertical: ["L:DO328_FGC_VERTICAL", "number"],
+    verticalArmed: ["L:DO328_FGC_VERTICAL_ARMED", "number"],
+    lateralAge: ["L:DO328_FGC_LATERAL_AGE", "number"],
+    verticalAge: ["L:DO328_FGC_VERTICAL_AGE", "number"],
+    bars: ["L:DO328_FGC_BARS", "number"],
+    wantedPitch: ["L:DO328_FGC_PITCH", "number"],
+    wantedBank: ["L:DO328_FGC_BANK", "number"],
+    lowBank: ["L:DO328_FGC_LOW_BANK", "number"],
+    limiting: ["L:DO328_FGC_LIMITING", "number"],
+    categoryTwo: ["L:DO328_FGC_CAT2", "number"],
+    directorFail: ["L:DO328_FGC_FD_FAIL", "number"]
   };
   var FLIGHT2 = {
     pitch: ["PLANE PITCH DEGREES", "degrees"],
@@ -5884,11 +6045,12 @@ LBL`, x, y, left3),
   };
   function sources2(side2) {
     const place = side2 === 2 ? "R" : "L";
-    return __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), SPEEDS2), GPS), both3("altitude", "INDICATED ALTITUDE", "feet")), both3("baro", "KOHLSMAN SETTING MB", "millibars")), both3("has", "NAV HAS NAV", "bool")), both3("loc", "NAV HAS LOCALIZER", "bool")), both3("slope", "NAV HAS GLIDE SLOPE", "bool")), both3("flag", "NAV GS FLAG", "bool")), both3("cdi", "NAV CDI", "number")), both3("gsi", "NAV GSI", "number")), both3("obs", "NAV OBS", "degrees")), both3("radial", "NAV RADIAL", "degrees")), both3("to", "NAV TOFROM", "enum")), both3("hasDme", "NAV HAS DME", "bool")), both3("dme", "NAV DME", "nautical miles")), both3("ident", "NAV IDENT", "string")), both3("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both3("adf", "ADF RADIAL MAG", "degrees")), both3("adfSignal", "ADF SIGNAL", "number")), {
+    return __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), SPEEDS2), GPS), both3("altitude", "INDICATED ALTITUDE", "feet")), both3("baro", "KOHLSMAN SETTING MB", "millibars")), both3("has", "NAV HAS NAV", "bool")), both3("loc", "NAV HAS LOCALIZER", "bool")), both3("slope", "NAV HAS GLIDE SLOPE", "bool")), both3("flag", "NAV GS FLAG", "bool")), both3("cdi", "NAV CDI", "number")), both3("gsi", "NAV GSI", "number")), both3("obs", "NAV OBS", "degrees")), both3("radial", "NAV RADIAL", "degrees")), both3("to", "NAV TOFROM", "enum")), both3("hasDme", "NAV HAS DME", "bool")), both3("dme", "NAV DME", "nautical miles")), both3("ident", "NAV IDENT", "string")), both3("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both3("adf", "ADF RADIAL MAG", "degrees")), both3("adfSignal", "ADF SIGNAL", "number")), {
       // the source knobs of the pedestal: 0 is unit 1, 1 is NORM, 2 is unit 2
       attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],
       adcSource: ["L:DO328_SOURCE_ADC", "number"],
       sgSource: ["L:DO328_SOURCE_SG", "number"],
+      selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
       // this pilot's half of the guidance panel, and the first officer's keys for both screens: see panel.ts
       minimumRing: [`L:DO328_DH_MDA_${place}_OUTER`, "number"],
       minimumKnob: [`L:DO328_DH_MDA_${place}`, "number"],
@@ -5938,7 +6100,7 @@ LBL`, x, y, left3),
       this.machShown = false;
       this.setting = new Setting();
     }
-    update(now, seconds, declutter) {
+    update(now, seconds, declutter, limiting = false) {
       const ground3 = now.ground > 0.5, ias = clamp(now.ias, LOWEST, 500);
       const fail = now.failSpeed > 0.5 || now.failPitot > 0.5;
       if (seconds > 0 && this.last !== void 0) {
@@ -5967,7 +6129,7 @@ LBL`, x, y, left3),
         under: low > Math.max(0, ias - seen2) ? Math.min(TAPE.half, up(low)) : void 0,
         chosen: declutter ? void 0 : {
           text: fail || chosen === void 0 ? "---" : String(Math.round(chosen)),
-          colour: fail || chosen === void 0 ? "amber" : "cyan",
+          colour: fail || chosen === void 0 || limiting ? "amber" : "cyan",
           up: fail || chosen === void 0 ? void 0 : clamp(up(chosen), -TAPE.half, TAPE.half)
         },
         bugs: declutter || fail ? [] : bugs2(now, ias, up),
@@ -6037,9 +6199,9 @@ LBL`, x, y, left3),
           mode: mode2,
           altitude,
           rose: rose2,
-          speed: memory.speed.update(now, seconds, declutter),
+          speed: memory.speed.update(now, seconds, declutter, mode2.limiting),
           ball: memory.attitude.update(now, seconds, panel, mode2, primary, altitude.below),
-          vertical: vertical(now, mode2.vs && !declutter),
+          vertical: vertical(now, mode2.vs && !declutter, mode2.limiting),
           deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),
           sources: { attitude: named2("ATT", now.attSource), air: named2("ADC", now.adcSource) }
         };
@@ -6521,14 +6683,14 @@ LBL`, x, y, left3),
   }
 
   // src/small/rmu_sources.ts
-  var number = (name) => [name, "number"];
+  var number2 = (name) => [name, "number"];
   var engine5 = (name, otherwise, unit2, n) => ours(`ENG_${name}_${n === 1 ? "LH" : "RH"}`, `${otherwise}:${n}`, unit2);
   var EACH2 = {
     com: (n) => [`COM ACTIVE FREQUENCY:${n}`, "MHz"],
     comNext: (n) => [`COM STANDBY FREQUENCY:${n}`, "MHz"],
     comThere: (n) => [`COM AVAILABLE:${n}`, "bool"],
     spacing: (n) => [`COM SPACING MODE:${n}`, "enum"],
-    squelch: (n) => number(`L:DO328_COM${n}_SQUELCH`),
+    squelch: (n) => number2(`L:DO328_COM${n}_SQUELCH`),
     nav: (n) => [`NAV ACTIVE FREQUENCY:${n}`, "MHz"],
     navNext: (n) => [`NAV STANDBY FREQUENCY:${n}`, "MHz"],
     navThere: (n) => [`NAV AVAILABLE:${n}`, "bool"],
@@ -6540,11 +6702,11 @@ LBL`, x, y, left3),
     radial: (n) => [`NAV RADIAL:${n}`, "degrees"],
     course: (n) => [`NAV OBS:${n}`, "degrees"],
     toFrom: (n) => [`NAV TOFROM:${n}`, "enum"],
-    cdi: (n) => number(`NAV CDI:${n}`),
-    gsi: (n) => number(`NAV GSI:${n}`),
+    cdi: (n) => number2(`NAV CDI:${n}`),
+    gsi: (n) => number2(`NAV GSI:${n}`),
     adf: (n) => [`ADF ACTIVE FREQUENCY:${n}`, "kHz"],
     adfThere: (n) => [`ADF AVAILABLE:${n}`, "bool"],
-    adfSignal: (n) => number(`ADF SIGNAL:${n}`),
+    adfSignal: (n) => number2(`ADF SIGNAL:${n}`),
     beacon: (n) => [`ADF RADIAL MAG:${n}`, "degrees"],
     tq: (n) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
     np: (n) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
@@ -6571,10 +6733,10 @@ LBL`, x, y, left3),
     heading: ["HEADING INDICATOR", "degrees"],
     marker: ["MARKER BEACON STATE", "enum"]
   }, CABIN), {
-    cabinManual: number("L:DO328_PRESS_AUTO_MAN"),
-    cabinFail: number("L:DO328_CPCS_AUTO_FAIL"),
+    cabinManual: number2("L:DO328_PRESS_AUTO_MAN"),
+    cabinFail: number2("L:DO328_CPCS_AUTO_FAIL"),
     standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
-    standbyPitotFail: number("L:DO328_ICE_PITOT_STBY_FAIL"),
+    standbyPitotFail: number2("L:DO328_ICE_PITOT_STBY_FAIL"),
     // Ours, shared by both units, the clearance head and whoever shows the traffic.
     emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
     tcas: ["L:DO328_TCAS_MODE", "number"],
@@ -6605,7 +6767,7 @@ LBL`, x, y, left3),
   function sourcesOf(side2) {
     const found2 = __spreadValues({}, ONCE);
     for (const [key, make] of Object.entries(EACH2)) for (const n of [1, 2]) found2[key + n] = make(n);
-    for (const key of [...KEYS4, "TUNE_OUTER", "TUNE"]) found2[key] = number(`L:DO328_RMU${side2 === 2 ? 2 : 1}_${key}`);
+    for (const key of [...KEYS4, "TUNE_OUTER", "TUNE"]) found2[key] = number2(`L:DO328_RMU${side2 === 2 ? 2 : 1}_${key}`);
     return found2;
   }
   var of2 = (now, key, n) => now[`${key}${n}`];
@@ -6698,7 +6860,7 @@ LBL`, x, y, left3),
   var spacing = (n) => [[`K:COM_${n}_SPACING_MODE_SWITCH`, "number", 1]];
   var course4 = (n, degrees2) => [[`K:VOR${n}_SET`, "number", degrees2]];
   var squelch = (now, n) => [own4(`COM${n}_SQUELCH`, of2(now, "squelch", n) > 0.5 ? 0 : 1)];
-  var absolute = (on5) => [own4("TCAS_ABSOLUTE", on5 ? 1 : 0)];
+  var absolute = (on6) => [own4("TCAS_ABSOLUTE", on6 ? 1 : 0)];
   var view = (now, clicks) => [own4("TCAS_VIEW", round(Math.round(now.view) + clicks, 3))];
   var MODES = ["STANDBY", "ATC ON", "ATC ALT", "TA ONLY", "TA/RA"];
   var STATES = [1, 3, 4, 4, 4];
@@ -8012,12 +8174,12 @@ LBL`, x, y, left3),
   };
 
   // src/kit/route.ts
-  var number2 = (value2) => typeof value2 === "number" ? value2 : NaN;
+  var number3 = (value2) => typeof value2 === "number" ? value2 : NaN;
   function read2(plan2) {
     var _a, _b, _c;
     const found2 = [];
     for (const one of Array.isArray(plan2 == null ? void 0 : plan2.waypoints) ? plan2.waypoints : []) {
-      const place = (_a = one == null ? void 0 : one.lla) != null ? _a : one, lat = number2(place == null ? void 0 : place.lat), lon = number2((_b = place == null ? void 0 : place.long) != null ? _b : place == null ? void 0 : place.lon);
+      const place = (_a = one == null ? void 0 : one.lla) != null ? _a : one, lat = number3(place == null ? void 0 : place.lat), lon = number3((_b = place == null ? void 0 : place.long) != null ? _b : place == null ? void 0 : place.lon);
       const ident = String((one == null ? void 0 : one.ident) || String((_c = one == null ? void 0 : one.icao) != null ? _c : "").slice(7).trim());
       if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon)) found2.push({ ident, lat, lon });
     }
@@ -8051,26 +8213,29 @@ LBL`, x, y, left3),
   var LONGEST2 = 1;
   function clean(value2, unit2) {
     if (unit2 === "string") return typeof value2 === "string" ? value2 : "";
-    const number3 = Number(value2);
-    return Number.isFinite(number3) ? number3 : 0;
+    const number4 = Number(value2);
+    return Number.isFinite(number4) ? number4 : 0;
   }
   var figure2 = (...one) => Number(ask(one));
   function ask([name, unit2, instead]) {
     if (unit2 === "supply") return fed(name, figure2);
-    if ((instead == null ? void 0 : instead.length) && !running(figure2)) return instead.reduce((sum, one) => sum + figure2(...one), 0);
-    return clean(SimVar.GetSimVarValue(name, unit2), unit2);
+    const guidance = unit2 === "guidance";
+    if ((instead == null ? void 0 : instead.length) && !(guidance ? figure2(GUIDES, "number") > 0 : running(figure2))) {
+      return instead.reduce((sum, one) => sum + figure2(...one), 0);
+    }
+    return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit2), unit2);
   }
   var brightness = (dimmer) => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
   function paint2(canvas, shown2, picture, light = 1) {
-    const on5 = canvas.getContext("2d");
-    if (!on5) return;
-    on5.setTransform(canvas.width / shown2.width, 0, 0, canvas.height / shown2.height, 0, 0);
-    const pen = new Pen(on5);
+    const on6 = canvas.getContext("2d");
+    if (!on6) return;
+    on6.setTransform(canvas.width / shown2.width, 0, 0, canvas.height / shown2.height, 0, 0);
+    const pen = new Pen(on6);
     pen.cover(shown2.width, shown2.height);
     if (light <= 0) return;
-    on5.save();
+    on6.save();
     shown2.draw(pen, picture);
-    on5.restore();
+    on6.restore();
     if (light < 1) pen.cover(shown2.width, shown2.height, "black", 1 - light);
   }
   function show(canvas) {

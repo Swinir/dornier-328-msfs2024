@@ -55,9 +55,9 @@ function rollPointer(pen: Pen, bank: number, slip: number): void {
 }
 
 /** The two command bars of the cross pointer, as in the photos. */
-function crossBars(pen: Pen, up: number, right: number): void {
+function crossBars(pen: Pen, { up, right, roll }: NonNullable<Ball["bars"]>): void {
   const x = X + clamp(right * 3, -95, 95), y = Y - up * DEGREE;
-  pen.line([[x, Y - 104], [x, Y + 104]], { colour: "magenta", width: 4 });
+  if (roll) pen.line([[x, Y - 104], [x, Y + 104]], { colour: "magenta", width: 4 });
   pen.line([[X - 104, y], [X + 104, y]], { colour: "magenta", width: 4 });
 }
 
@@ -105,5 +105,5 @@ export function drawBall(pen: Pen, ball: Ball, lowBank: boolean): void {
   rollScale(pen, lowBank && !ball.declutter);
   if (ball.bars && ball.single) singleCue(pen, ball.bars.up, ball.bars.right);
   aircraft(pen, ball.single);
-  if (ball.bars && !ball.single) crossBars(pen, ball.bars.up, ball.bars.right);
+  if (ball.bars && !ball.single) crossBars(pen, ball.bars);
 }

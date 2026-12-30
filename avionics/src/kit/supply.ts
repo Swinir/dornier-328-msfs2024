@@ -23,6 +23,13 @@ export const running = (ask: (name: string, unit: string) => number): boolean =>
 export const ours = (name: string, otherwise: string, unit: string): readonly [string, "number", readonly Source[]] =>
   [`L:DO328_${name}`, "number", [[otherwise, unit]]];
 
+/** 1 while our flight guidance runs. The module runs without it as long as it is not linked to the simulator. */
+export const GUIDES = "L:DO328_FGC_RUNS";
+/** A value of our flight guidance or of its knobs, and what the simulator says instead while the guidance does not run.
+ * The unit "guidance" tells sim.ts what to look at. */
+export const guided = (name: string, otherwise: string, unit: string):
+  readonly [string, "guidance", readonly Source[]] => [`L:DO328_${name}`, "guidance", [[otherwise, unit]]];
+
 export function fed(supply: string, ask: (name: string, unit: string) => number): number {
   if (!running(ask)) return ask(OTHERWISE, "bool") > 0.5 ? 1 : 0;
   return supply.split(" ").some(feed => {

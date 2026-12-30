@@ -37,8 +37,11 @@ export class Attitude {
     return {
       pitch, bank, fail, declutter, slip: clamp(now.slip / 127, -1, 1),
       single: now.cross < 0.5,
-      bars: mode.bars && !declutter && !fail
-        ? { up: clamp(-now.fdPitch - pitch, -20, 20), right: clamp(between(bank, -now.fdBank), -30, 30) } : undefined,
+      // without a mode in roll the single cue stays level with the aircraft: estimate
+      bars: mode.bars && !declutter && !fail ? {
+        up: clamp(mode.command.pitch - pitch, -20, 20), roll: mode.bars === "both",
+        right: mode.bars === "both" ? clamp(between(bank, mode.command.bank), -30, 30) : 0,
+      } : undefined,
       radio: shown && !(near && !blink(this.clock))
         ? { text: String(radio), colour: (low ? "amber" : "green") as Colour } : undefined,
       minimum: declutter ? undefined : minimum(panel, now.radio, low, below),

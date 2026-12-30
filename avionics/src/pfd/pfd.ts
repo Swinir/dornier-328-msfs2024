@@ -44,9 +44,9 @@ export function pfd(side: number) {
       const rose = memory.compass.update(now, seconds, panel, side,
         { heading: named("HDG", now.attSource), screens: named("SG", now.sgSource) });
       return {
-        mode, altitude, rose, speed: memory.speed.update(now, seconds, declutter),
+        mode, altitude, rose, speed: memory.speed.update(now, seconds, declutter, mode.limiting),
         ball: memory.attitude.update(now, seconds, panel, mode, primary, altitude.below),
-        vertical: vertical(now, mode.vs && !declutter),
+        vertical: vertical(now, mode.vs && !declutter, mode.limiting),
         deviations: declutter ? undefined : deviations(primary, preview, rose.nose, rose.name.colour),
         sources: { attitude: named("ATT", now.attSource), air: named("ADC", now.adcSource) },
       };
