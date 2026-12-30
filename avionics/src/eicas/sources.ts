@@ -2,27 +2,31 @@
  * controls of data/cockpit-controls.json (a lit button is 1 when its first word is lit: OFF, MAN or ON). */
 import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
+import { ours } from "../kit/supply.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
 const HAND = ["LH", "RH"], LETTER = ["L", "R"];
 const lit = (name: string) => (n: Two): Source => [`L:DO328_${name}_${HAND[n - 1]}`, "number"];
+/** What systems/sim/src/engines/results.rs works out. */
+const engine = (name: string, otherwise: string, unit: string) => (n: Two): Source =>
+  ours(`ENG_${name}_${HAND[n - 1]}`, `${otherwise}:${n}`, unit);
 const numbered = (name: string, unit: string) => (n: Two): Source => [`${name}:${n}`, unit];
 
 /** What there is once for each side; the key gets a 1 for the left one and a 2 for the right one. */
 export const EACH = {
   tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
   np: numbered("PROP MAX RPM PERCENT", "percent"),
-  itt: numbered("TURB ENG ITT", "celsius"),
+  itt: engine("ITT", "TURB ENG ITT", "celsius"),
   nh: numbered("TURB ENG N1", "percent"),                        // the model's gas generator is this engine's NH
-  oilHeat: numbered("GENERAL ENG OIL TEMPERATURE", "celsius"),
-  oilPress: numbered("GENERAL ENG OIL PRESSURE", "psi"),
+  oilHeat: engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
+  oilPress: engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
   flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
   fuel: numbered("FUELSYSTEM TANK WEIGHT", "pounds"),            // tank 1 is the left wing's, 2 the right wing's
   feed: numbered("FUELSYSTEM ENGINE PRESSURE", "psi"),
   blade: numbered("PROP BETA", "degrees"),
-  sync: numbered("PROP SYNC ACTIVE", "bool"),
-  igniting: numbered("TURB ENG IS IGNITING", "bool"),
+  sync: (n: Two): Source => ours("ENG_SYNC", `PROP SYNC ACTIVE:${n}`, "bool"),
+  igniting: engine("IGNITING", "TURB ENG IS IGNITING", "bool"),
   burning: numbered("GENERAL ENG COMBUSTION", "bool"),
   valve: numbered("GENERAL ENG FUEL VALVE", "bool"),
   power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
@@ -47,6 +51,8 @@ export const EACH = {
   horns: lit("ICE_HORNS"),
   propHeat: lit("ICE_PROP"),                                     // 0 BELOW -10, 1 OFF, 2 ABOVE -10
   ecuManual: lit("ECU"),
+  ecuFail: (n: Two): Source => [`L:DO328_ECU_${HAND[n - 1]}_FAIL`, "number"],
+  propOilLow: lit("ENG_PROP_LOW"),
 } as const;
 
 const own = (name: string): Source => [`L:DO328_${name}`, "number"];
@@ -80,7 +86,8 @@ export const ONE = {
   brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
   ice: ["STRUCTURAL ICE PCT", "percent"],
   standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
-  autofeather: ["PROP AUTO FEATHER ARMED:1", "bool"],
+  autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
+  autofeatherButton: own("FEATHER_AUTO"),                        // 1 is pressed in
   autopilot: ["AUTOPILOT MASTER", "bool"],
   yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
   director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],

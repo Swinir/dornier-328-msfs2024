@@ -26,10 +26,12 @@ export const CAUTIONS: readonly Message[] = [
   { words: "# ENGINE FAIL", each: "LR", held: "", page: 657, when: (plane, _one, _other, i) => plane.failed[i] },
   { words: "# PROP LOW PITCH", each: "LR", held: "", page: 980,            // flight idle is 15.5 degrees; estimate
     when: (plane, one) => !on(plane.ground) && one.np > 20 && one.blade < 14 },
-  { words: "# ENG ECU FAIL", each: "LR", held: "1", page: 657,             // the button on MAN: estimate
-    when: (plane, one) => on(one.ecuManual) && news(plane, one) },
+  { words: "# ENG ECU FAIL", each: "LR", held: "1", page: 657,             // the button on MAN too: estimate
+    when: (plane, one) => (on(one.ecuManual) || on(one.ecuFail)) && news(plane, one) },
+  { words: "# PROP OIL PRSS", each: "LR", held: "2", page: 980,
+    when: (plane, one) => on(one.propOilLow) && news(plane, one) },
   { words: "AUTOFEATHER BUTTON", held: "1", page: 980,
-    when: (plane, one, other) => plane.height < 1000 && !on(plane.autofeather) && turning(one) && turning(other) },
+    when: (plane, one, other) => plane.height < 1000 && !on(plane.autofeatherButton) && turning(one) && turning(other) },
   // take-off configuration, PDF page 682
   { words: "FLAPS", held: "23", page: 328,                                 // 12 or 20 degrees are for take-off
     when: plane => plane.leaving && (flap(plane) < 11 || flap(plane) > 21) },

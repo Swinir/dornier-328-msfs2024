@@ -33,6 +33,8 @@ pub trait Vars {
     fn connect(&mut self, line: u32, closed: bool);
     /// Sets or releases the simulator's own parking brake.
     fn park(&mut self, set: bool);
+    /// Sends one of the simulator's key events, by its number in the SDK's list less 0x10000, with its values.
+    fn event(&mut self, event: u16, values: &[u32]);
 }
 
 /// The simulator itself.
@@ -134,6 +136,10 @@ mod real {
         fn park(&mut self, set: bool) {
             trigger(PARKING_BRAKE_SET, &[u32::from(set)]);
         }
+
+        fn event(&mut self, event: u16, values: &[u32]) {
+            trigger(0x10000 + i32::from(event), values);
+        }
     }
 
     fn trigger(event: i32, values: &[u32]) {
@@ -171,6 +177,10 @@ impl Vars for Sim {
     fn park(&mut self, _: bool) {
         unreachable!("only the simulator has it")
     }
+
+    fn event(&mut self, _: u16, _: &[u32]) {
+        unreachable!("only the simulator has it")
+    }
 }
 
 /// A simulator of made-up values, for the tests. A variable of the simulator's is known once it is in `given`, with
@@ -186,6 +196,8 @@ pub struct Fake {
     pub told: u32,
     /// How often one of its variables was set.
     pub set: u32,
+    /// The key events that it was sent, with their values.
+    pub events: Vec<(u16, Vec<u32>)>,
     names: Vec<String>,
 }
 
@@ -235,6 +247,10 @@ impl Vars for Fake {
 
     fn park(&mut self, set: bool) {
         self.given.insert("BRAKE PARKING POSITION".into(), f64::from(u8::from(set)));
+    }
+
+    fn event(&mut self, event: u16, values: &[u32]) {
+        self.events.push((event, values.into()));
     }
 
     fn connect(&mut self, line: u32, closed: bool) {

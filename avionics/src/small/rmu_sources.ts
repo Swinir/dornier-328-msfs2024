@@ -1,8 +1,12 @@
 /** What a radio management unit reads, and the values it is drawn with outside the simulator. Unit 1 has COM 1, NAV 1
  * and ADF 1, unit 2 the second ones; the 1/2 key shows those of the other side, so each unit reads both. */
 import type { Source, Values } from "../kit/display.ts";
+import { ours } from "../kit/supply.ts";
 
 const number = (name: string): Source => [name, "number"];
+/** What systems/sim/src/engines/results.rs works out for each engine. */
+const engine = (name: string, otherwise: string, unit: string, n: number): Source =>
+  ours(`ENG_${name}_${n === 1 ? "LH" : "RH"}`, `${otherwise}:${n}`, unit);
 
 /** What there is once for each radio or engine; the key gets a 1 or a 2 behind it. */
 const EACH = {
@@ -22,13 +26,14 @@ const EACH = {
   adf: (n: number) => [`ADF ACTIVE FREQUENCY:${n}`, "kHz"], adfThere: (n: number) => [`ADF AVAILABLE:${n}`, "bool"],
   adfSignal: (n: number) => number(`ADF SIGNAL:${n}`), beacon: (n: number) => [`ADF RADIAL MAG:${n}`, "degrees"],
   tq: (n: number) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
-  np: (n: number) => [`PROP MAX RPM PERCENT:${n}`, "percent"], itt: (n: number) => [`TURB ENG ITT:${n}`, "celsius"],
+  np: (n: number) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
+  itt: (n: number) => engine("ITT", "TURB ENG ITT", "celsius", n),
   // The gas generator of the model is this engine's NH.
   nh: (n: number) => [`TURB ENG N1:${n}`, "percent"], fuel: (n: number) => [`FUELSYSTEM TANK WEIGHT:${n}`, "kilograms"],
-  igniting: (n: number) => [`TURB ENG IS IGNITING:${n}`, "bool"],
+  igniting: (n: number) => engine("IGNITING", "TURB ENG IS IGNITING", "bool", n),
   flow: (n: number) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
-  oilHeat: (n: number) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
-  oilPress: (n: number) => [`GENERAL ENG OIL PRESSURE:${n}`, "psi"],
+  oilHeat: (n: number) => engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius", n),
+  oilPress: (n: number) => engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi", n),
   batteryFail: (n: number) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],                   // systems/sim/src/writes.rs
 } satisfies Readonly<Record<string, (n: number) => Source>>;
 

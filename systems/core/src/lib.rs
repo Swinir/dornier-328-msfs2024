@@ -3,6 +3,7 @@
 //! Nothing here knows the simulator. The same inputs always give the same results.
 pub mod clock;
 pub mod electrics;
+pub mod engines;
 pub mod faults;
 pub mod hydraulics;
 pub mod network;

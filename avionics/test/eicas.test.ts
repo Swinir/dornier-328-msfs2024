@@ -154,6 +154,15 @@ test("our hydraulics tell their messages, and the switches only where they do no
   assert.equal(["HYD PRIO VLV CLSD", "HYD STBY PMP CONT", "HYD MAIN PMP INOP"].some(words => now.includes(words)), false);
 });
 
+test("the engines' own faults: a failed control, a propeller without oil, an autofeather that is off", () => {
+  const { run, lines } = start("cruise", { ecuFail1: 1 });
+  run(1);
+  run(1, { propOilLow2: 1 });
+  run(1, { height: 900, autofeatherButton: 0 });
+  assert.deepEqual(lines(1).filter(text => /ECU|PROP|FEATHER/.test(text)).sort(),
+    ["AUTOFEATHER BUTTON", "L ENG ECU FAIL", "R PROP OIL PRSS"]);
+});
+
 test("both sides share a line, and a second side makes it new", () => {
   const { run, answer } = start("cruise", { ecuManual1: 1 });
   run(1);

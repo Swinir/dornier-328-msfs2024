@@ -173,6 +173,16 @@ class Systems(unittest.TestCase):
                 lights[number] = end
         self.assertEqual(named, lights)
 
+    def test_the_engines_idle_and_reverse_are_those_of_engines_cfg(self):
+        config = cfg.read(build_systems.MODULE.parents[1] / "config/engines.cfg")
+        code = "".join((ROOT / "systems/core/src/engines" / name).read_text(encoding="utf-8")
+                       for name in ("control.rs", "levers.rs"))
+        ours = {name: float(value) for name, value in re.findall(r"^pub const (\w+): f64 = (-?[\d.]+);", code, re.M)}
+        given = {key: config.number("TURBINEENGINEDATA", key) for key in ("low_idle_n1", "high_idle_n1", "high_n1")}
+        given["min_throttle_limit"] = config.number("GENERALENGINEDATA", "min_throttle_limit")
+        self.assertEqual(given, {"low_idle_n1": ours["IDLE"], "high_idle_n1": ours["IDLE"], "high_n1": ours["FULL"],
+                                 "min_throttle_limit": ours["REVERSE"] / 100})
+
 
 if __name__ == "__main__":
     unittest.main()

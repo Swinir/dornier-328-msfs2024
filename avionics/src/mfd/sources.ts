@@ -3,6 +3,7 @@
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
 import type { Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
+import { ours } from "../kit/supply.ts";
 
 /** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -13,6 +14,12 @@ function both<const K extends string, const U extends string>(key: K, name: stri
 function sides<const K extends string>(key: K, name: string, ends: readonly [string, string] = ["_LH", "_RH"]) {
   return { [key + 1]: ["L:DO328_" + name + ends[0], "number"], [key + 2]: ["L:DO328_" + name + ends[1], "number"] } as
     unknown as { readonly [P in `${K}${1 | 2}`]: readonly [string, "number"] };
+}
+/** What systems/sim/src/engines/results.rs works out for each engine, and the simulator's while that does not run. */
+function engine<const K extends string>(key: K, name: string, otherwise: string, unit: string) {
+  return { [key + 1]: ours(`ENG_${name}_LH`, otherwise + ":1", unit),
+    [key + 2]: ours(`ENG_${name}_RH`, otherwise + ":2", unit) } as unknown as
+    { readonly [P in `${K}${1 | 2}`]: readonly [string, "number"] };
 }
 
 const FLIGHT = {
@@ -51,9 +58,10 @@ const RADIOS = {
 
 const ENGINES = {
   ...both("tq", "TURB ENG MAX TORQUE PERCENT", "percent"), ...both("np", "PROP MAX RPM PERCENT", "percent"),
-  ...both("itt", "TURB ENG ITT", "celsius"), ...both("nh", "TURB ENG N1", "percent"),
-  ...both("oilHeat", "GENERAL ENG OIL TEMPERATURE", "celsius"), ...both("oilPress", "GENERAL ENG OIL PRESSURE", "psi"),
-  ...both("igniting", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
+  ...engine("itt", "ITT", "TURB ENG ITT", "celsius"), ...both("nh", "TURB ENG N1", "percent"),
+  ...engine("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
+  ...engine("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
+  ...engine("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
   ...both("blade", "PROP BETA", "degrees"), ...both("flow", "ENG FUEL FLOW PPH", "pounds per hour"),
   ...both("used", "GENERAL ENG FUEL USED SINCE START", "kilograms"),
   ...both("valve", "GENERAL ENG FUEL VALVE", "bool"), ...both("feed", "FUELSYSTEM ENGINE PRESSURE", "psi"),

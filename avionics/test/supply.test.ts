@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DISPLAYS } from "../src/displays.ts";
-import { fed } from "../src/kit/supply.ts";
+import { chosen, fed, ours } from "../src/kit/supply.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const RUNS = { "L:DO328_SYSTEMS_STEPS": 100 };
@@ -57,4 +57,11 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
       if (breaker) assert.ok(labels[breaker]?.includes(words[display]), `${display}: ${breaker} ${labels[breaker]}`);
     }
   }
+});
+
+test("a value of ours is read while our systems run, and the simulator's while they do not", () => {
+  const heat = ours("ENG_ITT_LH", "TURB ENG ITT:1", "celsius");
+  assert.deepEqual(chosen(heat, in_(RUNS)), ["L:DO328_ENG_ITT_LH", "number"]);
+  assert.deepEqual(chosen(heat, in_({})), ["TURB ENG ITT:1", "celsius"]);
+  assert.deepEqual(chosen(["TURB ENG N1:1", "percent"], in_(RUNS)), ["TURB ENG N1:1", "percent"]);
 });

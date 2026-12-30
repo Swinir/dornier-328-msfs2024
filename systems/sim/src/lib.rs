@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
+mod engines;
 mod hydraulics;
 mod lines;
 mod reads;
@@ -25,6 +26,7 @@ struct Running {
     lines: lines::Lines,
     electrics: Electrics,
     hydraulics: hydraulics::Link,
+    engines: engines::Link,
 }
 
 impl Running {
@@ -39,6 +41,7 @@ impl Running {
             lines: lines::Lines::new(vars),
             electrics: Electrics::default(),
             hydraulics: hydraulics::Link::new(vars),
+            engines: engines::Link::new(vars),
         }
     }
 
@@ -49,11 +52,14 @@ impl Running {
             self.hydraulics.hold(vars, seconds);
             return;
         }
-        let (inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
+        let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
+        self.engines.read(vars, &inputs);
         for _ in 0..due {
+            self.engines.step(&mut inputs, &self.electrics, faults, STEP);
             self.electrics.step(&inputs, faults, STEP);
         }
         self.hydraulics.steps(vars, due, &self.electrics, &inputs.pulled, faults);
+        self.engines.send(vars, due);
         self.writes.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
