@@ -514,6 +514,9 @@ class BehavioursTest(unittest.TestCase):
         ET.fromstring(text)
         self.assertIn("<ANIM_NAME>DOOR_LAVATORY</ANIM_NAME>", text)
         self.assertEqual(re.findall(r"<NODE_ID>(\w+)<", text), nodes)
+        # The sim's build fails without the name: the click's template then takes one from a parameter that we lack.
+        for click in text.split("ASOBO_CT_Simple_Interaction_Template")[1:]:
+            self.assertIn("<ANIM_NAME>DOOR_LAVATORY</ANIM_NAME>", click.split("</UseTemplate>")[0])
         self.assertEqual(text.count("<ON_EVENT>(L:DO328_DOOR_LAVATORY) ! (&gt;L:DO328_DOOR_LAVATORY)</ON_EVENT>"), 2)
         for name, row in behaviours.load()["animations"].items():
             self.assertEqual(depth(row.get("click", {"code": ""})["code"]), 0, name)

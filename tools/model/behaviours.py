@@ -75,7 +75,8 @@ def clicked(name, row, nodes):
         own = "DO328_%s_%d" % (name, number)
         lines += ['\t\t\t<Component ID="%s">' % own,
                   '\t\t\t\t<UseTemplate Name="ASOBO_CT_Simple_Interaction_Template">',
-                  controls.tag("NODE_ID", node, 5), controls.tag("IE_NAME", own, 5),
+                  controls.tag("NODE_ID", node, 5), controls.tag("ANIM_NAME", name, 5),
+                  controls.tag("IE_NAME", own, 5),
                   controls.tag("ON_EVENT", controls.escaped(click["code"]), 5), *controls.tooltip(click["label"]),
                   "\t\t\t\t</UseTemplate>", "\t\t\t</Component>"]
     return lines
