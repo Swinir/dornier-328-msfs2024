@@ -7,6 +7,7 @@ are the captain's mirrored. Travel is an estimate; the photos show them at rest.
 import math
 
 from blender import kit
+from blender.cockpit import soft
 from blender.cockpit.floor import WELL_TOP
 from blender.cockpit.places import FLOOR, SIDES
 from blender.cockpit.shapes import Solid, place
@@ -23,11 +24,12 @@ def plate(solid):
     """The plate, bent like a shallow spoon, with a rim. Local axes: foot bar at the origin, y forward, z up."""
     curve = [(0.000, 0.000), (0.012, 0.012), (0.026, 0.034), (0.034, 0.070), (0.036, 0.120), (0.034, 0.180),
              (0.030, 0.228), (0.024, 0.246)]
+    curve = [tuple(p)[:2] for p in soft.smooth_path([(*p, 0) for p in curve], 3)]
     for x0, x1, front, name in ((-HALF, HALF, 0.0, "RUBBER"), (-HALF - 0.004, -HALF, -0.006, "CHROME"),
                                 (HALF, HALF + 0.004, -0.006, "CHROME")):
         rings = [[(x0, y + front, z), (x1, y + front, z), (x1, y + 0.008, z), (x0, y + 0.008, z)] for y, z in curve]
         solid.loft(rings, name)
-    solid.box((2 * HALF + 0.008, 0.012, 0.004), "CHROME", place((0, 0.026, 0.248), x=-8), 0.001, 1)
+    solid.box((2 * HALF + 0.008, 0.012, 0.004), "CHROME", place((0, 0.026, 0.248), x=-8), 0.0014, 3)
 
 
 def foot_bar(solid):

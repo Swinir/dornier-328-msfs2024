@@ -17,7 +17,7 @@ const numbered = (name: string, unit: string) => (n: Two): Source => [`${name}:$
 
 /** What there is once for each side; the key gets a 1 for the left one and a 2 for the right one. */
 export const EACH = {
-  tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
+  tq: engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"),
   np: numbered("PROP MAX RPM PERCENT", "percent"),
   itt: engine("ITT", "TURB ENG ITT", "celsius"),
   nh: numbered("TURB ENG N1", "percent"),                        // the model's gas generator is this engine's NH
@@ -81,7 +81,7 @@ export const ONE = {
   cabinKnob: own("AIR_TEMP_CABIN"),
   aileronTrim: ["AILERON TRIM PCT", "percent"],
   rudderTrim: ["RUDDER TRIM PCT", "percent"],
-  elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
+  elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],            // of each way: kit/trim.ts
   flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
   flapLever: ["FLAPS HANDLE INDEX", "number"],
@@ -89,7 +89,7 @@ export const ONE = {
   gearNose: ["GEAR CENTER POSITION", "percent"],
   gearRight: ["GEAR RIGHT POSITION", "percent"],
   parkingBrake: ["BRAKE PARKING POSITION", "bool"],
-  antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+  skidOff: own("ANTI_SKID"),
   brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
   brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
   ice: ["STRUCTURAL ICE PCT", "percent"],

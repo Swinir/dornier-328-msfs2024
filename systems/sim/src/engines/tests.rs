@@ -84,6 +84,7 @@ fn a_start_from_the_cockpit() {
     given(&mut sim, "GENERAL ENG STARTER:1", 1.0);
     run(&mut running, &mut sim, 0.5);
     assert_eq!(sim.given["GENERAL ENG STARTER:1"], 0.0, "the selector is on OFF");
+    own(&mut sim, "FUEL_ELPMP_AUTO_LH", 0.0); // before start: AOM volume 1, PDF page 140
     own(&mut sim, "START_SELECTOR_LH", 0.0);
     given(&mut sim, "GENERAL ENG STARTER:1", 1.0);
     given(&mut sim, "TURB ENG N1:1", 15.0);
@@ -117,7 +118,8 @@ fn a_flight_that_begins_in_the_air_is_left_alone() {
     for _ in 0..100 {
         running.update(&mut sim, 0.05);
     }
-    assert_eq!(sim.events, []);
+    // only the switches of places.rs
+    assert!(sim.events.iter().all(|(name, _)| name == "ENGINE_BLEED_AIR_SOURCE_SET"), "{:?}", sim.events);
     assert_eq!(sim.given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0.0);
     assert_eq!((sim.own["DO328_ECU_LH_FAIL"], sim.own["DO328_ECU_RH_FAIL"]), (0.0, 0.0));
 }
@@ -256,4 +258,18 @@ fn the_latch_stops_the_power_lever_at_flight_idle_in_the_air() {
     // a lever that was moved up again is where the pilot wants it
     assert_eq!((after(&mut sim, 0.0, 0.0), after(&mut sim, 0.0, 30.0)), (10.5, 30.0));
     assert_eq!(after(&mut sim, 1.0, 30.0), 30.0);
+}
+
+/// AOM volume 1, PDF page 156: with the autofeather's TEST buttons held the screens show more than 50 % torque.
+#[test]
+fn a_held_test_button_shows_torque() {
+    let mut sim = sim(false);
+    let mut running = Running::new(&mut sim);
+    given(&mut sim, "TURB ENG MAX TORQUE PERCENT:1", 4.0);
+    own(&mut sim, "FEATHER_TEST_LH", 1.0);
+    run(&mut running, &mut sim, 0.5);
+    assert!(sim.own["DO328_ENG_TORQUE_LH"] > 50.0);
+    own(&mut sim, "FEATHER_TEST_LH", 0.0);
+    run(&mut running, &mut sim, 0.5);
+    assert_eq!(sim.own["DO328_ENG_TORQUE_LH"], 4.0);
 }

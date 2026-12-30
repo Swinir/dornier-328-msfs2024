@@ -112,7 +112,8 @@ def wall(side, into):
         holds.finish()
         names = Board("PANELS_BREAKERS_NAMES_%s" % row, leaning(board.frame, ridge - FACE, 0.0, -OUT, STEP - FACE),
                       into)
-        names.fix(block(WALL_WIDE - 0.004, 0.0215, 0.0, 0.0003, paints.KNOB), 0, -0.0150)
+        # blue as the panel: black strips mirrored the pale wall and looked brown in the sim
+        names.fix(block(WALL_WIDE - 0.004, 0.0215, 0.0, 0.0003, paints.BLUE), 0, -0.0150)
         front = Board("PANELS_BREAKERS_WORDS_%s" % row, names.frame.moved(0, 0, 0.0003), into)
         last = row == letters[-1]
         middle = -0.0095 if last else -0.0145

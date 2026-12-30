@@ -4,19 +4,34 @@ Shapes from photos of three turboprops, among them 031 (CC-ACG); sizes measured 
 """
 import math
 
+import numpy as np
+
 from blender.panels import paints
 from blender.panels.solids import block, circle, lathe, loft, rect, shrunk, total
 
 GRIP = 0.370                                    # the power and condition grips' distance from the drum's axis
 
 
-def limb(stations, paint=paints.KNOB):
-    """A bar with rounded edges through sections (x, y, z, width, depth, degrees it leans forward)."""
+def limb(stations, paint=paints.KNOB, round_=0.32):
+    """A bar with rounded edges through sections (x, y, z, width, depth, degrees it leans forward). `round_` is the
+    radius of its edges as a share of its thinner side."""
     rings = []
     for x, y, z, wide, deep, lean in stations:
-        turn, outline = math.radians(lean), rect(wide, deep, min(wide, deep) * 0.32)
+        turn, outline = math.radians(lean), rect(wide, deep, min(wide, deep) * round_, 4)
         rings.append([(x + a, y + b * math.cos(turn), z - b * math.sin(turn)) for a, b in outline])
     return loft(rings, paint, floor=True)
+
+
+def flowing(stations, parts=4):
+    """The same bar with more sections on smooth lines between the given ones."""
+    p = np.array(stations, float)
+    p, made = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]), []
+    for i in range(1, len(p) - 2):
+        for t in np.arange(parts) / parts:
+            made.append(0.5 * (2 * p[i] + (p[i + 1] - p[i - 1]) * t
+                               + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t * t
+                               + (3 * p[i] - p[i - 1] - 3 * p[i + 1] + p[i + 2]) * t ** 3))
+    return [tuple(map(float, one)) for one in made + [p[-2]]]
 
 
 def arm(top, wide=0.0075, deep=0.0170, foot=0.265):
@@ -29,8 +44,8 @@ def power_lever(way):
     with a knee that sweeps back under it."""
     inner, outer = -0.0255 * way, 0.0195 * way
     profile = [(0.0, 0.0170), (0.0006, 0.0198), (0.0022, 0.0208), (0.0330, 0.0208), (0.0334, 0.0201), (0.0340, 0.0208),
-               (0.0425, 0.0208), (0.0444, 0.0198), (0.0450, 0.0170)]
-    grip = lathe([(radius, along) for along, radius in profile], paints.LEVER, 28, True, True)
+               (0.0425, 0.0208), (0.0436, 0.0205), (0.0444, 0.0198), (0.0449, 0.0186), (0.0450, 0.0170)]
+    grip = lathe([(radius, along) for along, radius in profile], paints.LEVER, 48, True, True)
     grip = grip.turned("Y", 90 * way).moved(inner, 0, GRIP)
     button = lathe([(0.0065, 0.0), (0.0065, 0.0035), (0.0050, 0.0045)], paints.KNOB, 16)
     button = button.turned("Y", 90 * way).moved(outer, 0, GRIP + 0.002)
@@ -49,7 +64,7 @@ def rib(wide, high, deep):
     half, sections = wide / 2, []
     for x, share in ((-half, 0.80), (-half + 0.0012, 1.0), (-0.0004, 1.0), (0.0, 0.94), (0.0004, 1.0),
                      (half - 0.0012, 1.0), (half, 0.80)):
-        sections.append([(x, deep / 2 * share * a, high / 2 * share * b) for a, b in circle(1.0, 18)])
+        sections.append([(x, deep / 2 * share * a, high / 2 * share * b) for a, b in circle(1.0, 32)])
     return loft(sections, paints.LEVER, floor=True)
 
 
@@ -91,7 +106,10 @@ def brake_handle():
         outline = [(right, low), (right, low + 0.0050), (left, low + 0.0068), (left, low + 0.0018)]
         bars.append(loft([[(a, y + 0.0004, z) for a, z in outline], [(a, y - 0.0003, z) for a, z in outline]],
                          paints.YELLOW))
-    return total([neck, limb(grip, paints.LEVER)] + bars)
+    x, y, z, wide, deep, lean = grip[-1]          # its end is round, not cut off
+    ends = [(x, y + step * 0.0024, z + step * 0.0004, wide * share, deep * share, lean)
+            for step, share in ((0.5, 0.93), (0.8, 0.76), (1.0, 0.45))]
+    return total([neck, limb(flowing(grip) + ends, paints.LEVER, 0.42)] + bars)
 
 
 def flap_lever():
@@ -101,9 +119,13 @@ def flap_lever():
     side = [(0.0150, 0.2660), (0.0150, 0.2960), (0.0135, 0.2975), (0.0100, 0.2975), (0.0085, 0.2945), (-0.0145, 0.2850),
             (-0.0160, 0.2830), (-0.0160, 0.2660)]
     half = 0.0253
-    core = shrunk(side, 0.0012)
-    body = loft([[(x, y, z) for y, z in core] for x in (0.0012 - half, half - 0.0012)], paints.WHITE, floor=True)
-    skin = loft([[(x, y, z) for y, z in side] for x in (-half, half)], paints.GLASS, floor=True)
+    ends = [(half * way + way * along, less) for way, pairs in (
+        (-1, ((0, 0.0010), (-0.0003, 0.0003), (-0.0010, 0))), (1, ((-0.0010, 0), (-0.0003, 0.0003), (0, 0.0010))))
+        for along, less in pairs]           # both ends are rounded by a millimetre
+    body = loft([[(x * 0.953, y, z) for y, z in shrunk(side, 0.0012 + less)] for x, less in ends], paints.WHITE,
+                floor=True)
+    skin = loft([[(x, y, z) for y, z in (shrunk(side, less) if less else side)] for x, less in ends], paints.GLASS,
+                floor=True)
     pin = lathe([(0.0022, 0.0), (0.0022, 0.0008), (0.0012, 0.0010)], paints.METAL, 10).turned("X", 22)
     return body + skin + block(0.0080, 0.0120, 0.2500, 0.2670, paints.KNOB) + pin.moved(0, -0.0060, 0.2884)
 

@@ -153,10 +153,13 @@ def component(control, sim, guard=None):
 def start(controls, sim):
     """The code that puts our own variables where the controls stand when the aircraft is loaded: at `start` of their
     row, code that asks the sim, or at their `rest`. With `send` that value goes through `set`, so that the sim hears of
-    it too. A variable of the first control remembers that it has run."""
+    it too. Rows with `placed` are left to the systems' module, which knows how the flight begins
+    (systems/sim/src/places.rs). A variable of the first control remembers that it has run."""
     found = []
     for control in controls:
         name, row, rest = name_of(control), sim.get(name_of(control), {}), control.get("rest")
+        if row.get("placed"):
+            continue
         if "start" in row:
             found.append("%s %s" % (row["start"], row["set"] if row.get("send") else "(>L:DO328_%s)" % name))
         elif rest and "get" not in row and row.get("variable", "L:")[0] == "L":

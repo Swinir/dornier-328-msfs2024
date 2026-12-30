@@ -1,7 +1,9 @@
 /** The amber messages whose condition the simulator can tell. `held` and `page` are from the message tables of AOM
  * volume 2; the engine-off rules of pages 86 to 88 are part of the conditions. Where the page gives no value or our
  * model has no such part, "estimate" says so. */
+import { tab } from "../kit/trim.ts";
 import { LOW_FEED } from "./engine.ts";
+import { PITCH } from "./flight.ts";
 import { HYDRAULIC_CAUTIONS } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { AIR_CAUTIONS } from "./messages_air.ts";
@@ -35,10 +37,10 @@ export const CAUTIONS: readonly Message[] = [
   { words: "AUTOFEATHER BUTTON", held: "1", page: 980,
     when: (plane, one, other) => plane.height < 1000 && !on(plane.autofeatherButton) && turning(one) && turning(other) },
   // take-off configuration, PDF page 682
-  { words: "FLAPS", held: "23", page: 328,                                 // 12 or 20 degrees are for take-off
-    when: plane => plane.leaving && (flap(plane) < 11 || flap(plane) > 21) },
+  { words: "FLAPS", held: "23", page: 328,                                 // take-off is with 12: volume 1, page 67
+    when: plane => plane.leaving && Math.abs(flap(plane) - 12) > 1 },
   { words: "ELEV TRIM", held: "23", page: 652,                             // the green band of page 644
-    when: plane => plane.leaving && (plane.elevatorTrim < 4.5 || plane.elevatorTrim > 10.5) },
+    when: plane => plane.leaving && (tab(plane.elevatorTrim) < PITCH.from || tab(plane.elevatorTrim) > PITCH.to) },
   { words: "PROP SPEED", held: "23", page: 657,                            // condition levers not at MAX: estimate
     when: (plane, one, other) => plane.leaving && Math.min(one.condition, other.condition) < 95 },
   { words: "P-BRK ON", held: "23", page: 708, when: plane => plane.leaving && on(plane.parkingBrake) },

@@ -3,8 +3,9 @@ import math
 
 from mathutils import Vector
 
-from blender.cockpit import wall
+from blender.cockpit import smooth, wall
 from blender.cockpit.lining import fill, flat
+from blender.cockpit.rings import inset
 from blender.cockpit.shapes import frame
 
 
@@ -36,10 +37,14 @@ def rounded(corners, radius, steps=5):
         other = (Vector(corners[(i + 1) % len(corners)]) - here).normalized()
         half = math.acos(max(-1.0, min(1.0, one.dot(other)))) / 2
         reach = size / math.tan(half)
+        if reach < 0.0008:              # hardly a corner: a point of a round line
+            made.append(tuple(here))
+            continue
         middle = here + (one + other).normalized() * size / math.sin(half)
         start, end = here + one * reach - middle, here + other * reach - middle
-        for step in range(steps + 1):
-            made.append(tuple(middle + start.slerp(end, step / steps, start).normalized() * size if size else here))
+        parts = max(steps, min(24, round(size * (math.pi - 2 * half) / 0.010)))     # long arcs in short pieces
+        for step in range(parts + 1):
+            made.append(tuple(middle + start.slerp(end, step / parts, start).normalized() * size))
     return made
 
 
@@ -56,8 +61,11 @@ def laid(solid, places, material, lift=0.004, radius=0.02, step=0.05, edge=None)
     """A thin panel with round corners lying on the lining; `places` are corners in the room near it, in order."""
     ring = [flat(wall.under(place)) for place in places]
     area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1]))
-    ring = fine(rounded(ring if area > 0 else ring[::-1], radius), step)
-    spots, faces = fill(ring, [], [], step)
+    if area < 0:
+        ring, radius = ring[::-1], radius[::-1] if isinstance(radius, (list, tuple)) else radius
+    ring = fine(rounded(ring, radius), min(step, 0.020))
+    small = [tuple(spot) for spot in inset(ring, 0.0022)]
+    spots, faces = fill(small, [], [], step)
 
     def lifted(spot, by):
         back, around = spot[0], spot[1] / wall.ROUND_METRES
@@ -66,9 +74,15 @@ def laid(solid, places, material, lift=0.004, radius=0.02, step=0.05, edge=None)
     faces = [tuple(face) for face in faces]
     a, b, c = (top[i] for i in faces[0])
     turned = (b - a).cross(c - a).dot(wall.inward(spots[0][0], spots[0][1] / wall.ROUND_METRES)) < 0
-    solid.add(top, [face[::-1] for face in faces] if turned else faces, material)
-    low, high = [lifted(spot, -0.004) for spot in ring], [lifted(spot, lift) for spot in ring]
-    solid.loft([high, low] if turned else [low, high], edge or material, caps=(False, False))
+    faces = [face[::-1] for face in faces] if turned else faces
+    solid.add(top, faces, material, uv=[tuple(spots[i]) for face in faces for i in face],
+              normals=[smooth.leaning(*spot) for spot in spots])
+    names = [edge or material, material, material, material]
+    rows = [[lifted(spot, by) for spot in line] for line, by in (
+        (ring, -0.004), (ring, lift - 0.0022), (inset(ring, 0.0003), lift - 0.0011),
+        (inset(ring, 0.0011), lift - 0.0003), (small, lift))]        # a rounded edge that catches the light
+    solid.loft(rows[::-1] if turned else rows, material, caps=(False, False),
+               slots=[*names[::-1], material] if turned else [*names, material])
     return ring
 
 

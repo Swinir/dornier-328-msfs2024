@@ -11,7 +11,9 @@ mod engines;
 mod fuel;
 mod hydraulics;
 mod lines;
+mod places;
 mod reads;
+mod resets;
 mod supplies;
 mod tablet;
 pub mod vars;
@@ -23,6 +25,8 @@ struct Running {
     clock: Clock,
     alive: vars::Own,
     steps: f64,
+    places: places::Places,
+    resets: resets::Resets,
     reads: reads::Reads,
     writes: writes::Writes,
     tablet: tablet::Tablet,
@@ -41,6 +45,8 @@ impl Running {
             clock: Clock::default(),
             alive: vars.own("DO328_SYSTEMS_STEPS"),
             steps: 0.0,
+            places: places::Places::new(vars),
+            resets: resets::Resets::new(vars),
             reads: reads::Reads::new(vars),
             writes: writes::Writes::new(vars),
             tablet: tablet::Tablet::new(vars),
@@ -61,10 +67,13 @@ impl Running {
             self.hydraulics.hold(vars, seconds);
             return;
         }
-        let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
-        if self.engines.take_over(vars) {
+        let found = self.engines.take_over(vars);
+        if found {
             self.fuel.take_over();
         }
+        self.places.step(vars, found);
+        self.resets.step(vars);
+        let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         let (feeds, bled) = (self.fuel.feeds(), self.air.bled());
         self.engines.read(vars, &inputs, [0, 1].map(|side| (feeds[side], bled[side])));

@@ -285,6 +285,14 @@ fn the_switches_of_the_duct_shut_its_valve() {
 }
 
 #[test]
+fn a_main_bleed_valve_that_sticks_open_is_told_when_it_should_close() {
+    let scene = Scene::cruise(10_000.0).fail(Fault::BleedMain1);
+    assert!(!scene.now.bleed.main[0].failed());
+    let scene = scene.with(|inputs| inputs.bleed[0] = false).run(10.0);
+    assert!(scene.now.bleed.main[0].open() && scene.now.bleed.main[0].failed());
+}
+
+#[test]
 fn a_leak_is_told_and_ends_with_the_bleed_air() {
     let scene = Scene::cruise(10_000.0).fail(Fault::BleedLeak1).run(30.0);
     assert_eq!(scene.now.bleed.leak, [true, false]);
@@ -373,7 +381,8 @@ fn every_failure_is_felt() {
     for &fault in &Fault::ALL[first..=last] {
         let run = |scene: Scene| {
             let scene = scene.with(|inputs| (inputs.manual_knob, inputs.cross) = (60.0, true)).run(5.0);
-            format!("{:?}", scene.with(|inputs| inputs.speed = [102.0; 2]).run(30.0).now)
+            let scene = scene.with(|inputs| inputs.speed = [102.0; 2]).run(30.0);
+            format!("{:?} {:?}", scene.now.clone(), scene.with(|inputs| inputs.bleed = [false; 2]).run(1.0).now)
         };
         assert_ne!(run(Scene::cruise(2_000.0)), run(Scene::cruise(2_000.0).fail(fault)), "{}", fault.name());
     }

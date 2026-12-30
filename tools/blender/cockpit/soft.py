@@ -107,6 +107,12 @@ def skin(shape, low, high, step, fine=None):
     return points, faces
 
 
+def facing(shape, points, tiny=0.0006):
+    """The way out of a shape at points on its surface: its own normals, which show no triangles."""
+    slope = np.stack([shape(points + d) - shape(points - d) for d in np.eye(3) * tiny], 1)
+    return slope / np.maximum(np.linalg.norm(slope, axis=1, keepdims=True), 1e-12)
+
+
 def _even(points, ring, weight):
     """Moves every point some way to the middle of the faces round it, so that no fold stays in the net."""
     total, count = np.zeros_like(points), np.zeros(len(points))

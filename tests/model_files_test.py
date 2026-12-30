@@ -335,7 +335,7 @@ class LooksTest(unittest.TestCase):
         self.assertLessEqual({"SCREEN_CLEARANCE", "SCREEN_VOLTS", "SCREEN_LANDING", "SCREEN_OUTBOARD"}, set(screens))
         for name in screens:
             with self.subTest(name):
-                self.assertEqual(self.entry(name)["emissiveFactor"], [1000] * 3)
+                self.assertEqual(self.entry(name)["emissiveFactor"], [3000] * 3)
                 self.uses("SCREEN_IDLE_ALBD", "SCREEN_IDLE_COMP", "SCREEN_IDLE_EMIS")
 
     def test_a_pane_has_its_mask_and_only_the_windscreen_fine_scratches(self):
@@ -645,6 +645,9 @@ class ControlsTest(unittest.TestCase):
         for words in ("1 (&gt;L:DO328_MODE)", "40 (&gt;L:DO328_DIM)", "(A:LIGHT NAV, bool) (&gt;L:DO328_NAV_LIGHTS)"):
             self.assertIn(words, text)
         self.assertEqual(controls.start(CONTROLS["controls"], CONTROLS["sim"]), [])
+        table["sim"] = {name: dict(row, placed=True) for name, row in table["sim"].items()}
+        text = " ".join(controls.start(table["controls"], table["sim"]))
+        self.assertNotIn("(A:LIGHT NAV, bool)", text, "the systems' module places this one")
 
     def test_the_sim_hears_where_a_knob_of_our_own_starts(self):
         row = {"variable": "L:DO328_DIM", "set": "(>L:DO328_DIM) 1 (>K:LAMP)", "start": "50", "send": True}

@@ -3,7 +3,7 @@
  * this keeps to what it asks of an app, and brings nothing with it. The contract:
  * https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/efb-api/classes/class-app/ */
 import { Screen } from "./screen.ts";
-import { keepDirt, now, setDirt, storedDirt } from "./sim.ts";
+import { give, now, setDirt, storedDirt } from "./sim.ts";
 
 /** The folder, the script and the app must have the same name, or the tablet leaves the app out. */
 const NAME = "Do328Systems";
@@ -34,7 +34,7 @@ function make({ DisplayComponent, FSComponent, Subject }: Library): new () => ob
     }
     onAfterRender(node: Vnode): void {
       super.onAfterRender(node);
-      this.screen = new Screen(this.glass.instance, now, keepDirt);
+      this.screen = new Screen(this.glass.instance, now, give);
       this.onResume();
     }
     onOpen(): void {

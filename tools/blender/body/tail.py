@@ -37,9 +37,9 @@ def _strake(side, into):
                 (high - 0.010, -half * 0.6), (high * 0.55, -half * 0.9), (-0.03, -half)]
         rings.append([root + way * down + across * wide + lean * max(down, 0) / high for down, wide in ring])
     size = len(rings[0])
-    faces = [[i * size + k, i * size + k + 1, (i + 1) * size + k + 1, (i + 1) * size + k][::side]
+    faces = [[i * size + k, i * size + k + 1, (i + 1) * size + k + 1, (i + 1) * size + k][::-side]
              for i in range(len(rings) - 1) for k in range(size - 1)]
-    faces += [list(range(size))[::-side], [(len(rings) - 1) * size + k for k in range(size)][::side]]
+    faces += [list(range(size))[::side], [(len(rings) - 1) * size + k for k in range(size)][::-side]]
     strake = Pieces()
     strake.add([point for ring in rings for point in ring], faces, "PAINT_BODY")
     sheets.livery(strake.made("BODY_STRAKE_" + letter, into, sharp=30))
@@ -80,7 +80,7 @@ def _outlet(into):
         hump.add([point for line in rings[first:last + 1] for point in line],
                  [[i * size + k, i * size + k + 1, (i + 1) * size + k + 1, (i + 1) * size + k]
                   for i in range(last - first) for k in range(size - 1)], material)
-    hump.add(rings[-1], [list(range(size))[::-1]], "BLACK")
+    hump.add(rings[-1], [list(range(size))], "BLACK")
     hump.made("BODY_APU_OUTLET", into)
 
     def outline(more, rear):

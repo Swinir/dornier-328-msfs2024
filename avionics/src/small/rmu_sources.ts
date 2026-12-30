@@ -27,7 +27,7 @@ const EACH = {
   cdi: (n: number) => number(`NAV CDI:${n}`), gsi: (n: number) => number(`NAV GSI:${n}`),
   adf: (n: number) => [`ADF ACTIVE FREQUENCY:${n}`, "kHz"], adfThere: (n: number) => [`ADF AVAILABLE:${n}`, "bool"],
   adfSignal: (n: number) => number(`ADF SIGNAL:${n}`), beacon: (n: number) => [`ADF RADIAL MAG:${n}`, "degrees"],
-  tq: (n: number) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
+  tq: (n: number) => engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent", n),
   np: (n: number) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
   itt: (n: number) => engine("ITT", "TURB ENG ITT", "celsius", n),
   // The gas generator of the model is this engine's NH.

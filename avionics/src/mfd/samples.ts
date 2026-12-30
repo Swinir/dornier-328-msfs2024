@@ -47,9 +47,9 @@ const POWER = {
 };
 const SYSTEMS = {
   ...SILENT, ...SILENT_ONE, ...SILENT_PAIRS,
-  elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
+  elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 15,
   ...twice("flap", 0), lever: 0, rudderFree: 0,
-  ...twice("brake", 40, 42), parking: 0, antiSkid: 1, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
+  ...twice("brake", 40, 42), parking: 0, skidOff: 0, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
   ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,
   cockpitKnob: 45, high: 0, cabinAltitude: 5200, cabinRate: 0, cabinPressure: 6.2, pressureManual: 0, oxygenOff: 0,
   masks: 0, ice: 0, iceTest: 0, ...twice("intake", 0), ...twice("screenOff", 0), ...twice("propHeat", 1),
@@ -99,7 +99,7 @@ export const SAMPLES = {
     ...twice("feeder", 60, 85), ...twice("outer", 0, 555), ...twice("inner", 0), ...twice("fuelLow", 1, 0),
     ...twice("pump", 0, 1), ...twice("jetFail", 0, 1), crossOpen: 1, dcTie: 1, acTie: 1, ...twice("alternator", 1, 0),
     crossFeed: 0, ...twice("flap", 9, 14),
-    lever: 1, mainOff: 1, antiSkid: 0, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
+    lever: 1, mainOff: 1, skidOff: 1, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
     ...twice("bleed", 1, 0), cabinAltitude: 11200, cabinRate: 1400, cabinPressure: 3.1, pressureManual: 1, ice: 6,
     ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1,
   },

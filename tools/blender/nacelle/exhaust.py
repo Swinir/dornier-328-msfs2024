@@ -35,7 +35,7 @@ def at_cut(turns):
 
 def pipe(solid):
     """The pipe's outside, its rolled edge and its inside, and the dark at its far end."""
-    turns = -np.arange(ROUND) * math.tau / ROUND
+    turns = np.arange(ROUND) * math.tau / ROUND
     aft = at_cut(turns)
     out = OUT_LOW + (OUT_TOP - OUT_LOW) * (1 + np.cos(turns)) / 2
     outside = [barrel(aft - 0.12, turns, INSET), barrel(aft, turns, INSET, GAP),
@@ -92,7 +92,7 @@ def roof(solid, side, way):
             corners = (one[i], other[i], other[j], one[j])
             solid.normals[len(solid.faces)] = normals[[i, i, j, j]]
             solid.face(corners, cowl.WHITE if top else cowl.PAINT, None if top else (a[i], b[i], b[j], a[j]))
-    solid.band(rows[-1], solid.add(barrel(last, turns, 0.0065)), cowl.GREY)
+    solid.band(solid.add(barrel(last, turns, 0.0065)), rows[-1], cowl.GREY)
 
 
 def wall(solid, skin, points):
@@ -100,10 +100,10 @@ def wall(solid, skin, points):
     numbers, places = rear(skin, points)
     inner = places + (np.array([0.0, 0.0, 0.05]) - places) * (0.02, 0, 0.02)
     low = [i for i in range(cowl.AROUND) if places[i][1] > -shape.REAR + 0.001 and places[i][2] <= OVER]
-    solid.band([numbers[i] for i in low], solid.add(inner[low]), cowl.GREY)
+    solid.band(solid.add(inner[low]), [numbers[i] for i in low], cowl.GREY)
     high = [i for i in range(cowl.HALF + 1) if places[i][2] > OVER]
     inner[:, 1] = -WALL_AT
     right, left = solid.add(inner[high]), solid.add(inner[[-i for i in high]])
     solid.band(right, left, cowl.GREY)
-    solid.band([numbers[i] for i in high], right, cowl.GREY)
-    solid.band(left, [numbers[-i] for i in high], cowl.GREY)
+    solid.band(right, [numbers[i] for i in high], cowl.GREY)
+    solid.band([numbers[-i] for i in high], left, cowl.GREY)

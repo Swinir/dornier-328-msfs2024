@@ -55,6 +55,8 @@ faults! {
     ShortBus2 = "SHORT_BUS_2",
     /// On the DC essential bus.
     ShortEssential = "SHORT_ESS",
+    /// The feeder of the essential bus is cut; the bus itself is whole.
+    EssentialFeed = "ESS_FEED",
     /// The relay between the main buses does not close.
     Tie = "DC_TIE",
     /// The hydraulic main pump gives nothing.
@@ -69,6 +71,8 @@ faults! {
     AuxLeak = "HYD_AUX_LEAK",
     /// The priority valve does not move.
     PriorityValve = "HYD_PRIO_VALVE",
+    /// The priority valve closes by itself.
+    PriorityCloses = "HYD_PRIO_CLOSES",
     /// Proximity switch A, in the main reservoir.
     ProxiA = "PROXI_A",
     /// B, in the main reservoir too.
@@ -109,10 +113,18 @@ faults! {
     OilLoss1 = "ENG_OIL_LH",
     /// The right one.
     OilLoss2 = "ENG_OIL_RH",
-    /// The left propeller does not feather.
+    /// The left propeller does not feather, whatever asks for it.
     Feathering1 = "PROP_FEATHER_LH",
     /// The right one.
     Feathering2 = "PROP_FEATHER_RH",
+    /// The left condition lever no longer feathers its propeller; the button does.
+    FeatherLever1 = "PROP_LEVER_LH",
+    /// Nor does the right one.
+    FeatherLever2 = "PROP_LEVER_RH",
+    /// The left propeller feathers by itself.
+    SelfFeather1 = "PROP_FEATHERS_LH",
+    /// The right one.
+    SelfFeather2 = "PROP_FEATHERS_RH",
     /// The left jet pump gives nothing.
     JetPump1 = "JETPMP_LH",
     /// The right one.
@@ -155,6 +167,10 @@ faults! {
     BleedHigh1 = "BLEED_HP_LH",
     /// The right one's.
     BleedHigh2 = "BLEED_HP_RH",
+    /// The left main bleed valve stays where it is.
+    BleedMain1 = "BLEED_SOV_LH",
+    /// The right one.
+    BleedMain2 = "BLEED_SOV_RH",
     /// The left main bleed valve no longer holds the pressure down.
     BleedRegulator1 = "BLEED_REG_LH",
     /// The right one.
@@ -234,7 +250,6 @@ impl Faults {
     /// Makes it come or go.
     pub fn set(&mut self, fault: Fault, there: bool) {
         self.0 = self.0 & !(1u128 << fault as u32) | u128::from(there) << fault as u32;
-        self.0 = self.0 & !(1 << fault as u32) | u128::from(there) << fault as u32;
     }
 }
 

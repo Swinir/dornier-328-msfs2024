@@ -88,11 +88,13 @@ test("it switches the simulator's fuel pumps and valves, and fills its tanks", (
   const { own, events, init, update } = load(given);
   const pump = "FUELSYSTEM_PUMP_SET", valve = "FUELSYSTEM_VALVE_SET";
   const run = seconds => { for (let i = 0; i < seconds * 20; i++) update(1n, 0.05); };
-  init(1n, 0), Object.assign(own, { DO328_FUEL_XFEED: 1, DO328_REFUEL_QTY: 1, DO328_CONDITION_L: 76.7 });
+  init(1n, 0), run(0.05);
+  // the crew leaves the parked position: the left pump back to AUTO
+  Object.assign(own, { DO328_FUEL_ELPMP_AUTO_LH: 0, DO328_FUEL_XFEED: 1, DO328_REFUEL_QTY: 1, DO328_CONDITION_L: 76.7 });
   run(3);
   const told = event => new Set(events.filter(one => one[0] === event).map(one => one.slice(1).join()));
   assert.deepEqual([...told(pump)].sort(), ["3,1", "4,1"]);
-  assert.deepEqual([...told(valve)], ["3,1"]);
+  assert.deepEqual([...told(valve)].sort(), ["3,1", "5,1"], "the crossfeed, and the left engine's own");
   assert.equal(given["FUELSYSTEM TANK QUANTITY:5"], 20);
   own.DO328_REFUEL_QTY = 2, run(20), own.DO328_REFUEL_QTY = 1;
   Object.assign(own, { DO328_REFUEL_MASTER: 1, DO328_REFUEL_TRUCK: 1, DO328_REFUEL_VALVE_LH: 1 });

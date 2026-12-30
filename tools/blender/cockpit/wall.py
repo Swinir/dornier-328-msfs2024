@@ -59,8 +59,16 @@ def recess(back, around):
 
 
 def _line(points):
-    """(back, round) of an edge given in space, sorted by the distance behind the nose."""
-    return np.array(sorted(surface.sheet(Vector(point)) for point in points)).T
+    """(back, round) of an edge given in space, sorted by the distance behind the nose: a smooth curve near the points,
+    straight on at both ends, since every bend in it would show as a fold in the moulded panels."""
+    backs, rounds = np.array(sorted(surface.sheet(Vector(point)) for point in points)).T
+    fine = np.arange(backs[0] - 0.36, backs[-1] + 0.36, 0.01)
+    inner = np.interp(fine, backs, rounds)
+    first, last = (rounds[1] - rounds[0]) / (backs[1] - backs[0]), (rounds[-1] - rounds[-2]) / (backs[-1] - backs[-2])
+    inner += np.minimum(fine - backs[0], 0) * first + np.maximum(fine - backs[-1], 0) * last
+    bell = np.exp(-(np.arange(-24, 25) / 10.0) ** 2)
+    keep = slice(24, len(fine) - 24)
+    return fine[keep], np.convolve(inner, bell / bell.sum(), "same")[keep]
 
 
 _LIP, _ROOF = _line(LIP), _line(ROOF_EDGE)
@@ -76,19 +84,31 @@ def roof_edge(back):
     return float(np.interp(back, *_ROOF))
 
 
+def _ramp(value, low, high):
+    """0 below `low`, 1 above `high`, without a bend on the way."""
+    share = min(1.0, max(0.0, (value - low) / (high - low)))
+    return share * share * (3 - 2 * share)
+
+
+def _least(one, other, soft=0.012):
+    """The smaller of both, with a round valley where they are alike."""
+    near = max(soft - abs(one - other), 0.0) / soft
+    return min(one, other) - near * near * soft / 4
+
+
 def depth(back, around):
     """How far the lining lies inside the skin."""
     below = (lip(back) - abs(around)) * ROUND_METRES
     above = (abs(around) - roof_edge(back)) * ROUND_METRES
-    fade = np.interp(back, (2.25, 2.95), (1.0, 0.25))
+    fade = 1.0 - 0.75 * _ramp(back, 2.15, 3.05)
     lower = np.sin(np.pi / 2 * np.clip(below / 0.012, 0, 1))
-    upper = 0.35 + 0.65 * np.clip(above / 0.05 + 1.0, 0, 1)
-    shelf = np.interp(back, (1.60, 2.05, 2.50), (1.0, 1.0, 0.0)) * lower * (1 - np.clip(below / 0.12, 0, 1)) ** 2
+    upper = 0.35 + 0.65 * _ramp(above, -0.055, 0.005)
+    shelf = (1 - _ramp(back, 2.00, 2.55)) * lower * (1 - np.clip(below / 0.13, 0, 1)) ** 2
     deep = WALL + float(BELT * fade * lower * upper + SHELF * shelf)
     room = recess(back, around)
     if room < COVER:
-        room += (COVER - room) * float(np.interp(beside_pane(back, around), (COVER_WIDE, COVER_WIDE + 0.014), (1, 0)))
-    return min(deep, room)
+        room += (COVER - room) * (1 - _ramp(beside_pane(back, around), COVER_WIDE, COVER_WIDE + 0.014))
+    return _least(deep, room)
 
 
 @functools.lru_cache(maxsize=None)
