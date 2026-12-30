@@ -41,6 +41,8 @@ TEXTURES = {
     "DECAL_COCKPIT": entry(("ALBD", "COMP", "EMIS")),
     "DECAL_LEGEND": entry((), None, "DECAL_COCKPIT", ("ALBD", "COMP", "EMIS")),  # the lit words of buttons: same sheet
     "DECAL_DIRT": entry(("ALBD", "COMP"), 1.0),
+    "DECAL_WORN_BODY": entry(("ALBD", "COMP")),    # on the texture coordinates of PAINT_BODY
+    "DECAL_WORN_WINGS": entry(("ALBD", "COMP")),
     "SCREEN_IDLE": entry(DARK),           # a display that is switched off, for all screens
     # panes
     "WINDSCREEN": entry(("COMP", "MASK", "SCRA"), 0.5),

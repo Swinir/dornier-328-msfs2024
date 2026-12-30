@@ -24,6 +24,7 @@ RELIEF_ONLY = (0.0, 0.0, 0.0, 1.0, 0.0, 0.0)      # painted rivets: the document
 ALL = (1.0, 1.0, 1.0, 1.0, 0.0, 1.0)              # seams: opaque only where there is dirt or bare metal
 ALL_BUT_RELIEF = (1.0, 1.0, 1.0, 0.0, 1.0, 0.0)   # lettering: the skin's relief stays
 DIRT = (1.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+WORN = (1.0, 1.0, 1.0, 0.0, 0.0, 0.0)             # chips show bare metal
 # A word behind the dark face of a button: nearly unseen until it shines. The share of its colour is an estimate.
 # CHECK: the sim adds its light in full although so little of its colour is laid on.
 DARK_UNTIL_LIT = (0.05, 0.0, 0.0, 0.0, 1.0, 0.0)
@@ -32,7 +33,8 @@ FACTORS = ("baseColorBlendFactor", "metallicBlendFactor", "roughnessBlendFactor"
 LIES_ON = {"decalChan0": True, "decalChan1": False, "decalChan2": True}  # scenery, terrain, aircraft: one must be on
 DECALS = {  # material -> (factors, draw order: higher lies on top)
     "DECAL_RIVETS": (RELIEF_ONLY, 0), "DECAL_SEAMS": (ALL, 1), "DECAL_LABELS": (ALL_BUT_RELIEF, 10),
-    "DECAL_COCKPIT": (ALL_BUT_RELIEF, 10), "DECAL_LEGEND": (DARK_UNTIL_LIT, 10), "DECAL_DIRT": (DIRT, 20)}
+    "DECAL_COCKPIT": (ALL_BUT_RELIEF, 10), "DECAL_LEGEND": (DARK_UNTIL_LIT, 10), "DECAL_DIRT": (DIRT, 20),
+    "DECAL_WORN_BODY": (WORN, 15), "DECAL_WORN_WINGS": (WORN, 15)}
 LACQUER = {"clearcoatRoughnessFactor": 0.08, "clearcoatNormalFactor": 0.3}  # estimate: washed, not new
 PANE_ALPHA = {"WINDSCREEN": 0.01, "CABIN_WINDOW": 0.03}  # the documentation starts at 0.01; cabin panes a little darker
 COLLISION, OCCLUDER = "COLLISION", "OCCLUDER"  # of helper meshes that nobody sees: not in materials.py

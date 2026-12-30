@@ -13,14 +13,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 import datasheet
-from blender.decals import ROWS, SHEET_ROWS
-from blender.export import looks, shapes, tiles
+from blender.export import layers, looks, shapes, tiles
 
 # The model's origin is where flight_model.cfg takes it: 25 % of the mean chord, on the fuselage's centre line.
 STATION_OF_NOSE = 1.500    # m behind the certificate's datum: .local/parts/drawings/findings.md
 CENTRE_LINE = 1.213 - 1.470  # above the row of windows: centre line and row of windows above the keel, same drawings
 PROPELLER = re.compile(r"PROP_[LR](_FAST)?$")  # the sim turns these nodes: engines.cfg names them
-SEAMS = [ROWS[name][0] for name in ("seam", "seam riveted", "lap", "sealant", "hinge", "weld")]
 LEGEND = "LEGEND"          # the property "glow" of a word or mark that lights by itself: panels/legends.py
 OWN_NODE = ("glass", "windscreen", "light", "screen", looks.COLLISION, looks.OCCLUDER)
 
@@ -72,17 +70,6 @@ def farther(items):
     return found
 
 
-def with_seams(shape):
-    """The shape with every strip of a seam a second time, in the material that puts the dark line on the relief."""
-    middle = shape.uv.reshape(-1, 3, 2)[:, :, 1].mean(axis=1)
-    seams = (shape.material == "DECAL_RIVETS") & np.isin(np.floor(middle * SHEET_ROWS), SEAMS)
-    if not seams.any():
-        return shape
-    line = shape.only(seams)
-    line.material[:] = "DECAL_SEAMS"
-    return shapes.joined([shape, line])
-
-
 def leg_of(name):
     """Which leg a wheel or tyre belongs to, by its name: NOSE, LEFT or RIGHT."""
     for leg, sign in (("NOSE", "NOSE"), ("LEFT", r"LEFT|_L(_|$)"), ("RIGHT", r"RIGHT|_R(_|$)")):
@@ -130,7 +117,7 @@ def item(thing, graph, back, clickable):
             own = True
         for name in {one for one in shape.material if one.startswith("LIGHT_")}:
             shape.material[shape.material == name] = looks.lamp(name, thing.name)
-        shape = with_seams(shape)
+        shape = layers.with_dirt(layers.with_seams(shape))
         own = own or any(looks.kind(name) in OWN_NODE for name in set(shape.material))
     if thing.get("glow") == LEGEND:
         shape.material[:] = "DECAL_LEGEND"
@@ -157,7 +144,8 @@ class Branch:
 
 def tree(name, items):
     """The items as branches under one root that stands at the model's origin. Lettering that stands still is one node
-    <PART>_LETTERS_<KNOB> for each knob that dims it."""
+    <PART>_LETTERS_<KNOB> for each knob that dims it. The dirt over the paint of a node is a node
+    <NODE>_WORN under it."""
     by_name = {one.name: one for one in items}
     root, made, melted = Branch(name, np.eye(4)), {}, {}
 
@@ -171,7 +159,9 @@ def tree(name, items):
         if one.shape is not None and len(one.shape):
             stand = by_name[above].place if above else np.eye(4)
             home = above or name + ("_LETTERS_" + one.glow if one.glow else "_STATIC")
-            melted.setdefault(home, []).append(one.shape.moved(np.linalg.inv(stand) @ one.place))
+            shape = one.shape.moved(np.linalg.inv(stand) @ one.place)
+            for end, piece in layers.parted(shape).items():
+                melted.setdefault(home + end, []).append(piece)
     for one in items:
         if one.own:
             above = holder(one)
@@ -180,7 +170,9 @@ def tree(name, items):
     for own, (above, branch) in made.items():
         (made[above][1] if above else root).children.append(branch)
         if own in melted:
-            branch.shape = shapes.joined(melted[own])
-    still = [home for home in sorted(melted, reverse=True) if home not in made]  # _STATIC before _LETTERS
+            branch.shape = shapes.joined(melted.pop(own))
+        if own + layers.DIRT in melted:
+            branch.children.append(Branch(own + layers.DIRT, np.eye(4), shapes.joined(melted.pop(own + layers.DIRT))))
+    still = sorted(melted, reverse=True)  # _STATIC before _LETTERS
     root.children[:0] = [Branch(home, np.eye(4), shapes.joined(melted[home])) for home in still]
     return root
