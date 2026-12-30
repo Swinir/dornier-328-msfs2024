@@ -491,7 +491,7 @@ class BehavioursTest(unittest.TestCase):
             self.assertIn('("%s", ' % power, written)
         names = {control["clip"]: control["label"] for control in cockpit["controls"]}
         for breaker, word in (("C08", "WARN"), ("C09", "WARN"), ("D03", "DIMMER"), ("A03", "STBY INST LTS")):
-            self.assertIn('"%s"' % breaker, written)
+            self.assertIn('"%s"' % breaker.replace("0", ""), written)
             self.assertIn(word, names["CTL_BREAKER_" + breaker])
         for word in table["lights"]["from_plug"]:
             self.assertNotIn("POWER", behaviours.lamp_code(table, cockpit, "PANELS_LEGEND_" + word))

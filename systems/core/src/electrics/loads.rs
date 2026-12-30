@@ -1,26 +1,19 @@
 //! What each bus feeds, in amperes at 28 V with everything switched on, and the size of each part of the network.
 //!
 //! The loads are estimates: the manual gives the breakers (volume 2, sections 06-06 and 06-07), not what flows through
-//! them. They are chosen so that the batteries alone last a little less than the 30 minutes that the manual promises
-//! once the marked breakers are pulled, and that each side takes near the 200 A of the training manual's pictures.
+//! them. One share of all sizes is chosen so that the batteries alone last the 30 minutes that the manual promises once
+//! the marked breakers are pulled; each side then takes near the 200 A of the training manual's pictures.
 use super::Bus;
 
 /// Volts at which the loads are given.
 pub const AT: f64 = 28.0;
 
-/// Amperes of each bus.
-pub const LOADS: [(Bus, f64); 10] = [
-    (Bus::Hot1, 0.05),
-    (Bus::Hot2, 0.05),
-    (Bus::Bus1, 55.0),
-    (Bus::Bus2, 55.0),
-    (Bus::Extra1, 45.0),
-    (Bus::Extra2, 45.0),
-    (Bus::Essential, 65.0),
-    (Bus::Emergency, 2.0),
-    (Bus::Backup, 1.0),
-    (Bus::Hydraulic, 3.0),
-];
+/// What flows through a breaker, as a share of the amperes at which it opens.
+pub const USED: f64 = 0.3;
+/// The sizes of the breakers behind the seats together, from the same list: they cannot be pulled.
+pub const BEHIND: [(Bus, f64); 2] = [(Bus::Bus2, 122.0), (Bus::Extra2, 4.0)];
+/// Amperes of the buses that have no breakers of their own.
+pub const LOADS: [(Bus, f64); 4] = [(Bus::Hot1, 0.05), (Bus::Hot2, 0.05), (Bus::Backup, 1.0), (Bus::Hydraulic, 3.0)];
 /// Amperes an inverter takes with both of its buses loaded, and with none. Estimate; its breaker has 15 A.
 pub const INVERTER: f64 = 10.0;
 
@@ -44,5 +37,6 @@ pub const SHORT: f64 = 20000.0;
 
 /// The ground unit's volts and the ohms up to the bus: its fuses carry 800 A together. The ohms are an estimate.
 pub const GROUND: (f64, f64) = (28.0, 0.003);
-/// The transformer rectifier unit: volts without load, ohms, and the most amperes. The ohms are an estimate.
-pub const RECTIFIER: (f64, f64, f64) = (28.5, 0.01, 150.0);
+/// The transformer rectifier unit: volts without load, ohms, and the most amperes. The ohms are an estimate that gives
+/// the 28 V of the manual with the essential bus on it.
+pub const RECTIFIER: (f64, f64, f64) = (28.5, 0.007, 150.0);

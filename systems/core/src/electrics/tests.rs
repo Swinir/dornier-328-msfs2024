@@ -46,6 +46,11 @@ impl Scene {
         self.run(1.0)
     }
 
+    fn pull(mut self, places: &[&'static str]) -> Self {
+        places.iter().for_each(|place| self.inputs.pulled.pull(place));
+        self.run(1.0)
+    }
+
     fn fail(mut self, fault: Fault) -> Self {
         self.faults.set(fault, true);
         self.run(1.0)
@@ -123,18 +128,71 @@ fn two_lost_generators_leave_the_batteries_then_the_rectifier() {
     assert!(scene.now.live(Essential));
 }
 
-#[test]
-fn the_batteries_last_as_long_as_the_manual_says() {
-    let mut scene = Scene::cruise().fail(Fault::Generator1).fail(Fault::Generator2);
-    let mut minutes = 0;
+/// Those with a black dot in the manual's list, to be pulled within five minutes when only the batteries are left.
+#[rustfmt::skip]
+const MARKED: [&str; 27] = [
+    "A8", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18", "A27", "A28", "B1", "B4", "B27", "B28", "C14", "C25",
+    "C27", "C28", "D15", "D21", "D27", "D28", "E13", "E23", "A9", "A10",
+];
+
+fn minutes_on_batteries(marked: &[&'static str]) -> u32 {
+    let mut scene = Scene::cruise().fail(Fault::Generator1).fail(Fault::Generator2).run(300.0).pull(marked);
+    let mut minutes = 5;
     while scene.now.live(Essential) {
         scene = scene.run(60.0);
         minutes += 1;
         assert!(minutes < 60, "they never empty");
     }
-    assert!((20..=32).contains(&minutes), "{minutes} minutes");
     assert!(scene.now.live(Emergency), "the pack takes over the standby horizon");
     assert!(!scene.now.live(Bus1));
+    minutes
+}
+
+#[test]
+fn the_batteries_last_as_long_as_the_manual_says() {
+    let (all, less) = (minutes_on_batteries(&[]), minutes_on_batteries(&MARKED));
+    assert!((18..30).contains(&all), "{all} minutes with everything on");
+    assert!((30..=36).contains(&less), "{less} minutes with the marked breakers pulled");
+}
+
+#[test]
+fn a_pulled_breaker_takes_its_load_off() {
+    let amps = |scene: Scene| scene.now.generators[1].amps;
+    let (all, less) = (amps(Scene::cruise()), amps(Scene::cruise().pull(&["D28"])));
+    assert!((all - less - 20.0 * loads::USED).abs() < 0.5, "{all} A, then {less} A");
+}
+
+#[test]
+fn the_breakers_of_the_small_buses_cut_them_off() {
+    let scene = Scene::cruise().pull(&["D10"]);
+    assert!(scene.now.live(Hydraulic), "bus 1 has it");
+    assert!(!scene.pull(&["D8"]).now.live(Hydraulic));
+    // both small buses go on with their packs, whose volts are lower
+    let scene = Scene::cruise();
+    let (emergency, backup) = (scene.now.at(Emergency), scene.now.at(Backup));
+    let scene = scene.pull(&["A5", "A18"]);
+    assert!(scene.now.live(Emergency) && scene.now.at(Emergency) < emergency - 1.0);
+    assert!(scene.now.live(Backup) && scene.now.at(Backup) < backup - 1.0);
+}
+
+#[test]
+fn breakers_stop_an_inverter_and_a_generator_and_darken_the_bars() {
+    let scene = Scene::cruise().pull(&["A22"]);
+    assert_eq!((scene.now.ac.inverters, scene.now.ac.low), ([false, true], [ac::LOW; 2]));
+    assert!(scene.now.lights(&scene.inputs).inverter_fail[0]);
+    let scene = scene.pull(&["A6"]);
+    assert_eq!(scene.now.generators.each_ref().map(|generator| generator.online), [true, false]);
+    let scene = Scene::cruise().pull(&["A20", "F7"]);
+    let lights = scene.now.lights(&scene.inputs);
+    assert!(!lights.tie_open && !lights.tie_closed);
+    assert_eq!((lights.extra_on, lights.extra_off), ([false, true], [false; 2]));
+}
+
+#[test]
+fn each_breaker_stands_once_in_the_table() {
+    let places: std::collections::BTreeSet<_> = breakers::ALL.iter().map(|breaker| breaker.place).collect();
+    assert_eq!((places.len(), breakers::ALL.len()), (182, 182));
+    assert!(MARKED.iter().all(|place| places.contains(place)));
 }
 
 #[test]
