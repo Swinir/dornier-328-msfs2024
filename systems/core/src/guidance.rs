@@ -109,9 +109,12 @@ impl Guidance {
         [self.modes.roll_word(), self.modes.vertical.mode.word()]
     }
 
-    /// The word of the mode in roll that is armed.
+    /// The word of the mode in roll that is armed. A VOR approach has its star only once it is flown (PDF page 162).
     pub fn armed_roll(&self) -> &'static str {
-        self.modes.lateral.armed.map_or("", lateral::Mode::word)
+        match self.modes.lateral.armed {
+            Some(lateral::Mode::VorApproach) => lateral::Mode::Vor.word(),
+            armed => armed.map_or("", lateral::Mode::word),
+        }
     }
 
     /// The word of the mode in pitch that is armed: an altitude, a glideslope or both.

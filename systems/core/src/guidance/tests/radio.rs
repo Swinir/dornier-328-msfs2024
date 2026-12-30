@@ -262,6 +262,7 @@ fn a_vor_approach_has_its_own_words() {
     let start = place([0.0; 2], 280.0, 12.0 * MILE);
     let mut flight = Flight::at(start, 125.0, 3000.0, 160.0, Beacon::Vor(Vor { at: [0.0; 2], course: 90.0 }));
     flight.press(Button::Approach);
+    assert_eq!(flight.now.armed_roll(), "VOR");
     flight.until("capture", 200.0, |flight| flight.roll() == Roll::VorApproach);
     assert_eq!(flight.now.words()[0], "*VOR");
     flight.until("*OS", 600.0, |flight| flight.now.words()[0] == "*OS");
