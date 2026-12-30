@@ -82,8 +82,12 @@ project/
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-It has no sound or autopilot yet, and carries no passengers or baggage. Each has its own issue. The sim itself moves the
+It has no autopilot yet, and carries no passengers or baggage. Each has its own issue. The sim itself moves the
 gear and the flaps without hydraulics: our module adds them, see "The systems".
+
+**Its sounds are the King Air 350i's,** the simulator's own twin turboprop: `sound` in `common/config/aircraft.cfg` names
+that aircraft's folder, and nothing of it is copied. If the folder is not where the line says, the aircraft is silent.
+The preset's empty `sound.xml` stays, because the SDK requires one.
 
 ### Where the numbers come from
 
