@@ -41,6 +41,10 @@ const BLEED: f64 = 0.25;
 const HOT: f64 = 1.75;
 const RICH: f64 = 1.1;
 const HUNG: f64 = 1.35;
+/// What unburnt fuel adds to the heat for each second of it, and the most: the rest leaves the engine as it is.
+/// Estimates.
+const WET: f64 = 0.1;
+const WETTEST: f64 = 0.6;
 /// Percent NH at which a hung start stays. Estimate.
 pub const HANGS: f64 = 48.0;
 /// Seconds in which the turbine takes the temperature, and those of the wash of unburnt fuel. Estimates.
@@ -124,7 +128,7 @@ impl Start {
         let more = if trouble.hot { HOT } else { 1.0 }
             * if one.enrich { RICH } else { 1.0 }
             * if trouble.hung && one.nh < STARTED + 10.0 { HUNG } else { 1.0 }
-            * (1.0 + self.puddle / 10.0);
+            * (1.0 + (self.puddle * WET).min(WETTEST));
         let goal = if self.burning { outside + (HEAT.0 / air + HEAT.1) * more } else { outside };
         // what stands still keeps its heat for long
         let lag = if self.burning || one.nh > PUMPS { LAG } else { 200.0 };

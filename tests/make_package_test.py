@@ -122,5 +122,41 @@ class TheModelAgrees(unittest.TestCase):
             self.assertAlmostEqual(place[2] + travel - nearer, self.low[1], delta=0.02)
 
 
+# The simulator drops its whole lift model when these keys of its old flight model are not there (seen in 1.9.37.0).
+OLD_KEYS = """
+    lift_coef_pitch_rate lift_coef_daoa lift_coef_delta_elevator lift_coef_horizontal_incidence side_force_roll_rate
+    side_force_yaw_rate side_force_delta_rudder pitch_moment_horizontal_incidence pitch_moment_delta_trim
+    pitch_moment_pitch_damping pitch_moment_aoa_0 pitch_moment_daoa pitch_moment_flaps pitch_moment_gear
+    pitch_moment_spoilers pitch_moment_delta_elevator_propwash pitch_moment_pitch_propwash roll_moment_slip_angle
+    roll_moment_roll_damping roll_moment_yaw_rate roll_moment_spoilers roll_moment_delta_aileron
+    roll_moment_delta_rudder roll_moment_delta_aileron_trim_scalar yaw_moment_slip_angle yaw_moment_roll
+    yaw_moment_yaw_damping yaw_moment_yaw_propwash yaw_moment_delta_aileron yaw_moment_delta_rudder
+    yaw_moment_delta_rudder_propwash yaw_moment_delta_rudder_trim_scalar lift_coef_mach_table
+    lift_coef_delta_elevator_mach_table lift_coef_daoa_mach_table lift_coef_pitch_rate_mach_table
+    lift_coef_horizontal_incidence_mach_table side_force_slip_angle_mach_table side_force_delta_rudder_mach_table
+    side_force_yaw_rate_mach_table side_force_roll_rate_mach_table pitch_moment_aoa_table
+    pitch_moment_delta_elevator_aoa_table pitch_moment_horizontal_incidence_aoa_table pitch_moment_daoa_aoa_table
+    pitch_moment_pitch_alpha_table pitch_moment_delta_elevator_mach_table pitch_moment_daoa_mach_table
+    pitch_moment_pitch_rate_mach_table pitch_moment_horizontal_incidence_mach_table pitch_moment_aoa_0_mach_table
+    roll_moment_aoa_table roll_moment_slip_angle_aoa_table roll_moment_roll_rate_aoa_table
+    roll_moment_delta_aileron_aoa_table roll_moment_slip_angle_mach_table roll_moment_delta_rudder_mach_table
+    roll_moment_delta_aileron_mach_table roll_moment_yaw_rate_mach_table roll_moment_roll_rate_mach_table
+    yaw_moment_aoa_table yaw_moment_slip_angle_aoa_table yaw_moment_yaw_rate_aoa_table
+    yaw_moment_delta_rudder_aoa_table yaw_moment_slip_angle_mach_table yaw_moment_delta_rudder_mach_table
+    yaw_moment_delta_aileron_mach_table yaw_moment_yaw_rate_mach_table yaw_moment_roll_rate_mach_table
+    aileron_load_factor_effectiveness_table lift_coef_air_spoilers
+"""
+
+
+class WhatTheSimulatorNeeds(unittest.TestCase):
+    """The aircraft flew only once these keys were in the file. They must be there, and must say nothing."""
+
+    def test_the_keys_of_the_old_flight_model_are_there_and_neutral(self):
+        flight = cfg.read(make_package.AIRCRAFT / "common/config/flight_model.cfg", "flight_model.cfg")
+        for key in OLD_KEYS.split():
+            with self.subTest(key=key):
+                self.assertIn(flight.get("AERODYNAMICS", key), ("0", "0:0", "0:1"))
+
+
 if __name__ == "__main__":
     unittest.main()

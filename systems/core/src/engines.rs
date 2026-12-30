@@ -36,7 +36,6 @@ pub struct Engine {
     pub oil: Oil,
     /// The propeller.
     pub propeller: Propeller,
-    lever_seen: bool,
 }
 
 /// What the simulator's engine must do.
@@ -65,7 +64,7 @@ pub struct Engines {
     pub autofeather: Autofeather,
     /// The synchrophaser.
     pub sync: Sync,
-    begun: bool,
+    begun: [bool; 2],
     crossing: bool,
 }
 
@@ -80,18 +79,8 @@ impl Engines {
     /// One step. The electrics are those of the step before.
     pub fn step(&mut self, inputs: &Inputs, electrics: &Electrics, pulled: &Pulled, faults: Faults, seconds: f64) {
         let supply = Supply::of(electrics, pulled);
-        if !self.begun {
-            self.begin(inputs);
-        }
-        let mut inputs = *inputs;
-        for (engine, one) in self.each.iter_mut().zip(&mut inputs.each) {
-            // a flight that begins in the air: the model has not put its lever to where the engine is yet
-            engine.lever_seen |= one.condition > levers::CUT_OFF || !one.burns;
-            if !engine.lever_seen {
-                one.condition = levers::MAX;
-            }
-        }
-        self.autofeather.step(&inputs, supply.torque, seconds);
+        self.begin(inputs);
+        self.autofeather.step(inputs, supply.torque, seconds);
         for i in 0..2 {
             let (one, other) = (&inputs.each[i], self.each[1 - i].propeller.solenoid);
             let engine = &mut self.each[i];
@@ -117,14 +106,21 @@ impl Engines {
             engine.control.step(one, engine.start.burning, supply.control[i], broken, cancelled, hung, seconds);
         }
         let feathered = self.each.iter().any(|engine| engine.propeller.feathered);
-        self.sync.step(&inputs, supply.sync, feathered, seconds);
+        self.sync.step(inputs, supply.sync, feathered, seconds);
         self.crossing = inputs.cold_cross && self.each.iter().any(|engine| engine.start.cranking);
+    }
+
+    /// The simulator has set this engine running, or a flight has begun: the next step takes it as it then is.
+    pub fn take_over(&mut self, side: usize) {
+        self.begun[side] = false;
     }
 
     /// Takes over the engines as they are, so that a flight may begin anywhere.
     fn begin(&mut self, inputs: &Inputs) {
-        self.begun = true;
-        for (engine, one) in self.each.iter_mut().zip(&inputs.each) {
+        for (i, (engine, one)) in self.each.iter_mut().zip(&inputs.each).enumerate() {
+            if std::mem::replace(&mut self.begun[i], true) {
+                continue;
+            }
             engine.oil = Oil::at(one.burns, one.nh, inputs.outside);
             if one.burns {
                 engine.start = Start::running(one.itt);

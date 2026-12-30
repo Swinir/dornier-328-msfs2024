@@ -2,7 +2,7 @@
  * neither the simulator nor the browser: `view` gives a tree, `press` takes what was tapped. */
 import type { Pulse } from "./kit/alive.ts";
 import { details } from "./kit/details.ts";
-import { mark, picture } from "./kit/draw.ts";
+import { mark, picture, size } from "./kit/draw.ts";
 import { type Now, type Scheme, subjects } from "./kit/scheme.ts";
 import { h, type Node } from "./kit/tree.ts";
 import { aircraft, type Dirt } from "./pages/aircraft.ts";
@@ -10,9 +10,9 @@ import { type Page, PAGES } from "./pages/index.ts";
 
 /** The app is drawn on a sheet this wide lying, this wide standing, and then scaled to the glass. */
 const LYING = 1400, STANDING = 980;
-/** Room at the top for the tablet's own clock and battery bar, which lies over the app: seen in the style sheets of
- * other apps, some 50 pixels. An estimate until somebody looks. */
-const BAR = 54;
+/** Room at the top for the tablet's own clock and battery bar, which lies over the app, and at the bottom for its row
+ * of buttons, which does too. Both measured on the standing tablet in the sim. */
+const BAR = 54, DOCK = 80;
 const RAIL = 132, BUTTONS = 104, HEAD = 66, NOTICE = 76;
 
 const NOTICES: Readonly<Record<Pulse, readonly [title: string, text: string] | undefined>> = {
@@ -24,7 +24,7 @@ const NOTICES: Readonly<Record<Pulse, readonly [title: string, text: string] | u
 const LEGEND = [["live", "Live"], ["ready", "Ready"], ["dead", "No power"], ["fault", "Fault"]] as const;
 
 const icon = (paths: readonly string[]): Node =>
-  h("svg", { viewBox: "0 0 24 24", width: 38, height: 38 }, paths.map(d => h("path", { d })));
+  h("svg", { viewBox: "0 0 24 24", style: size(38) }, paths.map(d => h("path", { d })));
 
 export class Frame {
   dirt: Dirt = 0;
@@ -45,7 +45,7 @@ export class Frame {
     const lying = wide >= high, scale = wide / (lying ? LYING : STANDING), notice = this.page.scheme && NOTICES[pulse];
     const sheet = { wide: Math.round(wide / scale), high: Math.round(high / scale) };
     const room = { wide: sheet.wide - (lying ? RAIL : 0),
-      high: sheet.high - BAR - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0) };
+      high: sheet.high - BAR - DOCK - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0) };
     return h("div", { class: "do328 " + (lying ? "lying" : "standing"),
       style: `width:${sheet.wide}px;height:${sheet.high}px;transform:scale(${scale.toFixed(4)})` },
     h("div", { class: "nav" }, PAGES.map(one =>
@@ -53,9 +53,9 @@ export class Frame {
         icon(one.icon), h("span", {}, one.name)))),
     h("div", { class: "main" },
       h("div", { class: "title" }, h("h1", {}, this.page.name), this.page.scheme && h("div", { class: "legend" },
-        LEGEND.map(([kind, word]) => h("span", {}, h("svg", { viewBox: "-14 -14 28 28", width: 28, height: 28 },
+        LEGEND.map(([kind, word]) => h("span", {}, h("svg", { viewBox: "-14 -14 28 28", style: size(28) },
           mark(kind === "fault" ? "live" : kind, kind === "fault", 0, 0)), word)))),
-      notice && h("div", { class: "notice " + pulse }, h("svg", { viewBox: "-16 -16 32 32", width: 44, height: 44 },
+      notice && h("div", { class: "notice " + pulse }, h("svg", { viewBox: "-16 -16 32 32", style: size(44) },
         mark("ready", pulse === "never", 0, 0)), h("div", {}, h("strong", {}, notice[0]), h("span", {}, notice[1]))),
       h("div", { class: "page", style: `height:${room.high}px` }, this.inside(room, now, pulse === "never"))));
   }

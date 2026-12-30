@@ -44,11 +44,12 @@ def fresh_copy():
 
 
 def name_propellers(text, propellers):
-    """engines.cfg with the nodes that the sim turns: first the one with blades, then the blurred disc."""
+    """engines.cfg with the nodes that the sim turns: first the fine propeller, then the plain one for high speed. They
+    are the nodes that carry the mesh: with their parents' names the simulator (1.9.37.0) left the propellers still."""
     if "\nprop_node.0" in text or "\n[PROPELLER]\n" not in text:
         return text
-    lines = ["prop_node.%d = SimAttachmentAlias:Propeller #Nodes:%s, %s" % (one["engine"] - 1, one["slow"], one["fast"])
-             for one in propellers]
+    line = "prop_node.%d = SimAttachmentAlias:Propeller #Nodes:%s_MESH, %s_MESH"
+    lines = [line % (one["engine"] - 1, one["slow"], one["fast"]) for one in propellers]
     return text.replace("\n[PROPELLER]\n", "\n[PROPELLER]\n" + "\n".join(lines) + "\n")
 
 

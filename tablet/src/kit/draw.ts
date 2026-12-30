@@ -10,6 +10,10 @@ const points = (spots: readonly Spot[]): string => spots.map(([x, y]) => `${x.to
 const line = (from: Spot, to: Spot, kind: string): Node =>
   h("polyline", { points: points([from, to]), class: kind });
 
+/** The size of a small drawing. The tablet's browser takes no notice of an svg's own `width` and `height`: in the sim
+ * 1.9.37.0 each was stretched to the width of its box. So the size stands in its style. */
+export const size = (pixels: number): string => `width:${pixels}px;height:${pixels}px`;
+
 /** Live is a full disc, ready a ring, dead a short bar, and what has failed a triangle with a mark. */
 export function mark(power: Power, fault: boolean, x: number, y: number): Node {
   if (fault) {

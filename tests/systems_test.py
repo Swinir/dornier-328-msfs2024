@@ -14,7 +14,7 @@ from build_systems import number  # noqa: E402
 
 # Functions of the SDK's Vars API that systems/sim/src/vars.rs declares.
 GIVEN = {"fsVarsGetUnitId", "fsVarsRegisterLVar", "fsVarsLVarGet", "fsVarsLVarSet", "fsVarsGetAVarId", "fsVarsAVarGet",
-         "fsVarsAVarSet", "fsEventsTriggerKeyEvent"}
+         "fsVarsAVarSet", "execute_calculator_code"}
 
 
 def text(data, at):
@@ -180,8 +180,24 @@ class Systems(unittest.TestCase):
         ours = {name: float(value) for name, value in re.findall(r"^pub const (\w+): f64 = (-?[\d.]+);", code, re.M)}
         given = {key: config.number("TURBINEENGINEDATA", key) for key in ("low_idle_n1", "high_idle_n1", "high_n1")}
         given["min_throttle_limit"] = config.number("GENERALENGINEDATA", "min_throttle_limit")
-        self.assertEqual(given, {"low_idle_n1": ours["IDLE"], "high_idle_n1": ours["IDLE"], "high_n1": ours["FULL"],
-                                 "min_throttle_limit": ours["REVERSE"] / 100})
+        given["beta"] = config.number("PROPELLER", "min_flight_beta_throttle_pos")
+        self.assertEqual(given, {"beta": ours["BETA"] / 100, "low_idle_n1": ours["IDLE"], "high_idle_n1": ours["IDLE"],
+                                 "high_n1": ours["FULL"], "min_throttle_limit": ours["REVERSE"] / 100})
+
+    def test_the_engines_have_what_the_simulator_needs_to_keep_them_running(self):
+        """Seen in the simulator: without the oil pressure the engines go out, and without the mixture's lock their
+        condition levers give no fuel."""
+        config = cfg.read(build_systems.MODULE.parents[1] / "config/engines.cfg")
+        self.assertEqual(config.number("DISABLED_CONTROLS", "DisableMixtureControls"), 1)
+        self.assertEqual(config.number("PROPELLER", "feathering_switches"), 1, "our module feathers by the switch")
+        self.assertLess(config.number("PROPELLER", "propeller_moi"), 100, "with 865 a cold engine never turned it")
+        self.assertGreater(config.number("TURBINEENGINEDATA", "min_condition_lever_for_combustion"), 0)
+        for key in ("oil_press_max", "oil_press_tuning_constant", "oil_press_tc", "itt_peak_temperature"):
+            self.assertGreater(config.number("TURBINEENGINEDATA", key), 0, key)
+        flows = [config.number("TURBINEENGINEDATA", key)
+                 for key in ("idle_fuel_flow", "idle_high_fuel_flow", "high_fuel_flow", "fuel_flow_max")]
+        self.assertEqual(flows, sorted(flows))
+        self.assertEqual(flows[0], flows[1], "the SDK asks for this with a condition lever")
 
     def test_the_parts_of_the_fuel_system_are_those_of_flight_model_cfg(self):
         config = cfg.read(build_systems.MODULE.parents[1] / "config/flight_model.cfg")

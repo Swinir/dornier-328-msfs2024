@@ -3,14 +3,15 @@ use do328_core::engines::{Orders, levers::CUT_OFF};
 
 use crate::vars::{Given, Vars};
 
-/// The simulator's key events, for the left engine and the right one: `MSFS_EventsEnum.h` of the SDK.
-const STARTER_SET: [u16; 2] = [396, 402];
-const STARTER_HELD: [u16; 2] = [1471, 1472];
-const IGNITION_SET: [u16; 2] = [1481, 1482];
-const CONDITION_SET: [u16; 2] = [1830, 1837];
-const FEATHER_TOGGLE: [u16; 2] = [1001, 1002];
+/// The simulator's key events, for the left engine and the right one.
+const STARTER_SET: [&str; 2] = ["STARTER1_SET", "STARTER2_SET"];
+const STARTER_HELD: [&str; 2] = ["SET_STARTER1_HELD", "SET_STARTER2_HELD"];
+const IGNITION_SET: [&str; 2] = ["TURBINE_IGNITION_SWITCH_SET1", "TURBINE_IGNITION_SWITCH_SET2"];
+const FEATHER_TOGGLE: [&str; 2] = ["TOGGLE_FEATHER_SWITCH_1", "TOGGLE_FEATHER_SWITCH_2"];
 /// Turns the holding of both propellers at one speed over.
-pub const SYNC_TOGGLE: u16 = 751;
+pub const SYNC_TOGGLE: &str = "TOGGLE_PROP_SYNC";
+/// Percent NH above which an engine did not just light up.
+pub const RUNS: f64 = 40.0;
 /// Steps to wait for the simulator to do what it was told, before it is told again.
 pub const PATIENCE: u32 = 20;
 /// Condition levers in the simulator: cut off, low and high idle. Ours is above the middle from this percent on.
@@ -63,7 +64,7 @@ pub struct Tell {
     i: usize,
     ordered: Option<usize>,
     sent: Option<usize>,
-    waits: [u32; 4],
+    waits: [u32; 3],
 }
 
 impl Tell {
@@ -77,8 +78,21 @@ impl Tell {
         self.ordered == Some(condition) || self.sent == Some(condition)
     }
 
-    /// Sends what differs. `lever`: percent of our condition lever.
-    pub fn send(&mut self, vars: &mut impl Vars, seen: Seen, orders: Orders, lever: f64, steps: u32) {
+    /// Whether we want this engine to have fuel.
+    pub fn feeds(&self) -> bool {
+        self.ordered.is_some_and(|level| level > 0)
+    }
+
+    /// Sends what differs. `lever`: percent of our condition lever; `place`: the simulator's lever. That one is
+    /// written, for in the simulator its key events, `CONDITION_LEVER_1_SET` and the like, were seen to do nothing.
+    pub fn send(
+        &mut self,
+        vars: &mut impl Vars,
+        (seen, place): (Seen, Option<Given>),
+        orders: Orders,
+        lever: f64,
+        steps: u32,
+    ) {
         let (i, waits) = (self.i, &mut self.waits);
         waits.iter_mut().for_each(|wait| *wait = wait.saturating_sub(steps));
         let level = match orders.fuel {
@@ -99,13 +113,15 @@ impl Tell {
             vars.event(IGNITION_SET[i], &[u32::from(orders.ignition)]);
             waits[1] = PATIENCE;
         }
-        if seen.condition != level && waits[2] == 0 {
-            vars.event(CONDITION_SET[i], &[level as u32]);
-            (waits[2], self.sent) = (PATIENCE, Some(level));
+        if let Some(place) = place
+            && seen.condition != level
+        {
+            vars.set_given(place, level as f64);
+            self.sent = Some(level);
         }
-        if seen.feather != orders.feather && waits[3] == 0 {
+        if seen.feather != orders.feather && waits[2] == 0 {
             vars.event(FEATHER_TOGGLE[i], &[]);
-            waits[3] = PATIENCE;
+            waits[2] = PATIENCE;
         }
     }
 }

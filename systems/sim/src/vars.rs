@@ -33,8 +33,8 @@ pub trait Vars {
     fn connect(&mut self, line: u32, closed: bool);
     /// Sets or releases the simulator's own parking brake.
     fn park(&mut self, set: bool);
-    /// Sends one of the simulator's key events, by its number in the SDK's list less 0x10000, with its values.
-    fn event(&mut self, event: u16, values: &[u32]);
+    /// Sends one of the simulator's key events by its name, with its values in the order of the SDK's page.
+    fn event(&mut self, event: &str, values: &[u32]);
     /// Switches a pump of the simulator's fuel system, by its number in `flight_model.cfg`.
     fn fuel_pump(&mut self, pump: u32, on: bool);
     /// Opens or closes a valve of it.
@@ -45,9 +45,23 @@ pub trait Vars {
 #[derive(Debug, Default)]
 pub struct Sim;
 
+/// A key event in the simulator's calculator code. It takes the values from the top of a stack, so the first is written
+/// last; an event without one is given a 1, as in the cockpit's own code.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+fn calculator_code(event: &str, values: &[u32]) -> String {
+    match values {
+        [] => format!("1 (>K:{event})"),
+        [value] => format!("{value} (>K:{event})"),
+        _ => {
+            let stack: Vec<String> = values.iter().rev().map(u32::to_string).collect();
+            format!("{} (>K:{}:{event})", stack.join(" "), values.len())
+        }
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 mod real {
-    use super::{Given, Own, Sim, Vars};
+    use super::{Given, Own, Sim, Vars, calculator_code};
     use std::ffi::{CString, c_char};
 
     /// One extra value of a call. The SDK packs its types to 4 bytes: the kind, then 24 bytes that hold the value.
@@ -66,14 +80,6 @@ mod real {
     const WHOLE_NUMBER: u8 = 0;
     const USER_AIRCRAFT: u32 = 0;
     const NONE: i32 = -1;
-    /// `KEY_ELECTRICAL_LINE_CONNECTION_SET` of the SDK: the line, then whether it is closed.
-    const LINE_CONNECTION_SET: i32 = 0x10000 + 2082;
-    /// `KEY_PARKING_BRAKE_SET`: 1 sets it.
-    const PARKING_BRAKE_SET: i32 = 0x10000 + 1735;
-    /// `KEY_FUELSYSTEM_PUMP_SET`: the pump, then 1 for on.
-    const PUMP_SET: i32 = 0x10000 + 1656;
-    /// `KEY_FUELSYSTEM_VALVE_SET`: the valve, then 1 for open.
-    const VALVE_SET: i32 = 0x10000 + 1660;
 
     #[link(wasm_import_module = "env")]
     unsafe extern "C" {
@@ -84,7 +90,14 @@ mod real {
         fn fsVarsGetAVarId(name: *const c_char) -> i32;
         fn fsVarsAVarGet(var: i32, unit: i32, params: Params, result: *mut f64, target: u32) -> u32;
         fn fsVarsAVarSet(var: i32, unit: i32, params: Params, value: f64, target: u32) -> u32;
-        fn fsEventsTriggerKeyEvent(event: i32, params: Params);
+        // The SDK calls it deprecated, but the simulator (1.9.37.0) was seen to ignore every event that this module sent
+        // with the functions that take an event's number: fsEventsTriggerKeyEvent and both trigger_key_event.
+        fn execute_calculator_code(
+            code: *const c_char,
+            number: *mut f64,
+            whole: *mut i32,
+            words: *mut *const c_char,
+        ) -> i32;
     }
 
     fn text(name: &str) -> CString {
@@ -138,32 +151,27 @@ mod real {
         }
 
         fn connect(&mut self, line: u32, closed: bool) {
-            trigger(LINE_CONNECTION_SET, &[line, u32::from(closed)]);
+            self.event("ELECTRICAL_LINE_CONNECTION_SET", &[line, u32::from(closed)]);
         }
 
         fn park(&mut self, set: bool) {
-            trigger(PARKING_BRAKE_SET, &[u32::from(set)]);
+            self.event("PARKING_BRAKE_SET", &[u32::from(set)]);
         }
 
-        fn event(&mut self, event: u16, values: &[u32]) {
-            trigger(0x10000 + i32::from(event), values);
+        fn event(&mut self, event: &str, values: &[u32]) {
+            use std::ptr::null_mut;
+            let code = text(&calculator_code(event, values));
+            // SAFETY: `code` lives until the call is over, and no result is asked for.
+            unsafe { execute_calculator_code(code.as_ptr(), null_mut(), null_mut(), null_mut()) };
         }
 
         fn fuel_pump(&mut self, pump: u32, on: bool) {
-            trigger(PUMP_SET, &[pump, u32::from(on)]);
+            self.event("FUELSYSTEM_PUMP_SET", &[pump, u32::from(on)]);
         }
 
         fn fuel_valve(&mut self, valve: u32, open: bool) {
-            trigger(VALVE_SET, &[valve, u32::from(open)]);
+            self.event("FUELSYSTEM_VALVE_SET", &[valve, u32::from(open)]);
         }
-    }
-
-    fn trigger(event: i32, values: &[u32]) {
-        let values: Vec<Param> =
-            values.iter().map(|&value| Param { kind: WHOLE_NUMBER, value: [value, 0, 0, 0, 0, 0] }).collect();
-        let params = Params { size: values.len() as u32, array: values.as_ptr() };
-        // SAFETY: `values` lives until the call is over.
-        unsafe { fsEventsTriggerKeyEvent(event, params) };
     }
 }
 
@@ -194,7 +202,7 @@ impl Vars for Sim {
         unreachable!("only the simulator has it")
     }
 
-    fn event(&mut self, _: u16, _: &[u32]) {
+    fn event(&mut self, _: &str, _: &[u32]) {
         unreachable!("only the simulator has it")
     }
 
@@ -220,7 +228,7 @@ pub struct Fake {
     /// How often one of its variables was set.
     pub set: u32,
     /// The key events that it was sent, with their values.
-    pub events: Vec<(u16, Vec<u32>)>,
+    pub events: Vec<(String, Vec<u32>)>,
     names: Vec<String>,
 }
 
@@ -272,8 +280,8 @@ impl Vars for Fake {
         self.given.insert("BRAKE PARKING POSITION".into(), f64::from(u8::from(set)));
     }
 
-    fn event(&mut self, event: u16, values: &[u32]) {
-        self.events.push((event, values.into()));
+    fn event(&mut self, event: &str, values: &[u32]) {
+        self.events.push((event.into(), values.into()));
     }
 
     fn fuel_pump(&mut self, pump: u32, on: bool) {
@@ -295,6 +303,13 @@ impl Vars for Fake {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_event_is_written_with_its_first_value_last() {
+        assert_eq!(calculator_code("TOGGLE_PROP_SYNC", &[]), "1 (>K:TOGGLE_PROP_SYNC)");
+        assert_eq!(calculator_code("STARTER1_SET", &[0]), "0 (>K:STARTER1_SET)");
+        assert_eq!(calculator_code("FUELSYSTEM_PUMP_SET", &[3, 1]), "1 3 (>K:2:FUELSYSTEM_PUMP_SET)");
+    }
 
     #[test]
     fn a_name_has_one_number() {

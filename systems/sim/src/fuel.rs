@@ -77,6 +77,12 @@ impl Link {
         }
     }
 
+    /// The simulator has set an engine running: the valves are open at once, here and there.
+    pub fn take_over(&mut self) {
+        self.fuel.take_over();
+        self.jet.iter_mut().chain(&mut self.shut_off).chain([&mut self.crossfeed]).for_each(|part| part.wait = 0);
+    }
+
     /// Which engines still have fuel.
     pub fn feeds(&self) -> [bool; 2] {
         [0, 1].map(|side| self.fuel.feeds(side))
