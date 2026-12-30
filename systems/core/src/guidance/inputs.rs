@@ -61,6 +61,39 @@ impl Button {
     }
 }
 
+/// What a navigation radio is tuned to.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// Nothing that a radio mode can fly. The FMS comes later.
+    #[default]
+    Other,
+    /// A VOR.
+    Vor,
+    /// A localizer, with or without a glideslope.
+    Localizer,
+}
+
+/// What the PFD of one side shows of its navigation radio. 75 mV are one dot (general knowledge).
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct Radio {
+    /// The kind of station.
+    pub source: Source,
+    /// Megahertz: another one ends the radio's mode.
+    pub frequency: f64,
+    /// The signal is there.
+    pub received: bool,
+    /// Degrees of the course set; for a localizer the runway's, also on the back course.
+    pub course: f64,
+    /// Millivolts of the course deviation, positive: the needle is to the right.
+    pub deviation: f64,
+    /// Millivolts of the glideslope, positive: the beam is above. None: not received.
+    pub glide: Option<f64>,
+    /// The flag shows FROM.
+    pub from: bool,
+    /// Miles of the DME.
+    pub distance: Option<f64>,
+}
+
 /// Switches, and what the guidance feels of the aircraft.
 #[derive(Debug, Default, Clone)]
 pub struct Inputs {
@@ -96,4 +129,8 @@ pub struct Inputs {
     pub selected: f64,
     /// Knots, what the IAS knob holds. Only its turns count: FLCH begins with the speed of the moment.
     pub speed_knob: f64,
+    /// The radio of each side.
+    pub radios: [Radio; 2],
+    /// Feet of the radio altimeter. None: too high for it, or it does not work.
+    pub radio_altitude: Option<f64>,
 }

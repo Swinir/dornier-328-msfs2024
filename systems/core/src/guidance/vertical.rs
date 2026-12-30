@@ -1,4 +1,4 @@
-//! The modes in pitch. AOM volume 2, PDF pages 166 to 170.
+//! The modes in pitch. AOM volume 2, PDF pages 164 to 170.
 use super::feel::{self, Feel};
 use super::inputs::Inputs;
 use super::laws::{altitude, speed};
@@ -36,6 +36,8 @@ pub enum Mode {
     Capture,
     /// ALT.
     Altitude,
+    /// GS: down the glideslope.
+    Glide,
 }
 
 impl Mode {
@@ -47,6 +49,7 @@ impl Mode {
             Mode::LevelChange => "FLCH",
             Mode::Capture => "ASEL",
             Mode::Altitude => "ALT",
+            Mode::Glide => "GS",
         }
     }
 }
@@ -100,8 +103,8 @@ impl Vertical {
         (self.armed, self.limiting) = (false, false);
     }
 
-    /// Degrees of pitch to fly.
-    pub fn step(&mut self, inputs: &Inputs, news: &News, feel: &Feel, seconds: f64) -> f64 {
+    /// Degrees of pitch to fly. `slope` is the feet a minute that the glideslope asks for.
+    pub fn step(&mut self, inputs: &Inputs, news: &News, feel: &Feel, slope: Option<f64>, seconds: f64) -> f64 {
         self.turn(news, inputs);
         self.look(inputs, seconds);
         let fastest = limits::fastest(inputs.airspeed, inputs.mach, inputs.gear);
@@ -112,6 +115,7 @@ impl Vertical {
                 return self.pitch;
             }
             Mode::Speed => along(self.climb),
+            Mode::Glide => along(slope.unwrap_or(inputs.climb)),
             Mode::Capture | Mode::Altitude => along(altitude::climb(self.altitude - inputs.altitude)),
             Mode::LevelChange => {
                 let path = speed::path(inputs, feel, self.airspeed, FASTER);
@@ -169,7 +173,8 @@ impl Vertical {
             let there = (self.altitude - inputs.altitude).abs() < THERE.0 && inputs.climb.abs() < THERE.1;
             self.mode = if there { Mode::Altitude } else { Mode::Capture };
         }
-        if matches!(self.mode, Mode::Capture | Mode::Altitude) {
+        if matches!(self.mode, Mode::Capture | Mode::Altitude | Mode::Glide) {
+            // down a glideslope no altitude catches it
             (self.armed, self.mismanaged) = (false, false);
             return;
         }
