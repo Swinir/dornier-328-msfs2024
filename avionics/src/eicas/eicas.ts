@@ -1,0 +1,64 @@
+/** The engine and crew alerting display, the middle screen. There is one, so the side does not matter. Its manual is
+ * chapter 13 of AOM volume 2, from PDF page 621. */
+import { display, type Orders, Press, Turn } from "../kit/display.ts";
+import { Alerts } from "./alerts.ts";
+import { drawEngines } from "./draw-engines.ts";
+import { drawFlight } from "./draw-flight.ts";
+import { drawMenu, drawMessages } from "./draw-words.ts";
+import { engines } from "./engine.ts";
+import { Cabin, flight } from "./flight.ts";
+import { Menus } from "./menus.ts";
+import { Held, Past } from "./plane.ts";
+import { SAMPLES } from "./samples.ts";
+import { SOURCES } from "./sources.ts";
+
+/** One click of the knob, in the steps of its variable (tools/model/controls.py). */
+const CLICK = 1;
+/** The simulator has two variables for the master caution light that it leaves to the aircraft. */
+const CAUTION = "MASTER CAUTION ACTIVE", ANSWERED = "MASTER CAUTION ACKNOWLEDGED";
+
+export function eicas(_side: number) {
+  return display({
+    width: 730, height: 895, rate: 12, sources: SOURCES, dimmer: "L:DO328_DIM_EICAS", samples: SAMPLES,
+    start: () => ({
+      bugs: {} as Record<string, number>,
+      clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), alerts: new Alerts(), menus: new Menus(),
+      cabin: new Cabin(), knob: new Turn(CLICK), answer: new Press(), keys: [0, 1, 2, 3, 4, 5].map(() => new Press()),
+    }),
+    step(now, memory, seconds) {
+      const { menus, held } = memory, plane = memory.past.look(now, seconds);
+      memory.clock += seconds;
+      if (!memory.begun && !plane.ground) menus.clear("CRZ");     // a flight that begins in the air
+      if (plane.landed) menus.clear();
+      memory.begun = true;
+
+      const down = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
+      const presses = memory.keys.map((key, i) => key.pressed(down[i]) ? i : -1).filter(i => i >= 0);
+      const clicks = menus.step(presses, memory.knob.clicks(now.knob), now.outside, seconds);
+      const answered = memory.answer.pressed(now.acknowledged);
+      const { fresh, amber, window } = memory.alerts.step(plane, answered, clicks, seconds);
+
+      const send: Orders[number][] = [];
+      if (fresh) send.push([ANSWERED, "bool", 0]);
+      if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
+      memory.lit = amber;
+      for (const [name, knots] of menus.refs.bugs()) {
+        if (memory.bugs[name] !== knots) send.push([name, "number", knots]);
+        memory.bugs[name] = knots;
+      }
+
+      const { rating, target, flapsUp } = menus.refs, takeoff = rating === "T/O" && plane.low;
+      return {
+        send, window, rating, menu: menus.look(now.outside),
+        engines: engines(plane, held, seconds, memory.clock, target),
+        flight: flight(plane, memory.cabin.step(plane, seconds), takeoff, flapsUp),
+      };
+    },
+    draw(pen, { engines, rating, window, flight, menu }) {
+      drawEngines(pen, engines, rating);
+      drawMessages(pen, window);
+      drawFlight(pen, flight);
+      drawMenu(pen, menu);
+    },
+  });
+}

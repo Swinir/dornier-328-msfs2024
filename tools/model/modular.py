@@ -6,6 +6,7 @@ part, attachments/swinir/<Part>/model/, with the glTF files that tools/blender/b
   attachments/swinir/<Part>/model/<Part>.xml   the part's levels of detail and its behaviour code
   attachments/swinir/<Part>/attachment.cfg     the tag by which a livery finds the part
   attachments/swinir/<Part>/config/systems.cfg   the lights on a moving part of it, where there are any
+  attachments/swinir/Panels/panel/panel.cfg    the pages of avionics/ that fill its screens
   common/model/model.cfg, exterior.xml, interior.xml, Do328_BASE.gltf   the empty base that carries the parts
   config/attached_objects.cfg of the preset    which parts hang on the base
 
@@ -19,7 +20,7 @@ import sys
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from model import behaviours, document, part_lights  # noqa: E402
+from model import behaviours, document, panel_cfg, part_lights  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AIRCRAFT = ROOT / "project" / "PackageSources" / "SimObjects" / "Airplanes" / "Do328-110"
@@ -127,6 +128,8 @@ def files(aircraft):
                                         behaviours.WRITTEN_BY)
             if lights:
                 found[home + "config/systems.cfg"] = lights
+            if part == "Panels":
+                found[home + "panel/panel.cfg"] = panel_cfg.text(panel_cfg.screens(), behaviours.WRITTEN_BY)
     for side in ("exterior", "interior"):
         found["common/model/%s.xml" % side] = xml([(BASE + ".gltf", None)])
     found["common/model/%s.gltf" % BASE] = json.dumps(base()[0], indent="\t") + "\n"

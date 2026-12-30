@@ -20,6 +20,14 @@
 			<AssetDir>PackageSources\SimObjects\Airplanes\Do328-110\</AssetDir>
 			<OutputDir>SimObjects\Airplanes\Do328-110\</OutputDir>
 		</AssetGroup>
+		<AssetGroup Name="Do328-Instruments">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\Copys\Do328-Instruments\</AssetDir>
+			<OutputDir>html_ui\Pages\VCockpit\Instruments\Do328\</OutputDir>
+		</AssetGroup>
 	</AssetGroups>
 	<AssetGroup Name="ContentInfo">
 		<Type Version="0">ContentInfo</Type>

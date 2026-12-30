@@ -1,0 +1,127 @@
+/** What the engine display reads. Names are in the 2024 SDK, "Simulation Variables"; the variables of ours are the
+ * controls of data/cockpit-controls.json (a lit button is 1 when its first word is lit: OFF, MAN or ON). */
+import type { Source, Values } from "../kit/display.ts";
+
+type Two = 1 | 2;
+/** Left engine or side, then right. */
+const HAND = ["LH", "RH"], LETTER = ["L", "R"];
+const lit = (name: string) => (n: Two): Source => [`L:DO328_${name}_${HAND[n - 1]}`, "number"];
+const numbered = (name: string, unit: string) => (n: Two): Source => [`${name}:${n}`, unit];
+
+/** What there is once for each side; the key gets a 1 for the left one and a 2 for the right one. */
+export const EACH = {
+  tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
+  np: numbered("PROP MAX RPM PERCENT", "percent"),
+  itt: numbered("TURB ENG ITT", "celsius"),
+  nh: numbered("TURB ENG N1", "percent"),                        // the model's gas generator is this engine's NH
+  oilHeat: numbered("GENERAL ENG OIL TEMPERATURE", "celsius"),
+  oilPress: numbered("GENERAL ENG OIL PRESSURE", "psi"),
+  flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
+  fuel: numbered("FUELSYSTEM TANK WEIGHT", "pounds"),            // tank 1 is the left wing's, 2 the right wing's
+  feed: numbered("FUELSYSTEM ENGINE PRESSURE", "psi"),
+  blade: numbered("PROP BETA", "degrees"),
+  sync: numbered("PROP SYNC ACTIVE", "bool"),
+  igniting: numbered("TURB ENG IS IGNITING", "bool"),
+  burning: numbered("GENERAL ENG COMBUSTION", "bool"),
+  valve: numbered("GENERAL ENG FUEL VALVE", "bool"),
+  power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
+  generator: numbered("ELECTRICAL GENERATOR SWITCH", "bool"),
+  generating: numbered("ELECTRICAL GENERATOR ACTIVE", "bool"),
+  battery: numbered("ELECTRICAL MASTER BATTERY", "bool"),
+  volts: numbered("ELECTRICAL BATTERY VOLTAGE", "volts"),
+  pitot: numbered("PITOT HEAT SWITCH", "enum"),
+  intake: numbered("ENG ANTI ICE", "bool"),
+  bleed: numbered("BLEED AIR ENGINE", "bool"),
+  pump: (n: Two): Source => [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"],
+  condition: (n: Two): Source => [`L:DO328_CONDITION_${LETTER[n - 1]}`, "number"],
+  inverterOff: (n: Two): Source => [`L:DO328_ELEC_INV_${n}`, "number"],
+  nonEssentialOff: (n: Two): Source => [`L:DO328_ELEC_NON_ESS_${n}`, "number"],
+  alternatorOff: lit("ELEC_ALT"),
+  jetPumpOff: lit("FUEL_JETPMP"),
+  packOff: lit("AIR_PACK"),
+  iceBleedOff: lit("ICE_BLEED"),
+  horns: lit("ICE_HORNS"),
+  propHeat: lit("ICE_PROP"),                                     // 0 BELOW -10, 1 OFF, 2 ABOVE -10
+  ecuManual: lit("ECU"),
+} as const;
+
+const own = (name: string): Source => [`L:DO328_${name}`, "number"];
+/** What there is once. */
+export const ONE = {
+  key0: own("EICAS_KEY_0"), key1: own("EICAS_KEY_1"), key2: own("EICAS_KEY_2"), key3: own("EICAS_KEY_3"),
+  key4: own("EICAS_KEY_4"), key5: own("EICAS_KEY_5"), knob: own("EICAS_KNOB"),
+  acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
+  ground: ["SIM ON GROUND", "bool"],
+  speed: ["AIRSPEED INDICATED", "knots"],
+  height: ["RADIO HEIGHT", "feet"],
+  altitude: ["PRESSURE ALTITUDE", "feet"],
+  outside: ["AMBIENT TEMPERATURE", "celsius"],
+  cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
+  cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
+  cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+  cabinKnob: own("AIR_TEMP_CABIN"),
+  aileronTrim: ["AILERON TRIM PCT", "percent"],
+  rudderTrim: ["RUDDER TRIM PCT", "percent"],
+  elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
+  flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
+  flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
+  flapLever: ["FLAPS HANDLE INDEX", "number"],
+  gearLeft: ["GEAR LEFT POSITION", "percent"],
+  gearNose: ["GEAR CENTER POSITION", "percent"],
+  gearRight: ["GEAR RIGHT POSITION", "percent"],
+  parkingBrake: ["BRAKE PARKING POSITION", "bool"],
+  antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+  ice: ["STRUCTURAL ICE PCT", "percent"],
+  standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
+  autofeather: ["PROP AUTO FEATHER ARMED:1", "bool"],
+  autopilot: ["AUTOPILOT MASTER", "bool"],
+  yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
+  director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
+  apu: ["APU SWITCH", "bool"],
+  apuSpeed: ["APU PCT RPM", "percent"],
+  apuGenerator: ["APU GENERATOR SWITCH:1", "bool"],
+  apuGenerating: ["APU GENERATOR ACTIVE:1", "bool"],
+  door0: ["INTERACTIVE POINT OPEN:0", "percent"],                // entrance, cargo, service
+  door1: ["INTERACTIVE POINT OPEN:1", "percent"],
+  door2: ["INTERACTIVE POINT OPEN:2", "percent"],
+  beacon: ["ELT ACTIVATED", "bool"],
+  steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), rudderFree: own("RUDDER_LIMIT"),
+  testConfig: own("TEST_TO_CONF"),
+  crossFeed: own("FUEL_XFEED"),                                  // 0 LH, 1 OFF, 2 RH
+  hydMainOff: own("HYD_MAIN"), hydStandby: own("HYD_STBY_PUMP"), // 0 OFF, 1 AUTO, 2 MAN
+  hydValve: own("HYD_VALVE"),                                    // 0 ALL, 1 AUTO, 2 ROLL
+  iceCycle: own("ICE_CYCLE"),                                    // 0 S, 1 OFF, 2 F
+  iceSingle: own("ICE_SINGLE"), iceTest: own("ICE_DETECTOR_TEST"),
+  cabinManual: own("PRESS_AUTO_MAN"), crossBleed: own("AIR_XBLEED"), // 1 LEVEL is open, PDF page 961
+  oxygenOff: own("OXY_PAX_SUPPLY"),
+  sourceSg: own("SOURCE_SG"), sourceAtt: own("SOURCE_ATT_HDG"),  // 1 is NORM
+  sourceDau: own("SOURCE_DAU"), sourceAdc: own("SOURCE_ADC"),
+} as const satisfies Readonly<Record<string, Source>>;
+
+export type EachKey = keyof typeof EACH;
+export type Side = Readonly<Record<EachKey, number>>;
+export type Whole = Readonly<Record<keyof typeof ONE, number>>;
+type Sided = { readonly [K in `${EachKey}${Two}`]: readonly [string, string] };
+
+const KEYS = Object.keys(EACH) as EachKey[];
+const sided: Record<string, Source> = {};
+for (const key of KEYS) for (const n of [1, 2] as const) sided[key + n] = EACH[key](n);
+
+export const SOURCES = { ...sided as Sided, ...ONE };
+export type Seen = Values<typeof SOURCES>;
+
+/** The values of one side, their keys without the figure. */
+export function side(seen: Seen, n: Two): Side {
+  const found: Partial<Record<EachKey, number>> = {};
+  for (const key of KEYS) found[key] = seen[`${key}${n}`] as number;
+  return found as Side;
+}
+/** The other way round, for samples: the same values for both sides, then what differs on the right. */
+export function both(left: Side, right: Partial<Side> = {}): Record<keyof Sided, number> {
+  const found: Record<string, number> = {};
+  for (const key of KEYS) {
+    found[key + 1] = left[key];
+    found[key + 2] = right[key] ?? left[key];
+  }
+  return found as Record<keyof Sided, number>;
+}

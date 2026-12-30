@@ -1,0 +1,135 @@
+/** What the multifunction display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
+ * L:DO328_... are held by the model's knobs, keys and switches, data/cockpit-controls.json: a lit button is 1 when its
+ * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
+import type { Values } from "../kit/display.ts";
+
+/** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
+function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
+  return { [key + 1]: [name + ":1", unit], [key + 2]: [name + ":2", unit] } as unknown as
+    { readonly [P in `${K}${1 | 2}`]: readonly [string, U] };
+}
+/** One variable of ours for each side. */
+function sides<const K extends string>(key: K, name: string, ends: readonly [string, string] = ["_LH", "_RH"]) {
+  return { [key + 1]: ["L:DO328_" + name + ends[0], "number"], [key + 2]: ["L:DO328_" + name + ends[1], "number"] } as
+    unknown as { readonly [P in `${K}${1 | 2}`]: readonly [string, "number"] };
+}
+
+const FLIGHT = {
+  lat: ["PLANE LATITUDE", "degrees"], lon: ["PLANE LONGITUDE", "degrees"],
+  heading: ["PLANE HEADING DEGREES MAGNETIC", "degrees"], trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"],
+  track: ["GPS GROUND MAGNETIC TRACK", "degrees"], groundSpeed: ["GPS GROUND SPEED", "knots"],
+  ias: ["AIRSPEED INDICATED", "knots"], tas: ["AIRSPEED TRUE", "knots"],
+  windFrom: ["AMBIENT WIND DIRECTION", "degrees"], wind: ["AMBIENT WIND VELOCITY", "knots"],
+  outside: ["AMBIENT TEMPERATURE", "celsius"], altitude: ["INDICATED ALTITUDE", "feet"],
+  vertical: ["VERTICAL SPEED", "feet per minute"], ground: ["SIM ON GROUND", "bool"],
+  flight: ["ATC FLIGHT NUMBER", "string"], tail: ["ATC ID", "string"],
+  selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"], selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+  attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],                                       // 1 is NORM
+  failHeading: ["PARTIAL PANEL HEADING", "enum"], failNav: ["PARTIAL PANEL NAV", "enum"],
+} as const;
+
+const PLAN = {
+  route: ["GET_FLIGHTPLAN", "route"], wpIndex: ["GPS FLIGHT PLAN WP INDEX", "number"],
+  wpId: ["GPS WP NEXT ID", "string"], wpLat: ["GPS WP NEXT LAT", "degrees"], wpLon: ["GPS WP NEXT LON", "degrees"],
+  wpAltitude: ["GPS WP NEXT ALT", "feet"], wpDistance: ["GPS WP DISTANCE", "nautical miles"],
+  wpTime: ["GPS WP ETE", "seconds"], wpTrack: ["GPS WP DESIRED TRACK", "degrees"],
+  wpBearing: ["GPS WP BEARING", "degrees"], wpCross: ["GPS WP CROSS TRK", "nautical miles"],
+  gpsCdi: ["GPS CDI NEEDLE", "number"], gpsGsi: ["GPS GSI NEEDLE", "number"],
+  gpsApproach: ["GPS IS APPROACH ACTIVE", "bool"], gps: ["GPS DRIVES NAV1", "bool"],
+} as const;
+
+const RADIOS = {
+  ...both("has", "NAV HAS NAV", "bool"), ...both("loc", "NAV HAS LOCALIZER", "bool"),
+  ...both("slope", "NAV HAS GLIDE SLOPE", "bool"), ...both("cdi", "NAV CDI", "number"),
+  ...both("gsi", "NAV GSI", "number"), ...both("obs", "NAV OBS", "degrees"), ...both("to", "NAV TOFROM", "enum"),
+  ...both("hasDme", "NAV HAS DME", "bool"), ...both("dme", "NAV DME", "nautical miles"),
+  ...both("ident", "NAV IDENT", "string"), ...both("frequency", "NAV ACTIVE FREQUENCY", "MHz"),
+  ...both("radial", "NAV RADIAL", "degrees"), ...both("adf", "ADF RADIAL MAG", "degrees"),
+  ...both("adfSignal", "ADF SIGNAL", "number"),
+} as const;
+
+const ENGINES = {
+  ...both("tq", "TURB ENG MAX TORQUE PERCENT", "percent"), ...both("np", "PROP MAX RPM PERCENT", "percent"),
+  ...both("itt", "TURB ENG ITT", "celsius"), ...both("nh", "TURB ENG N1", "percent"),
+  ...both("oilHeat", "GENERAL ENG OIL TEMPERATURE", "celsius"), ...both("oilPress", "GENERAL ENG OIL PRESSURE", "psi"),
+  ...both("igniting", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
+  ...both("blade", "PROP BETA", "degrees"), ...both("flow", "ENG FUEL FLOW PPH", "pounds per hour"),
+  ...both("used", "GENERAL ENG FUEL USED SINCE START", "kilograms"),
+  ...both("valve", "GENERAL ENG FUEL VALVE", "bool"), ...both("feed", "FUELSYSTEM ENGINE PRESSURE", "psi"),
+  // tank 1 is the left wing's and 2 the right wing's; pumps 3 and 4 are the electric ones
+  ...both("fuel", "FUELSYSTEM TANK WEIGHT", "kilograms"),
+  pump1: ["FUELSYSTEM PUMP SWITCH:3", "bool"], pump2: ["FUELSYSTEM PUMP SWITCH:4", "bool"],
+  ...sides("jetOff", "FUEL_JETPMP"), crossFeed: ["L:DO328_FUEL_XFEED", "number"],        // 0 LH, 1 OFF, 2 RH
+  apu: ["APU SWITCH", "bool"],
+  // ours, sent by the FUEL SET menu and shared by both screens: see menu.ts
+  ...sides("usedFrom", "FUEL_USED_FROM"), ...sides("counted", "FUEL_COUNTED"),
+  calculated: ["L:DO328_FUEL_CALCULATED", "number"],
+} as const;
+
+const POWER = {
+  ...both("generating", "ELECTRICAL GENERATOR ACTIVE", "bool"), ...both("amps", "ELECTRICAL GENERATOR AMPS", "amperes"),
+  ...both("generator", "ELECTRICAL GENERATOR SWITCH", "bool"), ...both("battery", "ELECTRICAL MASTER BATTERY", "bool"),
+  ...both("volts", "ELECTRICAL BATTERY VOLTAGE", "volts"), bus: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
+  external: ["EXTERNAL POWER ON:1", "bool"],
+  ...sides("altOff", "ELEC_ALT"), ...sides("invOff", "ELEC_INV", ["_1", "_2"]),
+  ...sides("extraOff", "ELEC_NON_ESS", ["_1", "_2"]), dcTie: ["L:DO328_ELEC_DC_TIE", "number"],
+  acTie: ["L:DO328_ELEC_AC_TIE", "number"], tru: ["L:DO328_ELEC_TRU", "number"],         // 0 LH, 1 NORM, 2 RH
+} as const;
+
+const SURFACES = {
+  elevator: ["ELEVATOR DEFLECTION PCT", "percent"], aileron1: ["AILERON LEFT DEFLECTION PCT", "percent"],
+  aileron2: ["AILERON RIGHT DEFLECTION PCT", "percent"], rudder: ["RUDDER DEFLECTION PCT", "percent"],
+  aileronTrim: ["AILERON TRIM PCT", "percent"], rudderTrim: ["RUDDER TRIM PCT", "percent"],
+  elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
+  flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"], lever: ["FLAPS HANDLE INDEX", "number"],
+  rudderFree: ["L:DO328_RUDDER_LIMIT", "number"],
+} as const;
+
+const HYDRAULICS = {
+  brake1: ["BRAKE LEFT TEMPERATURE", "celsius"], brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
+  parking: ["BRAKE PARKING POSITION", "bool"], antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+  steeringOff: ["L:DO328_NWS", "number"], mainOff: ["L:DO328_HYD_MAIN", "number"],
+  standby: ["L:DO328_HYD_STBY_PUMP", "number"],                                          // 0 OFF, 1 AUTO, 2 MAN
+  priority: ["L:DO328_HYD_VALVE", "number"],                                             // 0 ALL, 1 AUTO, 2 ROLL
+} as const;
+
+const AIR = {
+  ...both("bleed", "BLEED AIR ENGINE", "bool"), ...sides("packOff", "AIR_PACK"),
+  crossBleed: ["L:DO328_AIR_XBLEED", "number"],              // 1 is the horizontal bar: open, PDF page 961
+  cabinManual: ["L:DO328_AIR_CABIN", "number"],
+  cockpitManual: ["L:DO328_AIR_COCKPIT", "number"], cabinKnob: ["L:DO328_AIR_TEMP_CABIN", "number"],
+  cockpitKnob: ["L:DO328_AIR_TEMP_COCKPIT", "number"], high: ["L:DO328_AIR_FLOW_MODE", "number"],
+  cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
+  cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
+  cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"], pressureManual: ["L:DO328_PRESS_AUTO_MAN", "number"],
+  oxygenOff: ["L:DO328_OXY_PAX_SUPPLY", "number"], masks: ["L:DO328_OXY_DROP_OUT", "number"],
+  ice: ["STRUCTURAL ICE PCT", "percent"], iceTest: ["L:DO328_ICE_DETECTOR_TEST", "number"],
+  ...both("intake", "ENG ANTI ICE", "bool"), ...sides("screenOff", "ICE_WINDSHIELD"),
+  ...sides("propHeat", "ICE_PROP"), ...sides("bootsOff", "ICE_BLEED"), ...sides("horns", "ICE_HORNS"),
+  iceCycle: ["L:DO328_ICE_CYCLE", "number"], iceSingle: ["L:DO328_ICE_SINGLE", "number"], // 0 SLOW, 1 OFF, 2 FAST
+  door0: ["INTERACTIVE POINT OPEN:0", "percent"], door1: ["INTERACTIVE POINT OPEN:1", "percent"],
+  door2: ["INTERACTIVE POINT OPEN:2", "percent"],                                        // entrance, cargo, service
+  exit1: ["L:DO328_DOOR_EXIT_LEFT", "number"], exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"],
+} as const;
+
+export function sources(side: number) {
+  const mfd = side === 2 ? "MFD2" : "MFD1", place = side === 2 ? "R" : "L";
+  return {
+    ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...HYDRAULICS, ...AIR,
+    key0: [`L:DO328_${mfd}_KEY_0`, "number"], key1: [`L:DO328_${mfd}_KEY_1`, "number"],
+    key2: [`L:DO328_${mfd}_KEY_2`, "number"], key3: [`L:DO328_${mfd}_KEY_3`, "number"],
+    key4: [`L:DO328_${mfd}_KEY_4`, "number"], key5: [`L:DO328_${mfd}_KEY_5`, "number"],
+    knob: [`L:DO328_${mfd}_KNOB`, "number"], alert: [`L:DO328_TCAS_ALERT_${place}`, "number"],
+    bearing1: [`L:DO328_BRG_1_${place}`, "number"], bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+    vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
+    // ours, sent by the DISPLAY menu for the primary flight display
+    cross: ["L:DO328_FD_CROSS", "number"], directorOff: ["L:DO328_FD_OFF", "number"],
+  } as const;
+}
+export type Now = Values<ReturnType<typeof sources>>;
+/** The values of a pair, left one first. */
+export type Pair = {
+  [K in keyof Now]: K extends `${infer P}1` ? `${P}2` extends keyof Now ? P : never : never }[keyof Now];
+export const pair = (now: Now, key: Pair): readonly [number, number] =>
+  [now[`${key}1` as keyof Now] as number, now[`${key}2` as keyof Now] as number];
+export const on = (value: number): boolean => value > 0.5;

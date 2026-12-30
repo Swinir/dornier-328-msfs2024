@@ -1,0 +1,97 @@
+/** The link to the simulator: reads the values, keeps the time and lets a display draw itself.
+ *
+ * BaseInstrument, registerInstrument, RegisterViewListener and SimVar are there in the simulator's cockpit. Page:
+ * "JavaScript instruments" of the 2024 SDK. */
+import type { Display, Orders, Source, Values } from "./display.ts";
+import { Pen } from "./pen.ts";
+import { type Fix, Route } from "./route.ts";
+
+declare class BaseInstrument extends HTMLElement {
+  get templateID(): string;
+  readonly urlConfig: { index?: number };
+  connectedCallback(): void;
+  Update(): void;
+}
+declare function registerInstrument(tag: string, made: CustomElementConstructor): void;
+declare function RegisterViewListener(name: string): { call(name: string): Promise<unknown> };
+declare const SimVar: {
+  GetSimVarValue(name: string, unit: string): unknown;
+  SetSimVarValue(name: string, unit: string, value: number): Promise<unknown>;
+};
+
+type Any = Display<any, any, any>;
+const SUPPLY: Source = ["CIRCUIT AVIONICS ON", "bool"];
+/** More seconds than this between two pictures were a pause or a load, and do not count. */
+const LONGEST = 1;
+
+/** A value that is not there yet counts as 0 or as no text: the simulator may start the page before the aircraft. */
+export function clean(value: unknown, unit: string): string | number {
+  if (unit === "string") return typeof value === "string" ? value : "";
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+const ask = ([name, unit]: Source) => clean(SimVar.GetSimVarValue(name, unit), unit);
+
+/** How much of the light a dimmer from 0 to 100 leaves. The knobs start at half, which has to be read by day, and the
+ * tubes never go quite dark: estimates. */
+export const brightness = (dimmer: number): number => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
+
+/** Draws one picture at the canvas's own sharpness. */
+export function paint(canvas: HTMLCanvasElement, shown: Any, picture: unknown, light = 1): void {
+  const on = canvas.getContext("2d");
+  if (!on) return;
+  on.setTransform(canvas.width / shown.width, 0, 0, canvas.height / shown.height, 0, 0);
+  const pen = new Pen(on);
+  pen.cover(shown.width, shown.height);
+  if (light <= 0) return;
+  on.save();
+  shown.draw(pen, picture);
+  on.restore();
+  if (light < 1) pen.cover(shown.width, shown.height, "black", 1 - light);
+}
+
+export function register(name: string, make: (side: number) => Any): void {
+  class Screen extends BaseInstrument {
+    private shown?: Any;
+    private memory: unknown;
+    private last = 0;
+    private route?: Route;
+
+    get templateID(): string {
+      return "DO328_" + name.toUpperCase();
+    }
+
+    Update(): void {
+      super.Update();
+      const canvas = this.querySelector("canvas"), now = Date.now() / 1000;
+      if (!canvas) return;
+      this.shown ??= make(Number(this.urlConfig?.index) || 1);
+      const shown = this.shown, gone = now - this.last;
+      if (gone >= 0 && gone < 1 / shown.rate) return;
+      this.last = now;
+      if (!ask(shown.power ?? SUPPLY)) {
+        this.memory = undefined;                            // a unit that comes back on starts afresh
+        paint(canvas, shown, undefined, 0);
+        return;
+      }
+      this.memory ??= shown.start();
+      const seconds = gone > 0 && gone < LONGEST ? gone : 0;
+      const values: Record<string, unknown> = {};
+      for (const key of Object.keys(shown.sources)) {
+        const source: Source = shown.sources[key];
+        values[key] = source[1] === "route" ? this.plan(seconds) : ask(source);
+      }
+      const picture = shown.step(values as Values<any>, this.memory, seconds);
+      const { send = [] } = (picture ?? {}) as { send?: Orders };
+      for (const [name, unit, value] of send) SimVar.SetSimVarValue(name, unit, value);
+      const dimmer = shown.dimmer ? Number(ask([shown.dimmer, "number"])) : 100;
+      paint(canvas, shown, picture, brightness(dimmer));
+    }
+
+    private plan(seconds: number): readonly Fix[] {
+      this.route ??= new Route(() => RegisterViewListener("JS_LISTENER_FLIGHTPLAN").call("GET_FLIGHTPLAN"));
+      return this.route.update(seconds);
+    }
+  }
+  registerInstrument("do328-" + name, Screen);
+}

@@ -1,0 +1,19 @@
+{
+	"about": "Which page fills which screen of the 3D model. `material` is the glass (SCREENS in tools/blender/materials.py), `display` the page (src/displays.ts), `side` 1 for the captain's or only one and 2 for the first officer's, `size` the page's drawing units, `sharp` how many pixels of the texture one of them gets. tools/model/panel_cfg.py writes the Panels part's panel.cfg from this list, avionics/tools/build.mjs the pages.",
+	"screens": [
+		{ "material": "SCREEN_PFD1", "display": "pfd", "side": 1, "size": [730, 895], "sharp": 1.4 },
+		{ "material": "SCREEN_MFD1", "display": "mfd", "side": 1, "size": [730, 895], "sharp": 1.4 },
+		{ "material": "SCREEN_EICAS", "display": "eicas", "side": 1, "size": [730, 895], "sharp": 1.4 },
+		{ "material": "SCREEN_MFD2", "display": "mfd", "side": 2, "size": [730, 895], "sharp": 1.4 },
+		{ "material": "SCREEN_PFD2", "display": "pfd", "side": 2, "size": [730, 895], "sharp": 1.4 },
+		{ "material": "SCREEN_RMU1", "display": "rmu", "side": 1, "size": [504, 688], "sharp": 1 },
+		{ "material": "SCREEN_RMU2", "display": "rmu", "side": 2, "size": [504, 688], "sharp": 1 },
+		{ "material": "SCREEN_STANDBY", "display": "standby", "side": 1, "size": [480, 480], "sharp": 1 },
+		{ "material": "SCREEN_CLOCK1", "display": "clock", "side": 1, "size": [440, 220], "sharp": 1 },
+		{ "material": "SCREEN_CLOCK2", "display": "clock", "side": 2, "size": [440, 220], "sharp": 1 },
+		{ "material": "SCREEN_FMS1", "display": "fms", "side": 1, "size": [800, 528], "sharp": 1 },
+		{ "material": "SCREEN_CLEARANCE", "display": "clearance", "side": 1, "size": [500, 240], "sharp": 1 },
+		{ "material": "SCREEN_VOLTS", "display": "volts", "side": 1, "size": [720, 140], "sharp": 1 },
+		{ "material": "SCREEN_LANDING", "display": "landing", "side": 1, "size": [390, 80], "sharp": 1 }
+	]
+}

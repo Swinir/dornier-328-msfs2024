@@ -1,0 +1,42 @@
+/** The scratch pad, the bottom line: where the keys write, and where messages show (AOM volume 2, PDF pages 918 and
+ * 920). A message hides the entry, which comes back when the message is cleared. */
+export const DELETE = "*DELETE*";
+/** As many letters as fit beside the brackets. */
+const LONG = 22;
+/** CLR held for half a second goes on clearing; the pace is an estimate. */
+const WAIT = 0.5, PACE = 0.1;
+
+export class Pad {
+  entry = "";
+  message = "";
+  private held = 0;
+
+  write(letter: string): void {
+    this.message = "";
+    if (this.entry === DELETE) this.entry = "";
+    // One key for both signs: a second push changes the sign (estimate).
+    if (letter === "-" && this.entry.endsWith("-")) this.entry = this.entry.slice(0, -1) + "+";
+    else if (letter === "-" && this.entry.endsWith("+")) this.entry = this.entry.slice(0, -1) + "-";
+    else if (this.entry.length < LONG) this.entry += letter;
+  }
+
+  delete(): void {
+    if (!this.message) this.entry = DELETE;
+  }
+
+  /** CLR: a message, a whole entry with a star in front, or else the last letter. */
+  clear(): void {
+    if (this.message) this.message = "";
+    else if (/^[*#]/.test(this.entry)) this.entry = "";
+    else this.entry = this.entry.slice(0, -1);
+  }
+
+  /** Called at every picture with the state of the CLR key; the first letter goes with the push itself. */
+  hold(down: boolean, seconds: number): void {
+    this.held = down ? this.held + seconds : 0;
+    while (this.held > WAIT + PACE) {
+      this.held -= PACE;
+      this.clear();
+    }
+  }
+}

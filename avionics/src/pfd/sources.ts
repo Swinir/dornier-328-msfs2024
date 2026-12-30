@@ -1,0 +1,83 @@
+/** What the primary flight display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
+ * L:DO328_... are held by the model's knobs and keys, data/cockpit-controls.json. */
+import type { Values } from "../kit/display.ts";
+
+/** One variable for each of the two radios, sides or altimeters: cdi1 and cdi2 for "NAV CDI". */
+function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
+  return { [key + 1]: [name + ":1", unit], [key + 2]: [name + ":2", unit] } as unknown as
+    { readonly [P in `${K}${1 | 2}`]: readonly [string, U] };
+}
+
+/** The speeds that the crew sets on the engine screen's REF DATA pages, 0 when not set. Our own names. */
+const SPEEDS = {
+  v1: ["L:DO328_V1", "number"], vr: ["L:DO328_VR", "number"], v2: ["L:DO328_V2", "number"],
+  vfsc: ["L:DO328_VFSC", "number"], vsec: ["L:DO328_VSEC", "number"], vcl: ["L:DO328_VCL", "number"],
+  vc: ["L:DO328_VC", "number"], vlr: ["L:DO328_VLRNG", "number"], ve: ["L:DO328_VE", "number"],
+  vref: ["L:DO328_VREF", "number"], vflo: ["L:DO328_VFLO", "number"],
+} as const;
+
+const GUIDANCE = {
+  ap: ["AUTOPILOT MASTER", "bool"], fd: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
+  fdPitch: ["AUTOPILOT FLIGHT DIRECTOR PITCH", "degrees"], fdBank: ["AUTOPILOT FLIGHT DIRECTOR BANK", "degrees"],
+  hdgMode: ["AUTOPILOT HEADING LOCK", "bool"], navMode: ["AUTOPILOT NAV1 LOCK", "bool"],
+  appMode: ["AUTOPILOT APPROACH HOLD", "bool"], bcMode: ["AUTOPILOT BACKCOURSE HOLD", "bool"],
+  takeoff: ["AUTOPILOT TAKEOFF POWER ACTIVE", "bool"], flchMode: ["AUTOPILOT FLIGHT LEVEL CHANGE", "bool"],
+  vsMode: ["AUTOPILOT VERTICAL HOLD", "bool"], altMode: ["AUTOPILOT ALTITUDE LOCK", "bool"],
+  altArm: ["AUTOPILOT ALTITUDE ARM", "bool"], gsArm: ["AUTOPILOT GLIDESLOPE ARM", "bool"],
+  gsActive: ["AUTOPILOT GLIDESLOPE ACTIVE", "bool"], maxBank: ["AUTOPILOT MAX BANK", "degrees"],
+  selSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"], selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"],
+  selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+  selVertical: ["AUTOPILOT VERTICAL HOLD VAR", "feet per minute"],
+  couple: ["L:DO328_CPL", "number"], cross: ["L:DO328_FD_CROSS", "number"],
+  directorOff: ["L:DO328_FD_OFF", "number"],                // both are set in the menu of the other screen
+} as const;
+
+const FLIGHT = {
+  pitch: ["PLANE PITCH DEGREES", "degrees"], bank: ["PLANE BANK DEGREES", "degrees"],
+  slip: ["TURN COORDINATOR BALL", "position 128"], heading: ["PLANE HEADING DEGREES MAGNETIC", "degrees"],
+  track: ["GPS GROUND MAGNETIC TRACK", "degrees"], groundSpeed: ["GPS GROUND SPEED", "knots"],
+  ias: ["AIRSPEED INDICATED", "knots"], mach: ["AIRSPEED MACH", "mach"],
+  vertical: ["VERTICAL SPEED", "feet per minute"], radio: ["RADIO HEIGHT", "feet"],
+  ground: ["SIM ON GROUND", "bool"], gear: ["GEAR HANDLE POSITION", "percent over 100"],
+  alpha: ["INCIDENCE ALPHA", "degrees"], stall: ["STALL ALPHA", "degrees"],
+  flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
+  marker: ["MARKER BEACON STATE", "enum"],
+  failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"], failPitot: ["PARTIAL PANEL PITOT", "enum"],
+  failAltitude: ["PARTIAL PANEL ALTIMETER", "enum"], failVertical: ["PARTIAL PANEL VERTICAL VELOCITY", "enum"],
+  failAttitude: ["PARTIAL PANEL ATTITUDE", "enum"], failHeading: ["PARTIAL PANEL HEADING", "enum"],
+  failNav: ["PARTIAL PANEL NAV", "enum"], failAdf: ["PARTIAL PANEL ADF", "enum"],
+} as const;
+
+const GPS = {
+  gps: ["GPS DRIVES NAV1", "bool"], wpId: ["GPS WP NEXT ID", "string"],
+  wpDistance: ["GPS WP DISTANCE", "nautical miles"], wpBearing: ["GPS WP BEARING", "degrees"],
+  wpTrack: ["GPS WP DESIRED TRACK", "degrees"], wpTime: ["GPS WP ETE", "seconds"],
+  gpsCdi: ["GPS CDI NEEDLE", "number"], gpsGsi: ["GPS GSI NEEDLE", "number"],
+  gpsApproach: ["GPS IS APPROACH ACTIVE", "bool"], adfTwo: ["ADF AVAILABLE:2", "bool"],
+} as const;
+
+export function sources(side: number) {
+  const place = side === 2 ? "R" : "L";
+  return {
+    ...FLIGHT, ...GUIDANCE, ...SPEEDS, ...GPS,
+    ...both("altitude", "INDICATED ALTITUDE", "feet"), ...both("baro", "KOHLSMAN SETTING MB", "millibars"),
+    ...both("has", "NAV HAS NAV", "bool"), ...both("loc", "NAV HAS LOCALIZER", "bool"),
+    ...both("slope", "NAV HAS GLIDE SLOPE", "bool"), ...both("flag", "NAV GS FLAG", "bool"),
+    ...both("cdi", "NAV CDI", "number"), ...both("gsi", "NAV GSI", "number"), ...both("obs", "NAV OBS", "degrees"),
+    ...both("radial", "NAV RADIAL", "degrees"), ...both("to", "NAV TOFROM", "enum"),
+    ...both("hasDme", "NAV HAS DME", "bool"), ...both("dme", "NAV DME", "nautical miles"),
+    ...both("ident", "NAV IDENT", "string"), ...both("frequency", "NAV ACTIVE FREQUENCY", "MHz"),
+    ...both("adf", "ADF RADIAL MAG", "degrees"), ...both("adfSignal", "ADF SIGNAL", "number"),
+    // the source knobs of the pedestal: 0 is unit 1, 1 is NORM, 2 is unit 2
+    attSource: ["L:DO328_SOURCE_ATT_HDG", "number"], adcSource: ["L:DO328_SOURCE_ADC", "number"],
+    sgSource: ["L:DO328_SOURCE_SG", "number"],
+    // this pilot's half of the guidance panel, and the first officer's keys for both screens: see panel.ts
+    minimumRing: [`L:DO328_DH_MDA_${place}_OUTER`, "number"], minimumKnob: [`L:DO328_DH_MDA_${place}`, "number"],
+    minimumPush: [`L:DO328_DH_MDA_${place}_PUSH`, "number"], baroRing: [`L:DO328_BARO_${place}_OUTER`, "number"],
+    format: [`L:DO328_FMT_${place}`, "number"], bearing1: [`L:DO328_BRG_1_${place}`, "number"],
+    bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+    vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
+    cancelLeft: ["L:DO328_GS_CNCL_L", "number"], cancelRight: ["L:DO328_GS_CNCL_R", "number"],
+  } as const;
+}
+export type Now = Values<ReturnType<typeof sources>>;

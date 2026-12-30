@@ -1,0 +1,69 @@
+"""The screens (avionics/): the pages kept in project/ are those of today's sources, and every screen of the 3D model has
+one. What the pages do is tested with Node: avionics/test/."""
+import hashlib
+import json
+import pathlib
+import re
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from blender.materials import SCREENS  # noqa: E402
+from model import panel_cfg  # noqa: E402
+
+HOME = ROOT / "avionics"
+PAGES = ROOT / "project/PackageSources/Copys/Do328-Instruments"
+UNUSED = {"GUIDANCE", "OUTBOARD"}      # materials without a glass in the model
+
+
+def sources():
+    """The same sum as sources() in avionics/tools/shared.mjs."""
+    names = [path.relative_to(HOME).as_posix() for path in (HOME / "src").rglob("*") if path.is_file()]
+    done = hashlib.sha256()
+    for name in sorted(names + ["package.json", "screens.json", "tools/build.mjs"]):
+        text = (HOME / name).read_bytes().replace(b"\r\n", b"\n")
+        done.update(name.encode() + b"\n" + text)
+    return done.hexdigest()
+
+
+class Avionics(unittest.TestCase):
+    def test_the_pages_are_built_from_the_sources(self):
+        self.assertEqual((PAGES / "sources.txt").read_text().strip(), sources(),
+                         "run npm run build in avionics/ and commit project/PackageSources/Copys/")
+
+    def test_every_screen_of_the_model_has_its_page(self):
+        rows = panel_cfg.screens()
+        self.assertEqual(sorted(row["material"] for row in rows),
+                         sorted("SCREEN_" + name for name in SCREENS if name not in UNUSED))
+        wanted = {row["display"] + end for row in rows for end in (".html", ".js")} | {"screen.css", "sources.txt"}
+        self.assertEqual({path.name for path in PAGES.iterdir()}, wanted)
+
+    def test_a_page_names_its_script_and_its_template(self):
+        for path in PAGES.glob("*.html"):
+            page, script = path.read_text(), path.with_suffix(".js").read_text()
+            self.assertIn('id="DO328_%s"' % path.stem.upper(), page)
+            self.assertIn('import-script="/Pages/VCockpit/Instruments/%s/%s.js"' % (panel_cfg.FOLDER, path.stem), page)
+            self.assertIn('register("%s"' % path.stem, script)
+
+    def test_the_package_copies_them_to_where_panel_cfg_looks(self):
+        root = ET.parse(ROOT / "project/PackageDefinitions/swinir-aircraft-do328.xml").getroot()
+        group = root.find(".//AssetGroup[@Name='Do328-Instruments']")
+        self.assertEqual([group.findtext(tag) for tag in ("Type", "AssetDir", "OutputDir")],
+                         ["Copy", "PackageSources\\Copys\\Do328-Instruments\\",
+                          "html_ui\\Pages\\VCockpit\\Instruments\\%s\\" % panel_cfg.FOLDER])
+
+    def test_panel_cfg(self):
+        text = panel_cfg.text([{"material": "SCREEN_A", "display": "a", "side": 2, "size": [10, 20], "sharp": 1.5},
+                               {"material": "SCREEN_B", "display": "b", "side": 1, "size": [4, 4], "sharp": 1}], "me")
+        self.assertEqual(re.findall(r"\[(\w+)]", text), ["VCockpit01", "VCockpit02"])
+        self.assertIn("size_mm = 10, 20\npixel_size = 15, 30\ntexture = SCREEN_A\n", text)
+        self.assertIn("htmlgauge00 = Do328/a.html?Index=2, 0, 0, 10, 20\n", text)
+
+    def test_no_dependency_reaches_the_simulator(self):
+        self.assertNotIn("dependencies", json.loads((HOME / "package.json").read_text()))
+
+
+if __name__ == "__main__":
+    unittest.main()

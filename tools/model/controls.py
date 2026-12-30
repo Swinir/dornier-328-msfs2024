@@ -110,7 +110,8 @@ def settings(control, sim):
     else:
         row = sim.get(name, {})
         smooth = "NUMBER" if control["kind"] == "endless" else "PERCENT"
-        lines += [tag("IE_INCREMENT", row["step"], 4)] if "step" in row else []
+        step = row.get("step", 1 if control["kind"] == "endless" else None)     # avionics/ counts such steps of 1
+        lines += [tag("IE_INCREMENT", step, 4)] if step else []
         lines += [tag("VALUE_TYPE", row.get("type", smooth), 4),
                   tag("IE_GET_STATE", escaped(get), 4), tag("IE_SET_STATE", escaped(put), 4)]
     return lines + watching(watch) + ["\t\t\t</ReturnParameters>", "\t\t</ParametersFn>"]
