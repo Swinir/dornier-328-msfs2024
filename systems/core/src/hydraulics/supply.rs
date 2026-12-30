@@ -26,7 +26,7 @@ pub struct Supply {
     pub retract: bool,
     /// Nose wheel steering, C4.
     pub steering: bool,
-    /// The two feeds of the anti-skid system: C3, and W3 behind the seats, which nobody can pull.
+    /// The two feeds of the anti-skid system: C3 and W3.
     pub skid: [bool; 2],
     /// The gauges of the main and of the brakes' pressure: D11 and C2.
     pub gauges: [bool; 2],
@@ -48,9 +48,9 @@ impl Supply {
             extend: on(Bus::Essential, "C11"),
             retract: on(Bus::Essential, "C10"),
             steering: on(Bus::Bus1, "C4"),
-            skid: [on(Bus::Bus1, "C3"), electrics.live(Bus::Bus2)],
+            skid: [on(Bus::Bus1, "C3"), on(Bus::Bus2, "W3")],
             gauges: [on(Bus::Essential, "D11"), on(Bus::Bus1, "C2")],
-            proxi: [on(Bus::Essential, "E21"), electrics.live(Bus::Bus2), on(Bus::Essential, "E22")],
+            proxi: [on(Bus::Essential, "E21"), on(Bus::Bus2, "V7"), on(Bus::Essential, "E22")],
         }
     }
 }

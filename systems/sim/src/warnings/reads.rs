@@ -20,7 +20,6 @@ const LOCKED: f64 = 0.999;
 /// Degrees of the elevator's trim tabs at the simulator's 100 percent up and down: `avionics/src/kit/trim.ts`.
 const TAB: Pair<f64> = [15.0, 5.0];
 
-/// The simulator's, in the order of `Reads::new`.
 struct Outside {
     ground: Option<Given>,
     speed: Option<Given>,
@@ -191,10 +190,10 @@ impl Reads {
             causes[word as usize] = vars.own_value(own) > 0.5;
         }
         causes[Word::Doors as usize] = self.outside.doors.iter().any(|&door| value(door) > SHUT);
-        // CHECK DU on both sides. Their failures are not simulated, so what is left are both breakers out while the
-        // buses live: estimate
+        // CHECK DU on both sides. Without failures of their own: both breakers out while the buses live, an estimate
         let dark = [(Bus::Essential, "A11"), (Bus::Bus2, "A27")];
-        causes[Word::Displays as usize] = dark.iter().all(|&(bus, place)| power.bus(bus) && power.pulled.has(place));
+        causes[Word::Displays as usize] =
+            dark.iter().all(|&(bus, place)| power.electrics.live(bus) && power.pulled.has(place));
         causes
     }
 }

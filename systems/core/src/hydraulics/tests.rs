@@ -490,6 +490,11 @@ fn the_electrics_and_their_breakers_reach_the_parts() {
     let left =
         Supply { main: true, control: true, skid: [false, true], proxi: [false, true, false], ..Default::default() };
     assert_eq!(Supply::of(&electrics, &inputs.pulled), left);
+    // the other feed of the anti-skid system and of proximity switch B
+    for place in ["W3", "V7"] {
+        inputs.pulled.pull(place);
+    }
+    assert_eq!(Supply::of(&electrics, &inputs.pulled), Supply { main: true, control: true, ..Default::default() });
     // one alternator is enough for the main pump
     electrics.ac.buses = [0.0, 115.0];
     assert!(Supply::of(&electrics, &inputs.pulled).main);

@@ -47,13 +47,14 @@ function trims(now: Now): Parts {
   return [
     words("TRIM", 118, 386), shape([...curve(102), ...curve(92).reverse()], { width: 2 }),
     [-40, -20, 0, 20, 40].map(angle => line([polar(x, y, angle, 92), polar(x, y, angle, 102)], { width: 2 })),
-    [polar(x, y, roll, 90)].map(([tx, ty]) => tip(tx, ty, 0)), words("AIL", x, 420),
+    on(now.aileronSignal) && [polar(x, y, roll, 90)].map(([tx, ty]) => tip(tx, ty, 0)), words("AIL", x, 420),
     box(160, 458, 148, 9, { width: 2 }),
-    [-1, 0, 1].map(tick => line([[x + tick * 37, 458], [x + tick * 37, 467]], { width: 2 })), tip(x + turn, 470, 0),
+    [-1, 0, 1].map(tick => line([[x + tick * 37, 458], [x + tick * 37, 467]], { width: 2 })),
+    on(now.rudderSignal) && tip(x + turn, 470, 0),
     words("RUD", x, 500),
     box(363, 372, 9, 136, { width: 2 }), box(364, 412, 7, 40, { colour: "green", fill: "green", width: 1 }),
     [...'ELEV'].map((letter, i) => words(letter, 332, 404 + i * 26)), words("NU", 408, 382), words("ND", 408, 500),
-    tip(361, nose, 90), tip(374, nose, 270),
+    on(now.elevatorSignal1) && tip(361, nose, 90), on(now.elevatorSignal2) && tip(374, nose, 270),
   ];
 }
 

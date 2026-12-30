@@ -375,6 +375,30 @@ fn valves_shut_without_power() {
     assert!(scene.now.control.works);
 }
 
+/// AOM volume 2, PDF pages 288 to 290: the breakers behind the seat, alone and with their other feed.
+#[test]
+fn the_breakers_behind_the_seat_reach_the_air() {
+    let cruise = |places: &[&'static str]| Scene::cruise(20_000.0).pull(places).run(10.0).now;
+    let now = cruise(&["X1", "X5"]);
+    assert!(now.bleed.main[1].failed() && !now.bleed.main[0].failed());
+    let now = cruise(&["X1"]);
+    assert!(now.packs.used()[0] > 0.0 && now.packs.used()[1] == 0.0);
+    assert!(cruise(&["X6"]).control.works && cruise(&["D5"]).control.works && !cruise(&["X6", "D5"]).control.works);
+    let cross = |places: &[&'static str]| {
+        let scene = Scene::cruise(20_000.0).with(|inputs| inputs.cross = true).pull(places);
+        scene.run(10.0).now.bleed.cross
+    };
+    assert!(format!("{:?}", cross(&["X3"])) == format!("{:?}", cross(&["E16"])), "either feed is enough");
+    assert_ne!(format!("{:?}", cross(&["X3", "E16"])), format!("{:?}", cross(&["E16"])));
+    let flow = |places| cruise(places).packs.used()[0];
+    assert!(flow(&["X2"]) == flow(&["E3"]) && flow(&["X2", "E3"]) > flow(&["E3"]) * 1.2, "high without any power");
+    let apu = |places: &[&'static str]| {
+        let on = |inputs: &mut Inputs| (inputs.apu_bleed, inputs.apu_speed) = (true, 100.0);
+        Scene::parked().with(on).pull(places).run(10.0).now.bleed.ducts[0].pressure
+    };
+    assert!(apu(&[]) > 10.0 && apu(&["Y5"]) < 1.0);
+}
+
 #[test]
 fn every_failure_is_felt() {
     let (first, last) = (Fault::BleedHigh1 as usize, Fault::Hull as usize);

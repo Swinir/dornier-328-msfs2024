@@ -368,6 +368,8 @@ fn autofeather_is_armed_at_take_off_only() {
     assert!(!armed(|inputs| inputs.autofeather = false));
     assert!(!armed(|inputs| inputs.each[1].power = 60.0));
     assert!(Scene::take_off().pull(&["D6"]).now.autofeather.armed);
+    assert!(Scene::take_off().pull(&["W1"]).now.autofeather.armed);
+    assert!(!Scene::take_off().pull(&["W1", "D24"]).run(2.0).now.autofeather.armed);
     let blind = Scene::take_off().pull(&["D6", "D12"]).run(2.0);
     assert!(!blind.now.autofeather.armed && !blind.now.orders()[0].feather, "no signal is no failure");
 }

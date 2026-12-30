@@ -54,6 +54,8 @@ pub struct Inputs {
     pub propeller: [f64; 2],
     /// Degrees Celsius around the batteries.
     pub outside: f64,
+    /// The auxiliary power unit is on.
+    pub unit: bool,
     /// The circuit breakers that are out.
     pub pulled: Pulled,
 }

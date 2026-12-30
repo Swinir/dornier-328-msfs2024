@@ -118,7 +118,8 @@ const wires = (side: Side): readonly Wire[] => {
         + " button shuts it too.", `FUEL_FLOW_${name}_BAR`, `FUEL_SOV_${name}_FAIL`, plugs(side ? "C23" : "C16")) },
     { from: "refuel", to: "feeder" + side, way: places([2, 1], [0.5, 1]),
       contact: valve("refuelValve" + side, "Refuelling valve " + name, "Fuel fills the feeder first, then the outer and"
-        + " the inner tank.", `FUEL_REFUEL_${name}_OPEN`) },
+        + " the inner tank.", `FUEL_REFUEL_${name}_OPEN`, undefined,
+        plugs(side ? "C1" : "Z6")) },
   ];
 };
 

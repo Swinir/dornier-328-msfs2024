@@ -68,7 +68,7 @@ impl Link {
         }
         self.out = over;
         let switch = [Emergency::Off, Emergency::Arm, Emergency::On][place(vars, self.emergency).clamp(0, 2) as usize];
-        self.lights.step(switch, [Bus::Extra1, Bus::Extra2].map(|bus| power.bus(bus)), seconds);
+        self.lights.step(switch, [Bus::Extra1, Bus::Extra2].map(|bus| now.live(bus)), seconds);
         vars.set_own(self.lit, f64::from(u8::from(self.lights.lit)));
     }
 }
