@@ -130,8 +130,9 @@ What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is igno
 `data/checklists.json`; its `about` says how a row is written. `tools/check_checklists.py` holds the data to the
 cockpit's controls, and nothing is written while it finds something. A new or corrected item is one row of the data.
 
-- An item's `test` becomes one line of the sim's code, which the sim ticks the item by. An item without one is for
-  the pilot's eyes; in every mode but manual the sim ticks it by itself.
+- An item's `test` becomes one line of the sim's code (`Val Code`), which reads our own variables as well as the
+  sim's. By the documentation a checkpoint is validated by its test, and one without a test by itself, in every
+  mode but manual. The research note in issue #18 says the EFB only shows the text: the sim has to tell.
 - The texts are written as they are, without a translation file.
 - Each item that points at a control names that panel's camera. Lighting up the control itself is not there yet
   (issue #18, task 3), and nothing is done for the pilot by a copilot.

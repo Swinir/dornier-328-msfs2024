@@ -3,7 +3,8 @@ data/checklists.json.
 
 Library.xml holds one checkpoint for each item: its words and what must hold. Normal.xml puts them on pages in the
 flight's steps and says where to look. The texts are written as they are: the sim translates what begins with TT:
-only. An item without a test is one the pilot looks at; the sim ticks it by itself, except in manual mode.
+only. An item without a test is one the pilot looks at; by the documentation the sim counts it as done, except in
+manual mode. Whether the EFB ticks anything by itself is not known.
 
 The form is the documentation's:
 https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklist-xml-properties/
