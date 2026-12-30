@@ -34,6 +34,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `data/cockpit-controls.json` | The cockpit's controls, and which variable and event of the sim stand behind them. |
 | `tools/blender/build_aircraft.py` | Builds all parts in Blender and exports them. See [From Blender to the sim](#from-blender-to-the-sim). |
 | `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
+| `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
+| `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
+| `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
 | `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`; `aircraft_*.png` are drawn by hand in Blender from the scene that `build_aircraft.py` leaves. |
@@ -62,12 +65,14 @@ project/
       engines.cfg                           the two turboprops and their propellers
       systems.cfg                           electricity, lights and the least of the other systems
       ai.cfg, cockpit.cfg                   mandatory, nearly empty
-    common/panel/panel.cfg                empty, but without it the sim hides the aircraft
+    common/panel/panel.cfg                empty, but without it the sim hides the aircraft: the screens stand with
+                                          the part that holds their glass (tools/model/panel_cfg.py)
     common/model/, common/texture/        the 3D model: see "How a model is made"
     presets/swinir/passenger/             the one preset: title, seats, thumbnails (placeholders), empty panel and sound
+  PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-It has no cockpit, instruments, sound or autopilot yet, and carries no passengers or baggage. It has one tank and
+It has no sound or autopilot yet, and carries no passengers or baggage. It has one tank and
 one pump for each engine, manual flaps in place of hydraulic ones, and no reverse. Each has its own issue.
 
 ### Where the numbers come from
@@ -103,14 +108,45 @@ What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is igno
 
 ## Tests
 
-`tests/ci.sh` runs suites; each suite is a name and a command in its `RUNS` table. Today there is one:
+`tests/ci.sh` runs suites; each suite is a name and a command in its `RUNS` table. Today there are two:
 
 | Suite | What it runs |
 |---|---|
 | `python` | Every `tests/*_test.py`, with `python -m unittest`. |
+| `avionics` | Every `avionics/test/*.test.ts`, with Node's own test runner. Needs Node 24 or newer and nothing from npm; without Node it is left out and `ci.sh` says so, except on GitHub, where that is an error. |
 
 When all suites pass, `ci.sh` stamps the files it tested (`.claude/hooks/guard.py stamp`). The commit hook
 compares that stamp with the files about to be committed.
+
+## The screens
+
+The fourteen glasses of the cockpit are pages that the sim's JavaScript engine draws. `avionics/` holds them:
+
+| Path | What it holds |
+|---|---|
+| `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `route.ts` (the flight plan), `numbers.ts`. |
+| `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
+| `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
+| `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
+| `avionics/test/` | The tests, for Node's test runner. `avionics/test/fake.ts` is a canvas that only writes down what it is told. |
+
+A screen has two halves. `step` turns the sim's values into a plain picture, and holds every decision; `draw` puts that
+picture on a canvas. So the first is tested without a sim or a browser. `sim.ts` alone knows the sim: it reads the
+values a screen lists in `sources`, calls `step` and `draw`, sends what `step` asks for, dims the picture by the
+cockpit's knob and leaves the glass dark without supply. The letters are strokes of our own: no font file is needed.
+
+To change a screen, with Node 24 or newer, in `avionics/`:
+
+```
+npm ci                                     # once: the TypeScript compiler and the bundler
+npm run picture -- pictures pfd            # pfd1_cruise.png and the others, one a sample
+npm test
+npm run build                              # checks the types and writes the pages; commit them too
+```
+
+The built pages are in git, so the aircraft builds without Node. `tests/avionics_test.py` compares the sum in their
+`sources.txt` with today's sources and fails when they are out of date. Nobody has seen the screens in the sim yet.
 
 ## Numbers of the real aircraft
 

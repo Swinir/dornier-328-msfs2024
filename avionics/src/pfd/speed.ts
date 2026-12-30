@@ -1,0 +1,94 @@
+/** The speed tape: AOM volume 2, PDF pages 529 to 531. Heights are pixels above the reading line. */
+import type { Colour } from "../kit/colours.ts";
+import { clamp, follow, marks } from "../kit/numbers.ts";
+import { Setting, wheels } from "./flash.ts";
+import { SPEED, TAPE } from "./layout.ts";
+import type { Now } from "./sources.ts";
+
+/** Limits: EASA type certificate data sheet, data/do328-110.json. The gear's is on PDF page 530 too. */
+const VMO = 270, MMO = 0.59, VLG = 200;
+/** The lowest speed that is shown: the photo of a parked aircraft reads 30. */
+const LOWEST = 30;
+/** The shaker comes this much faster than the stall. Estimate: the usual margin of the rules. */
+const MARGIN = 1.07;
+const BUGS = [["1", "v1"], ["R", "vr"], ["2", "v2"], ["FSC", "vfsc"], ["SEC", "vsec"], ["CL", "vcl"], ["C", "vc"],
+  ["LR", "vlr"], ["S", "ve"], ["FLO", "vflo"]] as const;
+
+/** The highest speed allowed now: with the Mach number's limit turned into knots at this height. */
+export function highest(ias: number, mach: number, gear: number): number {
+  const byMach = mach > 0.2 ? ias / mach * MMO : VMO;
+  return Math.min(VMO, byMach, gear > 0.5 ? VLG : VMO);
+}
+
+/** The speed at which the stick shaker would come in this load: lift is a straight line of the angle of attack, and it
+ * grows with the square of the speed. Estimate: no lift at -2.7 degrees (the lift table of flight_model.cfg) and 0.3
+ * degrees less for each degree of flaps. */
+export function shaker(ias: number, alpha: number, stall: number, flaps: number): number {
+  const none = -2.7 - 0.3 * clamp(flaps, 0, 40);
+  return stall > none ? clamp(MARGIN * ias * Math.sqrt(clamp((alpha - none) / (stall - none), 0, 1.5)), 0, 300) : 0;
+}
+
+export class Speed {
+  private last: number | undefined;
+  private rate = 0;                                         // knots a second
+  private low = 0;
+  private machShown = false;
+  private readonly setting = new Setting();
+
+  update(now: Now, seconds: number, declutter: boolean) {
+    const ground = now.ground > 0.5, ias = clamp(now.ias, LOWEST, 500);
+    const fail = now.failSpeed > 0.5 || now.failPitot > 0.5;
+    if (seconds > 0 && this.last !== undefined) {
+      this.rate = follow(this.rate, (ias - this.last) / seconds, seconds, 1.5);
+    }
+    this.last = ias;
+    this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
+    // the shaker is off on the ground and below 50 knots, PDF page 364
+    const guess = ground || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
+    this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
+    const limit = highest(ias, now.mach, now.gear), low = this.low;
+    const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;            // where the speed is in 10 seconds
+    const colour: Colour = ias >= limit || ias <= low ? "red"
+      : ias + trend > limit + 1 || ias + trend < low - 1 ? "amber" : "white";
+    const up = (speed: number) => (speed - ias) * SPEED.knot, seen = TAPE.half / SPEED.knot;
+    const chosen = this.setting.read(now.selSpeed, ground);
+    return {
+      fail, colour, wheels: wheels(ias, 10, 9, 2), last: ias % 10,
+      marks: marks(Math.max(0, ias - seen), ias + seen, 10).map(speed => ({
+        up: up(speed), label: speed >= LOWEST && (speed <= 200 || speed % 20 === 0) ? String(speed) : "",
+      })),
+      trend: clamp(trend * SPEED.knot, -TAPE.half, TAPE.half),
+      over: limit < ias + seen ? Math.max(-TAPE.half, up(limit)) : undefined,
+      under: low > Math.max(0, ias - seen) ? Math.min(TAPE.half, up(low)) : undefined,
+      chosen: declutter ? undefined : { text: fail || chosen === undefined ? "---" : String(Math.round(chosen)),
+        colour: (fail || chosen === undefined ? "amber" : "cyan") as Colour,
+        up: fail || chosen === undefined ? undefined : clamp(up(chosen), -TAPE.half, TAPE.half) },
+      bugs: declutter || fail ? [] : bugs(now, ias, up),
+      reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : undefined,
+      foot: foot(now, ias + seen, ground, this.machShown, fail, colour),
+    };
+  }
+}
+export type SpeedTape = ReturnType<Speed["update"]>;
+
+/** The speed bugs in view. V1 and VR go when they are passed by 2 knots. Names that would touch step aside. */
+function bugs(now: Now, ias: number, up: (speed: number) => number) {
+  const found = BUGS.map(([label, key]) => ({ label, speed: now[key], up: up(now[key]), aside: 0 }))
+    .filter(one => one.speed > 0 && Math.abs(one.up) < TAPE.half
+      && !((one.label === "1" || one.label === "R") && ias > one.speed + 2))
+    .sort((a, b) => a.up - b.up);
+  for (let i = 1; i < found.length; i++) {
+    if (found[i].up - found[i - 1].up < 17) found[i].aside = (found[i - 1].aside + 1) % 3;
+  }
+  return found;
+}
+
+/** The window under the tape: the Mach number, or V1 until its bug comes into view, or a caution that no take-off
+ * speeds are set. */
+function foot(now: Now, top: number, ground: boolean, mach: boolean, fail: boolean, colour: Colour) {
+  if (fail) return { text: "-.--", colour: "amber" as Colour };
+  if (mach) return { text: now.mach.toFixed(2), colour };
+  if (!ground) return { text: "", colour };
+  if (!(now.v1 > 0 && now.vr > 0 && now.v2 > 0)) return { text: "VSPD", colour: "amber" as Colour };
+  return { text: now.v1 > top ? `V1=${Math.round(now.v1)}` : "", colour: "green" as Colour };
+}

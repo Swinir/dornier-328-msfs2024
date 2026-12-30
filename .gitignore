@@ -30,3 +30,7 @@ Thumbs.db
 
 # What the Blender scripts leave while they build, and local tools and photos.
 /.local/
+
+# The screens: tools fetched by npm, pictures drawn for a look
+node_modules/
+/avionics/pictures/

@@ -1,0 +1,48 @@
+/** The link to the simulator, with a made-up simulator round it. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { display } from "../src/kit/display.ts";
+import { fake } from "./fake.ts";
+
+const world: Record<string, unknown> = { "CIRCUIT AVIONICS ON": 1, SPEED: 100 };
+const sent: unknown[] = [];
+let Made: any;
+class BaseInstrument {
+  urlConfig = { index: 2 };
+  Update() {}
+  canvas = Object.assign(fake(), { width: 100, height: 50 });
+  querySelector() {
+    const { pen, calls } = this.canvas;
+    return { width: 100, height: 50, getContext: () => Object.assign((pen as any).on, { calls }) };
+  }
+}
+Object.assign(globalThis, {
+  BaseInstrument, registerInstrument: (_tag: string, made: unknown) => { Made = made; },
+  SimVar: { GetSimVarValue: (name: string) => world[name], SetSimVarValue: (...all: unknown[]) => { sent.push(all); } },
+});
+const { clean, register } = await import("../src/kit/sim.ts");
+
+test("values that are not there count as nothing", () => {
+  assert.deepEqual([clean(undefined, "feet"), clean(null, "string"), clean(true, "bool"), clean(NaN, "feet")],
+    [0, "", 1, 0]);
+});
+
+test("a screen reads, remembers, sends and goes dark without supply", () => {
+  const seen: unknown[] = [];
+  register("test", side => display({
+    width: 100, height: 50, rate: 1e6, sources: { speed: ["SPEED", "knots"] }, samples: { one: { speed: 1 } },
+    start: () => ({ steps: 0 }),
+    step: (now, memory) => ({ side, speed: now.speed, steps: ++memory.steps,
+      send: memory.steps === 2 ? [["K:X", "number", 3]] as const : [] }),
+    draw: (_pen, picture) => { seen.push([picture.side, picture.speed, picture.steps]); },
+  }));
+  const screen = new Made(), wait = () => { const until = Date.now() + 2; while (Date.now() < until); };
+  assert.equal(screen.templateID, "DO328_TEST");
+  for (const supply of [1, 1, 0, 1]) {
+    world["CIRCUIT AVIONICS ON"] = supply;
+    wait();
+    screen.Update();
+  }
+  assert.deepEqual(seen, [[2, 100, 1], [2, 100, 2], [2, 100, 1]]);
+  assert.deepEqual(sent, [["K:X", "number", 3]]);
+});

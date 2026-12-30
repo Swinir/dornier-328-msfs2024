@@ -749,8 +749,6 @@
     "MARKER_MUTE_R_PUSH": {"variable": "A:MARKER BEACON TEST MUTE, bool", "set": "(A:MARKER BEACON TEST MUTE, bool) ! (>K:MARKER_BEACON_TEST_MUTE)", "once": true},
     "RMU1_ID": {"variable": "A:TRANSPONDER IDENT:1, bool", "set": "1 (>K:XPNDR_IDENT_ON)", "once": true},
     "RMU2_ID": {"variable": "A:TRANSPONDER IDENT:1, bool", "set": "1 (>K:XPNDR_IDENT_ON)", "once": true},
-    "CLEARANCE_TUNE_OUTER": {"variable": "A:COM ACTIVE FREQUENCY:1, Megahertz", "set": "118 max 136.975 min 1000000 * (>K:COM_RADIO_SET_HZ)", "step": 1},
-    "CLEARANCE_TUNE": {"variable": "A:COM ACTIVE FREQUENCY:1, Megahertz", "set": "118 max 136.975 min 1000000 * (>K:COM_RADIO_SET_HZ)", "step": 0.025},
     "ECU_LH": {"toggle": ["MAN"]},
     "ECU_RH": {"toggle": ["MAN"]},
     "PRESS_AUTO_MAN": {"toggle": ["MAN"]},

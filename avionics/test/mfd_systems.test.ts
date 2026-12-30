@@ -1,0 +1,156 @@
+/** The system pages: what they say for given switches and values. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { choices, type Page } from "../src/mfd/choices.ts";
+import { left, quantity, split, used } from "../src/mfd/fuel.ts";
+import { mfd } from "../src/mfd/mfd.ts";
+import { flat, type Part } from "../src/mfd/parts.ts";
+import { SAMPLES } from "../src/mfd/samples.ts";
+import type { Now } from "../src/mfd/sources.ts";
+import { power } from "../src/mfd/sys_electr.ts";
+import { rating } from "../src/mfd/sys_engine.ts";
+import { hydraulics } from "../src/mfd/sys_hydr.ts";
+import { bits } from "../src/mfd/sys_maint.ts";
+import { system } from "../src/mfd/systems.ts";
+
+const parts = (page: Page, more: Partial<Now> = {}, sample: keyof typeof SAMPLES = "map"): Part[] =>
+  flat(system({ ...SAMPLES[sample], ...more }, choices(page)) ?? []);
+/** The colour of some words on a page, undefined when they are not there. */
+const seen = (text: string, page: Page, more: Partial<Now> = {}, sample: keyof typeof SAMPLES = "map") => {
+  const found = parts(page, more, sample).find(part => part.kind === "words" && part.words === text);
+  return found && (found.how.colour ?? "white");
+};
+
+test("FLIGHT CONTROL: rudder limiter and flaps", () => {
+  assert.equal(seen("RUDDER LIMITED", "FLIGHT CONTROL", { ias: 170 }), "cyan");
+  assert.equal(seen("RUDDER LIMITED", "FLIGHT CONTROL", { ias: 150 }), undefined);
+  assert.equal(seen("RUDDER NOT LIMITED", "FLIGHT CONTROL", { ias: 170, rudderFree: 1 }), "amber");
+  assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 8, flap2: 12 }), "amber");
+  assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 12, flap2: 12 }), undefined);
+  assert.equal(seen("12", "FLIGHT CONTROL", { flap1: 12, flap2: 12, lever: 1 }), "white");
+});
+
+test("ENGINE: limits colour the figures", () => {
+  assert.equal(seen("812", "ENGINE", { itt1: 812 }), "amber");
+  assert.equal(seen("812", "ENGINE", { itt1: 812, nh1: 40 }), "amber");
+  assert.equal(seen("870", "ENGINE", { itt1: 870 }), "red");
+  assert.equal(seen("870", "ENGINE", { itt1: 870, nh1: 40 }), "amber");
+  assert.equal(seen("PRSS LOW", "ENGINE", { feed1: 0 }), "amber");
+  assert.equal(seen("PRSS LOW", "ENGINE", {}, "ground"), undefined);
+  assert.equal(seen("CRZ", "ENGINE"), "cyan");
+});
+
+test("the allowed torque meets the manual's example and never passes 100", () => {
+  assert.ok(Math.abs(rating({ ...SAMPLES.map, altitude: 13990, outside: -12 }).torque - 97) < 1);
+  assert.equal(rating({ ...SAMPLES.map, altitude: 0, outside: 15 }).torque, 100);
+});
+
+test("fuel fills the feeder first and the inner tank last", () => {
+  assert.deepEqual(split(60), { feeder: 60, outer: 0, inner: 0 });
+  assert.deepEqual(split(718), { feeder: 85, outer: 633, inner: 0 });
+  assert.deepEqual(split(1708), { feeder: 85, outer: 633, inner: 990 });
+});
+
+test("fuel used can be reset, and counts from zero again after a new start", () => {
+  assert.equal(used({ ...SAMPLES.map, used1: 279, usedFrom1: 200 }, 1), 79);
+  assert.equal(used({ ...SAMPLES.map, used1: 5, usedFrom1: 200 }, 1), 5);
+});
+
+test("FUEL SET: a second push on FUEL, LMAN sets the count and CALC shows it", () => {
+  const shown = mfd(1), memory = shown.start(), at = (more: Partial<Now> = {}) =>
+    shown.step({ ...SAMPLES.map, ...more }, memory, 0.1);
+  for (const key of ["key3", "key4", "key4", "key1"]) { at(); at({ [key]: 1 }); }
+  at();
+  const { send, menu } = at({ knob: 2 });
+  assert.equal(menu.title, "FUEL SET");
+  assert.deepEqual([menu.labels[0].mark, menu.labels[0].full], ["*", true]);
+  assert.deepEqual(send, [["L:DO328_FUEL_COUNTED_LH", "number", 880 + 20 + 279]]);
+  const now = { ...SAMPLES.map, counted1: 1179, used1: 300 };
+  assert.equal(left(now, 1), 879);
+  assert.equal(quantity(now, 1), 880);
+  assert.equal(quantity({ ...now, calculated: 1 }, 1), 879);
+  assert.equal(quantity({ ...now, calculated: 1 }, 2), undefined);
+  at({ knob: 2 });
+  assert.equal(at({ knob: 2, key2: 1 }).send.length, 2);    // RESET USED for both sides
+});
+
+test("FUEL: pumps, valves and the low feeder", () => {
+  assert.equal(seen("ELPMP ON", "FUEL", { pump1: 1 }), "cyan");
+  assert.equal(seen("JETPMP OFF", "FUEL", { jetOff2: 1 }), "amber");
+  // in the feeder amber, in the sum below it white
+  assert.ok(parts("FUEL", { fuel1: 60 }).some(part => part.kind === "words" && part.words === "60"
+    && part.how.colour === "amber"));
+});
+
+test("alternating current needs an engine, or the tie to the other side", () => {
+  assert.deepEqual(power(SAMPLES.map).phases, [115, 115]);
+  assert.deepEqual(power({ ...SAMPLES.map, burning2: 0 }).phases, [115, 0]);
+  assert.deepEqual(power({ ...SAMPLES.map, burning2: 0, acTie: 1 }).phases, [115, 115]);
+  assert.equal(power({ ...SAMPLES.map, burning2: 0, tru: 2 }).tru, false);
+  assert.deepEqual(power({ ...SAMPLES.map, bus: 12 }).inverters, [false, false]);
+});
+
+test("ELECTR: a generator fails only when it should run", () => {
+  const fails = (more: Partial<Now>, sample: "map" | "ground" = "map") => parts("ELECTR", more, sample)
+    .filter(part => part.kind === "words" && part.words === "FAIL" && part.y < 300).length;
+  assert.deepEqual([fails({}), fails({ generating1: 0 }), fails({}, "ground")], [0, 1, 0]);
+  assert.equal(seen("420", "ELECTR", { amps1: 420 }), "amber");
+  assert.equal(seen("EXT", "ELECTR"), undefined);
+  assert.equal(seen("EXT", "ELECTR", {}, "ground"), "white");
+});
+
+test("HYDR: the standby pump takes over, and the priority valve keeps the spoilers", () => {
+  assert.equal(hydraulics(SAMPLES.map).standby, false);
+  assert.equal(hydraulics({ ...SAMPLES.map, mainOff: 1 }).standby, true);
+  assert.equal(hydraulics({ ...SAMPLES.map, mainOff: 1, standby: 0 }).spoilersOnly, true);
+  assert.equal(seen("PMP INOP", "HYDR", { mainOff: 1 }), "cyan");
+  assert.equal(seen("PMP CONT", "HYDR", { mainOff: 1 }), "cyan");
+  assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake2: 500 }), "amber");
+});
+
+test("ECS: no figures in manual, and air from the other side", () => {
+  assert.ok(seen("---", "ECS", { cabinManual: 1 }));
+  assert.equal(seen("---", "ECS"), undefined);
+  assert.equal(seen("HIGH", "ECS", { high: 1 }), "cyan");
+});
+
+test("ICE PROTECT: the words of the selectors", () => {
+  assert.ok(seen("OFF", "ICE PROTECT"));
+  assert.ok(seen("SLOW", "ICE PROTECT", { iceCycle: 0 }));
+  assert.ok(seen("FAST", "ICE PROTECT", { iceCycle: 2 }));
+  assert.ok(seen("SINGLE", "ICE PROTECT", { iceSingle: 1 }));
+  assert.equal(seen("ICE DETECTED", "ICE PROTECT", { ice: 3 }), "cyan");
+});
+
+test("CPCS: cabin limits", () => {
+  assert.equal(seen("9500", "CPCS OXYGEN", { cabinAltitude: 9510 }), "red");
+  assert.equal(seen("7.10", "CPCS OXYGEN", { cabinPressure: 7.1 }), "amber");
+  assert.equal(seen("7.60", "CPCS OXYGEN", { cabinPressure: 7.6 }), "red");
+  assert.equal(seen("1500", "CPCS OXYGEN", { cabinRate: 1500 }), "amber");
+  assert.equal(seen("PAX OFF", "CPCS OXYGEN", { oxygenOff: 1 }), "cyan");
+});
+
+test("DOORS: red and named when open", () => {
+  assert.equal(seen("OPEN", "DOORS"), undefined);
+  assert.equal(seen("OPEN", "DOORS", { door2: 40 }), "red");
+  assert.equal(parts("DOORS", {}, "ground").filter(part => part.kind === "words" && part.words === "OPEN").length, 3);
+});
+
+test("SYS MAINT keeps the hottest brakes until they are reset by a long push", () => {
+  const shown = mfd(1, "SYS MAINT"), memory = shown.start(), { chosen } = memory.controls;
+  shown.step({ ...SAMPLES.map, brake1: 400 }, memory, 0.1);
+  shown.step(SAMPLES.map, memory, 0.1);
+  assert.equal(chosen.hottest[0], 400);
+  for (let i = 0; i < 35; i++) shown.step({ ...SAMPLES.map, key3: 1 }, memory, 0.1);
+  assert.equal(chosen.menu, "MAX BRAKE TEMP RESET");
+  shown.step(SAMPLES.map, memory, 0.1);
+  shown.step({ ...SAMPLES.map, key1: 1 }, memory, 0.1);
+  assert.deepEqual([chosen.hottest[0], Math.round(chosen.hottest[1])], [40, 424]);
+});
+
+test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
+  assert.equal(system(SAMPLES.map, choices("SENSOR DATA")), undefined);
+  assert.ok(system(SAMPLES.ground, choices("SENSOR DATA")));
+  assert.deepEqual([bits(5), bits(1e9), bits(-3)],
+    ["0000 0000 0000 0101", "1111 1111 1111 1111", "0000 0000 0000 0000"]);
+});

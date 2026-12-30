@@ -17,6 +17,18 @@ declare -A RUNS=(
 	[python]="$PY -m unittest discover -s tests -p *_test.py"
 )
 ORDER=(python)  # how the suites run and are listed
+# The screens' own tests need Node 24 or newer, which reads TypeScript as it is. Without it they are left out, loudly,
+# except on GitHub, where it is always there.
+NODE="$(command -v node || true)"
+if [ -n "$NODE" ] && [ "$("$NODE" -p 'process.versions.node.split(".")[0] >= 24')" = true ]; then
+	RUNS[avionics]="$NODE --test avionics/test/*.test.ts"
+	ORDER+=(avionics)
+elif [ -n "${GITHUB_ACTIONS:-}" ]; then
+	echo "::error::Node 24 or newer is not installed"
+	exit 1
+else
+	echo "left out: the tests of avionics/ need Node 24 or newer"
+fi
 [ $# -gt 0 ] && ORDER=("$@")
 
 # What is about to be tested. A file changed during the run leaves the stamp out of date.
@@ -47,7 +59,7 @@ for suite in "${ORDER[@]}"; do
 		tail -n 60 "$log"
 		failed=1
 	else
-		echo "ok   $suite: $(grep -E '^Ran ' "$log" | tail -n 1) (${took}s)"
+		echo "ok   $suite: $(grep -E '^Ran | tests [0-9]+$' "$log" | tail -n 1) (${took}s)"
 	fi
 done
 [ $failed -eq 0 ] && [ -n "$tested" ] && "$PY" .claude/hooks/guard.py stamp "$tested"

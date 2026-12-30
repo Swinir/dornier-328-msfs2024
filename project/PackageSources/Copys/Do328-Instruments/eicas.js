@@ -1,0 +1,7555 @@
+// Written by avionics/tools/build.mjs. Do not edit by hand.
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defProps = Object.defineProperties;
+  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __propIsEnum = Object.prototype.propertyIsEnumerable;
+  var __defNormalProp = (obj, key, value2) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value: value2 }) : obj[key] = value2;
+  var __spreadValues = (a, b) => {
+    for (var prop in b || (b = {}))
+      if (__hasOwnProp.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    if (__getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(b)) {
+        if (__propIsEnum.call(b, prop))
+          __defNormalProp(a, prop, b[prop]);
+      }
+    return a;
+  };
+  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+
+  // src/kit/display.ts
+  function display(made) {
+    return made;
+  }
+  var Press = class {
+    constructor() {
+      this.down = false;
+    }
+    pressed(value2) {
+      const now = value2 > 0.5, fresh = now && !this.down;
+      this.down = now;
+      return fresh;
+    }
+  };
+  var Turn = class {
+    constructor(click = 1) {
+      this.click = click;
+    }
+    clicks(value2) {
+      if (this.last === void 0) this.last = value2;
+      let way = value2 - this.last;
+      if (way > 50) way -= 100;
+      if (way < -50) way += 100;
+      const clicks = Math.round(way / this.click);
+      if (clicks !== 0) this.last = value2;
+      return clicks;
+    }
+  };
+
+  // src/kit/numbers.ts
+  var clamp = (value2, low, high2) => Math.min(high2, Math.max(low, value2));
+  var circle = (angle2) => (angle2 % 360 + 360) % 360;
+  var between = (from, to) => circle(to - from + 180) - 180;
+  var heading = (angle2) => String(circle(Math.round(angle2)) || 360).padStart(3, "0");
+  var digits = (value2, wide, places = 0) => value2.toFixed(places).padStart(wide, "0");
+  var nearest = (value2, step) => Math.round(value2 / step) * step;
+  function marks(low, high2, step) {
+    const found = [];
+    for (let n = Math.ceil(low / step); n * step <= high2; n++) found.push(n * step);
+    return found;
+  }
+  var follow = (now, wanted, seconds, lag) => wanted + (now - wanted) * Math.exp(-Math.max(0, seconds) / lag);
+  var blink = (clock2) => clock2 % 1 < 0.5;
+
+  // src/eicas/message.ts
+  var on = (value2) => value2 > 0.5;
+
+  // src/eicas/sources.ts
+  var HAND = ["LH", "RH"];
+  var LETTER = ["L", "R"];
+  var lit = (name) => (n) => [`L:DO328_${name}_${HAND[n - 1]}`, "number"];
+  var numbered = (name, unit2) => (n) => [`${name}:${n}`, unit2];
+  var EACH = {
+    tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
+    np: numbered("PROP MAX RPM PERCENT", "percent"),
+    itt: numbered("TURB ENG ITT", "celsius"),
+    nh: numbered("TURB ENG N1", "percent"),
+    // the model's gas generator is this engine's NH
+    oilHeat: numbered("GENERAL ENG OIL TEMPERATURE", "celsius"),
+    oilPress: numbered("GENERAL ENG OIL PRESSURE", "psi"),
+    flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
+    fuel: numbered("FUELSYSTEM TANK WEIGHT", "pounds"),
+    // tank 1 is the left wing's, 2 the right wing's
+    feed: numbered("FUELSYSTEM ENGINE PRESSURE", "psi"),
+    blade: numbered("PROP BETA", "degrees"),
+    sync: numbered("PROP SYNC ACTIVE", "bool"),
+    igniting: numbered("TURB ENG IS IGNITING", "bool"),
+    burning: numbered("GENERAL ENG COMBUSTION", "bool"),
+    valve: numbered("GENERAL ENG FUEL VALVE", "bool"),
+    power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
+    generator: numbered("ELECTRICAL GENERATOR SWITCH", "bool"),
+    generating: numbered("ELECTRICAL GENERATOR ACTIVE", "bool"),
+    battery: numbered("ELECTRICAL MASTER BATTERY", "bool"),
+    volts: numbered("ELECTRICAL BATTERY VOLTAGE", "volts"),
+    pitot: numbered("PITOT HEAT SWITCH", "enum"),
+    intake: numbered("ENG ANTI ICE", "bool"),
+    bleed: numbered("BLEED AIR ENGINE", "bool"),
+    pump: (n) => [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"],
+    condition: (n) => [`L:DO328_CONDITION_${LETTER[n - 1]}`, "number"],
+    inverterOff: (n) => [`L:DO328_ELEC_INV_${n}`, "number"],
+    nonEssentialOff: (n) => [`L:DO328_ELEC_NON_ESS_${n}`, "number"],
+    alternatorOff: lit("ELEC_ALT"),
+    jetPumpOff: lit("FUEL_JETPMP"),
+    packOff: lit("AIR_PACK"),
+    iceBleedOff: lit("ICE_BLEED"),
+    horns: lit("ICE_HORNS"),
+    propHeat: lit("ICE_PROP"),
+    // 0 BELOW -10, 1 OFF, 2 ABOVE -10
+    ecuManual: lit("ECU")
+  };
+  var own = (name) => [`L:DO328_${name}`, "number"];
+  var ONE = {
+    key0: own("EICAS_KEY_0"),
+    key1: own("EICAS_KEY_1"),
+    key2: own("EICAS_KEY_2"),
+    key3: own("EICAS_KEY_3"),
+    key4: own("EICAS_KEY_4"),
+    key5: own("EICAS_KEY_5"),
+    knob: own("EICAS_KNOB"),
+    acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
+    ground: ["SIM ON GROUND", "bool"],
+    speed: ["AIRSPEED INDICATED", "knots"],
+    height: ["RADIO HEIGHT", "feet"],
+    altitude: ["PRESSURE ALTITUDE", "feet"],
+    outside: ["AMBIENT TEMPERATURE", "celsius"],
+    cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
+    cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
+    cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+    cabinKnob: own("AIR_TEMP_CABIN"),
+    aileronTrim: ["AILERON TRIM PCT", "percent"],
+    rudderTrim: ["RUDDER TRIM PCT", "percent"],
+    elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
+    flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
+    flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
+    flapLever: ["FLAPS HANDLE INDEX", "number"],
+    gearLeft: ["GEAR LEFT POSITION", "percent"],
+    gearNose: ["GEAR CENTER POSITION", "percent"],
+    gearRight: ["GEAR RIGHT POSITION", "percent"],
+    parkingBrake: ["BRAKE PARKING POSITION", "bool"],
+    antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+    ice: ["STRUCTURAL ICE PCT", "percent"],
+    standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
+    autofeather: ["PROP AUTO FEATHER ARMED:1", "bool"],
+    autopilot: ["AUTOPILOT MASTER", "bool"],
+    yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
+    director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
+    apu: ["APU SWITCH", "bool"],
+    apuSpeed: ["APU PCT RPM", "percent"],
+    apuGenerator: ["APU GENERATOR SWITCH:1", "bool"],
+    apuGenerating: ["APU GENERATOR ACTIVE:1", "bool"],
+    door0: ["INTERACTIVE POINT OPEN:0", "percent"],
+    // entrance, cargo, service
+    door1: ["INTERACTIVE POINT OPEN:1", "percent"],
+    door2: ["INTERACTIVE POINT OPEN:2", "percent"],
+    beacon: ["ELT ACTIVATED", "bool"],
+    steeringOff: own("NWS"),
+    pusherOff: own("STICK_PUSHER"),
+    rudderFree: own("RUDDER_LIMIT"),
+    testConfig: own("TEST_TO_CONF"),
+    crossFeed: own("FUEL_XFEED"),
+    // 0 LH, 1 OFF, 2 RH
+    hydMainOff: own("HYD_MAIN"),
+    hydStandby: own("HYD_STBY_PUMP"),
+    // 0 OFF, 1 AUTO, 2 MAN
+    hydValve: own("HYD_VALVE"),
+    // 0 ALL, 1 AUTO, 2 ROLL
+    iceCycle: own("ICE_CYCLE"),
+    // 0 S, 1 OFF, 2 F
+    iceSingle: own("ICE_SINGLE"),
+    iceTest: own("ICE_DETECTOR_TEST"),
+    cabinManual: own("PRESS_AUTO_MAN"),
+    crossBleed: own("AIR_XBLEED"),
+    // 1 LEVEL is open, PDF page 961
+    oxygenOff: own("OXY_PAX_SUPPLY"),
+    sourceSg: own("SOURCE_SG"),
+    sourceAtt: own("SOURCE_ATT_HDG"),
+    // 1 is NORM
+    sourceDau: own("SOURCE_DAU"),
+    sourceAdc: own("SOURCE_ADC")
+  };
+  var KEYS = Object.keys(EACH);
+  var sided = {};
+  for (const key of KEYS) for (const n of [1, 2]) sided[key + n] = EACH[key](n);
+  var SOURCES = __spreadValues(__spreadValues({}, sided), ONE);
+  function side(seen2, n) {
+    const found = {};
+    for (const key of KEYS) found[key] = seen2[`${key}${n}`];
+    return found;
+  }
+  function both(left5, right3 = {}) {
+    var _a;
+    const found = {};
+    for (const key of KEYS) {
+      found[key + 1] = left5[key];
+      found[key + 2] = (_a = right3[key]) != null ? _a : left5[key];
+    }
+    return found;
+  }
+
+  // src/eicas/plane.ts
+  var RUNS = 64;
+  var KILO = 0.45359237;
+  var CLIMBED = 400;
+  var LONG = 20;
+  var Past = class {
+    constructor() {
+      this.field = 0;
+      this.air = 0;
+      this.wheels = 0;
+      this.flown = false;
+      this.takeoff = false;
+      this.landing = false;
+      this.ran = [false, false];
+    }
+    look(seen2, seconds) {
+      const sides3 = [side(seen2, 1), side(seen2, 2)], [left5, right3] = sides3;
+      const ground3 = seen2.ground > 0.5, stopped = left5.nh < RUNS && right3.nh < RUNS;
+      this.air = ground3 ? 0 : this.air + seconds;
+      this.wheels = ground3 ? this.wheels + seconds : 0;
+      if (ground3) this.field = seen2.altitude;
+      const low = ground3 || this.air < LONG && seen2.altitude < this.field + CLIMBED;
+      const landed = ground3 && this.flown && left5.np < 70 && right3.np < 70;
+      this.flown = !ground3 || this.flown && !landed;
+      const strong = left5.tq >= 51 && right3.tq >= 51;
+      if (strong && seen2.speed >= 70 && ground3) this.takeoff = true;
+      if (left5.tq <= 50 || right3.tq <= 50 || seen2.speed <= 70 || !low) this.takeoff = false;
+      const down3 = Math.min(seen2.gearLeft, seen2.gearNose, seen2.gearRight) > 99;
+      if (left5.tq < 51 && right3.tq < 51 && down3 && seen2.height < 300 && !ground3) this.landing = true;
+      if (left5.tq >= 51 || right3.tq >= 51 || !down3 || seen2.height >= 310 || this.wheels >= 5 || ground3 && seen2.speed <= 70) this.landing = false;
+      const failed2 = sides3.map((one, i) => {
+        if (one.condition < 10) this.ran[i] = false;
+        else if (one.nh > RUNS) this.ran[i] = true;
+        return (this.ran[i] || !ground3) && one.condition >= 10 && one.nh < 40;
+      });
+      return __spreadProps(__spreadValues({}, seen2), {
+        sides: sides3,
+        stopped,
+        phases: [ground3 && stopped, this.takeoff, this.landing],
+        low,
+        landed,
+        failed: [failed2[0], failed2[1]],
+        leaving: ground3 && (seen2.testConfig > 0.5 || left5.power > 60 && right3.power > 60)
+        // 60 %: estimate
+      });
+    }
+  };
+  var Held = class {
+    constructor() {
+      this.times = /* @__PURE__ */ new Map();
+    }
+    /** The seconds that it has held; 0 when it does not. */
+    time(name, holds, seconds) {
+      var _a;
+      const gone2 = holds ? ((_a = this.times.get(name)) != null ? _a : 0) + seconds : 0;
+      this.times.set(name, gone2);
+      return gone2;
+    }
+  };
+
+  // src/eicas/advisories.ts
+  var turning = (one) => one.np >= RUNS && !on(one.alternatorOff);
+  var packAir = (plane, one, other) => one.nh >= RUNS && on(one.bleed) || on(plane.crossBleed) && other.nh >= RUNS && on(other.bleed);
+  var down = (plane) => Math.max(plane.gearLeft, plane.gearRight) > 99;
+  var ADVISORIES = [
+    { words: "AUTOFEATHER ARM", held: "", page: 679, when: (plane) => on(plane.autofeather) },
+    {
+      words: "APU START/STOP",
+      held: "",
+      page: 679,
+      // while it speeds up or down: estimate
+      when: (plane) => on(plane.apu) ? plane.apuSpeed < 95 : plane.apuSpeed > 5
+    },
+    { words: "P-BRK ON", held: "2", page: 708, when: (plane) => on(plane.parkingBrake) && !plane.leaving },
+    {
+      words: "ANTI SKID INOP",
+      held: "12",
+      page: 707,
+      when: (plane) => !on(plane.antiSkid) && down(plane) && !(on(plane.ground) && plane.stopped)
+    },
+    {
+      words: "NWS INOP",
+      held: "12",
+      page: 707,
+      when: (plane) => on(plane.steeringOff) && !(on(plane.ground) && plane.stopped)
+    },
+    // autopilot, PDF page 154
+    {
+      words: "AP OFF-YD/FD AVAIL",
+      held: "",
+      page: 154,
+      when: (plane) => !on(plane.autopilot) && on(plane.yawDamper) && on(plane.director)
+    },
+    {
+      words: "AP/YD OFF-FD AVAIL",
+      held: "2",
+      page: 154,
+      when: (plane) => !on(plane.autopilot) && !on(plane.yawDamper) && on(plane.director)
+    },
+    // flight controls
+    { words: "RUDDER MAN UNLIMIT", held: "2", page: 330, when: (plane) => on(plane.rudderFree) },
+    { words: "PUSH DISARM", held: "123", page: 329, when: (plane) => on(plane.pusherOff) },
+    { words: "SHAKER-PUSHER ICE", held: "", page: 330, when: (_plane, one, other) => on(one.horns) || on(other.horns) },
+    // fuel
+    {
+      words: "FUEL BALANCE",
+      held: "23",
+      page: 373,
+      // above 210 lb the amber one takes its place
+      when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 160 && Math.abs(one.fuel - other.fuel) <= 210
+    },
+    { words: "FUEL XFEED ACTIVE", held: "23", page: 374, when: (plane) => plane.crossFeed !== 1 },
+    // hydraulics
+    {
+      words: "HYD MAIN PMP INOP",
+      held: "123",
+      page: 402,
+      when: (plane, one, other) => on(plane.hydMainOff) || !turning(one) && !turning(other)
+    },
+    { words: "HYD STBY PMP MAN", held: "", page: 402, when: (plane) => plane.hydStandby === 2 || plane.hydValve === 2 },
+    {
+      words: "HYD STBY PMP OFF",
+      held: "1",
+      page: 402,
+      when: (plane, one, other) => plane.hydStandby === 0 && (one.np >= RUNS || other.np >= RUNS)
+    },
+    // ice; the message stays for five minutes after the last ice (page 446)
+    {
+      words: "ICE DETECTED",
+      held: "12",
+      page: 431,
+      stay: 300,
+      when: (plane, one, other) => on(plane.iceTest) || plane.ice > 1 && (!on(plane.ground) || one.np >= RUNS && other.np >= RUNS)
+    },
+    // air and oxygen
+    {
+      words: "AIR COND ON",
+      held: "123",
+      page: 121,
+      when: (plane, one, other) => on(plane.ground) && !plane.stopped && [[one, other], [other, one]].some(([it, far]) => !on(it.packOff) && packAir(plane, it, far))
+    },
+    {
+      words: "# PACK INOP",
+      each: "LR",
+      held: "123",
+      page: 123,
+      when: (plane, one, other) => !(on(plane.ground) && plane.stopped) && (on(one.packOff) || !packAir(plane, one, other))
+    },
+    { words: "CPCS CTRL MODE MAN", held: "2", page: 122, when: (plane) => on(plane.cabinManual) },
+    { words: "OXY-PAX OFF", held: "", page: 671, when: (plane) => on(plane.oxygenOff) },
+    // the reversion switches and the beacon, PDF pages 668 to 673
+    { words: "CAT 2 SG REV", held: "", page: 671, when: (plane) => plane.sourceSg !== 1 },
+    { words: "CAT 2 ATT/HDG", held: "", page: 671, when: (plane) => plane.sourceAtt !== 1 },
+    { words: "CAT 2 ADC", held: "", page: 671, when: (plane) => plane.sourceAdc !== 1 },
+    { words: "DAU 1-2 REV", held: "", page: 671, when: (plane) => plane.sourceDau !== 1 },
+    { words: "ELT ACTIV", held: "", page: 673, when: (plane) => on(plane.beacon) }
+  ];
+
+  // src/eicas/scales.ts
+  var TORQUE = [[0, 0], [100, 270], [120, 297]];
+  var PROPELLER = [[0, 0], [26.9, 27], [46.2, 45], [102.5, 270], [110, 285]];
+  var HEAT = [[0, 0], [800, 270], [850, 283], [950, 317]];
+  var GENERATOR = [[0, 0], [64, 62], [102.7, 270], [110, 288]];
+  function angle(scale3, value2) {
+    const seen2 = clamp(value2, scale3[0][0], scale3[scale3.length - 1][0]);
+    const next = Math.max(1, scale3.findIndex(([known]) => known >= seen2));
+    const [low, from] = scale3[next - 1], [high2, to] = scale3[next];
+    return from + (seen2 - low) / (high2 - low) * (to - from);
+  }
+
+  // src/eicas/gauges.ts
+  var figure = (value2, high2, places = 1) => clamp(value2, 0, high2).toFixed(places);
+  var range = (scale3, from, to, colour, thick = false) => ({ from: angle(scale3, from), to: angle(scale3, to), colour, thick });
+  var mark = (scale3, value2, colour, through = false) => ({ at: angle(scale3, value2), colour, through });
+  function torque({ tq }, held, name, seconds, target, flash = false) {
+    const over = held.time(name + "tq", tq > 100.4, seconds), red = tq > 103 || over >= 5;
+    const marks2 = [mark(TORQUE, 0, "white", true)];
+    for (let ten = 10; ten < 100; ten += 10) marks2.push(mark(TORQUE, ten, "white"));
+    marks2.push(mark(TORQUE, 100, "red", true));
+    const ranges = [range(TORQUE, 0, 100, "white")];
+    if (over > 0) ranges.push(range(TORQUE, 100, 120, "red", true));
+    const hidden = target === void 0 || flash && tq > target + 3;
+    return {
+      figure: figure(tq, 161),
+      colour: red ? "red" : "white",
+      pointer: angle(TORQUE, tq),
+      ranges,
+      marks: marks2,
+      bug: hidden ? void 0 : angle(TORQUE, target)
+    };
+  }
+  var CATCH = [{ at: 1050 / 13, low: 1030 / 13, high: 1075 / 13 }, { at: 1100 / 13, low: 1085 / 13, high: 1110 / 13 }];
+  var caught = (one, { low, high: high2 }) => one.np >= low && one.np <= high2;
+  var synchronised = (one, other) => one.sync > 0.5 && CATCH.some((near) => caught(one, near) && caught(other, near));
+  function propeller(one, other) {
+    const { np } = one, slow = np >= 26.9 && np < 46.2, fast = np > 102.5;
+    const ranges = [
+      range(PROPELLER, 0, 26.9, "white"),
+      range(PROPELLER, 26.9, 46.2, "amber"),
+      range(PROPELLER, 46.2, 102.5, "white")
+    ];
+    if (fast) ranges.push(range(PROPELLER, 102.5, 110, "red", true));
+    return {
+      figure: figure(np, 200),
+      colour: fast ? "red" : slow ? "amber" : "white",
+      pointer: angle(PROPELLER, np),
+      ranges,
+      marks: [
+        mark(PROPELLER, 0, "white", true),
+        mark(PROPELLER, 26.9, "amber"),
+        mark(PROPELLER, 46.2, "amber"),
+        mark(PROPELLER, 102.5, "red", true)
+      ],
+      syncs: CATCH.map((near) => {
+        const here = one.sync > 0.5 && caught(one, near), joined = here && caught(other, near);
+        return { at: angle(PROPELLER, near.at), colour: joined ? "green" : here ? "cyan" : "white", filled: here };
+      })
+    };
+  }
+  function heat({ itt, nh }, held, name, seconds) {
+    const starting = nh < RUNS;
+    const warm = held.time(name + "warm", itt > 800, seconds), hot = held.time(name + "hot", itt > 850, seconds);
+    const red = warm > 20 || itt > 950 || (starting ? hot > 5 : itt > 850);
+    const ranges = [range(HEAT, 0, 800, "white")];
+    if (starting) ranges.push(range(HEAT, 800, 950, red ? "red" : "amber", true));
+    else if (itt > 800) ranges.push(range(HEAT, 800, 850, red ? "red" : "amber", true));
+    if (!starting && itt > 850) ranges.push(range(HEAT, 850, 950, "red", true));
+    const marks2 = [mark(HEAT, 0, "white", true), mark(HEAT, 800, "amber", true)];
+    if (starting) marks2.push(mark(HEAT, 850, "amber", true), mark(HEAT, 950, "red", true));
+    return {
+      figure: figure(itt, 1200, 0),
+      colour: red ? "red" : itt > 800 ? "amber" : "white",
+      pointer: angle(HEAT, itt),
+      ranges,
+      marks: marks2
+    };
+  }
+  function generator({ nh }) {
+    const slow = nh < RUNS, fast = nh > 102.7;
+    const ranges = [range(GENERATOR, 0, RUNS, slow ? "amber" : "white"), range(GENERATOR, RUNS, 102.7, "white")];
+    if (fast) ranges.push(range(GENERATOR, 102.7, 110, "red", true));
+    return {
+      figure: figure(nh, 110),
+      colour: fast ? "red" : slow ? "amber" : "white",
+      pointer: angle(GENERATOR, nh),
+      ranges,
+      marks: [
+        mark(GENERATOR, 0, slow ? "amber" : "white", true),
+        mark(GENERATOR, RUNS, "amber"),
+        mark(GENERATOR, 102.7, "red", true)
+      ]
+    };
+  }
+
+  // src/eicas/engine.ts
+  var OIL_HEAT = { low: -54, cold: 45, warm: 115, hot: 125, high: 150 };
+  var OIL_PRESS = { low: 0, least: 40, good: 55, much: 65, high: 70 };
+  var LOW_FUEL = 250;
+  var LOW_FEED = 170;
+  var BETA = 12.5;
+  var share = (value2, { low, high: high2 }) => clamp((value2 - low) / (high2 - low), 0, 1);
+  function oilHeat({ oilHeat: value2 }, held, name, seconds) {
+    const { cold, warm, hot } = OIL_HEAT, long2 = held.time(name + "oil", value2 > warm, seconds) > 20 * 60;
+    const colour = value2 > hot || long2 ? "red" : value2 < cold || value2 > warm ? "amber" : "white";
+    return { at: share(value2, OIL_HEAT), colour };
+  }
+  function oilPress({ oilPress: value2, nh }, held, name, seconds) {
+    const { least, good: good2, much } = OIL_PRESS;
+    const off = held.time(name + "press", value2 > much || nh > 75 && value2 > least && value2 < good2, seconds) > 20;
+    const bad = value2 <= least;
+    return { at: share(value2, OIL_PRESS), colour: bad ? "red" : off ? "amber" : "white", band: bad };
+  }
+  function engines(plane, held, seconds, clock2, target) {
+    const made = plane.sides.map((one, i) => {
+      const other = plane.sides[1 - i], name = String(i);
+      const little = held.time(name + "fuel", one.fuel < LOW_FUEL, seconds) > 10 || one.fuel < LOW_FEED;
+      return {
+        gauges: [
+          torque(one, held, name, seconds, target, clock2 % 1 >= 0.5),
+          propeller(one, other),
+          heat(one, held, name, seconds),
+          generator(one)
+        ],
+        igniting: one.igniting > 0.5,
+        beta: one.np > 5 && one.blade < BETA,
+        low: one.nh < RUNS ? "amber" : one.nh > 102.7 ? "red" : void 0,
+        // NL itself is not simulated: estimate
+        oilHeat: oilHeat(one, held, name, seconds),
+        oilPress: oilPress(one, held, name, seconds),
+        flow: String(Math.round(clamp(one.flow * KILO, 0, 9990) / 10) * 10),
+        fuel: String(Math.round(clamp(one.fuel * KILO, 0, 9990) / 10) * 10),
+        fuelColour: little ? "amber" : "white"
+      };
+    });
+    return { sides: [made[0], made[1]], sync: synchronised(plane.sides[0], plane.sides[1]) };
+  }
+
+  // src/eicas/cautions.ts
+  var running = (one) => one.nh >= RUNS;
+  var turning2 = (one) => one.np >= RUNS;
+  var iceAir = (one) => running(one) && on(one.bleed) && !on(one.iceBleedOff);
+  var deicing = (plane) => plane.iceCycle !== 1 || on(plane.iceSingle);
+  var news = (plane, one) => on(plane.ground) || running(one);
+  var alternating = (one) => turning2(one) && !on(one.alternatorOff);
+  var flap = (plane) => Math.max(plane.flapLeft, plane.flapRight);
+  var fedAcross = (plane, index) => plane.crossFeed === (index ? 0 : 2);
+  var CAUTIONS = [
+    // engines and propellers
+    { words: "# ENGINE FAIL", each: "LR", held: "", page: 657, when: (plane, _one, _other, i) => plane.failed[i] },
+    {
+      words: "# PROP LOW PITCH",
+      each: "LR",
+      held: "",
+      page: 980,
+      // flight idle is 15.5 degrees; estimate
+      when: (plane, one) => !on(plane.ground) && one.np > 20 && one.blade < 14
+    },
+    {
+      words: "# ENG ECU FAIL",
+      each: "LR",
+      held: "1",
+      page: 657,
+      // the button on MAN: estimate
+      when: (plane, one) => on(one.ecuManual) && news(plane, one)
+    },
+    {
+      words: "AUTOFEATHER BUTTON",
+      held: "1",
+      page: 980,
+      when: (plane, one, other) => plane.height < 1e3 && !on(plane.autofeather) && turning2(one) && turning2(other)
+    },
+    // take-off configuration, PDF page 682
+    {
+      words: "FLAPS",
+      held: "23",
+      page: 328,
+      // 12 or 20 degrees are for take-off
+      when: (plane) => plane.leaving && (flap(plane) < 11 || flap(plane) > 21)
+    },
+    {
+      words: "ELEV TRIM",
+      held: "23",
+      page: 652,
+      // the green band of page 644
+      when: (plane) => plane.leaving && (plane.elevatorTrim < 4.5 || plane.elevatorTrim > 10.5)
+    },
+    {
+      words: "PROP SPEED",
+      held: "23",
+      page: 657,
+      // condition levers not at MAX: estimate
+      when: (plane, one, other) => plane.leaving && Math.min(one.condition, other.condition) < 95
+    },
+    { words: "P-BRK ON", held: "23", page: 708, when: (plane) => plane.leaving && on(plane.parkingBrake) },
+    // flight controls
+    { words: "FLAP ASYM", held: "12", page: 327, when: (plane) => Math.abs(plane.flapLeft - plane.flapRight) > 3 },
+    {
+      words: "FLAP OVERSPEED",
+      held: "",
+      page: 328,
+      when: (plane) => plane.speed > (flap(plane) > 21 ? 160 : flap(plane) > 13 ? 180 : flap(plane) > 1 ? 200 : 999)
+    },
+    { words: "RUDDER NOT LIMITED", held: "23", page: 330, when: (plane) => plane.speed > 160 && on(plane.rudderFree) },
+    // fuel
+    {
+      words: "# FUEL LEVEL LOW",
+      each: "LR",
+      held: "123",
+      page: 375,
+      wait: 10,
+      when: (_plane, one) => one.fuel < LOW_FUEL
+    },
+    {
+      words: "# FEED TANK LOW",
+      each: "LR",
+      held: "23",
+      page: 374,
+      // no feeder tank of its own: estimate
+      when: (_plane, one) => one.fuel < LOW_FEED
+    },
+    {
+      words: "# FUEL PRSS LOW",
+      each: "LR",
+      held: "1",
+      page: 375,
+      // nothing burns: guards a missing value
+      when: (plane, one) => one.feed < 5 && !on(one.burning) && one.condition >= 10 && news(plane, one)
+    },
+    {
+      words: "# FUEL SOV CLSD",
+      each: "LR",
+      held: "12",
+      page: 376,
+      wait: 5,
+      when: (plane, one) => !on(one.valve) && news(plane, one)
+    },
+    { words: "FUEL ASYM", held: "23", page: 373, when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 210 },
+    {
+      words: "FUEL JETPMP FAIL",
+      held: "123",
+      page: 373,
+      // its fuel comes from the engine: estimate
+      when: (plane, one, other) => !plane.stopped && [one, other].some((it) => !running(it) && !on(it.jetPumpOff))
+    },
+    {
+      words: "FUEL JETPMP ON",
+      held: "23",
+      page: 373,
+      when: (plane, one, other) => [one, other].some((it, i) => fedAcross(plane, i) && running(it) && !on(it.jetPumpOff))
+    },
+    {
+      words: "FUEL ELPMP ON",
+      held: "23",
+      page: 373,
+      when: (plane, one, other) => [one, other].some((it, i) => fedAcross(plane, i) && on(it.pump))
+    },
+    // electrics
+    {
+      words: "# DC GEN FAIL",
+      each: "LR",
+      held: "123",
+      page: 240,
+      when: (plane, one) => on(one.generator) && !on(one.generating) && news(plane, one)
+    },
+    {
+      words: "# ALT FAIL",
+      each: "LR",
+      held: "123",
+      page: 240,
+      // the propeller turns too slowly: estimate
+      when: (plane, one) => on(plane.ground) && !turning2(one) && !on(one.alternatorOff)
+    },
+    {
+      words: "BATT # FAIL",
+      each: "12",
+      held: "23",
+      page: 239,
+      // under 18 V, as the buses of the page
+      when: (_plane, one) => on(one.battery) && one.volts < 18
+    },
+    { words: "INV # FAIL", each: "12", held: "12", page: 239, when: (_plane, one) => on(one.inverterOff) },
+    // estimate
+    { words: "NON-ESS # FAIL", each: "12", held: "12", page: 241, when: (_plane, one) => on(one.nonEssentialOff) },
+    {
+      words: "APU GEN FAIL",
+      held: "123",
+      page: 657,
+      // phases: as the other generators
+      when: (plane) => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95
+    },
+    // hydraulics: no such system in the model, so its pumps are told from their power and switches (estimate)
+    {
+      words: "HYD MAIN PRSS LOW",
+      held: "12",
+      page: 400,
+      wait: 5,
+      when: (plane, one, other) => plane.hydStandby === 0 && (on(plane.hydMainOff) || !alternating(one) && !alternating(other))
+    },
+    { words: "HYD PRIO VLV CLSD", held: "2", page: 401, when: (plane) => plane.hydValve === 2 },
+    // ice protection
+    {
+      words: "AIRFOIL DEICE FAIL",
+      held: "12",
+      page: 429,
+      when: (plane, one, other) => deicing(plane) && !iceAir(one) && !iceAir(other)
+    },
+    {
+      words: "# DEICE PRSS LOW",
+      each: "LR",
+      held: "23",
+      page: 430,
+      when: (plane, one) => deicing(plane) && !iceAir(one) && !plane.stopped
+    },
+    {
+      words: "# ENG DEICE FAIL",
+      each: "LR",
+      held: "12",
+      page: 430,
+      when: (plane, one) => on(one.intake) && !iceAir(one) && news(plane, one)
+    },
+    {
+      words: "# PROP HEAT",
+      each: "LR",
+      held: "123",
+      page: 430,
+      when: (plane, one) => one.propHeat !== 1 && one.np < 46 || one.propHeat === 0 && plane.outside > 10
+    },
+    { words: "PITOT # HEAT FAIL", each: "12", held: "12", page: 430, when: (_plane, one) => !on(one.pitot) },
+    { words: "PITOT S HEAT FAIL", held: "12", page: 430, when: (plane) => !on(plane.standbyPitot) },
+    {
+      words: "PITOT HEAT OFF",
+      held: "1",
+      page: 430,
+      when: (plane, one, other) => !plane.stopped && [one.pitot, other.pitot, plane.standbyPitot].some((it) => !on(it))
+    },
+    // cabin and doors
+    {
+      words: "CAB DIFF PRSS",
+      held: "23",
+      page: 122,
+      when: (plane) => on(plane.ground) ? plane.cabinPressure > 0.725 : plane.cabinPressure > 6.9 || plane.cabinPressure < -0.2
+    },
+    {
+      words: "DOOR SWITCH FAIL",
+      held: "",
+      page: 77,
+      // open doors light the red panel instead
+      when: (plane) => !on(plane.ground) && Math.max(plane.door0, plane.door1, plane.door2) > 1
+    }
+  ];
+
+  // src/eicas/alerts.ts
+  var ROWS = 14;
+  var FLASHES = 5;
+  var ENTRIES = [["amber", CAUTIONS], ["cyan", ADVISORIES]].reduce(
+    (all, [level2, table]) => all.concat(...table.map((message) => message.each === "12" ? [{ message, level: level2, part: 0 }, { message, level: level2, part: 1 }] : [{ message, level: level2 }])),
+    []
+  );
+  function cause({ message, part }, plane) {
+    const [left5, right3] = plane.sides, one = (i) => message.when(plane, i ? right3 : left5, i ? left5 : right3, i);
+    if (part !== void 0) return one(part) ? 1 : 0;
+    return (one(0) ? 1 : 0) + (message.each && one(1) ? 2 : 0);
+  }
+  var wording = ({ message, part }, sides3) => message.words.replace("#", part !== void 0 ? String(part + 1) : ["", "L", "R", "L-R"][sides3]);
+  var Alerts = class {
+    constructor() {
+      this.found = ENTRIES.map(() => ({ sides: 0, born: 0, new: false, since: Infinity, until: -1 }));
+      this.clock = 0;
+      this.from = 0;
+    }
+    /** `acknowledged`: the master caution button was pressed; `clicks`: the knob was turned. `fresh` in the answer: an
+     * amber message has come, `amber`: there is one. */
+    step(plane, acknowledged, clicks, seconds) {
+      const now = this.clock += seconds;
+      let fresh = false, news2 = false;
+      ENTRIES.forEach((entry, i) => {
+        const seen2 = this.found[i], { wait = 0, stay = 0, held } = entry.message;
+        let sides3 = cause(entry, plane);
+        seen2.since = sides3 ? Math.min(seen2.since, now) : Infinity;
+        if (sides3 && now - seen2.since < wait) sides3 = seen2.sides;
+        if (sides3) seen2.until = now + stay;
+        else if (seen2.sides && now < seen2.until) sides3 = seen2.sides;
+        const added = sides3 & ~seen2.sides;
+        if (added && plane.phases.some((on5, phase) => on5 && held.includes(String(phase + 1)))) sides3 &= seen2.sides;
+        else if (added) {
+          Object.assign(seen2, { born: now, new: true });
+          news2 = true;
+          if (entry.level === "amber") fresh = true;
+        }
+        seen2.sides = sides3;
+        if (!sides3 || acknowledged || entry.level === "cyan" && now - seen2.born > FLASHES) seen2.new = false;
+      });
+      const shown = this.list(), amber = shown.some((one) => one.entry.level === "amber");
+      const locked = shown.some((one) => one.seen.new && one.entry.level === "amber");
+      this.from = news2 || locked ? 0 : clamp(this.from + clicks, 0, Math.max(0, shown.length + 1 - ROWS));
+      return { fresh, amber, window: this.window(shown) };
+    }
+    /** Amber over cyan, the newest of each on top. */
+    list() {
+      return ENTRIES.map((entry, i) => ({ entry, seen: this.found[i], i })).filter((one) => one.seen.sides).sort((a, b) => Number(a.entry.level === "cyan") - Number(b.entry.level === "cyan") || b.seen.born - a.seen.born || a.i - b.i);
+    }
+    window(shown) {
+      const dark = this.clock % 1.5 < 0.5;
+      const rows = shown.map(({ entry, seen: seen2 }) => ({ text: seen2.new && dark ? "" : wording(entry, seen2.sides), colour: entry.level }));
+      rows.push({ text: "END", colour: "white" });
+      return {
+        rows: rows.slice(this.from, this.from + ROWS),
+        above: this.from,
+        below: Math.max(0, shown.length - this.from - ROWS)
+      };
+    }
+  };
+
+  // src/kit/colours.ts
+  var COLOURS = {
+    black: "#000000",
+    white: "#f2f2f2",
+    grey: "#9a9a9a",
+    dark: "#3a3a3e",
+    tape: "#4a4658",
+    green: "#22e03a",
+    cyan: "#25d9f0",
+    magenta: "#f03cf0",
+    amber: "#ffb000",
+    red: "#ff2a1e",
+    yellow: "#fff04a",
+    blue: "#2a6be0",
+    /** The radio units' tubes are not black: photos of two aircraft show them green by day and turquoise by night. */
+    tube: "#26452f",
+    sky: "#1f66cf",
+    ground: "#7a4a1c"
+  };
+
+  // src/kit/letters.ts
+  var STROKES = {
+    A: "0004264440 0242",
+    B: "00063645443303 3342413000",
+    C: "4536160501103041",
+    D: "00062644422000",
+    E: "46060040 0333",
+    F: "460600 0333",
+    G: "45361605011030414323",
+    H: "0006 4640 0343",
+    I: "1030 1636 2026",
+    J: "4641301001",
+    K: "0006 4602 1340",
+    L: "060040",
+    M: "0006234640",
+    N: "00064046",
+    O: "010516364541301001",
+    P: "00063645443303",
+    Q: "010516364541301001 2240",
+    R: "00063645443303 2340",
+    S: "453616050413334241301001",
+    T: "0646 2620",
+    U: "060110304146",
+    V: "062046",
+    W: "0610243046",
+    X: "0046 0640",
+    Y: "062346 2320",
+    Z: "06460040",
+    0: "010516364541301001",
+    1: "152620 1030",
+    2: "05163645440040",
+    3: "05163645443313 334241301001",
+    4: "30360242",
+    5: "460603334241301001",
+    6: "4536160501103041423303",
+    7: "064610",
+    8: "133342413010010213 1304051636454433",
+    9: "0110304145361605041343",
+    ".": "2021",
+    ",": "2110",
+    ":": "2122 2425",
+    "-": "0343",
+    "+": "0343 2125",
+    "/": "0046",
+    "=": "0242 0444",
+    "(": "36252130",
+    ")": "16252110",
+    "%": "0046 0616150506 3031414030",
+    "'": "2625",
+    "<": "450341",
+    ">": "054301",
+    "?": "05163645442322 2120",
+    "*": "0145 0541 2125",
+    "_": "0040",
+    "&": "400516262501103042",
+    "#": "1016 3036 0242 0444",
+    "\xB0": "1626251516",
+    "\u2191": "2026 042644",
+    "\u2193": "2620 022042",
+    "\u2190": "4303 250321",
+    "\u2192": "0343 254321",
+    "\u25A1": "0006464000",
+    " ": ""
+  };
+  function read(text) {
+    return text.split(" ").filter((part) => part.length >= 4).map((part) => {
+      const points = [];
+      for (let i = 0; i + 1 < part.length; i += 2) points.push([Number(part[i]), Number(part[i + 1])]);
+      return points;
+    });
+  }
+  var LETTERS = new Map(Object.keys(STROKES).map((letter) => [letter, read(STROKES[letter])]));
+  var strokes = (letter) => {
+    var _a;
+    return (_a = LETTERS.get(letter)) != null ? _a : LETTERS.get("\u25A1");
+  };
+  var ADVANCE = 5.6;
+  var HIGH = 6;
+
+  // src/kit/pen.ts
+  var TURN = Math.PI / 180;
+  var Pen = class _Pen {
+    constructor(on5) {
+      this.on = on5;
+      on5.lineCap = "round";
+      on5.lineJoin = "round";
+    }
+    ink({ colour = "white", width = 3, dash = [] }) {
+      this.on.strokeStyle = COLOURS[colour];
+      this.on.lineWidth = width;
+      this.on.setLineDash(dash);
+    }
+    path(places, closed) {
+      this.on.beginPath();
+      places.forEach(([x, y], i) => i ? this.on.lineTo(x, y) : this.on.moveTo(x, y));
+      if (closed) this.on.closePath();
+    }
+    line(places, how = {}) {
+      this.ink(how);
+      this.path(places, false);
+      this.on.stroke();
+    }
+    /** A closed outline; `fill` paints its inside first. */
+    shape(places, how = {}) {
+      this.path(places, true);
+      if (how.fill) {
+        this.on.fillStyle = COLOURS[how.fill];
+        this.on.fill();
+      }
+      if (how.bare) return;
+      this.ink(how);
+      this.on.stroke();
+    }
+    box(x, y, wide, high2, how = {}) {
+      this.shape([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], how);
+    }
+    /** A part of a circle from one angle to another, clockwise. */
+    arc(x, y, radius, from = 0, to = 360, how = {}) {
+      this.on.beginPath();
+      this.on.arc(x, y, radius, (from - 90) * TURN, (to - 90) * TURN);
+      if (how.fill) {
+        this.on.fillStyle = COLOURS[how.fill];
+        this.on.fill();
+      }
+      if (how.bare) return;
+      this.ink(how);
+      this.on.stroke();
+    }
+    /** Words, or lines of words, whose middle height is at y. `size` is the height of a capital letter. */
+    text(words2, x, y, how = {}) {
+      const { size = 24, align = "middle", narrow = 1 } = how, high2 = size / HIGH, wide = high2 * 0.86 * narrow;
+      this.ink(__spreadValues({ width: Math.max(1.5, size / 9) }, how));
+      String(words2).split("\n").forEach((row2, down3) => {
+        const long2 = _Pen.long(row2, size, narrow), foot2 = y + size / 2 + down3 * size * 1.5;
+        let left5 = align === "left" ? x : align === "right" ? x - long2 : x - long2 / 2;
+        this.on.beginPath();
+        for (const letter of row2) {
+          for (const stroke of strokes(letter)) {
+            stroke.forEach(([u, v], i) => i ? this.on.lineTo(left5 + u * wide, foot2 - v * high2) : this.on.moveTo(left5 + u * wide, foot2 - v * high2));
+          }
+          left5 += ADVANCE * wide;
+        }
+        this.on.stroke();
+      });
+    }
+    /** How long a row of words becomes. */
+    static long(row2, size, narrow = 1) {
+      return row2.length ? (row2.length * ADVANCE - (ADVANCE - 4)) * size / HIGH * 0.86 * narrow : 0;
+    }
+    /** Draws inside an outline only. */
+    inside(places, draw) {
+      this.on.save();
+      this.path(places, true);
+      this.on.clip();
+      draw();
+      this.on.restore();
+    }
+    window(x, y, wide, high2, draw) {
+      this.inside([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], draw);
+    }
+    /** Draws with the origin at a place, turned clockwise. */
+    at(x, y, turn2, draw) {
+      this.on.save();
+      this.on.translate(x, y);
+      this.on.rotate(turn2 * TURN);
+      draw();
+      this.on.restore();
+    }
+    /** Paints the whole screen; `share` below 1 lets what is under it shine through. */
+    cover(wide, high2, colour = "black", share2 = 1) {
+      this.on.globalAlpha = share2;
+      this.on.fillStyle = COLOURS[colour];
+      this.on.fillRect(0, 0, wide, high2);
+      this.on.globalAlpha = 1;
+    }
+  };
+  function polar(x, y, angle2, far) {
+    return [x + far * Math.sin(angle2 * TURN), y - far * Math.cos(angle2 * TURN)];
+  }
+
+  // src/eicas/draw-engines.ts
+  var ACROSS = [122, 354];
+  var DOWN = [109, 256, 403, 550];
+  var RADIUS = 63;
+  var MIDDLE = 238;
+  function gauge(pen, x, y, seen2) {
+    var _a;
+    for (const { from, to, colour, thick } of seen2.ranges) {
+      pen.arc(x, y, RADIUS, from, to, { colour });
+      if (thick) pen.arc(x, y, RADIUS - 5, from, to, { colour, width: 5 });
+    }
+    for (const { at, colour, through } of seen2.marks) {
+      pen.line([polar(x, y, at, RADIUS - (through ? 8 : 0)), polar(x, y, at, RADIUS + 8)], { colour });
+    }
+    for (const { at, colour, filled } of (_a = seen2.syncs) != null ? _a : []) {
+      pen.shape(
+        [polar(x, y, at, RADIUS - 3), polar(x, y, at - 6, RADIUS - 15), polar(x, y, at + 6, RADIUS - 15)],
+        { colour, width: 2, fill: filled ? colour : void 0 }
+      );
+    }
+    if (seen2.bug !== void 0) {
+      pen.shape([
+        polar(x, y, seen2.bug, RADIUS + 3),
+        polar(x, y, seen2.bug - 6, RADIUS + 14),
+        polar(x, y, seen2.bug + 6, RADIUS + 14)
+      ], { colour: "green", fill: "green", width: 1 });
+    }
+    pen.line([[x, y], polar(x, y, seen2.pointer, RADIUS - 5)], { colour: seen2.colour, width: 4 });
+    pen.box(x - 80, y - RADIUS - 14, 75, 27, { colour: "cyan", fill: "black", width: 2.5 });
+    pen.text(seen2.figure, x - 11, y - RADIUS - 0.5, { size: 17, align: "right", colour: seen2.colour });
+  }
+  function framed(pen, words2, x, y, wide, colour, full = false) {
+    pen.box(x - wide / 2, y - 13, wide, 26, { colour, width: 2.5, fill: full ? colour : "black" });
+    pen.text(words2, x, y, { size: 16, colour: full ? "black" : colour });
+  }
+  var under = (pen, x, y, colour) => pen.shape([[x, y + 4], [x - 8, y + 17], [x + 8, y + 17]], { colour, fill: colour, width: 1 });
+  var LONG2 = 132;
+  var along = (x, value2, { low, high: high2 }) => x + (value2 - low) / (high2 - low) * LONG2;
+  function oilHeat2(pen, x, y, { at, colour }) {
+    const { cold, warm, hot } = OIL_HEAT, place = (value2) => along(x, value2, OIL_HEAT);
+    pen.line([[x, y - 11], [x, y], [place(cold), y]], { colour: "amber" });
+    pen.line([[place(warm), y], [place(hot), y]], { colour: "amber" });
+    pen.line([[place(hot), y], [x + LONG2, y], [x + LONG2, y - 11]], { colour: "red" });
+    pen.box(place(cold), y - 10, place(warm) - place(cold), 10);
+    under(pen, x + at * LONG2, y, colour);
+  }
+  function oilPress2(pen, x, y, { at, colour, band: band3 }) {
+    const { least, good: good2, much } = OIL_PRESS, place = (value2) => along(x, value2, OIL_PRESS);
+    pen.line([[x, y], [place(least), y]], { colour: "red" });
+    if (band3) pen.box(x, y - 9, place(least) - x, 9, { colour: "red", fill: "red" });
+    pen.line([[place(least), y], [x + LONG2, y], [x + LONG2, y - 11]]);
+    pen.box(place(good2), y - 10, place(much) - place(good2), 10);
+    under(pen, x + at * LONG2, y, colour);
+  }
+  function engine(pen, x, inward, seen2) {
+    seen2.gauges.forEach((one, i) => gauge(pen, x, DOWN[i], one));
+    const near = MIDDLE - inward * 25;
+    if (seen2.beta) framed(pen, "B", near, DOWN[1] + 30, 24, "cyan");
+    if (seen2.igniting) framed(pen, "IGN", MIDDLE - inward * 26, DOWN[2] + 30, 46, "cyan");
+    if (seen2.low) framed(pen, "NL", near, DOWN[3] + 34, 38, seen2.low, true);
+    const left5 = x - 66;
+    oilHeat2(pen, left5, 642, seen2.oilHeat);
+    oilPress2(pen, left5, 680, seen2.oilPress);
+    const box3 = MIDDLE - inward * 98;
+    pen.box(box3 - 40, 706, 80, 27, { colour: "cyan", width: 2.5 });
+    pen.box(box3 - 40, 733, 80, 27, { colour: "cyan", width: 2.5 });
+    pen.text(seen2.flow, box3 + 32, 719.5, { size: 17, align: "right" });
+    pen.text(seen2.fuel, box3 + 32, 746.5, { size: 17, align: "right", colour: seen2.fuelColour });
+  }
+  function drawEngines(pen, { sides: sides3, sync }, rating2) {
+    engine(pen, ACROSS[0], 1, sides3[0]);
+    engine(pen, ACROSS[1], -1, sides3[1]);
+    ["TQ", "NP", "ITT", "NH"].forEach((word, i) => pen.text(word, MIDDLE, DOWN[i] + (i ? 0 : 6), { size: 18 }));
+    if (rating2) framed(pen, rating2, MIDDLE, DOWN[0] - 25, 58, "cyan");
+    if (sync) framed(pen, "SYNC", MIDDLE, DOWN[1] - 30, 66, "cyan");
+    pen.text("OIL\nTEMP", MIDDLE, 629, { size: 13.5 });
+    pen.text("OIL\nPRSS", MIDDLE, 670, { size: 13.5 });
+    pen.text("FF KG/HR", MIDDLE, 719.5, { size: 16 });
+    pen.text("FQ   KG", MIDDLE, 746.5, { size: 16 });
+  }
+
+  // src/eicas/flight.ts
+  var PITCH = { low: -5, high: 15, from: 4.5, to: 10.5 };
+  var DETENTS = [0, 12, 20, 32];
+  var Cabin = class {
+    step(plane, seconds) {
+      const blown = plane.sides.some((one) => one.nh > 64 && on(one.bleed) && !on(one.packOff));
+      const wanted = blown ? 18 + clamp(plane.cabinKnob, 0, 100) * 0.12 : clamp(plane.outside, -40, 50);
+      this.heat = this.heat === void 0 ? wanted : follow(this.heat, wanted, seconds, blown ? 300 : 1800);
+      return this.heat;
+    }
+  };
+  function flight(plane, heat3, takeoff2, takeoffFlaps) {
+    const rate = clamp(nearest(plane.cabinRate, 50), -9950, 9950);
+    const elevator = clamp(plane.elevatorTrim, PITCH.low, PITCH.high);
+    const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
+    const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
+    const angles = [plane.flapLeft, plane.flapRight].map((it) => clamp(it, 0, 32));
+    const colours = angles.map((it) => takeoff2 && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
+    return {
+      cabin: {
+        altitude: String(clamp(nearest(plane.cabinAltitude, 50), -1e3, 25e3) || 0),
+        climbs: rate >= 0,
+        rate: String(Math.abs(rate)),
+        heat: heat3.toFixed(0)
+      },
+      trims: {
+        aileron: clamp(plane.aileronTrim / 100, -1, 1),
+        rudder: clamp(plane.rudderTrim / 100, -1, 1),
+        elevator,
+        band: band3,
+        colour: band3 && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white"
+      },
+      flaps: {
+        angles: [angles[0], angles[1]],
+        colours: [colours[0], colours[1]],
+        asked: angles.some((it) => Math.abs(it - asked) > 0.5) ? asked : void 0
+      }
+    };
+  }
+
+  // src/eicas/draw-flight.ts
+  var LEFT = 440;
+  var RIGHT = 722;
+  var FOOT = 770;
+  function cabin(pen, { altitude, climbs, rate, heat: heat3 }) {
+    const box3 = { colour: "cyan", width: 2.5 }, right3 = { size: 17, align: "right" };
+    pen.text("CABIN", 452, 441, { size: 17, align: "left" });
+    pen.box(462, 456, 44, 26, box3);
+    pen.text(heat3, 499, 469, right3);
+    pen.text("\xB0C", 511, 469, { size: 17, align: "left" });
+    pen.box(570, 428, 92, 27, box3);
+    pen.box(570, 455, 92, 27, box3);
+    pen.text(altitude, 654, 441.5, right3);
+    pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
+    pen.text(rate, 654, 468.5, right3);
+    pen.text("FT", 670, 441.5, { size: 17, align: "left" });
+    pen.text("FPM", 670, 468.5, { size: 17, align: "left" });
+  }
+  var ARC = { x: 530, y: 616, far: 86, near: 76, half: 60 };
+  var FLAT = { half: 82, y: 634, high: 10 };
+  var UP = { x: 652, wide: 11, top: 512, foot: 660 };
+  function trims(pen, { aileron, rudder, elevator, band: band3, colour }) {
+    const thin = { width: 2.5 }, { x, y, far, near, half: half2 } = ARC;
+    const spoke = (at2, more) => pen.line([polar(x, y, at2, near - more), polar(x, y, at2, far + more)], thin);
+    pen.arc(x, y, far, -half2, half2, thin);
+    pen.arc(x, y, near, -half2, half2, thin);
+    for (let part = -4; part <= 4; part++) {
+      const long2 = part % 4 === 0;
+      spoke(part * half2 / 4, long2 ? 4 : 0);
+      const across = x + part * FLAT.half / 4, more = long2 ? 5 : 0;
+      pen.line([[across, FLAT.y - FLAT.high - more], [across, FLAT.y + more]], thin);
+    }
+    const at = aileron * half2;
+    pen.shape(
+      [polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
+      { fill: "white", width: 1 }
+    );
+    for (const row2 of [FLAT.y, FLAT.y - FLAT.high]) pen.line([[x - FLAT.half, row2], [x + FLAT.half, row2]], thin);
+    const under2 = x + rudder * FLAT.half;
+    pen.shape([[under2, FLAT.y + 3], [under2 - 10, FLAT.y + 20], [under2 + 10, FLAT.y + 20]], { fill: "white", width: 1 });
+    const height3 = (value2) => UP.foot - (value2 - PITCH.low) / (PITCH.high - PITCH.low) * (UP.foot - UP.top);
+    if (band3) {
+      pen.box(UP.x, height3(PITCH.to), UP.wide, height3(PITCH.from) - height3(PITCH.to), { fill: "green", bare: true });
+    }
+    pen.box(UP.x, UP.top, UP.wide, UP.foot - UP.top, thin);
+    for (const mark2 of [-3.75, 0, 3.75, 7.5, 11.25]) {
+      const more = mark2 ? 0 : 6;
+      pen.line([[UP.x - more, height3(mark2)], [UP.x + UP.wide + more, height3(mark2)]], thin);
+    }
+    for (const end of [UP.top, UP.foot]) pen.line([[UP.x - 5, end], [UP.x + UP.wide + 5, end]], thin);
+    const here = height3(elevator);
+    pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
+    pen.text("NU", 697, UP.top + 8, { size: 17 });
+    pen.text("ND", 697, UP.foot - 8, { size: 17 });
+  }
+  var ZERO = 698;
+  var DEEP = 1.75;
+  var CENTRE = 581;
+  function flaps(pen, { angles, colours, asked }) {
+    angles.forEach((angle2, i) => {
+      const way = i ? 1 : -1, inner = CENTRE + way * 17, outer = CENTRE + way * 47, deep = ZERO + angle2 * DEEP;
+      const place = [[inner, ZERO], [outer, ZERO], [outer, deep], [inner, deep]];
+      if (angle2 > 0.3) pen.shape(place, { colour: colours[i], fill: colours[i], width: 1 });
+      const box3 = CENTRE + way * 100;
+      pen.box(box3 - 23, 737, 46, 26, { colour: "cyan", width: 2.5 });
+      const colour = colours[i] === "amber" ? "amber" : "white";
+      pen.text(Math.round(angle2), box3 + 16, 750, { size: 17, align: "right", colour });
+      pen.text("\xB0", box3 + 28, 750, { size: 17, align: "left" });
+    });
+    for (const mark2 of DETENTS.slice(1)) {
+      pen.line([[CENTRE - 9, ZERO + mark2 * DEEP], [CENTRE + 9, ZERO + mark2 * DEEP]]);
+    }
+    pen.line([[454, ZERO], [708, ZERO]], { width: 5 });
+    if (asked !== void 0) {
+      pen.line([[CENTRE - 52, ZERO + asked * DEEP], [CENTRE + 52, ZERO + asked * DEEP]], { colour: "amber", width: 4 });
+    }
+  }
+  function drawFlight(pen, seen2) {
+    const line2 = { colour: "cyan", width: 3 };
+    pen.line([[LEFT, 26], [LEFT, FOOT]], line2);
+    pen.line([[36, FOOT], [RIGHT, FOOT]], line2);
+    pen.line([[LEFT, 420], [RIGHT, 420]], line2);
+    pen.line([[LEFT, 490], [RIGHT, 490]], line2);
+    cabin(pen, seen2.cabin);
+    trims(pen, seen2.trims);
+    flaps(pen, seen2.flaps);
+  }
+
+  // src/eicas/draw-words.ts
+  function drawMessages(pen, { rows, above, below }) {
+    rows.forEach(({ text, colour }, i) => {
+      if (text === "END") pen.text(text, 581, 34 + i * 26, { size: 18 });
+      else if (text) pen.text(text, 451, 34 + i * 26, { size: 18, align: "left", colour });
+    });
+    const count = (sign, many, x) => many && pen.text(sign + String(many).padStart(2, "0") + sign, x, 401, { size: 18 });
+    count("\u2191", above, 530);
+    count("\u2193", below, 632);
+  }
+  var KEYS2 = [55, 165, 260, 360, 455, 550];
+  var KNOB = 690;
+  var ROW = 819;
+  var NEXT = 844;
+  function drawMenu(pen, { title: title2, words: words2, knob, torque: torque2 }) {
+    const small = { size: 16.5, narrow: 0.92 };
+    pen.text(title2, 360 - (torque2 ? 40 : 0), 790, { size: 17 });
+    for (const { key, words: name, value: value2, mark: mark2 } of words2) {
+      const x = KEYS2[key], high2 = value2 === void 0 && !name.includes("\n") ? 26 : 51, full = mark2 === "full";
+      const frame = full ? { colour: "white", fill: "white" } : { colour: "cyan" };
+      if (mark2) pen.box(x - 44, ROW - 13, 88, high2, __spreadProps(__spreadValues({}, frame), { width: 2.5 }));
+      pen.text(name, x, ROW, __spreadProps(__spreadValues({}, small), { colour: full ? "black" : "white" }));
+      if (value2 !== void 0) pen.text(value2, x, NEXT, small);
+    }
+    if (torque2) {
+      const { left: left5, right: right3, manual, byHand } = torque2;
+      pen.text("AUT-TQ-MAN", 502, 790, { size: 14 });
+      if (!byHand) pen.box(KEYS2[4] - 44, ROW - 13, 88, 51, { colour: "cyan", width: 2.5 });
+      pen.text(`L${left5.padStart(6)}
+R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
+      if (manual !== void 0) {
+        if (byHand) pen.box(KEYS2[5] - 42, ROW - 13, 84, 26, { colour: "cyan", width: 2.5 });
+        pen.text(manual, KEYS2[5], ROW, small);
+      }
+    }
+    pen.text(knob, KNOB, 806, { size: 18 });
+  }
+
+  // src/eicas/refs.ts
+  var RATINGS = ["T/O", "CLB", "CRZ", "LDG", "SE"];
+  var TORQUES = { "T/O": 100, CLB: 85, CRZ: 85.5, LDG: 100, SE: 100 };
+  var SPEEDS = {
+    v1: 105,
+    vr: 107,
+    v2: 113,
+    vcl: 180,
+    vc: 237,
+    vlrng: 195,
+    vstd: 222,
+    vflo: 140,
+    vref: 115,
+    vsec: 132
+  };
+  var SHOWN = {
+    "T/O": ["v1", "vr", "v2"],
+    CLB: ["vcl"],
+    CRZ: ["vc", "vlrng"],
+    LDG: ["vref", "vflo"],
+    SE: ["vsec"]
+  };
+  var Refs = class {
+    constructor() {
+      this.flapsUp = 12;
+      this.flapsDown = 20;
+      this.speeds = __spreadValues({}, SPEEDS);
+      /** The torque set by hand, and whether it is used instead of the computed one. */
+      this.manual = __spreadValues({}, TORQUES);
+      this.byHand = {};
+    }
+    /** Where the torque bug stands. */
+    get target() {
+      if (!this.rating) return void 0;
+      return this.byHand[this.rating] ? this.manual[this.rating] : TORQUES[this.rating];
+    }
+    computed(rating2) {
+      return TORQUES[rating2];
+    }
+    /** The speeds of the chosen part of the flight for the bugs of the flight displays: [variable, knots], 0 for none. */
+    bugs() {
+      const shown = this.rating ? SHOWN[this.rating] : [];
+      const all = RATINGS.reduce((some, rating2) => [...some, ...SHOWN[rating2]], []);
+      return all.map((speed) => ["L:DO328_" + speed.toUpperCase(), shown.includes(speed) ? this.speeds[speed] : 0]);
+    }
+    /** After a landing all of it is void (PDF page 692). */
+    clear() {
+      this.rating = this.celsius = void 0;
+      this.flapsUp = 12;
+      this.flapsDown = 20;
+      Object.assign(this.speeds, SPEEDS);
+      Object.assign(this.manual, TORQUES);
+      for (const rating2 of RATINGS) this.byHand[rating2] = false;
+    }
+    /** Turns a value by some clicks of the knob. The speeds keep their order: V1 up to VR up to V2, VC 5 kt over VSEC
+     * and VFLO 3 kt over VREF. */
+    turn(what, clicks, sensed) {
+      var _a, _b, _c;
+      const { speeds } = this;
+      if (what === "flapsUp") this.flapsUp = clicks > 0 ? 20 : clicks < 0 ? 12 : this.flapsUp;
+      else if (what === "flapsDown") this.flapsDown = clicks > 0 ? 32 : clicks < 0 ? 20 : this.flapsDown;
+      else if (what === "torque") {
+        if (this.rating) this.manual[this.rating] = clamp(this.manual[this.rating] + clicks * 0.1, 0, 120);
+      } else if (what === "celsius" || what === "fahrenheit") {
+        const step = what === "celsius" ? clicks : clicks / 1.8;
+        this.celsius = clamp(((_a = this.celsius) != null ? _a : Math.round(sensed)) + step, -60, 60);
+      } else {
+        const least = {
+          vr: speeds.v1,
+          v2: speeds.vr,
+          vc: speeds.vsec + 5,
+          vflo: speeds.vref + 3
+        };
+        const most = {
+          v1: speeds.vr,
+          vr: speeds.v2,
+          vsec: speeds.vc - 5,
+          vref: speeds.vflo - 3
+        };
+        speeds[what] = clamp(speeds[what] + clicks, (_b = least[what]) != null ? _b : 60, (_c = most[what]) != null ? _c : 270);
+      }
+    }
+  };
+
+  // src/eicas/menus.ts
+  var RATED = [
+    { page: "T/O", rating: "T/O", words: "T/O" },
+    { page: "CLIMB", rating: "CLB", words: "CLIMB" },
+    { page: "CRUISE", rating: "CRZ", words: "CRUISE" },
+    { page: "LANDG", rating: "LDG", words: "LANDG" },
+    { page: "SINGLE ENGINE", rating: "SE", words: "SINGLE\nENGINE" }
+  ];
+  var VALUES = {
+    "T/O": [["flapsUp", "FLAPS"], ["v1", "V1"], ["vr", "VR"], ["v2", "V2"]],
+    "T/O TQ": [["celsius", "TEMP\xB0C"], ["fahrenheit", "TEMP\xB0F"]],
+    CLIMB: [["vcl", "VCL"]],
+    CRUISE: [["vc", "VC"], ["vlrng", "VLRNG"], ["vstd", "VSTD"]],
+    LANDG: [["flapsDown", "FLAPS"], ["vflo", "VFLO"], ["vref", "VREF"]],
+    "SINGLE ENGINE": [["vsec", "VSEC"]]
+  };
+  var TORQUED = ["T/O TQ", "CLIMB", "CRUISE", "LANDG", "SINGLE ENGINE"];
+  var ABOVE = { COPY: "MAIN", AHRS: "MAIN", "REF DATA": "MAIN", "T/O TQ": "T/O" };
+  var REST = 15;
+  var Menus = class {
+    constructor() {
+      this.refs = new Refs();
+      /** On photos of a parked aircraft the screen shows REF DATA. */
+      this.page = "REF DATA";
+      this.boxed = /* @__PURE__ */ new Set();
+      this.quiet = 0;
+      this.free = [false, false];
+    }
+    /** Presses are the numbers of the keys that went down. The answer is the clicks left for the messages. */
+    step(presses, clicks, sensed, seconds) {
+      this.quiet += seconds;
+      for (const key of presses) this.press(key);
+      if (this.set && this.quiet > REST) this.set = void 0;
+      if (!this.set || !clicks) return clicks;
+      this.quiet = 0;
+      this.refs.turn(this.set, clicks, sensed);
+      return 0;
+    }
+    /** After a landing the data are void and the menu starts again; a flight that is joined in the air is in cruise. */
+    clear(rating2) {
+      this.refs.clear();
+      this.refs.rating = rating2;
+      this.boxed.clear();
+      this.open("REF DATA");
+    }
+    open(page) {
+      this.page = page;
+      this.set = void 0;
+    }
+    press(key) {
+      var _a, _b, _c;
+      const { page, refs } = this;
+      if (key === 0) return this.open((_a = ABOVE[page]) != null ? _a : page === "MAIN" ? "MAIN" : "REF DATA");
+      if (page === "MAIN") {
+        const next = { 2: "REF DATA", 3: "COPY", 4: "AHRS" }[key];
+        if (next) this.open(next);
+      } else if (page === "REF DATA") {
+        refs.rating = RATED[key - 1].rating;
+        this.open(RATED[key - 1].page);
+      } else if (page === "AHRS") {
+        if (key !== 3) this.free[key > 3 ? 1 : 0] = key === 2 || key === 5;
+      } else if (page === "COPY") {
+        if (key === 2) this.copied = 1;
+        if (key === 4) this.copied = 2;
+      } else if (page === "T/O" && key === 5) this.open("T/O TQ");
+      else if (TORQUED.includes(page) && key === 4) {
+        this.byHand(false);
+      } else if (TORQUED.includes(page) && key === 5 && page !== "CRUISE") {
+        const again = this.set === "torque";
+        this.byHand(true);
+        if (!again) this.give("torque");
+      } else {
+        const value2 = (_c = (_b = VALUES[page]) == null ? void 0 : _b[key - 1]) == null ? void 0 : _c[0];
+        if (!value2) return;
+        if (this.boxed.delete(value2)) this.set = this.set === value2 ? void 0 : this.set;
+        else {
+          this.boxed.add(value2);
+          this.give(value2);
+        }
+      }
+    }
+    give(value2) {
+      this.set = value2;
+      this.quiet = 0;
+    }
+    byHand(yes) {
+      if (this.refs.rating) this.refs.byHand[this.refs.rating] = yes;
+      this.set = void 0;
+    }
+    value(what, sensed) {
+      var _a;
+      const { refs } = this, celsius = clamp((_a = refs.celsius) != null ? _a : sensed, -99, 99);
+      if (what === "flapsUp" || what === "flapsDown") return String(refs[what]);
+      if (what === "celsius") return celsius.toFixed(0);
+      if (what === "fahrenheit") return (celsius * 1.8 + 32).toFixed(0);
+      return String(refs.speeds[what]);
+    }
+    look(sensed) {
+      var _a;
+      const { page, refs } = this, knob = this.set ? "SET" : "MSG";
+      const chosen = (key, words3, yes) => ({ key, words: words3, mark: yes ? "box" : void 0 });
+      if (page === "MAIN") {
+        const words3 = [{ key: 2, words: "REF\nDATA" }, { key: 3, words: "COPY" }, { key: 4, words: "AHRS" }];
+        return { title: page, knob, words: words3 };
+      }
+      if (page === "REF DATA") {
+        return { title: page, knob, words: RATED.map(({ words: words3, rating: rating2 }, i) => ({ key: i + 1, words: words3, mark: rating2 === refs.rating ? "full" : void 0 })) };
+      }
+      if (page === "COPY") {
+        const { copied } = this;
+        return { title: page, knob, words: [chosen(2, "1\u21922", copied === 1), chosen(4, "2\u21921", copied === 2)] };
+      }
+      if (page === "AHRS") {
+        const [one, two] = this.free;
+        const title2 = "AHRS1" + " ".repeat(16) + "AHRS2";
+        return { title: title2, knob, words: [
+          chosen(1, "NORM", !one),
+          chosen(2, "DG\nSET", one),
+          chosen(4, "NORM", !two),
+          chosen(5, "DG\nSET", two)
+        ] };
+      }
+      const words2 = ((_a = VALUES[page]) != null ? _a : []).map((row2, i) => row2 ? {
+        key: i + 1,
+        words: row2[1],
+        value: this.value(row2[0], sensed),
+        mark: this.boxed.has(row2[0]) ? "box" : void 0
+      } : { key: i + 1, words: "" });
+      if (page === "T/O") words2.push({ key: 5, words: "T/O\nTQ" });
+      if (!TORQUED.includes(page) || !refs.rating) return { title: page, knob, words: words2 };
+      const auto = refs.computed(refs.rating).toFixed(1);
+      return { title: page, knob, words: words2, torque: {
+        left: auto,
+        right: auto,
+        byHand: Boolean(refs.byHand[refs.rating]),
+        manual: page === "CRUISE" ? void 0 : refs.manual[refs.rating].toFixed(1)
+      } };
+    }
+  };
+
+  // src/eicas/samples.ts
+  var RUNNING = {
+    tq: 82.3,
+    np: 80.8,
+    itt: 680,
+    nh: 95.5,
+    oilHeat: 82,
+    oilPress: 60,
+    flow: 727,
+    fuel: 1873,
+    feed: 25,
+    blade: 35,
+    sync: 1,
+    igniting: 0,
+    burning: 1,
+    valve: 1,
+    power: 78,
+    generator: 1,
+    generating: 1,
+    battery: 1,
+    volts: 28,
+    pitot: 1,
+    intake: 0,
+    bleed: 1,
+    pump: 0,
+    condition: 76.7,
+    inverterOff: 0,
+    nonEssentialOff: 0,
+    alternatorOff: 0,
+    jetPumpOff: 0,
+    packOff: 0,
+    iceBleedOff: 0,
+    horns: 0,
+    propHeat: 1,
+    ecuManual: 0
+  };
+  var STOPPED = {
+    tq: 0,
+    np: 0,
+    itt: 22,
+    nh: 0,
+    oilHeat: 21,
+    oilPress: 0,
+    flow: 0,
+    feed: 0,
+    blade: 77,
+    sync: 0,
+    burning: 0,
+    valve: 0,
+    power: 0,
+    generator: 1,
+    generating: 0,
+    volts: 24.4,
+    pitot: 0,
+    condition: 0
+  };
+  var CRUISE = {
+    key0: 0,
+    key1: 0,
+    key2: 0,
+    key3: 0,
+    key4: 0,
+    key5: 0,
+    knob: 50,
+    acknowledged: 0,
+    ground: 0,
+    speed: 215,
+    height: 9e3,
+    altitude: 2e4,
+    outside: -24,
+    cabinAltitude: 2e3,
+    cabinRate: 0,
+    cabinPressure: 6.6,
+    cabinKnob: 50,
+    aileronTrim: 0,
+    rudderTrim: 8,
+    elevatorTrim: 2.5,
+    flapLeft: 0,
+    flapRight: 0,
+    flapLever: 0,
+    gearLeft: 0,
+    gearNose: 0,
+    gearRight: 0,
+    parkingBrake: 0,
+    antiSkid: 1,
+    ice: 0,
+    standbyPitot: 1,
+    autofeather: 0,
+    autopilot: 1,
+    yawDamper: 1,
+    director: 1,
+    apu: 0,
+    apuSpeed: 0,
+    apuGenerator: 0,
+    apuGenerating: 0,
+    door0: 0,
+    door1: 0,
+    door2: 0,
+    beacon: 0,
+    steeringOff: 0,
+    pusherOff: 0,
+    rudderFree: 0,
+    testConfig: 0,
+    crossFeed: 1,
+    hydMainOff: 0,
+    hydStandby: 1,
+    hydValve: 1,
+    iceCycle: 1,
+    iceSingle: 0,
+    iceTest: 0,
+    cabinManual: 0,
+    crossBleed: 0,
+    oxygenOff: 0,
+    sourceSg: 1,
+    sourceAtt: 1,
+    sourceDau: 1,
+    sourceAdc: 1
+  };
+  var GROUND = {
+    ground: 1,
+    speed: 0,
+    height: 0,
+    altitude: 350,
+    outside: 18,
+    cabinAltitude: 350,
+    cabinPressure: 0,
+    rudderTrim: 0,
+    elevatorTrim: 3.8,
+    gearLeft: 100,
+    gearNose: 100,
+    gearRight: 100,
+    autopilot: 0,
+    yawDamper: 0,
+    director: 0
+  };
+  var SAMPLES = {
+    /** High up and without any trouble. */
+    cruise: __spreadValues(__spreadValues({}, both(RUNNING, { itt: 675, nh: 95.4, fuel: 1852 })), CRUISE),
+    /** Parked on the batteries. */
+    ground: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadValues(__spreadValues({}, RUNNING), STOPPED))), CRUISE), GROUND), { parkingBrake: 1, standbyPitot: 0 }),
+    /** Lined up for take-off, with T/O pressed on the menu. */
+    takeoff: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING), { tq: 99.2, np: 99.9, itt: 742, nh: 98.6, flow: 1180, power: 95, condition: 100, sync: 0 }))), CRUISE), GROUND), {
+      key1: 1,
+      speed: 40,
+      flapLeft: 12,
+      flapRight: 12,
+      flapLever: 1,
+      elevatorTrim: 7.2,
+      autofeather: 1
+    }),
+    /** The right engine has lost its oil and much else is wrong. */
+    trouble: __spreadProps(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING), { tq: 104.6, itt: 812, nh: 99.1, fuel: 160, propHeat: 0, sync: 0 }), __spreadProps(__spreadValues({}, STOPPED), {
+      np: 38.5,
+      itt: 310,
+      nh: 24.8,
+      oilHeat: 119,
+      oilPress: 12,
+      fuel: 960,
+      condition: 76.7,
+      blade: 60,
+      valve: 1,
+      propHeat: 0,
+      intake: 1,
+      pitot: 0
+    }))), CRUISE), {
+      altitude: 9e3,
+      height: 7e3,
+      speed: 188,
+      outside: -12,
+      cabinAltitude: 5400,
+      cabinRate: 450,
+      ice: 4,
+      iceCycle: 0,
+      aileronTrim: -30,
+      rudderTrim: 45,
+      elevatorTrim: 5,
+      flapLeft: 9,
+      flapRight: 9,
+      flapLever: 1,
+      crossFeed: 2,
+      hydStandby: 2,
+      hydValve: 2,
+      steeringOff: 1,
+      oxygenOff: 1,
+      sourceSg: 0,
+      cabinManual: 1,
+      autopilot: 0,
+      rudderFree: 1,
+      antiSkid: 0
+    })
+  };
+
+  // src/eicas/eicas.ts
+  var CLICK = 1;
+  var CAUTION = "MASTER CAUTION ACTIVE";
+  var ANSWERED = "MASTER CAUTION ACKNOWLEDGED";
+  function eicas(_side) {
+    return display({
+      width: 730,
+      height: 895,
+      rate: 12,
+      sources: SOURCES,
+      dimmer: "L:DO328_DIM_EICAS",
+      samples: SAMPLES,
+      start: () => ({
+        bugs: {},
+        clock: 0,
+        begun: false,
+        lit: false,
+        past: new Past(),
+        held: new Held(),
+        alerts: new Alerts(),
+        menus: new Menus(),
+        cabin: new Cabin(),
+        knob: new Turn(CLICK),
+        answer: new Press(),
+        keys: [0, 1, 2, 3, 4, 5].map(() => new Press())
+      }),
+      step(now, memory, seconds) {
+        const { menus, held } = memory, plane = memory.past.look(now, seconds);
+        memory.clock += seconds;
+        if (!memory.begun && !plane.ground) menus.clear("CRZ");
+        if (plane.landed) menus.clear();
+        memory.begun = true;
+        const down3 = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
+        const presses = memory.keys.map((key, i) => key.pressed(down3[i]) ? i : -1).filter((i) => i >= 0);
+        const clicks = menus.step(presses, memory.knob.clicks(now.knob), now.outside, seconds);
+        const answered = memory.answer.pressed(now.acknowledged);
+        const { fresh, amber, window } = memory.alerts.step(plane, answered, clicks, seconds);
+        const send = [];
+        if (fresh) send.push([ANSWERED, "bool", 0]);
+        if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
+        memory.lit = amber;
+        for (const [name, knots] of menus.refs.bugs()) {
+          if (memory.bugs[name] !== knots) send.push([name, "number", knots]);
+          memory.bugs[name] = knots;
+        }
+        const { rating: rating2, target, flapsUp } = menus.refs, takeoff2 = rating2 === "T/O" && plane.low;
+        return {
+          send,
+          window,
+          rating: rating2,
+          menu: menus.look(now.outside),
+          engines: engines(plane, held, seconds, memory.clock, target),
+          flight: flight(plane, memory.cabin.step(plane, seconds), takeoff2, flapsUp)
+        };
+      },
+      draw(pen, { engines: engines2, rating: rating2, window, flight: flight2, menu }) {
+        drawEngines(pen, engines2, rating2);
+        drawMessages(pen, window);
+        drawFlight(pen, flight2);
+        drawMenu(pen, menu);
+      }
+    });
+  }
+
+  // src/pfd/panel.ts
+  var CLICK2 = 1;
+  var STEP = 10;
+  var MINIMA = { DH: { low: 10, high: 2500, preset: 200 }, MDA: { low: 10, high: 16e3, preset: 1500 } };
+  var BEARINGS = ["VOR", "ADF", "FMS", "OFF"];
+  var Source = class {
+    constructor(own3) {
+      this.preview = false;
+      this.vl = new Press();
+      this.fms = new Press();
+      this.own = own3;
+      this.nav = own3;
+    }
+    update(vl, fms4) {
+      if (this.fms.pressed(fms4)) {
+        this.nav = "FMS";
+        this.preview = false;
+      }
+      if (!this.vl.pressed(vl)) return;
+      if (this.nav === "FMS" && !this.preview) this.preview = true;
+      else {
+        this.nav = this.nav === this.own ? 3 - this.own : this.own;
+        this.preview = false;
+      }
+    }
+  };
+  var Panel = class {
+    constructor(side2) {
+      this.hecto = true;
+      // the figures show hPa and metres; not kept without power
+      this.minimum = "DH";
+      this.set = {};
+      /** Seconds since the minimum was last set, and since the course was turned. */
+      this.sinceSet = Infinity;
+      this.sinceCourse = Infinity;
+      this.arc = false;
+      this.bearings = ["VOR", "VOR"];
+      /** The source on this screen, and whether both pilots look at the same one. */
+      this.nav = 1;
+      this.preview = false;
+      this.same = false;
+      this.right = new Source(2);
+      this.ring = new Turn(CLICK2);
+      this.knob = new Turn(CLICK2);
+      this.baro = new Turn(CLICK2);
+      this.push = new Press();
+      this.format = new Press();
+      this.keys = [new Press(), new Press()];
+      this.side = side2;
+    }
+    update(now, seconds) {
+      const baro = this.baro.clicks(now.baroRing), ring2 = this.ring.clicks(now.minimumRing);
+      if (baro) this.hecto = baro > 0;
+      if (ring2) this.minimum = ring2 > 0 ? "MDA" : "DH";
+      this.setMinimum(this.knob.clicks(now.minimumKnob), this.push.pressed(now.minimumPush), seconds);
+      if (this.format.pressed(now.format)) this.arc = !this.arc;
+      [now.bearing1, now.bearing2].forEach((key, i) => {
+        if (this.keys[i].pressed(key)) this.bearings[i] = BEARINGS[(BEARINGS.indexOf(this.bearings[i]) + 1) % 4];
+      });
+      this.chooseSource(now);
+      const course6 = this.side === 2 ? now.obs2 : now.obs1;
+      this.sinceCourse = this.course !== void 0 && course6 !== this.course ? 0 : this.sinceCourse + seconds;
+      this.course = course6;
+    }
+    setMinimum(clicks, preset2, seconds) {
+      var _a;
+      const { low, high: high2, preset: usual } = MINIMA[this.minimum];
+      this.sinceSet += seconds;
+      if (!clicks && !preset2) return;
+      this.set[this.minimum] = preset2 ? usual : clamp(((_a = this.set[this.minimum]) != null ? _a : 0) + clicks * STEP, low, high2);
+      this.sinceSet = 0;
+    }
+    /** The captain's V/L and FMS keys switch the simulator's own GPS DRIVES NAV1 and tell nothing else: so there is no
+     * cross-side radio for him, and his preview comes by itself with a localizer. */
+    chooseSource(now) {
+      this.right.update(now.vlKey, now.fmsKey);
+      const left5 = now.gps > 0.5 ? "FMS" : 1, right3 = this.right.nav;
+      this.nav = this.side === 2 ? right3 : left5;
+      this.preview = this.side === 2 ? this.right.preview : left5 === "FMS" && now.has1 > 0.5 && now.loc1 > 0.5;
+      this.same = left5 === right3;
+    }
+  };
+
+  // src/mfd/choices.ts
+  var RANGES = [5, 10, 25, 50, 100, 200, 300];
+  var choices = (page) => ({
+    menu: "MAIN 1/2",
+    page,
+    format: "arc",
+    range: 3,
+    radar: true,
+    tcas: true,
+    mode: "STBY",
+    turns: "RNG",
+    fixed: true,
+    gain: 50,
+    tilt: 0,
+    sector: false,
+    target: false,
+    react: true,
+    idents: true,
+    stations: false,
+    scroll: 0,
+    cursor: void 0,
+    aims: "",
+    setting: 0,
+    exceed: false,
+    held: void 0,
+    heldFor: 0,
+    hottest: [0, 0, 0, 0]
+  });
+
+  // src/mfd/sources.ts
+  function both2(key, name, unit2) {
+    return { [key + 1]: [name + ":1", unit2], [key + 2]: [name + ":2", unit2] };
+  }
+  function sides(key, name, ends = ["_LH", "_RH"]) {
+    return { [key + 1]: ["L:DO328_" + name + ends[0], "number"], [key + 2]: ["L:DO328_" + name + ends[1], "number"] };
+  }
+  var FLIGHT = {
+    lat: ["PLANE LATITUDE", "degrees"],
+    lon: ["PLANE LONGITUDE", "degrees"],
+    heading: ["PLANE HEADING DEGREES MAGNETIC", "degrees"],
+    trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"],
+    track: ["GPS GROUND MAGNETIC TRACK", "degrees"],
+    groundSpeed: ["GPS GROUND SPEED", "knots"],
+    ias: ["AIRSPEED INDICATED", "knots"],
+    tas: ["AIRSPEED TRUE", "knots"],
+    windFrom: ["AMBIENT WIND DIRECTION", "degrees"],
+    wind: ["AMBIENT WIND VELOCITY", "knots"],
+    outside: ["AMBIENT TEMPERATURE", "celsius"],
+    altitude: ["INDICATED ALTITUDE", "feet"],
+    vertical: ["VERTICAL SPEED", "feet per minute"],
+    ground: ["SIM ON GROUND", "bool"],
+    flight: ["ATC FLIGHT NUMBER", "string"],
+    tail: ["ATC ID", "string"],
+    selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"],
+    selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+    attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],
+    // 1 is NORM
+    failHeading: ["PARTIAL PANEL HEADING", "enum"],
+    failNav: ["PARTIAL PANEL NAV", "enum"]
+  };
+  var PLAN = {
+    route: ["GET_FLIGHTPLAN", "route"],
+    wpIndex: ["GPS FLIGHT PLAN WP INDEX", "number"],
+    wpId: ["GPS WP NEXT ID", "string"],
+    wpLat: ["GPS WP NEXT LAT", "degrees"],
+    wpLon: ["GPS WP NEXT LON", "degrees"],
+    wpAltitude: ["GPS WP NEXT ALT", "feet"],
+    wpDistance: ["GPS WP DISTANCE", "nautical miles"],
+    wpTime: ["GPS WP ETE", "seconds"],
+    wpTrack: ["GPS WP DESIRED TRACK", "degrees"],
+    wpBearing: ["GPS WP BEARING", "degrees"],
+    wpCross: ["GPS WP CROSS TRK", "nautical miles"],
+    gpsCdi: ["GPS CDI NEEDLE", "number"],
+    gpsGsi: ["GPS GSI NEEDLE", "number"],
+    gpsApproach: ["GPS IS APPROACH ACTIVE", "bool"],
+    gps: ["GPS DRIVES NAV1", "bool"]
+  };
+  var RADIOS = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("has", "NAV HAS NAV", "bool")), both2("loc", "NAV HAS LOCALIZER", "bool")), both2("slope", "NAV HAS GLIDE SLOPE", "bool")), both2("cdi", "NAV CDI", "number")), both2("gsi", "NAV GSI", "number")), both2("obs", "NAV OBS", "degrees")), both2("to", "NAV TOFROM", "enum")), both2("hasDme", "NAV HAS DME", "bool")), both2("dme", "NAV DME", "nautical miles")), both2("ident", "NAV IDENT", "string")), both2("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both2("radial", "NAV RADIAL", "degrees")), both2("adf", "ADF RADIAL MAG", "degrees")), both2("adfSignal", "ADF SIGNAL", "number"));
+  var ENGINES = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("tq", "TURB ENG MAX TORQUE PERCENT", "percent")), both2("np", "PROP MAX RPM PERCENT", "percent")), both2("itt", "TURB ENG ITT", "celsius")), both2("nh", "TURB ENG N1", "percent")), both2("oilHeat", "GENERAL ENG OIL TEMPERATURE", "celsius")), both2("oilPress", "GENERAL ENG OIL PRESSURE", "psi")), both2("igniting", "TURB ENG IS IGNITING", "bool")), both2("burning", "GENERAL ENG COMBUSTION", "bool")), both2("blade", "PROP BETA", "degrees")), both2("flow", "ENG FUEL FLOW PPH", "pounds per hour")), both2("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), both2("valve", "GENERAL ENG FUEL VALVE", "bool")), both2("feed", "FUELSYSTEM ENGINE PRESSURE", "psi")), both2("fuel", "FUELSYSTEM TANK WEIGHT", "kilograms")), {
+    pump1: ["FUELSYSTEM PUMP SWITCH:3", "bool"],
+    pump2: ["FUELSYSTEM PUMP SWITCH:4", "bool"]
+  }), sides("jetOff", "FUEL_JETPMP")), {
+    crossFeed: ["L:DO328_FUEL_XFEED", "number"],
+    // 0 LH, 1 OFF, 2 RH
+    apu: ["APU SWITCH", "bool"]
+  }), sides("usedFrom", "FUEL_USED_FROM")), sides("counted", "FUEL_COUNTED")), {
+    calculated: ["L:DO328_FUEL_CALCULATED", "number"]
+  });
+  var POWER = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("generating", "ELECTRICAL GENERATOR ACTIVE", "bool")), both2("amps", "ELECTRICAL GENERATOR AMPS", "amperes")), both2("generator", "ELECTRICAL GENERATOR SWITCH", "bool")), both2("battery", "ELECTRICAL MASTER BATTERY", "bool")), both2("volts", "ELECTRICAL BATTERY VOLTAGE", "volts")), {
+    bus: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
+    external: ["EXTERNAL POWER ON:1", "bool"]
+  }), sides("altOff", "ELEC_ALT")), sides("invOff", "ELEC_INV", ["_1", "_2"])), sides("extraOff", "ELEC_NON_ESS", ["_1", "_2"])), {
+    dcTie: ["L:DO328_ELEC_DC_TIE", "number"],
+    acTie: ["L:DO328_ELEC_AC_TIE", "number"],
+    tru: ["L:DO328_ELEC_TRU", "number"]
+    // 0 LH, 1 NORM, 2 RH
+  });
+  var SURFACES = {
+    elevator: ["ELEVATOR DEFLECTION PCT", "percent"],
+    aileron1: ["AILERON LEFT DEFLECTION PCT", "percent"],
+    aileron2: ["AILERON RIGHT DEFLECTION PCT", "percent"],
+    rudder: ["RUDDER DEFLECTION PCT", "percent"],
+    aileronTrim: ["AILERON TRIM PCT", "percent"],
+    rudderTrim: ["RUDDER TRIM PCT", "percent"],
+    elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
+    flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
+    flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
+    lever: ["FLAPS HANDLE INDEX", "number"],
+    rudderFree: ["L:DO328_RUDDER_LIMIT", "number"]
+  };
+  var HYDRAULICS = {
+    brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
+    brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
+    parking: ["BRAKE PARKING POSITION", "bool"],
+    antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+    steeringOff: ["L:DO328_NWS", "number"],
+    mainOff: ["L:DO328_HYD_MAIN", "number"],
+    standby: ["L:DO328_HYD_STBY_PUMP", "number"],
+    // 0 OFF, 1 AUTO, 2 MAN
+    priority: ["L:DO328_HYD_VALVE", "number"]
+    // 0 ALL, 1 AUTO, 2 ROLL
+  };
+  var AIR = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues({}, both2("bleed", "BLEED AIR ENGINE", "bool")), sides("packOff", "AIR_PACK")), {
+    crossBleed: ["L:DO328_AIR_XBLEED", "number"],
+    // 1 is the horizontal bar: open, PDF page 961
+    cabinManual: ["L:DO328_AIR_CABIN", "number"],
+    cockpitManual: ["L:DO328_AIR_COCKPIT", "number"],
+    cabinKnob: ["L:DO328_AIR_TEMP_CABIN", "number"],
+    cockpitKnob: ["L:DO328_AIR_TEMP_COCKPIT", "number"],
+    high: ["L:DO328_AIR_FLOW_MODE", "number"],
+    cabinAltitude: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
+    cabinRate: ["PRESSURIZATION CABIN ALTITUDE RATE", "feet per minute"],
+    cabinPressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+    pressureManual: ["L:DO328_PRESS_AUTO_MAN", "number"],
+    oxygenOff: ["L:DO328_OXY_PAX_SUPPLY", "number"],
+    masks: ["L:DO328_OXY_DROP_OUT", "number"],
+    ice: ["STRUCTURAL ICE PCT", "percent"],
+    iceTest: ["L:DO328_ICE_DETECTOR_TEST", "number"]
+  }), both2("intake", "ENG ANTI ICE", "bool")), sides("screenOff", "ICE_WINDSHIELD")), sides("propHeat", "ICE_PROP")), sides("bootsOff", "ICE_BLEED")), sides("horns", "ICE_HORNS")), {
+    iceCycle: ["L:DO328_ICE_CYCLE", "number"],
+    iceSingle: ["L:DO328_ICE_SINGLE", "number"],
+    // 0 SLOW, 1 OFF, 2 FAST
+    door0: ["INTERACTIVE POINT OPEN:0", "percent"],
+    door1: ["INTERACTIVE POINT OPEN:1", "percent"],
+    door2: ["INTERACTIVE POINT OPEN:2", "percent"],
+    // entrance, cargo, service
+    exit1: ["L:DO328_DOOR_EXIT_LEFT", "number"],
+    exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"]
+  });
+  function sources(side2) {
+    const mfd2 = side2 === 2 ? "MFD2" : "MFD1", place = side2 === 2 ? "R" : "L";
+    return __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT), PLAN), RADIOS), ENGINES), POWER), SURFACES), HYDRAULICS), AIR), {
+      key0: [`L:DO328_${mfd2}_KEY_0`, "number"],
+      key1: [`L:DO328_${mfd2}_KEY_1`, "number"],
+      key2: [`L:DO328_${mfd2}_KEY_2`, "number"],
+      key3: [`L:DO328_${mfd2}_KEY_3`, "number"],
+      key4: [`L:DO328_${mfd2}_KEY_4`, "number"],
+      key5: [`L:DO328_${mfd2}_KEY_5`, "number"],
+      knob: [`L:DO328_${mfd2}_KNOB`, "number"],
+      alert: [`L:DO328_TCAS_ALERT_${place}`, "number"],
+      bearing1: [`L:DO328_BRG_1_${place}`, "number"],
+      bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+      vlKey: ["L:DO328_V_L_R", "number"],
+      fmsKey: ["L:DO328_FMS_R", "number"],
+      // ours, sent by the DISPLAY menu for the primary flight display
+      cross: ["L:DO328_FD_CROSS", "number"],
+      directorOff: ["L:DO328_FD_OFF", "number"]
+    });
+  }
+  var pair = (now, key) => [now[`${key}1`], now[`${key}2`]];
+  var on2 = (value2) => value2 > 0.5;
+
+  // src/mfd/fuel.ts
+  var TANKS = { feeder: 85, outer: 633, inner: 990 };
+  function used(now, which) {
+    const burnt = now[`used${which}`], from = now[`usedFrom${which}`];
+    return Math.max(0, from <= burnt ? burnt - from : burnt);
+  }
+  function left(now, which) {
+    const counted = now[`counted${which}`];
+    return counted > 0 ? Math.round(clamp(counted - now[`used${which}`], 0, 9999)) : void 0;
+  }
+  var quantity = (now, which) => on2(now.calculated) ? left(now, which) : now[`fuel${which}`];
+  function split(kilograms) {
+    const feeder = clamp(kilograms, 0, TANKS.feeder), outer = clamp(kilograms - feeder, 0, TANKS.outer);
+    return { feeder, outer, inner: Math.max(0, kilograms - feeder - outer) };
+  }
+
+  // src/mfd/menu.ts
+  var FORMATS = ["arc", "rose", "plan"];
+  var nothing = () => {
+  };
+  var ground = (now) => on2(now.ground);
+  var flip = (send, name, value2) => {
+    send.push(["L:DO328_" + name, "number", on2(value2) ? 0 : 1]);
+  };
+  var opens = (words2, menu) => ({ words: words2, press: (_now, chosen) => {
+    chosen.menu = menu;
+  } });
+  var toggle = (words2, key) => ({
+    words: words2,
+    press: (_now, chosen) => {
+      chosen[key] = !chosen[key];
+    },
+    mark: (chosen) => chosen[key] ? "*" : ""
+  });
+  var system = (words2, page, more = {}) => __spreadValues({
+    words: words2,
+    page,
+    press: (_now, chosen) => {
+      chosen.page = page;
+    },
+    mark: (chosen) => chosen.page === page ? "*" : ""
+  }, more);
+  var scroll = (words2, way) => ({
+    words: words2,
+    press(now, chosen) {
+      const last = Math.max(0, now.route.length - 1);
+      chosen.scroll = Math.max(0, Math.min(last, chosen.scroll + way));
+      if (chosen.format === "arc") chosen.cursor = { to: chosen.scroll, bearing: 0, distance: 0 };
+    }
+  });
+  var test = (words2, at, there) => ({ words: words2, press: nothing, mark: (chosen) => chosen.held === at ? "*" : "", there });
+  var counter = (words2, which) => ({
+    words: (now) => {
+      var _a;
+      return words2 + "\n" + ((_a = left(now, which)) != null ? _a : "----");
+    },
+    press: (_now, chosen) => {
+      chosen.setting = chosen.setting === which ? 0 : which;
+    },
+    mark: (chosen, now) => {
+      var _a;
+      return chosen.setting === which ? "*" : String((_a = left(now, which)) != null ? _a : "");
+    },
+    full: (chosen) => chosen.setting === which
+  });
+  var cool = (words2, which) => ({ words: words2, press: (_now, chosen) => {
+    chosen.hottest[which] = -Infinity;
+  } });
+  var NEXT2 = (menu) => opens("NEXT", menu);
+  var RADAR_KNOB = (chosen) => chosen.turns;
+  var MENUS = {
+    "MAIN 1/2": {
+      back: "MAIN 2/2",
+      // the manual does not say how to get there: estimate
+      keys: [
+        opens("DISPLAY", "DISPLAY"),
+        opens("RADAR", "RADAR"),
+        opens("SYSTEM", "SYSTEM 1/3"),
+        // only with the arc and the plan, PDF page 490
+        { words: "FMS", press: (_now, chosen) => {
+          if (chosen.format !== "rose") chosen.menu = "FMS";
+        } },
+        { words: "MFD\nFORMAT", press(_now, chosen) {
+          chosen.format = FORMATS[(FORMATS.indexOf(chosen.format) + 1) % FORMATS.length];
+        } }
+      ]
+    },
+    "MAIN 2/2": {
+      back: "MAIN 1/2",
+      keys: [
+        opens("TEST", "TEST"),
+        {
+          words: "EXCEED",
+          press: (_now, chosen) => {
+            chosen.exceed = !chosen.exceed;
+          },
+          mark: (chosen) => chosen.exceed ? "*" : "",
+          there: ground
+        },
+        { words: "GND\nMAINT", press: nothing, there: ground },
+        { words: "FWC2\nMSG", press: nothing, there: (_now, side2) => side2 === 2 },
+        { words: "INHIBIT\nCANCEL", press: nothing }
+      ]
+    },
+    DISPLAY: {
+      back: "MAIN 1/2",
+      heads: [["PFD", 1, 2], ["MFD", 3, 5]],
+      keys: [
+        {
+          words: "FD",
+          press: (now, _chosen, send) => flip(send, "FD_OFF", now.directorOff),
+          mark: (_chosen, now) => on2(now.directorOff) ? "" : "*"
+        },
+        {
+          words: "SC CP",
+          press: (now, _chosen, send) => flip(send, "FD_CROSS", now.cross),
+          mark: (_chosen, now) => on2(now.cross) ? "CP" : "SC"
+        },
+        toggle("RADAR", "radar"),
+        toggle("TCAS", "tcas"),
+        void 0
+      ]
+    },
+    RADAR: {
+      back: "MAIN 1/2",
+      knob: RADAR_KNOB,
+      keys: [
+        {
+          words: "STBY\nTEST",
+          press: (_now, chosen) => {
+            chosen.mode = chosen.mode === "STBY" ? "TEST" : "STBY";
+          },
+          mark: (chosen) => chosen.mode
+        },
+        {
+          words: "WX\nGMAP",
+          press: (_now, chosen) => {
+            chosen.mode = chosen.mode === "WX" ? "GMAP" : "WX";
+          },
+          mark: (chosen) => chosen.mode
+        },
+        { words: "GAIN\nPRE VAR", press(_now, chosen) {
+          chosen.fixed = !chosen.fixed;
+          chosen.turns = chosen.fixed ? "RNG" : "GAIN";
+        }, mark: (chosen) => chosen.fixed ? "PRE" : "VAR" },
+        {
+          words: "TILT",
+          press: (_now, chosen) => {
+            chosen.turns = chosen.turns === "TILT" ? "RNG" : "TILT";
+          },
+          mark: (chosen) => chosen.turns === "TILT" ? "*" : ""
+        },
+        opens("RADAR\nSUB", "RADAR SUB")
+      ]
+    },
+    "RADAR SUB": {
+      back: "RADAR",
+      keys: [toggle("SECTOR", "sector"), toggle("TGT", "target"), void 0, toggle("RCT", "react"), void 0]
+    },
+    FMS: {
+      back: "MAIN 1/2",
+      keys: [
+        toggle("WAYPNT\nIDENT", "idents"),
+        toggle("NAVAID\nAIRPRT", "stations"),
+        scroll("SCROLL\nFORE", 1),
+        scroll("SCROLL\nBACK", -1),
+        opens("CURSOR", "CURSOR")
+      ]
+    },
+    CURSOR: {
+      back: "FMS",
+      knob: (chosen) => chosen.aims || "RNG",
+      keys: [
+        { words: "XFER", press: nothing },
+        {
+          words: "CLEAR",
+          press: (_now, chosen) => {
+            Object.assign(chosen, { cursor: void 0, aims: "", scroll: 0 });
+          }
+        },
+        scroll("SCROLL\nFORE", 1),
+        scroll("SCROLL\nBACK", -1),
+        {
+          words: "CURSOR\nBRG DIS",
+          press: (_now, chosen) => {
+            chosen.aims = chosen.aims === "BRG" ? "DIS" : "BRG";
+          },
+          mark: (chosen) => chosen.aims
+        }
+      ]
+    },
+    "SYSTEM 1/3": {
+      back: "MAIN 1/2",
+      knob: "",
+      keys: [
+        system("FLIGHT\nCONTROL", "FLIGHT CONTROL"),
+        system("HYDR", "HYDR"),
+        system("ENGINE", "ENGINE"),
+        system("FUEL", "FUEL", { press(_now, chosen) {
+          if (chosen.page === "FUEL") chosen.menu = "FUEL SET";
+          chosen.page = "FUEL";
+        } }),
+        NEXT2("SYSTEM 2/3")
+      ]
+    },
+    "SYSTEM 2/3": {
+      back: "MAIN 1/2",
+      knob: "",
+      keys: [
+        system("ELECTR", "ELECTR"),
+        system("ECS", "ECS"),
+        system("ICE\nPROTECT", "ICE PROTECT"),
+        void 0,
+        NEXT2("SYSTEM 3/3")
+      ]
+    },
+    "SYSTEM 3/3": {
+      back: "MAIN 1/2",
+      knob: "",
+      keys: [
+        system("CPCS/\nOXYGEN", "CPCS OXYGEN"),
+        system("DOORS", "DOORS"),
+        system("SYS\nMAINT", "SYS MAINT", { hold: (_now, chosen) => {
+          chosen.menu = "MAX BRAKE TEMP RESET";
+        } }),
+        system("SENSOR\nDATA", "SENSOR DATA", { there: ground }),
+        NEXT2("SYSTEM 1/3")
+      ]
+    },
+    "FUEL SET": {
+      back: "SYSTEM 1/3",
+      knob: "FUEL",
+      keys: [
+        counter("LMAN", 1),
+        { words: "RESET\nUSED", press(now, _chosen, send) {
+          const [left5, right3] = pair(now, "used");
+          send.push(["L:DO328_FUEL_USED_FROM_LH", "number", left5], ["L:DO328_FUEL_USED_FROM_RH", "number", right3]);
+        } },
+        void 0,
+        {
+          words: "ACTUAL\nCALC",
+          press: (now, _chosen, send) => flip(send, "FUEL_CALCULATED", now.calculated),
+          mark: (_chosen, now) => on2(now.calculated) ? "CALC" : "ACTUAL"
+        },
+        counter("RMAN", 2)
+      ]
+    },
+    TEST: {
+      back: "MAIN 2/2",
+      keys: [
+        test("RADALT", 1),
+        test("ADC/\nAHRS", 2, ground),
+        test("TCAS", 3, ground),
+        test("EFIS/\nEICAS", 4, ground),
+        test("GPWS", 5, ground)
+      ]
+    },
+    "MAX BRAKE TEMP RESET": {
+      back: "SYSTEM 3/3",
+      knob: "",
+      keys: [cool("L OUTB", 0), cool("L INB", 1), void 0, cool("R INB", 2), cool("R OUTB", 3)]
+    }
+  };
+
+  // src/mfd/controls.ts
+  var HOLD = 3;
+  var CLICK3 = 1;
+  var FUEL = 10;
+  var TILT = 0.5;
+  var GAIN = 5;
+  var MOST = 1814;
+  var KEYS3 = [55, 165, 260, 360, 455, 550];
+  var KNOB2 = 695;
+  var Controls = class {
+    constructor(side2, page) {
+      this.keys = [0, 1, 2, 3, 4, 5].map(() => new Press());
+      this.knob = new Turn(CLICK3);
+      this.alert = new Press();
+      this.side = side2;
+      this.chosen = choices(page);
+      if (page) this.chosen.menu = menuOf(page);
+    }
+    update(now, seconds) {
+      const send = [], { chosen } = this, downs = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
+      downs.forEach((down3, at) => {
+        var _a;
+        if (!this.keys[at].pressed(down3)) return;
+        chosen.held = at;
+        chosen.heldFor = 0;
+        if (at === 0) this.back();
+        else (_a = this.key(at, now)) == null ? void 0 : _a.press(now, chosen, send);
+      });
+      this.hold(downs, now, seconds, send);
+      const clicks = this.knob.clicks(now.knob);
+      if (clicks) this.turn(clicks, now, send);
+      if (this.alert.pressed(now.alert)) {
+        Object.assign(chosen, { page: void 0, menu: "MAIN 1/2", format: "arc", range: 0, tcas: true });
+      }
+      return send;
+    }
+    key(at, now) {
+      var _a, _b;
+      const key = MENUS[this.chosen.menu].keys[at - 1];
+      return key && ((_b = (_a = key.there) == null ? void 0 : _a.call(key, now, this.side)) != null ? _b : true) ? key : void 0;
+    }
+    hold(downs, now, seconds, send) {
+      var _a, _b;
+      const { chosen } = this, at = chosen.held;
+      if (at === void 0) return;
+      if (downs[at] <= 0.5) {
+        chosen.held = void 0;
+        return;
+      }
+      const before = chosen.heldFor;
+      chosen.heldFor += seconds;
+      if (before < HOLD && chosen.heldFor >= HOLD && at) (_b = (_a = this.key(at, now)) == null ? void 0 : _a.hold) == null ? void 0 : _b.call(_a, now, chosen, send);
+    }
+    back() {
+      const { chosen } = this, { menu } = chosen;
+      if (menu.startsWith("SYSTEM")) chosen.page = void 0;
+      if (menu === "CURSOR") chosen.aims = "";
+      chosen.setting = 0;
+      chosen.menu = MENUS[menu].back;
+    }
+    turn(clicks, now, send) {
+      var _a;
+      const { chosen } = this;
+      switch (this.word()) {
+        // one step a turn event, however wide the simulator's click is
+        case "RNG":
+          chosen.range = clamp(chosen.range + Math.sign(clicks), 0, RANGES.length - 1);
+          break;
+        case "GAIN":
+          chosen.gain = clamp(chosen.gain + clicks * GAIN, 0, 100);
+          break;
+        case "TILT":
+          chosen.tilt = clamp(chosen.tilt + clicks * TILT, -15, 15);
+          break;
+        case "BRG":
+        case "DIS":
+          this.move(clicks, now);
+          break;
+        case "FUEL": {
+          const which = chosen.setting;
+          if (!which) break;
+          const set = clamp(((_a = left(now, which)) != null ? _a : now[`fuel${which}`]) + clicks * FUEL, 0, MOST);
+          send.push([`L:DO328_FUEL_COUNTED_${which === 1 ? "LH" : "RH"}`, "number", set + now[`used${which}`]]);
+        }
+      }
+    }
+    move(clicks, now) {
+      var _a;
+      const { chosen } = this, { bearing: bearing3, distance } = (_a = chosen.cursor) != null ? _a : { bearing: Math.round(now.heading), distance: RANGES[chosen.range] / 2 };
+      chosen.cursor = chosen.aims === "BRG" ? { to: void 0, bearing: circle(bearing3 + clicks), distance } : { to: void 0, bearing: bearing3, distance: clamp(distance + clicks * RANGES[chosen.range] / 100, 0, 999) };
+    }
+    word() {
+      const { knob = "RNG" } = MENUS[this.chosen.menu];
+      return typeof knob === "string" ? knob : knob(this.chosen);
+    }
+    picture(now) {
+      const { chosen } = this, { heads = [], keys } = MENUS[chosen.menu];
+      const labels = [];
+      keys.forEach((_, i) => {
+        var _a, _b, _c, _d;
+        const key = this.key(i + 1, now);
+        if (key) labels.push({
+          x: KEYS3[i + 1],
+          words: typeof key.words === "string" ? key.words : key.words(now),
+          mark: (_b = (_a = key.mark) == null ? void 0 : _a.call(key, chosen, now)) != null ? _b : "",
+          full: (_d = (_c = key.full) == null ? void 0 : _c.call(key, chosen)) != null ? _d : false
+        });
+      });
+      return {
+        title: chosen.menu,
+        knob: this.word(),
+        labels,
+        heads: heads.map(([words2, first, last]) => ({ words: words2, from: KEYS3[first] - 38, to: KEYS3[last] + 38 }))
+      };
+    }
+  };
+  function menuOf(page) {
+    var _a;
+    const names2 = Object.keys(MENUS);
+    return (_a = names2.find((name) => MENUS[name].keys.some((key) => (key == null ? void 0 : key.page) === page))) != null ? _a : "SYSTEM 1/3";
+  }
+
+  // src/mfd/layout.ts
+  var LEFT2 = 32;
+  var RIGHT2 = 698;
+  var MIDDLE2 = 365;
+  var LINE = 592;
+  var FOOT2 = 776;
+  var WALLS = [160, 562];
+  var ARC2 = { x: MIDDLE2, y: 428, half: 159, full: 318, open: 60 };
+  var PLAN2 = { x: MIDDLE2, y: 322, radius: 170 };
+  var ROSE = { x: MIDDLE2, y: 318, radius: 218 };
+  var PROFILE = { x: 206, y: (LINE + FOOT2) / 2, reach: 2e4 };
+
+  // src/mfd/draw_menu.ts
+  var SIZE = 16;
+  var NARROW = 0.9;
+  var TOP = 830;
+  var ROW2 = 24;
+  var long = (words2) => Pen.long(words2, SIZE, NARROW);
+  function label(pen, { x, words: words2, mark: mark2, full }, first) {
+    const rows = words2.split("\n"), wide = Math.max(...rows.map(long)), all = mark2 === "*";
+    const frame = (left5, top4, wide2, high2) => pen.box(left5 - 5, top4 - SIZE / 2 - 4, wide2 + 10, high2 + 8, { width: 2, fill: full ? "white" : void 0 });
+    if (all) frame(x - wide / 2, first, wide, SIZE + (rows.length - 1) * ROW2);
+    rows.forEach((row2, down3) => {
+      const columns = row2.split(" "), gap = 14, y = first + down3 * ROW2;
+      const pair2 = columns.length > 1 && !all;
+      if (!pair2) {
+        if (row2 === mark2) frame(x - long(row2) / 2, y, long(row2), SIZE);
+        pen.text(row2, x, y, { size: SIZE, narrow: NARROW, colour: all && full ? "black" : "white" });
+        return;
+      }
+      let left5 = x - (columns.reduce((sum, one) => sum + long(one), 0) + gap * (columns.length - 1)) / 2;
+      for (const one of columns) {
+        if (one === mark2) frame(left5, y, long(one), SIZE);
+        pen.text(one, left5, y, { size: SIZE, narrow: NARROW, align: "left" });
+        left5 += long(one) + gap;
+      }
+    });
+  }
+  function drawMenu2(pen, { title: title2, heads, knob, labels }) {
+    pen.line([[LEFT2, FOOT2], [RIGHT2, FOOT2]], { colour: "cyan" });
+    pen.text(title2, MIDDLE2 - 5, 792, { size: 17, narrow: NARROW });
+    for (const { words: words2, from, to } of heads) {
+      const middle2 = (from + to) / 2, half2 = long(words2) / 2 + 8;
+      pen.line([[from, 811], [middle2 - half2, 811]], { width: 2 });
+      pen.line([[middle2 + half2, 811], [to, 811]], { width: 2 });
+      pen.text(words2, middle2, 811, { size: SIZE, narrow: NARROW });
+    }
+    for (const one of labels) label(pen, one, heads.length ? TOP + 10 : TOP);
+    pen.text(knob, Math.min(KNOB2, RIGHT2 + 5 - long(knob) / 2), 808, { size: SIZE, narrow: NARROW });
+  }
+
+  // src/mfd/draw_map.ts
+  var NAMES = { 0: "N", 90: "E", 180: "S", 270: "W" };
+  var named = (angle2) => {
+    var _a;
+    return (_a = NAMES[circle(angle2)]) != null ? _a : String(circle(angle2) / 10);
+  };
+  function card(pen, x, y, radius, up, open2) {
+    for (const mark2 of marks(up - open2, up + open2, 5)) {
+      const angle2 = mark2 - up, long2 = mark2 % 10 ? 12 : 22;
+      if (open2 === 180 && angle2 === -180) continue;
+      pen.line([polar(x, y, angle2, radius), polar(x, y, angle2, radius - long2)]);
+      if (mark2 % 30) continue;
+      pen.at(...polar(x, y, angle2, radius - 40), angle2, () => pen.text(named(mark2), 0, 0, { size: 20 }));
+    }
+  }
+  var AIRCRAFT = [
+    [0, -24],
+    [4, -17],
+    [4, -7],
+    [25, 6],
+    [25, 11],
+    [4, 5],
+    [3, 16],
+    [11, 22],
+    [11, 26],
+    [0, 23],
+    [-11, 26],
+    [-11, 22],
+    [-3, 16],
+    [-4, 5],
+    [-25, 11],
+    [-25, 6],
+    [-4, -7],
+    [-4, -17]
+  ];
+  function aircraft(pen, x, y, turn2) {
+    pen.at(x, y, turn2, () => pen.shape(AIRCRAFT, { width: 2.5 }));
+  }
+  function star(pen, x, y, colour, size = 11) {
+    const near = size * 0.28;
+    pen.shape([
+      [x, y - size],
+      [x + near, y - near],
+      [x + size, y],
+      [x + near, y + near],
+      [x, y + size],
+      [x - near, y + near],
+      [x - size, y],
+      [x - near, y - near]
+    ], { colour, fill: "black", width: 2 });
+  }
+  function plan(pen, { line: line2, points }) {
+    if (line2.length > 1) pen.line(line2, { width: 2 });
+    for (const { x, y, ident, colour } of points) {
+      star(pen, x, y, colour);
+      pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });
+    }
+  }
+  function cursor(pen, { cursor: cursor2, aircraft: aircraft4 }) {
+    if (!cursor2) return;
+    const [x, y] = cursor2;
+    pen.line([[aircraft4.x, aircraft4.y], cursor2], { colour: "cyan", width: 2, dash: [8, 8] });
+    pen.box(x - 8, y - 8, 16, 16, { colour: "cyan", fill: "black", width: 2 });
+  }
+  var BELOW = [[640, 496], [576, 496], [576, 556], [120, 556], [120, 510], [90, 510]];
+  var RIM = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60].map((angle2) => polar(ARC2.x, ARC2.y, angle2, ARC2.full - 1));
+  var HOLE = [...RIM, ...BELOW];
+  var FIELD = [[96, 92], [640, 92], ...BELOW.slice(0, -2), [120, 510], [96, 510]];
+  function drawArc(pen, { map: map2, up, bug: bug2, drift }) {
+    const { x, y, half: half2, full, open: open2 } = ARC2;
+    pen.arc(x, y, full, -open2, open2);
+    card(pen, x, y, full, up != null ? up : 0, open2);
+    pen.arc(x, y, half2, -84, 84, { width: 2 });
+    if (map2) {
+      for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * half2, y + 6, { size: 18 });
+      if (map2.traffic) {
+        for (let angle2 = 0; angle2 < 360; angle2 += 30) {
+          pen.arc(...polar(x, y, angle2, map2.traffic), 2, 0, 360, { fill: "white", width: 1 });
+        }
+      }
+      pen.inside(HOLE, () => {
+        plan(pen, map2);
+        if (map2.level) pen.arc(x, y, map2.level, -14, 14, { colour: "green", dash: [9, 7] });
+        cursor(pen, map2);
+      });
+    }
+    if (bug2) {
+      pen.at(x, y, bug2.angle, () => {
+        if (bug2.off) {
+          const way = bug2.off * 26;
+          pen.shape([[way, -full - 12], [0, -full - 3], [0, -full - 21]], { colour: "cyan", fill: "cyan" });
+        } else {
+          pen.shape([
+            [-17, -full],
+            [-17, -full - 11],
+            [-6, -full - 11],
+            [0, -full - 2],
+            [6, -full - 11],
+            [17, -full - 11],
+            [17, -full]
+          ], { colour: "cyan", fill: "cyan", width: 1 });
+        }
+      });
+    }
+    if (drift !== void 0 && Math.abs(drift) < open2) {
+      pen.at(x, y, drift, () => pen.text("T", 0, -full - 10, { size: 16, colour: "magenta", width: 3 }));
+    }
+    if (up === void 0) pen.text("HDG\nFAIL", x, 190, { colour: "red", size: 22 });
+    aircraft(pen, x, y, 0);
+  }
+  function drawPlan(pen, { map: map2, up }) {
+    const { x, y, radius } = PLAN2;
+    pen.arc(x, y, radius, -84, 84, { width: 2 });
+    pen.arc(x, y, radius, 96, 264, { width: 2 });
+    if (map2) {
+      for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * radius, y, { size: 18 });
+      pen.inside(FIELD, () => {
+        plan(pen, map2);
+        if (up !== void 0) aircraft(pen, map2.aircraft.x, map2.aircraft.y, map2.aircraft.turn);
+        cursor(pen, map2);
+      });
+    }
+    if (up === void 0) pen.text("HDG FAIL", x, y - radius + 24, { colour: "red", size: 22 });
+  }
+
+  // src/mfd/draw_rose.ts
+  var DOT = 44;
+  var BAR = 88;
+  var END = 196;
+  function pointers(pen, { pointers: pointers2 }) {
+    const { x, y } = ROSE;
+    pointers2.forEach((one, i) => {
+      if (!one) return;
+      const colour = i ? "white" : "cyan", low = 486 + i * 26;
+      if (i) pen.shape([[42, low - 9], [51, low], [42, low + 9], [33, low]], { colour, width: 2 });
+      else pen.arc(42, low, 8, 0, 360, { colour, width: 2 });
+      pen.text(one.word, 58, low, { size: 18, align: "left", colour });
+      if (one.bearing === void 0) return;
+      pen.at(x, y, one.bearing, () => {
+        pen.line([[0, -END + 16], [0, -BAR - 12]], { colour, width: 2 });
+        pen.line([[0, BAR + 12], [0, END]], { colour, width: 2 });
+        const head = { colour, fill: "black", width: 2 };
+        if (i) pen.shape([[0, -END], [8, -END + 13], [0, -END + 26], [-8, -END + 13]], head);
+        else pen.arc(0, -END + 12, 9, 0, 360, head);
+      });
+    });
+  }
+  function course(pen, { course: course6, colour }) {
+    if (!course6) return;
+    const { angle: angle2, lateral, to } = course6;
+    pen.at(ROSE.x, ROSE.y, angle2, () => {
+      for (const dot of [-2, -1, 1, 2]) pen.arc(dot * DOT, 0, 6, 0, 360, { width: 2 });
+      pen.line([[0, -END + 18], [0, -BAR]], { colour, width: 5 });
+      pen.shape([[0, -END], [11, -END + 24], [-11, -END + 24]], { colour, fill: colour, width: 1 });
+      pen.line([[0, BAR], [0, END]], { colour, width: 5 });
+      if (Number.isFinite(lateral)) {
+        pen.line([[lateral * DOT, -BAR + 8], [lateral * DOT, BAR - 8]], { colour, width: 5 });
+      }
+      if (to) pen.shape([[0, -to * 62], [13, -to * 38], [-13, -to * 38]], { fill: "white", width: 1 });
+    });
+  }
+  function slope(pen, { slope: slope3, colour }) {
+    if (slope3 === void 0) return;
+    const x = 648, { y } = ROSE;
+    for (const dot of [-2, -1, 1, 2]) pen.arc(x, y + dot * DOT, 6, 0, 360, { width: 2 });
+    pen.box(x - 8, y - 8, 16, 16, { width: 2 });
+    const at = y + slope3 * DOT;
+    pen.shape([[x + 11, at], [x + 29, at - 12], [x + 29, at + 12]], { colour, fill: colour, width: 1 });
+  }
+  function drawRose(pen, { rose: rose2, up, bug: bug2, drift }) {
+    const { x, y, radius } = ROSE;
+    card(pen, x, y, radius, up != null ? up : 0, 180);
+    pen.shape([[x, y - radius - 4], [x - 13, y - radius - 25], [x + 13, y - radius - 25]], { width: 2.5 });
+    for (const side2 of [-1, 1]) pen.line([[x + side2 * (radius + 5), y], [x + side2 * (radius + 25), y]]);
+    if (rose2) {
+      pointers(pen, rose2);
+      course(pen, rose2);
+      slope(pen, rose2);
+    }
+    if (bug2) {
+      pen.at(x, y, bug2.angle, () => pen.shape(
+        [
+          [-15, -radius - 2],
+          [-15, -radius - 12],
+          [-5, -radius - 12],
+          [0, -radius - 4],
+          [5, -radius - 12],
+          [15, -radius - 12],
+          [15, -radius - 2]
+        ],
+        { colour: "cyan", fill: "cyan", width: 1 }
+      ));
+    }
+    if (drift !== void 0) {
+      pen.at(x, y, drift, () => pen.text("T", 0, -radius - 10, { size: 16, colour: "magenta", width: 3 }));
+    }
+    if (up === void 0) pen.text("HDG\nFAIL", x, y - 110, { colour: "red", size: 22 });
+    aircraft(pen, x, y, 0);
+  }
+
+  // src/mfd/draw_nav.ts
+  var left2 = { align: "left" };
+  var right = { align: "right" };
+  var say = (pen, { text, colour }, x, y, how = {}) => pen.text(text, x, y, __spreadValues({ size: 21, colour }, how));
+  function top(pen, shown) {
+    const { format, heading: heading2, selected, flight: flight2, source, preview, shared } = shown;
+    if (format === "plan") {
+      pen.text("TRU", LEFT2, 48, __spreadProps(__spreadValues({}, left2), { size: 21 }));
+      pen.line([[LEFT2 + 20, 122], [LEFT2 + 20, 78]]);
+      pen.shape([[LEFT2 + 20, 68], [LEFT2 + 13, 82], [LEFT2 + 27, 82]], { fill: "white", width: 1 });
+      pen.box(LEFT2 + 10, 91, 20, 20, { fill: "black", bare: true });
+      pen.text("N", LEFT2 + 20, 101, { size: 16 });
+    } else {
+      pen.text("HDG", LEFT2, 48, __spreadProps(__spreadValues({}, left2), { size: 21, colour: "cyan" }));
+      say(pen, selected, LEFT2, 76, left2);
+      if (flight2) {
+        const long2 = Pen.long(flight2, 18);
+        pen.text("FLT ID", 104, 46, __spreadProps(__spreadValues({}, left2), { size: 17 }));
+        pen.box(100, 62, long2 + 14, 28, { width: 2 });
+        pen.text(flight2, 107, 76, __spreadProps(__spreadValues({}, left2), { size: 18 }));
+      }
+    }
+    if (format === "arc") {
+      pen.line([[ARC2.x, 66], [ARC2.x, ARC2.y - ARC2.full]]);
+      pen.box(ARC2.x - 38, 32, 76, 34, { width: 2.5 });
+      say(pen, heading2, ARC2.x, 49, { size: 24 });
+      if (shared) pen.text(shared, ARC2.x + 50, 49, __spreadProps(__spreadValues({}, left2), { colour: "amber", size: 18 }));
+    }
+    say(pen, source, RIGHT2, 48, __spreadProps(__spreadValues({}, right), { size: 22 }));
+    pen.text(preview, RIGHT2, 76, __spreadProps(__spreadValues({}, right), { size: 20 }));
+  }
+  function sides2(pen, shown) {
+    const { course: course6, aside, goal: [distance, ident, label2, time], wind, traffic, format, map: map2 } = shown;
+    const { colour } = distance;
+    if (wind) {
+      const y = format === "arc" ? 388 : format === "plan" ? 176 : 132;
+      pen.at(LEFT2 + 20, y, wind.angle, () => {
+        pen.line([[0, 17], [0, -10]], { colour: "magenta" });
+        pen.shape([[0, -18], [6, -6], [-6, -6]], { colour: "magenta", fill: "magenta", width: 1 });
+      });
+      pen.text(wind.text, LEFT2 + 42, y, __spreadProps(__spreadValues({}, left2), { colour: "magenta", size: 19 }));
+    }
+    if (traffic) pen.text(`TCAS
+${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, colour: "cyan" }));
+    say(pen, distance, RIGHT2, 518, right);
+    say(pen, ident, RIGHT2, 545, right);
+    say(pen, { text: label2, colour: colour === "amber" ? time.colour : colour }, 592, 573, left2);
+    say(pen, time, RIGHT2, 573, right);
+    pen.text(course6.label, LEFT2, 545, __spreadProps(__spreadValues({}, left2), { size: 21, colour: course6.value.colour }));
+    say(pen, course6.value, LEFT2, 573, left2);
+    pen.text(aside, 176, 573, __spreadProps(__spreadValues({}, left2), { size: 19, colour: "magenta" }));
+    if (map2) pen.text(map2.cursorText, 566, 573, __spreadProps(__spreadValues({}, right), { size: 19, colour: "cyan" }));
+  }
+  var FLYING = [[-34, -16], [-26, -16], [-14, -3], [18, -3], [34, 5], [18, 8], [-24, 8]];
+  function box(pen, { format, radar: radar2, air, profile: profile2 }) {
+    const [west, east] = WALLS, cyan = { colour: "cyan" };
+    pen.line(format === "rose" ? [[LEFT2, LINE], [west, LINE], [west, FOOT2]] : [[LEFT2, LINE], [RIGHT2, LINE]], cyan);
+    if (format === "rose") pen.line([[RIGHT2, LINE], [east, LINE], [east, FOOT2]], cyan);
+    else for (const wall of WALLS) pen.line([[wall, LINE], [wall, FOOT2]], cyan);
+    radar2.forEach((one, i) => say(pen, one, LEFT2, 616 + i * 38, __spreadProps(__spreadValues({}, left2), { size: 19 })));
+    air.forEach(([label2, value2], i) => {
+      const y2 = 620 + i * 64;
+      pen.text(label2, east + 12, y2, __spreadProps(__spreadValues({}, left2), { size: 19, colour: value2.colour }));
+      say(pen, value2, RIGHT2, y2, __spreadProps(__spreadValues({}, right), { size: 20 }));
+    });
+    if (!profile2) return;
+    const { x, y } = PROFILE, { selected, climb: climb2, point } = profile2;
+    pen.window(west + 2, LINE + 2, east - west - 4, FOOT2 - LINE - 4, () => {
+      if (selected !== void 0) pen.line([[x + 44, selected], [east, selected]], __spreadProps(__spreadValues({}, cyan), { width: 2, dash: [8, 8] }));
+      if (climb2) pen.line([[x + 38, y + (climb2[1] - y) * 38 / (climb2[0] - x)], climb2], { width: 2 });
+      if (point) {
+        star(pen, point.x, point.y, point.colour);
+        const over = point.y > LINE + 50 ? -1 : 1;
+        const half2 = Pen.long(point.ident, 16) / 2 + 4;
+        pen.box(point.x - half2, point.y + over * 24 - 11, half2 * 2, 22, { fill: "black", bare: true });
+        pen.text(point.ident, point.x, point.y + over * 24, { size: 16, colour: point.colour });
+        pen.text(point.feet, point.x, point.y + (point.y > FOOT2 - 36 ? -46 : over > 0 ? 46 : 24), { size: 16 });
+      }
+      pen.at(x, y, 0, () => pen.shape(FLYING, { width: 2.5, fill: "black" }));
+    });
+  }
+  function drawNavigation(pen, shown) {
+    if (shown.format === "arc") drawArc(pen, shown);
+    else if (shown.format === "plan") drawPlan(pen, shown);
+    else drawRose(pen, shown);
+    top(pen, shown);
+    sides2(pen, shown);
+    box(pen, shown);
+    if (shown.note) {
+      pen.box(WALLS[0] + 4, LINE + 4, WALLS[1] - WALLS[0] - 8, FOOT2 - LINE - 8, { fill: "black", width: 2 });
+      pen.text(shown.note, (WALLS[0] + WALLS[1]) / 2, PROFILE.y - 15, { size: 20 });
+    }
+  }
+
+  // src/pfd/radio.ts
+  var on3 = (value2) => value2 > 0.5;
+  var END2 = 2.4;
+  var dots = (needle, full, at) => clamp(needle / full * at, -END2, END2);
+  var localizer = (mhz) => mhz >= 108 && mhz < 112 && Math.floor(mhz * 10 + 0.01) % 2 === 1;
+  function radio(now, which) {
+    const ok = on3(now[`has${which}`]) && !on3(now.failNav), to = now[`to${which}`];
+    const loc = ok ? on3(now[`loc${which}`]) : localizer(now[`frequency${which}`]);
+    return {
+      word: (loc ? "LOC" : "VOR") + which,
+      nav: which,
+      ok,
+      fms: false,
+      loc,
+      course: circle(now[`obs${which}`]),
+      lateral: dots(now[`cdi${which}`], 127, 2.5),
+      to: loc || !ok ? 0 : to === 1 ? 1 : to === 2 ? -1 : 0,
+      distance: ok && on3(now[`hasDme${which}`]) ? now[`dme${which}`] : void 0,
+      ident: ok ? now[`ident${which}`] : "",
+      slope: ok && loc && on3(now[`slope${which}`]) && on3(now[`flag${which}`]) ? dots(now[`gsi${which}`], 119, 2) : void 0
+    };
+  }
+  function fms(now) {
+    const ok = now.wpId !== "", course6 = circle(now.wpTrack);
+    return {
+      word: "FMS",
+      nav: "FMS",
+      ok,
+      fms: true,
+      loc: false,
+      course: course6,
+      lateral: dots(now.gpsCdi, 127, 2),
+      to: ok ? Math.abs(between(course6, now.wpBearing)) < 90 ? 1 : -1 : 0,
+      distance: ok ? now.wpDistance : void 0,
+      ident: now.wpId,
+      slope: ok && on3(now.gpsApproach) ? dots(now.gpsGsi, 127, 2) : void 0
+    };
+  }
+  var guide = (now, nav) => nav === "FMS" ? fms(now) : radio(now, nav);
+
+  // src/mfd/guide.ts
+  var END3 = 2.3;
+  var LONGEST = 8 * 60 + 31;
+  var minutes = (value2) => value2 >= 0 && value2 <= LONGEST ? Math.round(value2) : void 0;
+  var dots2 = (needle, full, at) => clamp(needle / full * at, -END3, END3);
+  function fms2(now) {
+    const ok = now.wpId !== "" && !on2(now.failNav), course6 = circle(now.wpTrack);
+    return {
+      word: "FMS",
+      fms: true,
+      ok,
+      course: course6,
+      lateral: dots2(now.gpsCdi, 127, 2),
+      to: !ok ? 0 : Math.abs(between(course6, now.wpBearing)) < 90 ? 1 : -1,
+      ident: ok ? now.wpId : "",
+      distance: ok ? now.wpDistance : void 0,
+      minutes: ok && now.groundSpeed > 30 ? minutes(now.wpTime / 60) : void 0,
+      slope: ok && on2(now.gpsApproach) ? dots2(now.gpsGsi, 127, 2) : void 0
+    };
+  }
+  function radio2(now, which) {
+    const ok = on2(now[`has${which}`]) && !on2(now.failNav), to = now[`to${which}`], miles = now[`dme${which}`];
+    const loc = ok ? on2(now[`loc${which}`]) : localizer(now[`frequency${which}`]), far = ok && on2(now[`hasDme${which}`]);
+    return {
+      word: (loc ? "LOC" : "VOR") + which,
+      fms: false,
+      ok,
+      course: circle(now[`obs${which}`]),
+      lateral: dots2(now[`cdi${which}`], 127, 2.5),
+      to: loc || !ok ? 0 : to === 1 ? 1 : to === 2 ? -1 : 0,
+      ident: ok ? now[`ident${which}`] : "",
+      distance: far ? miles : void 0,
+      minutes: far && now.groundSpeed > 30 ? minutes(miles / now.groundSpeed * 60) : void 0,
+      slope: ok && loc && on2(now[`slope${which}`]) ? dots2(now[`gsi${which}`], 119, 2) : void 0
+    };
+  }
+  var guide2 = (now, nav) => nav === "FMS" ? fms2(now) : radio2(now, nav);
+  function pointer(now, source, which) {
+    if (source === "OFF") return void 0;
+    if (source === "FMS") return { word: "FMS", bearing: now.wpId && !on2(now.failNav) ? now.wpBearing : void 0 };
+    if (source === "ADF") {
+      const mine = now[`adfSignal${which}`] > 0 ? which : 1;
+      return { word: "ADF" + which, bearing: now[`adfSignal${mine}`] > 0 ? now[`adf${mine}`] : void 0 };
+    }
+    const ok = on2(now[`has${which}`]) && !on2(now[`loc${which}`]);
+    return { word: "VOR" + which, bearing: ok ? circle(now[`radial${which}`] + 180) : void 0 };
+  }
+
+  // src/mfd/geo.ts
+  var TURN2 = Math.PI / 180;
+  var MILES = 60;
+  function course2(from, to) {
+    const [a, b, turn2] = [from.lat * TURN2, to.lat * TURN2, (to.lon - from.lon) * TURN2];
+    const east = Math.sin(turn2) * Math.cos(b);
+    const north = Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(turn2);
+    const ahead2 = Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(turn2);
+    return {
+      bearing: circle(Math.atan2(east, north) / TURN2),
+      distance: Math.atan2(Math.hypot(east, north), ahead2) / TURN2 * MILES
+    };
+  }
+  function beyond(from, bearing3, distance) {
+    const [a, way, far] = [from.lat * TURN2, bearing3 * TURN2, distance / MILES * TURN2];
+    const up = clamp(Math.sin(a) * Math.cos(far) + Math.cos(a) * Math.sin(far) * Math.cos(way), -1, 1);
+    const turn2 = Math.atan2(Math.sin(way) * Math.sin(far) * Math.cos(a), Math.cos(far) - Math.sin(a) * up);
+    return { lat: Math.asin(up) / TURN2, lon: circle(from.lon + turn2 / TURN2 + 180) - 180 };
+  }
+  function project({ middle: middle2, x, y, up, scale: scale3 }, place) {
+    const { bearing: bearing3, distance } = course2(middle2, place);
+    return polar(x, y, bearing3 - up, distance * scale3);
+  }
+
+  // src/mfd/map.ts
+  var MOST2 = 16;
+  var SOON = 60;
+  var RING = 2;
+  var NEAR = 25;
+  function ahead(now) {
+    const { route, wpId } = now;
+    let at = -1;
+    route.forEach((fix, i) => {
+      if (fix.ident === wpId && (at < 0 || Math.abs(i - now.wpIndex) < Math.abs(at - now.wpIndex))) at = i;
+    });
+    if (at < 0) {
+      const known = wpId !== "" && (now.wpLat !== 0 || now.wpLon !== 0);
+      return { fixes: known ? [{ ident: wpId, lat: now.wpLat, lon: now.wpLon }] : [], active: 0 };
+    }
+    const first = Math.max(0, at - 1);
+    return { fixes: route.slice(first, first + MOST2), active: at - first };
+  }
+  function chart(now, chosen, middle2) {
+    const range2 = RANGES[chosen.range];
+    return chosen.format === "plan" ? { middle: middle2, x: PLAN2.x, y: PLAN2.y, up: 0, scale: PLAN2.radius / range2 } : { middle: middle2, x: ARC2.x, y: ARC2.y, up: now.trueHeading, scale: ARC2.full / range2 };
+  }
+  function map(now, chosen, lit2) {
+    const here = { lat: now.lat, lon: now.lon }, plan2 = chosen.format === "plan", range2 = RANGES[chosen.range];
+    const { fixes, active: active2 } = on2(now.failHeading) || on2(now.failNav) ? { fixes: [], active: 0 } : ahead(now);
+    const scrolled = fixes[clamp(active2 + chosen.scroll, 0, Math.max(0, fixes.length - 1))];
+    const drawn = chart(now, chosen, plan2 && scrolled ? scrolled : here), places = fixes.map((fix) => project(drawn, fix));
+    const [x, y] = project(drawn, here), soon = now.wpTime < SOON && now.groundSpeed > 30;
+    const points = chosen.idents ? fixes.map((fix, i) => ({
+      x: places[i][0],
+      y: places[i][1],
+      colour: i === active2 ? "magenta" : "white",
+      ident: i === active2 && soon && !lit2 ? "" : fix.ident
+    })) : [];
+    const { cursor: cursor2 } = chosen;
+    if ((cursor2 == null ? void 0 : cursor2.to) !== void 0 && scrolled) {
+      const { bearing: bearing3, distance } = course2(here, scrolled);
+      Object.assign(cursor2, { bearing: bearing3 - now.trueHeading + now.heading, distance });
+    }
+    const spot = cursor2 && beyond(here, cursor2.bearing - now.heading + now.trueHeading, cursor2.distance);
+    const level2 = levelOff(now) * drawn.scale;
+    return {
+      points,
+      line: places,
+      cursor: spot && project(drawn, spot),
+      aircraft: { x, y, turn: plan2 ? now.trueHeading : 0 },
+      cursorText: cursor2 ? `${Math.round((cursor2.bearing % 360 + 360) % 360)}\xB0/${cursor2.distance.toFixed(1)}NM` : "",
+      labels: String(plan2 ? range2 : range2 / 2),
+      level: !plan2 && level2 < ARC2.full ? level2 : 0,
+      traffic: !plan2 && chosen.tcas && range2 <= NEAR ? RING * drawn.scale : 0
+    };
+  }
+  function levelOff(now) {
+    const way = now.selAltitude - now.altitude, minutes2 = way / now.vertical;
+    return Math.abs(now.vertical) < 200 || Math.abs(way) < 100 || minutes2 < 0 || on2(now.ground) ? 0 : minutes2 * now.groundSpeed / 60;
+  }
+  function profile(now, chosen) {
+    const long2 = WALLS[1] - PROFILE.x, scale3 = (FOOT2 - LINE) / 2 / PROFILE.reach;
+    const up = (feet) => PROFILE.y - clamp((feet - now.altitude) * scale3, -86, 86);
+    const wide = long2 / RANGES[chosen.range], away = Math.abs(now.selAltitude - now.altitude) <= PROFILE.reach;
+    const shown = now.wpId !== "" && now.wpAltitude > 0 && now.wpDistance >= 0 && now.wpDistance * wide < long2 - 40 && !on2(now.failNav);
+    const per = now.groundSpeed > 60 ? now.vertical / now.groundSpeed * 60 / wide * scale3 : 0;
+    const steep2 = clamp(per, -5, 5), far = Math.min(long2, 80 / Math.max(1e-3, Math.abs(steep2)));
+    return {
+      selected: away && now.selAltitude > 0 ? up(now.selAltitude) : void 0,
+      point: shown ? {
+        x: PROFILE.x + now.wpDistance * wide,
+        y: up(now.wpAltitude),
+        ident: now.wpId,
+        colour: "magenta",
+        feet: String(Math.round(now.wpAltitude))
+      } : void 0,
+      climb: per ? [PROFILE.x + far, PROFILE.y - steep2 * far] : void 0
+    };
+  }
+
+  // src/mfd/nav.ts
+  var gone = (text) => ({ text, colour: "amber" });
+  function radar(now, chosen) {
+    if (!chosen.radar) return [];
+    const { mode: mode2, tilt } = chosen, said = [];
+    said.push(mode2 === "STBY" ? { text: on2(now.ground) ? "FSTBY" : "STBY", colour: "cyan" } : gone(mode2 === "TEST" ? "FAIL" : mode2));
+    const arrow = tilt > 0 ? "\u2191" : tilt < 0 ? "\u2193" : "";
+    said.push({ text: `T ${Math.abs(tilt).toFixed(1)}${arrow}`, colour: "cyan" });
+    if (!chosen.fixed) said.push({ text: `G ${chosen.gain}%`, colour: "cyan" });
+    const more = [chosen.target ? "TGT" : "", chosen.sector ? "SECT" : "", !chosen.react ? "" : "RCT"].filter(Boolean);
+    if (mode2 !== "STBY" && more.length) said.push({ text: more.slice(0, 2).join(" "), colour: "cyan" });
+    return said;
+  }
+  var lasting = (minutes2) => minutes2 < 60 ? String(minutes2) : `${Math.floor(minutes2 / 60)}+${String(minutes2 % 60).padStart(2, "0")}`;
+  function rose(now, panel, { fms: fms4, ok, course: course6, lateral, to, slope: slope3 }) {
+    const failed2 = on2(now.failHeading), from = (angle2) => between(now.heading, angle2);
+    return {
+      colour: fms4 ? "magenta" : "green",
+      slope: slope3,
+      // a radio's course stays when the signal is lost, only its bar goes
+      course: failed2 || fms4 && !ok ? void 0 : { angle: from(course6), lateral: ok ? lateral : NaN, to },
+      pointers: panel.bearings.map((source, i) => {
+        const found = pointer(now, source, i ? 2 : 1);
+        return found && {
+          word: found.word,
+          bearing: failed2 || found.bearing === void 0 ? void 0 : from(found.bearing)
+        };
+      })
+    };
+  }
+  function navigation(now, chosen, panel, lit2) {
+    const { format } = chosen, plan2 = format === "plan", failed2 = on2(now.failHeading);
+    const exceed = chosen.menu === "MAIN 2/2" && chosen.exceed;
+    const guided = guide2(now, panel.nav), colour = guided.fms ? "magenta" : "green";
+    const said = (text, dashes) => text === void 0 ? gone(dashes) : { text, colour };
+    const turn2 = between(now.heading, now.selHeading), edge = format === "arc" && Math.abs(turn2) > ARC2.open;
+    const { distance, minutes: minutes2 } = guided;
+    const course6 = failed2 || guided.fms && !guided.ok ? void 0 : heading(guided.course);
+    const aside = guided.fms && guided.ok ? now.wpCross : 0, shares = Math.round(now.attSource) !== 1;
+    return {
+      format,
+      up: failed2 ? void 0 : circle(now.heading),
+      heading: failed2 ? gone("---") : { text: heading(now.heading), colour: "white" },
+      shared: shares && !plan2 ? now.attSource < 1 ? "HDG1" : "HDG2" : "",
+      selected: failed2 ? gone("---") : { text: heading(now.selHeading), colour: "cyan" },
+      bug: failed2 || plan2 ? void 0 : { angle: edge ? Math.sign(turn2) * ARC2.open : turn2, off: !edge ? 0 : turn2 < 0 ? -1 : 1 },
+      drift: failed2 || plan2 || now.groundSpeed < 30 ? void 0 : between(now.heading, now.track),
+      flight: (now.flight || now.tail).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 8),
+      source: { text: guided.word, colour: guided.fms && !guided.ok ? "red" : panel.same ? "amber" : colour },
+      preview: panel.preview ? guide2(now, panel.preview).word : "",
+      course: { label: guided.fms ? "DTK" : "CRS", value: said(course6, "---") },
+      aside: Math.abs(aside) >= 0.05 ? `${Math.min(99.9, Math.abs(aside)).toFixed(1)}${aside > 0 ? "R" : "L"}` : "",
+      goal: [
+        said(distance === void 0 ? void 0 : `${distance.toFixed(distance < 1e3 ? 1 : 0)}NM`, "---.-NM"),
+        said(guided.ident, ""),
+        guided.fms ? "ETE" : "TTG",
+        said(minutes2 === void 0 ? void 0 : lasting(minutes2), "---")
+      ],
+      wind: failed2 || now.wind < 3 || on2(now.ground) ? void 0 : { angle: circle(now.windFrom + 180 - (plan2 ? 0 : now.trueHeading)), text: String(Math.round(now.wind)) },
+      traffic: chosen.tcas && format === "arc" ? chosen.menu === "TEST" && chosen.held === 3 ? "TEST" : "OFF" : "",
+      radar: radar(now, chosen),
+      air: [
+        ["SAT", { text: String(Math.round(now.outside)), colour: "white" }],
+        ["TAS", { text: String(Math.round(clamp(now.tas, 0, 999))), colour: "white" }],
+        ["GS", { text: String(Math.round(clamp(now.groundSpeed, 0, 999))), colour: "magenta" }]
+      ],
+      map: format === "rose" ? void 0 : map(now, chosen, lit2),
+      profile: format === "rose" || exceed ? void 0 : profile(now, chosen),
+      rose: format === "rose" ? rose(now, panel, guided) : void 0,
+      note: exceed ? "NO EXCEEDANCE\nRECORDED" : ""
+    };
+  }
+
+  // src/mfd/parts.ts
+  var SMALL = 16;
+  var HIGH2 = 26;
+  var words = (text, x, y, how = {}) => ({ kind: "words", words: text, x, y, how: __spreadValues({ size: SMALL, narrow: 0.95 }, how) });
+  var line = (places, how = {}) => ({ kind: "line", places, how: __spreadValues({ width: 2.5 }, how) });
+  var shape = (places, how = {}) => ({ kind: "shape", places, how: __spreadValues({ width: 2.5 }, how) });
+  var ring = (x, y, radius, how = {}) => ({ kind: "ring", x, y, radius, how: __spreadValues({ width: 2.5 }, how) });
+  var box2 = (x, y, wide, high2, how = {}) => shape([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], how);
+  function value(text, x, y, wide, unit2 = "", colour = "white", before = false) {
+    const half2 = wide / 2;
+    return [
+      box2(x - half2, y - HIGH2 / 2, wide, HIGH2, { colour: "cyan", width: 2, fill: "black" }),
+      words(text, x + half2 - 7, y, { align: "right", colour, size: 17 }),
+      unit2 !== "" && words(unit2, before ? x - half2 - 6 : x + half2 + 6, y, { align: before ? "right" : "left" })
+    ];
+  }
+  function note(text, x, y, colour, wide = 0) {
+    const long2 = Math.max(wide, Pen.long(text, SMALL, 0.95) + 16);
+    return [box2(x - long2 / 2, y - 12, long2, 24, { colour, width: 2, fill: "black" }), words(text, x, y, { colour })];
+  }
+  function notes(x, y, wide, told) {
+    return told.filter(([holds]) => holds).map(([, text, colour], i) => note(text, x, y + i * 26, colour, wide));
+  }
+  function valve(x, y, open2, pipe, colour, radius = 20) {
+    const upright = open2 === (pipe === "up"), end = radius - 1;
+    return [
+      ring(x, y, radius, { colour, fill: "black" }),
+      line(upright ? [[x, y - end], [x, y + end]] : [[x - end, y], [x + end, y]], { colour, width: 3 })
+    ];
+  }
+  function tip(x, y, way, colour = "white", long2 = 14) {
+    const half2 = long2 * 0.55;
+    return shape(way === 90 ? [[x, y], [x - long2, y - half2], [x - long2, y + half2]] : way === 270 ? [[x, y], [x + long2, y - half2], [x + long2, y + half2]] : way === 0 ? [[x, y], [x - half2, y + long2], [x + half2, y + long2]] : [[x, y], [x - half2, y - long2], [x + half2, y - long2]], { colour, fill: colour, width: 1 });
+  }
+  function band(value2, limits, last) {
+    var _a, _b;
+    return (_b = (_a = limits.find(([below]) => value2 < below)) == null ? void 0 : _a[1]) != null ? _b : last;
+  }
+  function flat(parts) {
+    const found = [];
+    for (const part of parts) {
+      if (!part) continue;
+      if ("kind" in part) found.push(part);
+      else found.push(...flat(part));
+    }
+    return found;
+  }
+  function paint(pen, parts) {
+    for (const part of parts) {
+      if (part.kind === "line") pen.line(part.places, part.how);
+      else if (part.kind === "shape") pen.shape(part.places, part.how);
+      else if (part.kind === "ring") pen.arc(part.x, part.y, part.radius, 0, 360, part.how);
+      else pen.text(part.words, part.x, part.y, part.how);
+    }
+  }
+
+  // src/mfd/samples.ts
+  var twice = (key, left5, right3 = left5) => ({ [key + 1]: left5, [key + 2]: right3 });
+  var FLOWN = {
+    lat: 47.9,
+    lon: 9.4,
+    heading: 312,
+    trueHeading: 315,
+    track: 318,
+    groundSpeed: 286,
+    ias: 205,
+    tas: 298,
+    windFrom: 235,
+    wind: 34,
+    outside: -21,
+    altitude: 21e3,
+    vertical: 0,
+    ground: 0,
+    flight: "DO328",
+    tail: "DO328",
+    selHeading: 335,
+    selAltitude: 25e3,
+    attSource: 1,
+    failHeading: 0,
+    failNav: 0
+  };
+  var LEGS = {
+    route: [
+      { ident: "KELMO", lat: 47.7, lon: 9.72 },
+      { ident: "ALBEN", lat: 48.12, lon: 9.02 },
+      { ident: "RIVOX", lat: 48.36, lon: 8.96 },
+      { ident: "TANUS", lat: 48.52, lon: 8.3 },
+      { ident: "OSTIR", lat: 48.95, lon: 8.12 },
+      { ident: "BEVAN", lat: 49.32, lon: 7.4 }
+    ],
+    wpIndex: 1,
+    wpId: "ALBEN",
+    wpLat: 48.12,
+    wpLon: 9.02,
+    wpAltitude: 21e3,
+    wpDistance: 20.2,
+    wpTime: 254,
+    wpTrack: 309,
+    wpBearing: 308,
+    wpCross: 0.3,
+    gpsCdi: -12,
+    gpsGsi: 0,
+    gpsApproach: 0,
+    gps: 1
+  };
+  var TUNED = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("has", 1)), twice("loc", 0)), twice("slope", 0)), twice("cdi", 20, -35)), twice("gsi", 0)), twice("obs", 290, 25)), twice("to", 1)), twice("hasDme", 1)), twice("dme", 31.4, 18.2)), {
+    ident1: "XAM",
+    ident2: "ZUL"
+  }), twice("frequency", 113.4, 116.05)), twice("radial", 104, 236)), twice("adf", 20)), twice("adfSignal", 0.6, 0));
+  var ENGINES2 = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("tq", 82.2, 82.5)), twice("np", 80.7)), twice("itt", 641, 640)), twice("nh", 95.1, 95.4)), twice("oilHeat", 80)), twice("oilPress", 60, 61)), twice("igniting", 0)), twice("burning", 1)), twice("blade", 38)), twice("flow", 770, 775)), twice("used", 279, 280)), twice("valve", 1)), twice("feed", 30)), twice("fuel", 880, 905)), twice("pump", 0)), twice("jetOff", 0)), {
+    crossFeed: 1,
+    apu: 0
+  }), twice("usedFrom", 0)), twice("counted", 0)), {
+    calculated: 0
+  });
+  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice("generating", 1)), twice("amps", 200, 190)), twice("generator", 1)), twice("battery", 1)), twice("volts", 27.6)), {
+    bus: 28,
+    external: 0
+  }), twice("altOff", 0)), twice("invOff", 0)), twice("extraOff", 0)), {
+    dcTie: 0,
+    acTie: 0,
+    tru: 1
+  });
+  var SYSTEMS = __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
+    elevator: 8
+  }, twice("aileron", 12, 12)), {
+    rudder: -4,
+    aileronTrim: 5,
+    rudderTrim: -10,
+    elevatorTrim: 1.5
+  }), twice("flap", 0)), {
+    lever: 0,
+    rudderFree: 0
+  }), twice("brake", 40, 42)), {
+    parking: 0,
+    antiSkid: 1,
+    steeringOff: 0,
+    mainOff: 0,
+    standby: 1,
+    priority: 1
+  }), twice("bleed", 1)), twice("packOff", 0)), {
+    crossBleed: 0,
+    cabinManual: 0,
+    cockpitManual: 0,
+    cabinKnob: 50,
+    cockpitKnob: 45,
+    high: 0,
+    cabinAltitude: 5200,
+    cabinRate: 0,
+    cabinPressure: 6.2,
+    pressureManual: 0,
+    oxygenOff: 0,
+    masks: 0,
+    ice: 0,
+    iceTest: 0
+  }), twice("intake", 0)), twice("screenOff", 0)), twice("propHeat", 1)), twice("bootsOff", 0)), twice("horns", 0)), {
+    iceCycle: 1,
+    iceSingle: 0,
+    door0: 0,
+    door1: 0,
+    door2: 0
+  }), twice("exit", 0));
+  var PRESSED = {
+    key0: 0,
+    key1: 0,
+    key2: 0,
+    key3: 0,
+    key4: 0,
+    key5: 0,
+    knob: 0,
+    alert: 0,
+    bearing1: 0,
+    bearing2: 0,
+    vlKey: 0,
+    fmsKey: 0,
+    cross: 0,
+    directorOff: 0
+  };
+  var cruise = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLOWN), LEGS), TUNED), ENGINES2), POWER2), SYSTEMS), PRESSED);
+  var SAMPLES2 = {
+    map: cruise,
+    approach: __spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+      heading: 58,
+      trueHeading: 61,
+      track: 61,
+      groundSpeed: 128,
+      ias: 125,
+      tas: 131,
+      wind: 14,
+      windFrom: 110,
+      outside: 9,
+      altitude: 3400,
+      vertical: -650,
+      selHeading: 60,
+      selAltitude: 5e3,
+      gps: 0
+    }), twice("loc", 1)), twice("slope", 1)), twice("obs", 61)), {
+      ident1: "IXA",
+      ident2: "IXA"
+    }), twice("dme", 6.8)), twice("frequency", 110.3)), twice("gsi", -20)), twice("flap", 20)), {
+      lever: 2
+    }), twice("tq", 34, 35)), twice("np", 100)), {
+      elevator: 35
+    }), twice("aileron", -55)), {
+      rudder: -30,
+      cabinAltitude: 1700,
+      cabinRate: -300,
+      cabinPressure: 1.1,
+      ice: 4
+    }), twice("intake", 1)), twice("propHeat", 2)), {
+      iceCycle: 2
+    }), twice("horns", 1)), twice("pump", 1)),
+    ground: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+      route: [],
+      wpId: "",
+      wpDistance: 0,
+      wpTime: 0,
+      wpAltitude: 0,
+      groundSpeed: 0,
+      ias: 0,
+      tas: 0,
+      wind: 4,
+      outside: 18,
+      altitude: 1370,
+      selAltitude: 5e3,
+      selHeading: 312,
+      vertical: 0,
+      ground: 1,
+      parking: 1
+    }), twice("has", 0)), twice("hasDme", 0)), twice("adfSignal", 0)), twice("tq", 0)), twice("np", 0)), twice("nh", 0)), twice("itt", 18)), twice("oilHeat", 18)), twice("oilPress", 0)), twice("burning", 0)), twice("blade", 80)), twice("flow", 0)), twice("used", 0)), twice("valve", 0)), twice("feed", 0)), twice("generating", 0)), twice("amps", 0)), {
+      bus: 24.4
+    }), twice("volts", 24.4)), twice("bleed", 0)), twice("packOff", 1)), {
+      cabinAltitude: 1370,
+      cabinPressure: 0,
+      elevator: 0
+    }), twice("aileron", 0)), {
+      rudder: 0
+    }), twice("brake", 180, 260)), {
+      standby: 0,
+      door0: 100,
+      door1: 100,
+      exit2: 1
+    }),
+    faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+      failHeading: 1,
+      wpId: "",
+      route: []
+    }), twice("generating", 1, 0)), twice("amps", 420, 0)), twice("burning", 1, 0)), twice("nh", 95, 8)), twice("oilPress", 58, 6)), twice("tq", 104, 0)), twice("np", 100, 4)), twice("itt", 812, 120)), twice("feed", 28, 0)), twice("valve", 1, 0)), twice("flow", 890, 0)), twice("fuel", 60, 640)), {
+      dcTie: 1,
+      acTie: 1,
+      crossFeed: 0
+    }), twice("flap", 9, 14)), {
+      lever: 1,
+      mainOff: 1,
+      antiSkid: 0,
+      steeringOff: 1
+    }), twice("brake", 310, 520)), {
+      cabinManual: 1,
+      crossBleed: 1
+    }), twice("bleed", 1, 0)), {
+      cabinAltitude: 11200,
+      cabinRate: 1400,
+      cabinPressure: 3.1,
+      pressureManual: 1,
+      ice: 6
+    }), twice("screenOff", 0, 1)), {
+      iceCycle: 0,
+      rudderFree: 1,
+      high: 1
+    })
+  };
+
+  // src/mfd/sys_cabin.ts
+  var OXYGEN = 100;
+  var MASKS = 14e3;
+  var BOTTOM = 470;
+  var LONG3 = 320;
+  function scale({ x, low, high: high2, good: good2, at, colour, ticks }) {
+    const y = (value2) => BOTTOM - clamp((value2 - low) / (high2 - low), 0, 1) * LONG3;
+    return [
+      line([[x, BOTTOM], [x, BOTTOM - LONG3]], { width: 2 }),
+      box2(x - 14, y(good2[1]), 14, y(good2[0]) - y(good2[1]), { width: 2 }),
+      ticks.map((tick) => line([[x - 14, y(tick)], [x, y(tick)]], { width: 2 })),
+      words("0", x - 26, y(0)),
+      tip(x + 4, y(at), 270, colour, 18)
+    ];
+  }
+  function cabin2(now) {
+    const { cabinAltitude: high2, cabinPressure: press, cabinRate: rate } = now, manual = on2(now.pressureManual);
+    const heights = band(high2, [[-1500, "red"], [9500, "white"]], "red");
+    const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
+    const rates = band(Math.abs(rate), [[1e3, "white"], [2500, "amber"]], "red");
+    const fall = Math.abs(rate) < 25 ? 0 : Math.round(rate / 50) * 50;
+    return [
+      words("CABIN\nALTITUDE", 124, 46),
+      value(String(Math.round(high2 / 50) * 50), 114, 106, 78, "FT", heights),
+      words("DIFF PRSS", 290, 70),
+      value(Math.max(-9, press).toFixed(2), 276, 106, 74, "PSI", presses),
+      words("CABIN RATE", 446, 70),
+      value(String(fall), 432, 106, 78, "FPM", rates),
+      scale({ x: 124, low: -1500, high: 15e3, good: [-1500, 9500], at: high2, colour: heights, ticks: [0, 5e3] }),
+      scale({ x: 290, low: -0.2, high: 8, good: [-0.2, 6.9], at: press, colour: presses, ticks: [0, 7.4] }),
+      scale({
+        x: 442,
+        low: -3e3,
+        high: 3e3,
+        good: [-1e3, 1e3],
+        at: rate,
+        colour: rates,
+        ticks: [-2500, -2e3, -1500, -500, 0, 500, 1500, 2e3, 2500]
+      }),
+      words("UP", 404, 170),
+      words("DN", 404, 450),
+      words("CTRL MODE", 610, 176),
+      note(manual ? "MAN" : "AUTO", 610, 204, "cyan", 70),
+      // no elevation is chosen: neither the panel's knob nor the flight management gives one yet
+      words("LAND ELEV", 610, 252),
+      value("-----", 600, 280, 78, "FT"),
+      line([[32, 498], [698, 498]], { width: 2 }),
+      words("OXY QTY 1", 176, 520),
+      line([[178, 760], [178, 540]], { width: 2 }),
+      box2(178, 560, 14, 90, { width: 2 }),
+      tip(174, 760 - OXYGEN * 2, 90, "white", 18),
+      value(String(OXYGEN), 92, 620, 56, "%"),
+      notes(600, 600, 156, [[
+        true,
+        on2(now.oxygenOff) ? "PAX OFF" : on2(now.masks) || high2 > MASKS ? "PAX ON" : "PAX AUTO",
+        "cyan"
+      ]])
+    ];
+  }
+
+  // src/mfd/sys_doors.ts
+  var AJAR = 1;
+  var X = 356;
+  function door(open2, y, way, lean, far = 126) {
+    const skin = X + way * far, colour = open2 ? "red" : "green";
+    const leaf = [[-lean, -18], [8 - lean, -18], [8 + lean, 18], [lean, 18]];
+    return [
+      shape(leaf.map(([out, down3]) => [skin + way * out, y + down3]), { colour, fill: colour, width: 1 }),
+      open2 && note("OPEN", skin + way * 74, y, "red")
+    ];
+  }
+  function doors(now) {
+    const open2 = [now.door0, now.door1, now.door2].map((way) => way > AJAR);
+    return [
+      shape([
+        [X, 70],
+        [X + 102, 124],
+        [X + 126, 176],
+        [X + 126, 640],
+        [X + 78, 750],
+        [X - 78, 750],
+        [X - 126, 640],
+        [X - 126, 176],
+        [X - 102, 124]
+      ]),
+      line([[X - 126, 236], [X + 126, 236]]),
+      line([[X - 126, 640], [X + 126, 640]]),
+      words("COCKPIT", X, 134),
+      words("HATCH", X - 42, 186, { align: "right" }),
+      // the hatch in the cockpit's roof does not open in this aircraft
+      box2(X - 22, 164, 44, 44, { colour: "green", fill: "green" }),
+      words("C\nA\nB\nI\nN", X, 384),
+      words("BAGGAGE", X, 698),
+      door(open2[0], 284, -1, -10),
+      words("PAX", X - 100, 284, { align: "left" }),
+      door(on2(now.exit2), 284, 1, -10),
+      words("EMERG", X + 100, 284, { align: "right" }),
+      door(on2(now.exit1), 578, -1, -10),
+      words("EMERG", X - 100, 578, { align: "left" }),
+      door(open2[2], 578, 1, -10),
+      words("SERVICE", X + 100, 578, { align: "right" }),
+      door(open2[1], 692, -1, 10, 106)
+    ];
+  }
+
+  // src/mfd/sys_ecs.ts
+  var SHOWN2 = [12, 35];
+  var IDLE = 75;
+  var inside = (now, knob, packs) => packs ? 16 + clamp(knob, 0, 100) * 0.14 : (22 + now.outside) / 2;
+  function degrees(heat3, manual, y) {
+    const seen2 = !manual && heat3 >= SHOWN2[0] && heat3 <= SHOWN2[1];
+    return value(seen2 ? heat3.toFixed(0) : "---", 354, y, 54, "\xB0C");
+  }
+  function ecs(now) {
+    const runs = pair(now, "burning"), taps = pair(now, "bleed"), off = pair(now, "packOff"), cross = on2(now.crossBleed);
+    const taken = [0, 1].map((i) => on2(taps[i]) && on2(runs[i])), supply = [0, 1].map((i) => taken[i] || cross && taken[1 - i]);
+    const packs = [0, 1].map((i) => supply[i] && !on2(off[i])), any = packs.some(Boolean);
+    const colour = (flows) => flows ? "green" : "white";
+    return [
+      note(on2(now.high) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
+      box2(236, 50, 236, 214, { width: 2 }),
+      line([[236, 157], [472, 157]], { width: 2 }),
+      words("COCKPIT", 354, 70),
+      degrees(inside(now, now.cockpitKnob, any), on2(now.cockpitManual), 98),
+      words("CABIN", 354, 177),
+      degrees(inside(now, now.cabinKnob, any), on2(now.cabinManual), 205),
+      line([[102, 364], [624, 364]], { colour: colour(any) }),
+      line([[200, 364], [200, 206], [222, 206]], { colour: colour(any) }),
+      tip(234, 206, 90, colour(any)),
+      line([[514, 364], [514, 114], [488, 114]], { colour: colour(any) }),
+      tip(474, 114, 270, colour(any)),
+      line([[102, 474], [624, 474]], { colour: colour(cross && (taken[0] || taken[1])) }),
+      words("X-BLEED", 363, 434),
+      valve(363, 474, cross, "level", "green", 24),
+      [0, 1].map((i) => {
+        const x = i ? 624 : 102, way = i ? -1 : 1, high2 = taken[i] && pair(now, "nh")[i] < IDLE, open2 = !on2(off[i]);
+        return [
+          line([[x, 364], [x, 474]], { colour: colour(packs[i]) }),
+          line([[x, 474], [x, 670]], { colour: colour(taken[i]) }),
+          line([[x, 670], [x, 704]], { colour: colour(taken[i] && !high2) }),
+          line([[x, 666], [x + way * 96, 666], [x + way * 96, 704]], { colour: colour(high2) }),
+          valve(x, 422, open2, "up", open2 ? "green" : "white", 24),
+          words(i ? "RH PACK" : "LH PACK", x + way * 34, 422, { align: i ? "right" : "left" }),
+          valve(x, 604, on2(taps[i]), "up", on2(taps[i]) ? "green" : "white", 24),
+          valve(x + way * 50, 666, high2, "level", high2 ? "green" : "white", 20),
+          words("LP", x, 720),
+          words("HP", x + way * 96, 720),
+          words(i ? "RH" : "LH", x + way * 48, 746)
+        ];
+      }),
+      words("BLEED", 363, 720)
+    ];
+  }
+
+  // src/mfd/sys_electr.ts
+  var DC = [18, 32];
+  var AC = [98, 132];
+  var LOW = [16, 30];
+  var LOAD = 400;
+  var SPINS = 60;
+  var good = (volts3, [low, high2]) => volts3 > low && volts3 <= high2;
+  function power(now) {
+    const spins = pair(now, "np"), runs = pair(now, "burning"), off = pair(now, "altOff");
+    const alternators = [0, 1].map((i) => on2(runs[i]) && spins[i] > SPINS && !on2(off[i])), tie2 = on2(now.acTie);
+    const phases = [0, 1].map((i) => alternators[i] || tie2 && alternators[1 - i] ? 115 : 0);
+    const feeds = Math.round(now.tru), tru = feeds < 1 ? phases[0] > 0 : feeds > 1 ? phases[1] > 0 : phases.some(Boolean);
+    return { alternators, phases, tru, inverters: pair(now, "invOff").map((one) => !on2(one) && good(now.bus, DC)) };
+  }
+  var bus = (x, y, long2, healthy) => [0, 7].map((down3) => line([[x - long2 / 2, y + down3], [x + long2 / 2, y + down3]], { colour: healthy ? "green" : "amber", width: 3 }));
+  var volts = (now, x, y, limits, places = 0, wide = 48) => value(now.toFixed(places), x, y, wide, "V", good(now, limits) ? "white" : "amber");
+  function tie(x, y, closed) {
+    const colour = closed ? "white" : "green";
+    return [
+      shape([[x - 13, y - 13], [x + 13, y - 13], [x + 13, y + 13], [x - 13, y + 13]], { colour, fill: "black" }),
+      line(closed ? [[x - 12, y], [x + 12, y]] : [[x, y - 12], [x, y + 12]], { colour, width: 3 })
+    ];
+  }
+  function direct(now) {
+    const dc = clamp(now.bus, 0, 99), healthy = good(dc, DC), extra = pair(now, "extraOff");
+    const [turning3, amps, switched, runs] = [
+      pair(now, "generating"),
+      pair(now, "amps"),
+      pair(now, "generator"),
+      pair(now, "burning")
+    ];
+    return [
+      words("DC-POWER", 342, 44),
+      ["NON-ESS1", "1", "2", "NON-ESS2"].map((name, i) => {
+        const x = [88, 206, 478, 596][i], fed = healthy && !(i === 0 && on2(extra[0]) || i === 3 && on2(extra[1]));
+        return [words(name, x, 62), bus(x, 78, i % 3 ? 62 : 92, fed), line([[x, 86], [x, 158]])];
+      }),
+      words("ESSENTIAL", 342, 94),
+      bus(342, 110, 96, healthy),
+      line([[206, 113], [280, 113]]),
+      tip(290, 113, 90),
+      line([[478, 113], [404, 113]]),
+      tip(394, 113, 270),
+      volts(dc, 148, 134, DC, 1, 58),
+      volts(dc, 526, 134, DC, 1, 58),
+      line([[88, 158], [596, 158]], { width: 5 }),
+      tie(342, 158, on2(now.dcTie)),
+      [0, 1].map((i) => {
+        const x = i ? 596 : 88, load = Math.max(0, amps[i]);
+        return [
+          line([[x, 158], [x, 306]]),
+          value(load.toFixed(0), x, 218, 56, "A", load > LOAD ? "amber" : "white"),
+          // not a failure on the ground with a standing engine
+          notes(x, 248, 0, [[!on2(turning3[i]) && on2(switched[i]) && (on2(runs[i]) || !on2(now.ground)), "FAIL", "amber"]]),
+          words(i ? "GEN RH" : "GEN LH", x, 322)
+        ];
+      }),
+      pair(now, "battery").map((closed, i) => [
+        line([[i ? 478 : 206, on2(closed) ? 158 : 250], [i ? 478 : 206, 306]]),
+        words(`BATT ${i + 1}`, i ? 478 : 206, 322)
+      ]),
+      on2(now.ground) && [
+        line([[300, 158], [300, 306]]),
+        note(on2(now.external) ? "ON" : "OFF", 300, 278, "cyan", 46),
+        words("EXT", 300, 322)
+      ]
+    ];
+  }
+  function alternating2(now) {
+    const { alternators, phases, inverters, tru } = power(now), y = 446;
+    const wire = [line([[130, 544], [394, 544]]), line([[554, 544], [424, 544]])];
+    return [
+      line([[32, 346], [698, 346]], { width: 2 }),
+      words("AC-POWER", 342, 368),
+      [0, 1].map((i) => {
+        const x = i ? 596 : 88, healthy = good(phases[i], AC);
+        return [
+          words(`BUS ${i + 1}`, x, 380),
+          bus(x, 397, 76, healthy),
+          line([[x, 405], [x, 526]]),
+          [0, 1, 2].map((phase) => volts(phases[i], i ? 500 : 178, 374 + phase * 26, AC)),
+          !alternators[i] && note("FAIL", x, 484, "amber")
+        ];
+      }),
+      line([[88, y], [596, y]]),
+      tie(342, y, on2(now.acTie)),
+      wire,
+      words("ALT LH", 88, 544),
+      words("ALT RH", 596, 544),
+      // the transformer rectifier feeds the essential direct current bus
+      shape([[388, 528], [430, 528], [430, 560], [388, 560]], { fill: "black", colour: tru ? "green" : "white" }),
+      words("TRU", 409, 544),
+      line([[409, 528], [409, 516]], { colour: tru ? "green" : "white" }),
+      tip(409, 505, 0, tru ? "green" : "white"),
+      words("ESS-DC", 409, 490),
+      !tru && note("FAIL", 350, 578, "amber"),
+      [0, 1].map((i) => {
+        const x = i ? 608 : 76, near = i ? 490 : 186, runs = inverters[i];
+        const low = inverters.some(Boolean) ? 26 : 0;
+        return [
+          volts(runs ? 115 : 0, x, 630, AC),
+          bus(x, 650, 76, runs),
+          volts(low, near, 630, LOW, 0, 40),
+          bus(near, 650, 66, good(low, LOW)),
+          line([[near, 658], [near, 676]]),
+          line([[x, 658], [x, 722]]),
+          !runs && note("FAIL", x, 704, "amber"),
+          words(`INV ${i + 1}`, x, 738)
+        ];
+      }),
+      line([[76, 676], [608, 676]]),
+      [186, 490].map((x) => ring(x, 676, 2, { fill: "white" }))
+    ];
+  }
+  var electr = (now) => [direct(now), alternating2(now)];
+
+  // src/mfd/sys_engine.ts
+  var KILOGRAMS = 0.45359237;
+  var LOW2 = 5;
+  var XS = [138, 366];
+  var spool = (nh) => clamp(nh * 1.35 - 33.3, 0, 110);
+  function rating(now) {
+    const thin = Math.pow(Math.max(0.1, 1 - clamp(now.altitude, -1e3, 4e4) * 68756e-10), 5.2559);
+    const warm = (clamp(now.outside, -80, 60) + 273.15) / 288.15;
+    const mode2 = on2(now.ground) || now.lever > 0 && now.vertical > 300 ? "T/O" : now.vertical > 300 ? "CLB" : "CRZ";
+    return { mode: mode2, torque: Math.min(100, 128.5 * Math.pow(thin, 0.75) / Math.pow(warm, 1.2)) };
+  }
+  function gauge2({ x, y, at, low, high: high2, colour, marks: marks2, good: good2 }) {
+    const place = (value2) => x - 66 + clamp((value2 - low) / (high2 - low), 0, 1) * 132;
+    return [
+      line([[x - 66, y - 8], [x - 66, y], [x + 66, y], [x + 66, y - 8]], { width: 2 }),
+      marks2.map((mark2) => line([[place(mark2), y - 8], [place(mark2), y]], { width: 2 })),
+      box2(place(good2[0]), y - 8, place(good2[1]) - place(good2[0]), 8, { width: 2 }),
+      tip(place(at), y + 4, 0, colour, 13)
+    ];
+  }
+  function engine2(now) {
+    const nh = pair(now, "nh"), runs = pair(now, "burning"), rate = rating(now);
+    const row2 = (name, y, unit2, values, places, limits, last) => [
+      words(name, 240, y),
+      values.map((one, i) => value(one.toFixed(places), XS[i] - 22, y, 76, unit2, band(one, limits, last)))
+    ];
+    const starting = nh.map((speed) => speed < 64);
+    return [
+      row2("TQ", 62, "%", pair(now, "tq"), 1, [[100.05, "white"], [115, "amber"]], "red"),
+      row2("NP", 102, "%", pair(now, "np"), 1, [[26.9, "white"], [46.2, "amber"], [102.5, "white"]], "red"),
+      words("ITT", 240, 142),
+      pair(now, "itt").map((heat3, i) => value(
+        heat3.toFixed(0),
+        XS[i] - 22,
+        142,
+        76,
+        "\xB0C",
+        band(heat3, [[800, "white"], [starting[i] ? 950 : 850, "amber"]], "red")
+      )),
+      row2("NH", 182, "%", nh, 1, [[64, "amber"], [102.7, "white"]], "red"),
+      row2("NL", 222, "%", nh.map(spool), 1, [[104, "white"]], "red"),
+      // the blades are below their finest pitch in flight: estimate for the model's propeller
+      pair(now, "blade").map((pitch, i) => runs[i] > 0.5 && pitch < 10 && note("B", XS[i], 262, "white")),
+      words("OIL\nTEMP", 240, 306),
+      pair(now, "oilHeat").map((heat3, i) => {
+        const colour = band(heat3, [[45, "amber"], [115.5, "white"], [125.5, "amber"]], "red");
+        return [
+          value(heat3.toFixed(0), XS[i] - 22, 304, 76, "\xB0C", colour),
+          gauge2({ x: XS[i] - 4, y: 336, at: heat3, low: -54, high: 150, colour, marks: [115, 125], good: [45, 115] })
+        ];
+      }),
+      words("OIL\nPRSS", 240, 386),
+      pair(now, "oilPress").map((press, i) => {
+        const colour = band(press, [[40, "red"], [55, nh[i] > 75 ? "amber" : "white"], [65.5, "white"]], "amber");
+        return [
+          value(press.toFixed(0), XS[i] - 22, 384, 76, "PSI", colour),
+          gauge2({ x: XS[i] - 4, y: 416, at: press, low: 0, high: 75, colour, marks: [40, 70], good: [55, 65] })
+        ];
+      }),
+      XS.map((x, i) => {
+        const side2 = i + 1, open2 = on2(now[`valve${side2}`]), feed2 = now[`feed${side2}`];
+        return [
+          line([[x, 470], [x, 706]], { colour: open2 ? "green" : "white" }),
+          on2(now[`igniting${side2}`]) && note("IGN", x, 466, "cyan"),
+          value((now[`flow${side2}`] * KILOGRAMS).toFixed(0), x, 526, 74),
+          runs[i] > 0.5 && feed2 < LOW2 && note("PRSS LOW", x, 580, "amber"),
+          valve(x, 648, open2, "up", open2 ? "green" : "amber", 25),
+          words("FUEL", x, 726)
+        ];
+      }),
+      words("FF KG/HR", 252, 526),
+      line([[466, 44], [466, 758]], { colour: "white", width: 2 }),
+      line([[466, 280], [698, 280]], { width: 2 }),
+      words("TQ OF DAY", 482, 62, { align: "left" }),
+      words("OAT", 566, 102, { align: "right" }),
+      value(now.outside.toFixed(0), 622, 102, 96, "\xB0C"),
+      words("A", 582, 102),
+      words("ALTITUDE", 566, 138, { align: "right" }),
+      value(nearest(now.altitude, 10).toFixed(0), 622, 138, 96, "FT"),
+      words("MAX TQ", 482, 182, { align: "left" }),
+      words("ALLOW", 566, 214, { align: "right" }),
+      value(rate.torque.toFixed(1), 622, 214, 96, "%"),
+      words("A", 582, 214),
+      words("MODE", 566, 250, { align: "right" }),
+      note(rate.mode, 606, 250, "cyan", 64)
+    ];
+  }
+
+  // src/mfd/sys_flight.ts
+  var FULL = 34;
+  var FLAPS = [0, 12, 20, 32];
+  var DEGREE = 4.4;
+  var HINGE = 617;
+  var LIMITED = 160;
+  var START = 4;
+  var STOP = 30;
+  var SPOILER = 68;
+  var block = (x, wide, hinge, up, colour = "cyan") => box2(x, Math.min(hinge, hinge - up), wide, Math.abs(up), { colour, fill: colour, width: 1 });
+  function surfaces(now) {
+    const lift = clamp(now.elevator, -100, 100) / 100 * FULL, turn2 = clamp(now.rudder, -100, 100) / 100 * 48;
+    const [left5, right3] = [-now.aileron1, now.aileron2].map((up) => clamp(up, -100, 100) / 100 * FULL);
+    const stops = (xs, y) => xs.map((x) => [-1, 1].map((way) => line([[x - 7, y + way * (FULL + 4)], [x + 7, y + way * (FULL + 4)]])));
+    return [
+      words("LH", 52, 48),
+      words("RH", 678, 48),
+      block(222, 92, 103, lift),
+      block(370, 92, 103, lift),
+      stops([214, 470], 103),
+      line([[196, 103], [488, 103]]),
+      line([[314, 103], [370, 103]], { width: 6 }),
+      words("ELEVATOR", 188, 103, { align: "right" }),
+      box2(Math.min(342, 342 + turn2), 168, Math.abs(turn2), 88, { colour: "cyan", fill: "cyan", width: 1 }),
+      line([[342, 60], [342, 316]]),
+      words("RUDDER", 280, 212, { align: "right" }),
+      [-1, 1].map((way) => line([[342 + way * 52, 256], [342 + way * 52, 268]])),
+      block(68, 130, 292, left5),
+      block(494, 130, 292, right3),
+      stops([60, 632], 292),
+      line([[52, 292], [640, 292]]),
+      line([[198, 292], [494, 292]], { width: 6 }),
+      words("AILERON", 130, 240)
+    ];
+  }
+  function trims2(now) {
+    const x = 234, y = 468, [roll, turn2] = [now.aileronTrim * 0.4, now.rudderTrim * 0.74].map((way, i) => clamp(way, i ? -74 : -40, i ? 74 : 40));
+    const nose = 440 - clamp(now.elevatorTrim * 10, -100, 100) * 0.68;
+    const curve = (radius) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map((angle2) => polar(x, y, angle2, radius));
+    return [
+      words("TRIM", 118, 386),
+      shape([...curve(102), ...curve(92).reverse()], { width: 2 }),
+      [-40, -20, 0, 20, 40].map((angle2) => line([polar(x, y, angle2, 92), polar(x, y, angle2, 102)], { width: 2 })),
+      [polar(x, y, roll, 90)].map(([tx, ty]) => tip(tx, ty, 0)),
+      words("AIL", x, 420),
+      box2(160, 458, 148, 9, { width: 2 }),
+      [-1, 0, 1].map((tick) => line([[x + tick * 37, 458], [x + tick * 37, 467]], { width: 2 })),
+      tip(x + turn2, 470, 0),
+      words("RUD", x, 500),
+      box2(363, 372, 9, 136, { width: 2 }),
+      box2(364, 412, 7, 40, { colour: "green", fill: "green", width: 1 }),
+      [..."ELEV"].map((letter, i) => words(letter, 332, 404 + i * 26)),
+      words("NU", 408, 382),
+      words("ND", 408, 500),
+      tip(361, nose, 90),
+      tip(374, nose, 270)
+    ];
+  }
+  function flaps2(now) {
+    const angles = pair(now, "flap"), wanted = FLAPS[clamp(Math.round(now.lever), 0, 3)];
+    const colours = angles.map((angle2) => Math.abs(angle2 - wanted) < 1 ? "cyan" : "amber");
+    const spoiler = (up) => clamp((up * STOP / 100 - START) / (STOP - START), 0, 1) * SPOILER;
+    const [left5, right3] = [spoiler(-now.aileron1), spoiler(now.aileron2)], y = (angle2) => HINGE + angle2 * DEGREE;
+    return [
+      block(76, 54, HINGE, left5),
+      block(548, 54, HINGE, right3),
+      words("ROLL", 103, 534),
+      words("ROLL", 575, 534),
+      [103, 575].map((x) => line([[x - 30, 547], [x + 30, 547]], { width: 2 })),
+      [252, 372].map((x, i) => block(x, 70, HINGE, -clamp(angles[i], 0, 34) * DEGREE, colours[i])),
+      line([[66, HINGE], [628, HINGE]]),
+      words("FLAPS", 347, 600),
+      FLAPS.slice(1).map((angle2) => [
+        words(String(angle2), 347, y(angle2), { size: 15 }),
+        [-1, 1].map((way) => line([[347 + way * 15, y(angle2)], [347 + way * 23, y(angle2)]], { width: 2 }))
+      ]),
+      angles.map((angle2, i) => value(
+        String(Math.round(angle2)),
+        i ? 508 : 186,
+        706,
+        50,
+        "\xB0",
+        colours[i] === "cyan" ? "white" : "amber"
+      ))
+    ];
+  }
+  function flightControl(now) {
+    const { ias } = now, free2 = on2(now.rudderFree), [left5, right3] = pair(now, "flap");
+    return [
+      surfaces(now),
+      trims2(now),
+      flaps2(now),
+      notes(560, 172, 230, [
+        [free2, "RUDDER MAN UNLIMIT", "cyan"],
+        [free2 && ias >= LIMITED, "RUDDER NOT LIMITED", "amber"],
+        [!free2 && ias >= LIMITED, "RUDDER LIMITED", "cyan"]
+      ]),
+      Math.abs(left5 - right3) > 3 && note("FLAP ASYM", 347, 560, "amber", 150),
+      ring(342, 292, 3, { fill: "white" })
+    ];
+  }
+
+  // src/mfd/sys_fuel.ts
+  var MIDDLE3 = 362;
+  var XS2 = [97, 627];
+  var CROSS = 432;
+  var FLOOR = 640;
+  var SIDES = [1, 2];
+  var FEEDER_LOW = 77;
+  var SHAPES = [["feeder", 44, 124, 578, 568], ["outer", 124, 226, 568, 555], ["inner", 226, 354, 555, 555]];
+  var tankHeat = (now) => clamp(now.outside + 0.6 * Math.max(0, 15 - now.outside) * 0.6, -60, 60);
+  var feedHeat = (now, runs) => clamp(tankHeat(now) + (runs ? 32 : 0), -60, 90);
+  function tanks(now, which) {
+    const mirror = (x) => which === 1 ? x : 2 * MIDDLE3 - x, whole = quantity(now, which);
+    const parts = split(whole != null ? whole : 0), low = parts.feeder < FEEDER_LOW;
+    return SHAPES.map(([name, outside, inside4, far, near]) => {
+      const full = clamp(parts[name] / TANKS[name], 0, 1), top4 = (roof) => FLOOR - (FLOOR - roof) * full;
+      const colour = name === "feeder" && low ? "amber" : "white";
+      const body = (roofs, how) => shape([
+        [mirror(outside), FLOOR],
+        [mirror(outside), roofs[0]],
+        [mirror(inside4), roofs[1]],
+        [mirror(inside4), FLOOR]
+      ], how);
+      return [
+        full > 0 && body([top4(far), top4(near)], { fill: "cyan", bare: true }),
+        body([far, near], { width: 2 }),
+        value(
+          whole === void 0 ? "---" : parts[name].toFixed(0),
+          mirror((outside + inside4) / 2),
+          618,
+          name === "feeder" ? 48 : 62,
+          "",
+          colour
+        )
+      ];
+    });
+  }
+  function feed(now, which) {
+    const x = XS2[which - 1], open2 = on2(now[`valve${which}`]), runs = on2(now[`burning${which}`]);
+    const heat3 = feedHeat(now, runs), colour = runs && open2 ? "green" : "white", press = now[`feed${which}`], electric = on2(now[`pump${which}`]);
+    const jetOff = on2(now[`jetOff${which}`]), inside4 = which === 1 ? 1 : -1;
+    const jet = !jetOff && runs;
+    return [
+      words(which === 1 ? "LH\nENG" : "RH\nENG", x, 58),
+      line([[x, 112], [x, 566]], { colour }),
+      tip(x, 106, 0, colour, 18),
+      value(heat3.toFixed(0), x + inside4 * 74, 144, 54, "\xB0C", band(heat3, [[3, "amber"], [58, "white"]], "amber")),
+      runs && press < LOW2 && note("PRSS LOW", x, 252, "amber", 116),
+      valve(x, 334, open2, "up", open2 ? "green" : "amber", 27),
+      note(electric ? "ELPMP ON" : "ELPMP OFF", x, 482, "cyan", 128),
+      note(jet ? "JETPMP ON" : "JETPMP OFF", x, 508, jet ? "cyan" : "amber", 128)
+    ];
+  }
+  function fuel(now) {
+    const way = Math.round(clamp(now.crossFeed, 0, 2)) - 1, apu = on2(now.apu), branch = apu ? "green" : "white";
+    const [left5, right3] = [quantity(now, 1), quantity(now, 2)], heat3 = tankHeat(now);
+    const sum = left5 === void 0 || right3 === void 0 ? void 0 : left5 + right3;
+    const told = (kilograms) => kilograms === void 0 ? "----" : kilograms.toFixed(0);
+    return [
+      SIDES.map((which) => {
+        const x = which === 1 ? 262 : 462;
+        return [
+          value((now[`flow${which}`] * KILOGRAMS).toFixed(0), x, 58, 70),
+          value(used(now, which).toFixed(0), x, 86, 70)
+        ];
+      }),
+      words("FF KG/HR\nUSED KG", MIDDLE3, 59),
+      // the cross line and the branch to the auxiliary power unit behind it
+      line([[XS2[0], CROSS], [XS2[1], CROSS]], { colour: "green" }),
+      line([[440, CROSS], [440, 262]], { colour: branch }),
+      tip(440, 252, 0, branch, 18),
+      words("APU", 440, 232),
+      valve(440, 334, apu, "up", branch, 27),
+      words("X-FEED", MIDDLE3 - 6, 390),
+      valve(MIDDLE3, CROSS, way !== 0, "level", "green", 27),
+      // closed the arrow points up, open to the side that gets the fuel: PDF page 379
+      tip(MIDDLE3 + way * 25, CROSS - (way ? 0 : 25), way < 0 ? 270 : way ? 90 : 0, "green", 15),
+      SIDES.map((which) => [feed(now, which), tanks(now, which)]),
+      words(on2(now.calculated) ? "TOTAL QTY CALC" : "TOTAL QTY", MIDDLE3, 662),
+      value(told(left5), 238, 690, 74, "KG", "white", true),
+      value(told(sum), MIDDLE3, 690, 74),
+      value(told(right3), 486, 690, 74, "KG"),
+      words("PRESEL QTY", 316, 721, { align: "right" }),
+      value("----", MIDDLE3, 721, 74, "KG"),
+      words("TANK TEMP.", 316, 752, { align: "right" }),
+      value(heat3.toFixed(0), MIDDLE3, 752, 74, "\xB0C", band(heat3, [[-38, "amber"], [55, "white"]], "amber"))
+    ];
+  }
+
+  // src/mfd/sys_hydr.ts
+  var NOMINAL = 3e3;
+  var GOOD = [1813, 3191];
+  var HOT = 400;
+  function hydraulics(now) {
+    const main = !on2(now.mainOff) && power(now).phases.some(Boolean), wanted = Math.round(now.standby);
+    const standby2 = now.bus > 18 && (wanted > 1 || wanted === 1 && !main && !on2(now.ground));
+    const press = main || standby2 ? NOMINAL : 0;
+    const spoilersOnly = now.priority > 1.5 || now.priority > 0.5 && press < GOOD[0];
+    return { main, standby: standby2, press, spoilersOnly, heat: clamp(now.outside + (press ? 45 : 0), -60, 200) };
+  }
+  var brakes = (now) => [now.brake1, now.brake1 * 1.06, now.brake2 * 1.06, now.brake2].map((heat3) => clamp(heat3, -60, 1200));
+  var user = (text, x, y, wide, high2) => [
+    box2(x - wide / 2, y - high2 / 2, wide, high2, { colour: "cyan", width: 2, fill: "black" }),
+    words(text, x, y - (text.split("\n").length - 1) * 12)
+  ];
+  function brake(x, heat3, outside) {
+    const y = (degrees2) => 742 - clamp(degrees2 / 600, 0, 1) * 102, colour = heat3 > HOT ? "amber" : "white";
+    return [
+      box2(x - 6, 640, 12, 102, { width: 2 }),
+      line([[x - 6, y(HOT)], [x + 6, y(HOT)]], { width: 2, colour: "amber" }),
+      tip(x + outside * 8, y(heat3), outside < 0 ? 90 : 270, colour, 12),
+      value(heat3.toFixed(0), x + outside * 80, 690, 52, "\xB0C", colour)
+    ];
+  }
+  function hydr(now) {
+    const { main, standby: standby2, press, spoilersOnly, heat: heat3 } = hydraulics(now), flow = press ? "green" : "white";
+    const heats = brakes(now), parked = on2(now.parking), beyond2 = spoilersOnly || !press ? "white" : "green";
+    const psi = press > GOOD[0] && press < GOOD[1] ? "white" : "amber";
+    const warm = band(heat3, [[100.1, "white"], [135.1, "amber"]], "red");
+    const y = (share2) => 432 - clamp(share2, 0, 1) * 132;
+    return [
+      line([[104, 122], [104, 172], [400, 172], [400, 100]], { colour: beyond2 }),
+      line([[264, 100], [264, 206]], { colour: beyond2 }),
+      line([[264, 206], [264, 452]], { colour: flow }),
+      line([[167, 246], [264, 246]], { colour: flow }),
+      line([[264, 452], [264, 545]], { colour: main ? "green" : "white" }),
+      line([[124, 545], [124, 452], [264, 452]], { colour: standby2 ? "green" : "white" }),
+      // the auxiliary system's own reservoir and hand pump
+      line([[420, 545], [420, 100]], { dash: [10, 8] }),
+      line([[420, 160], [582, 160], [582, 100]], { dash: [10, 8] }),
+      user("LDG GEAR\nFLAPS\nNWS", 104, 86, 126, 76),
+      user("NORMAL\nBRAKES", 264, 74, 110, 52),
+      user(`P-BRK
+${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
+      user("EMERG\nLDG GEAR", 582, 74, 126, 52),
+      value(String(NOMINAL), 264, 134, 64, "PSI"),
+      valve(264, 206, !spoilersOnly, "up", spoilersOnly ? "white" : "green", 26),
+      user("ROLL\nSPOILER", 104, 246, 126, 52),
+      words("PRSS", 232, 282),
+      words("TEMP", 298, 282),
+      box2(253, 300, 22, 132, { width: 2, fill: "black" }),
+      line([[264, 300], [264, 432]], { width: 2 }),
+      [GOOD[0], GOOD[1]].map((limit) => line([[253, y(limit / 4e3)], [264, y(limit / 4e3)]], { width: 2 })),
+      [100, 135].map((limit) => line([[264, y((limit + 60) / 220)], [275, y((limit + 60) / 220)]], { width: 2 })),
+      tip(250, y(press / 4e3), 90, psi),
+      tip(278, y((heat3 + 60) / 220), 270, warm),
+      value(press.toFixed(0), 142, 366, 64, "PSI", psi),
+      value(heat3.toFixed(0), 332, 366, 52, "\xB0C", warm),
+      notes(124, 496, 104, [
+        [now.standby < 0.5, "PMP OFF", "cyan"],
+        [now.standby > 1.5, "PMP MAN", "cyan"],
+        [standby2 && now.standby < 1.5, "PMP CONT", "cyan"]
+      ]),
+      notes(264, 496, 104, [[on2(now.mainOff), "PMP INOP", "cyan"], [!on2(now.mainOff) && !main, "PMP FAIL", "amber"]]),
+      words("STBY", 124, 562),
+      words("MAIN", 264, 562),
+      words("AUX", 420, 562),
+      notes(572, 204, 230, [[!on2(now.antiSkid), "ANTI SKID INOP", "cyan"], [on2(now.steeringOff), "NWS INOP", "cyan"]]),
+      line([[32, 588], [698, 588]], { width: 2 }),
+      words("LH", 48, 608),
+      words("RH", 682, 608),
+      words("BRAKE TEMP", 365, 608),
+      Math.max(...heats) > HOT && note("BRK TEMP HIGH", 365, 638, "amber"),
+      brake(152, heats[0], -1),
+      brake(188, heats[1], 1),
+      brake(522, heats[2], -1),
+      brake(558, heats[3], 1)
+    ];
+  }
+
+  // src/mfd/sys_ice.ts
+  var ICE = 1;
+  function boot(x, y, wide, high2, works) {
+    const [w, h, cut] = [wide / 2, high2 / 2, 6];
+    return shape(
+      [
+        [x - w + cut, y - h],
+        [x + w - cut, y - h],
+        [x + w, y - h + cut],
+        [x + w, y + h - cut],
+        [x + w - cut, y + h],
+        [x - w + cut, y + h],
+        [x - w, y + h - cut],
+        [x - w, y - h + cut]
+      ],
+      works ? { colour: "green", fill: "green" } : { fill: "black" }
+    );
+  }
+  function panes(now) {
+    const heats = pair(now, "screenOff").map((off) => !on2(off));
+    return [-1, 1].map((way, i) => {
+      const at = (x, y) => [355 + way * x, y], how = heats[i] ? { colour: "green" } : {};
+      return [
+        shape([at(0, 98), at(50, 124), at(34, 164), at(0, 144)], how),
+        shape([at(54, 128), at(76, 206), at(46, 196), at(38, 168)], how)
+      ];
+    });
+  }
+  function iceProtect(now) {
+    const cycle = Math.round(now.iceCycle), single = on2(now.iceSingle), runs = pair(now, "burning"), y = 490, pipe = 588;
+    const airfoil = single ? "SINGLE" : cycle < 1 ? "SLOW" : cycle > 1 ? "FAST" : "OFF";
+    const valves = pair(now, "bootsOff").map((off) => !on2(off)), air = [0, 1].map((i) => on2(runs[i]) && valves[i]);
+    const works = airfoil !== "OFF" && air.some(Boolean), flow = works ? "green" : "white";
+    return [
+      words("LH", 48, 58),
+      words("RH", 682, 58),
+      (now.ice > ICE || on2(now.iceTest)) && note("ICE DETECTED", 355, 68, "cyan"),
+      panes(now),
+      words("WSHLD", 355, 214),
+      words("PROP DE-ICER", 355, 268),
+      words("ENGINE DE-ICER", 355, 326),
+      words("AIRFOIL DE-ICER", 355, 402),
+      note(airfoil, 355, 430, "cyan", 84),
+      line([[68, y], [650, y]], { colour: flow }),
+      line([[355, y], [355, 706], [240, 706]], { colour: flow }),
+      line([[355, 706], [470, 706]], { colour: flow }),
+      line([[212, pipe], [498, pipe]], { colour: flow }),
+      tip(340, pipe, 90, flow),
+      tip(370, pipe, 270, flow),
+      [0, 1].map((i) => {
+        const way = i ? 1 : -1, x = (far) => 355 + way * far, side2 = i + 1;
+        const intake = on2(now[`intake${side2}`]), heat3 = Math.round(now[`propHeat${side2}`]) !== 1, horns = on2(now[`horns${side2}`]);
+        const bleed = on2(runs[i]) ? "green" : "white", colour = valves[i] ? "green" : "white";
+        return [
+          note(heat3 ? "ON" : "OFF", x(136), 268, "cyan", 52),
+          note(intake ? "ON" : "OFF", x(66), 352, "cyan", 52),
+          line([[x(143), 370], [x(143), pipe], [x(300), pipe]], { colour: bleed }),
+          boot(x(127), 350, 28, 56, intake && on2(runs[i])),
+          boot(x(159), 350, 28, 56, intake && on2(runs[i])),
+          [100, 198, 292].map((far) => boot(x(far), y, 64, 30, works)),
+          words("BLEED", x(276), 556),
+          tip(x(284), pipe, i ? 270 : 90, bleed),
+          // the engines' air is weak at a standstill only: no pressure of its own in the simulator
+          !on2(runs[i]) && note("PRSS LOW", x(216), pipe, "amber"),
+          ring(x(80), pipe, 24, { colour, fill: "black" }),
+          words("SOV", x(80), pipe, { colour }),
+          boot(x(58), 706, 52, 26, works),
+          boot(x(124), 706, 56, 26, horns)
+        ];
+      }),
+      boot(355, 650, 28, 52, works),
+      boot(355, 712, 28, 56, pair(now, "horns").some(on2))
+    ];
+  }
+
+  // src/mfd/sys_maint.ts
+  var left3 = { align: "left" };
+  var ROW3 = 25;
+  function heat2(now, chosen) {
+    brakes(now).forEach((degrees2, i) => {
+      chosen.hottest[i] = Math.max(chosen.hottest[i], degrees2);
+    });
+  }
+  function maintenance(now, { hottest }) {
+    const [outerLeft, innerLeft, innerRight, outerRight] = hottest, tru = !power(now).tru && !on2(now.ground);
+    const group = (title2, x, y, told = []) => [words(title2, x, y, left3), told.map((text, i) => words(text, x, y + (i + 1) * ROW3, __spreadProps(__spreadValues({}, left3), { colour: "amber" })))];
+    return [
+      group("FUEL", 44, 52),
+      group("FLIGHT CONTROLS", 400, 52),
+      group("ELECTR", 400, 176, tru ? ["TRU FAIL"] : []),
+      group("CPCS", 44, 226),
+      group("OXYGEN", 44, 326),
+      group("ICE PROTECT", 44, 400),
+      group("ENGINE", 400, 400),
+      group("HYDRAULICS", 44, 540),
+      words("MAX BRAKE TEMPERATURES", 44, 634, left3),
+      [["L INB", innerLeft], ["L OUT", outerLeft], ["R INB", innerRight], ["R OUT", outerRight]].map(([name, degrees2], i) => [
+        words(name, 44, 662 + i * 27, left3),
+        words(`${Math.max(0, Math.round(degrees2))} \xB0C`, 210, 662 + i * 27, { align: "right" })
+      ])
+    ];
+  }
+  var bits = (value2) => Math.min(65535, Math.max(0, Math.round(value2))).toString(2).padStart(16, "0").replace(/(.{4})(?=.)/g, "$1 ");
+  function sensors(now) {
+    var _a, _b;
+    const [one, two] = [split((_a = quantity(now, 1)) != null ? _a : 0), split((_b = quantity(now, 2)) != null ? _b : 0)];
+    const shut = (way) => way > 1 ? 0 : 1;
+    const doors2 = [now.door0, now.door1, now.door2, now.exit1, now.exit2].reduce((sum, way, i) => sum + shut(way) * 2 ** i, 0);
+    const boxes = (labels, first) => labels.split(" ").map((label2, i) => [label2, i ? 1 : first]);
+    const list = (title2, x, y, rows) => [
+      words(`${title2}:
+LBL`, x, y, left3),
+      rows.map(([label2, value2], i) => [
+        words(label2, x, y + (i + 2) * 24, left3),
+        words(bits(value2), x + 50, y + (i + 2) * 24, __spreadProps(__spreadValues({}, left3), { narrow: 0.85 }))
+      ])
+    ];
+    return [
+      line([[366, 44], [366, 762]], { width: 2 }),
+      list("L FUEL QTY", 40, 52, [
+        ["261", one.inner],
+        ["262", one.outer],
+        ["263", one.feeder],
+        ["265", one.inner + one.outer + one.feeder],
+        ["272", 8193],
+        ["273", 1],
+        ["275", 1]
+      ]),
+      list("R FUEL QTY", 380, 52, [
+        ["256", two.inner],
+        ["257", two.outer],
+        ["260", two.feeder],
+        ["264", two.inner + two.outer + two.feeder],
+        ["270", 1],
+        ["271", 1]
+      ]),
+      list("CPCS CONTROLLER", 40, 292, [["057", now.cabinAltitude]]),
+      list("GPWS", 380, 268, [["350", 987], ["351", 1]]),
+      list("L PROXI BOX", 40, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2)),
+      list("R PROXI BOX", 380, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2))
+    ];
+  }
+
+  // src/mfd/systems.ts
+  var DRAWN = {
+    "FLIGHT CONTROL": flightControl,
+    HYDR: hydr,
+    ENGINE: engine2,
+    FUEL: fuel,
+    ELECTR: electr,
+    ECS: ecs,
+    "ICE PROTECT": iceProtect,
+    "CPCS OXYGEN": cabin2,
+    DOORS: doors,
+    "SYS MAINT": maintenance,
+    "SENSOR DATA": sensors
+  };
+  function system2(now, chosen) {
+    heat2(now, chosen);
+    if (chosen.page === "SENSOR DATA" && now.ground < 0.5) chosen.page = void 0;
+    return chosen.page && DRAWN[chosen.page](now, chosen);
+  }
+
+  // src/mfd/self_test.ts
+  var FIGURES = 4;
+  function tested(now, { menu, held, heldFor }) {
+    if (menu !== "TEST" || held !== 4) return now;
+    return heldFor < FIGURES ? __spreadProps(__spreadValues({}, now), {
+      wpId: now.wpId || "TEST",
+      wpDistance: 100,
+      wpTime: 3600,
+      groundSpeed: 250,
+      gpsCdi: -63,
+      cdi1: -51,
+      cdi2: -51
+    }) : __spreadProps(__spreadValues({}, now), { failHeading: 1, failNav: 1 });
+  }
+
+  // src/mfd/mfd.ts
+  var BEARINGS2 = ["VOR", "ADF", "FMS", "OFF"];
+  var Chosen = class {
+    constructor(side2) {
+      this.right = new Source(2);
+      this.keys = [new Press(), new Press()];
+      this.bearings = ["VOR", "VOR"];
+      this.side = side2;
+    }
+    update(now) {
+      this.right.update(now.vlKey, now.fmsKey);
+      [now.bearing1, now.bearing2].forEach((key, i) => {
+        if (this.keys[i].pressed(key)) this.bearings[i] = BEARINGS2[(BEARINGS2.indexOf(this.bearings[i]) + 1) % 4];
+      });
+      const left5 = on2(now.gps) ? "FMS" : 1, right3 = this.right.nav, mine = this.side === 2;
+      const preview = mine ? this.right.preview ? 2 : void 0 : left5 === "FMS" && on2(now.has1) && on2(now.loc1) ? 1 : void 0;
+      return { nav: mine ? right3 : left5, preview, same: left5 === right3, bearings: this.bearings };
+    }
+  };
+  function mfd(side2, page) {
+    return display({
+      width: 730,
+      height: 895,
+      rate: 12,
+      sources: sources(side2),
+      samples: SAMPLES2,
+      dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
+      start: () => ({ controls: new Controls(side2, page), panel: new Chosen(side2), clock: 0 }),
+      step(now, memory, seconds) {
+        const { controls, panel } = memory, { chosen } = controls;
+        memory.clock = (memory.clock + seconds) % 3600;
+        const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
+        const parts = system2(now, chosen);
+        return {
+          send,
+          menu,
+          parts: parts && flat(parts),
+          nav: parts ? void 0 : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock))
+        };
+      },
+      draw(pen, { menu, parts, nav }) {
+        if (parts) paint(pen, parts);
+        else if (nav) drawNavigation(pen, nav);
+        drawMenu2(pen, menu);
+      }
+    });
+  }
+
+  // src/pfd/flash.ts
+  var Flash = class {
+    constructor(lasting2 = 5) {
+      this.gone = 0;
+      this.lasting = lasting2;
+    }
+    /** Whether it is lit now. */
+    lit(active2, seconds) {
+      if (!active2) {
+        this.gone = 0;
+        return false;
+      }
+      this.gone += seconds;
+      return this.gone >= this.lasting || blink(this.gone);
+    }
+  };
+  var Setting = class {
+    constructor() {
+      this.known = false;
+    }
+    read(value2, ground3) {
+      if (this.first === void 0) {
+        this.first = value2;
+        this.known = !ground3;
+      }
+      this.known || (this.known = value2 !== this.first);
+      return this.known ? value2 : void 0;
+    }
+  };
+  function wheels(value2, turn2, from, count) {
+    const found = [];
+    let carry = Math.max(0, (value2 % turn2 - from) / (turn2 - from)), rest = Math.floor(value2 / turn2);
+    for (let i = 0; i < count; i++) {
+      const digit = rest % 10;
+      found.unshift({ digit, roll: carry });
+      if (digit !== 9) carry = 0;
+      rest = Math.floor(rest / 10);
+    }
+    return found;
+  }
+
+  // src/pfd/layout.ts
+  var BALL = { x: 350, y: 290, r: 178, degree: 6.8 };
+  var FLAT2 = BALL.r * Math.sin(Math.PI / 3);
+  var TAPE = { top: 98, bottom: 482, middle: 290, half: 192 };
+  var SPEED = { left: 34, right: 117, knot: 4.85 };
+  var ALTITUDE = { left: 590, right: 704, foot: TAPE.half / 550 };
+  var ROSE2 = { x: 350, y: 738, r: 180, dot: 48 };
+  var VERTICAL = { left: 614, right: 706, middle: 714, half: 118 };
+  function outline() {
+    const places = [];
+    for (let angle2 = -60; angle2 <= 60; angle2 += 5) places.push(polar(BALL.x, BALL.y, angle2, BALL.r));
+    for (let angle2 = 120; angle2 <= 240; angle2 += 5) places.push(polar(BALL.x, BALL.y, angle2, BALL.r));
+    return places;
+  }
+  var OUTLINE = outline();
+
+  // src/pfd/altitude.ts
+  var NEAR2 = 1e3;
+  var HELD = 250;
+  var APART = 200;
+  var RISING = 550;
+  var Altitude = class {
+    constructor() {
+      this.setting = new Setting();
+      this.apart = new Flash();
+      this.reached = false;
+      this.armed = false;
+      // a minimum counts once the aircraft was 50 ft above it
+      this.clock = 0;
+    }
+    /** `unit` is the air data computer in use, `other` that of the other pilot. */
+    update(now, seconds, panel, unit2, other, slope3, declutter) {
+      this.clock += seconds;
+      const altitude = clamp(now[`altitude${unit2}`], -2e3, 6e4), size = Math.abs(altitude);
+      const fail = now.failAltitude > 0.5;
+      const up = (feet) => (feet - altitude) * ALTITUDE.foot, seen2 = TAPE.half / ALTITUDE.foot;
+      const chosen = this.setting.read(now.selAltitude, now.ground > 0.5), alert = this.alert(chosen, altitude);
+      const minimum2 = panel.minimum === "MDA" && !fail && !declutter ? panel.set.MDA : void 0;
+      if (minimum2 === void 0 || altitude > minimum2 + 50) this.armed = minimum2 !== void 0;
+      const baro = now[`baro${unit2}`], known = !fail && chosen !== void 0;
+      return {
+        fail,
+        wheels: wheels(size, 100, 80, 3),
+        last: altitude,
+        sign: altitude < 0 ? "minus" : altitude < 1e4 ? "hatch" : "",
+        marks: marks(altitude - seen2, altitude + seen2, 100).map((feet) => ({
+          up: up(feet),
+          long: feet % 500 === 0,
+          label: feet % (feet < 1e4 ? 200 : 500) === 0 ? String(feet) : ""
+        })),
+        trend: clamp(now.vertical / 10 * ALTITUDE.foot, -TAPE.half, TAPE.half),
+        // where it is in 6 seconds
+        ground: now.radio < RISING ? TAPE.half * (1 - clamp(now.radio, 0, RISING) / RISING) : 0,
+        chosen: declutter ? void 0 : {
+          text: known ? String(Math.round(chosen)) : "-----",
+          hatch: known && chosen < 1e4,
+          colour: !known || alert === "left" ? "amber" : "cyan",
+          boxed: known && alert === "near",
+          lit: !known || alert !== "left" || blink(this.clock),
+          up: known && !slope3 ? clamp(up(chosen), -TAPE.half, TAPE.half) : void 0
+        },
+        minimum: minimum2 === void 0 || Math.abs(up(minimum2)) > TAPE.half ? void 0 : { up: up(minimum2), colour: this.armed && altitude <= minimum2 ? "amber" : "cyan" },
+        below: this.armed && minimum2 !== void 0 && altitude <= minimum2,
+        apart: this.apart.lit(
+          !fail && !declutter && unit2 !== other && Math.abs(now.altitude1 - now.altitude2) > APART,
+          seconds
+        ),
+        baro: panel.hecto ? String(Math.round(baro)) : (baro / 33.8639).toFixed(2) + "IN",
+        metres: panel.hecto && !fail ? Math.round(altitude * 0.3048) + "M" : ""
+      };
+    }
+    alert(chosen, altitude) {
+      if (chosen !== this.chosen) this.reached = false;
+      this.chosen = chosen;
+      if (chosen === void 0) return "";
+      const away = Math.abs(chosen - altitude);
+      if (away <= HELD) this.reached = true;
+      if (away > NEAR2) this.reached = false;
+      return away > NEAR2 || away <= HELD ? "" : this.reached ? "left" : "near";
+    }
+  };
+  function rung(feet) {
+    const thousands = Math.min(3.5, Math.abs(feet) / 1e3);
+    return Math.sign(feet) * (thousands < 1 ? 47 * thousands : 47 + 26 * (thousands - 1));
+  }
+  function climb(feet) {
+    const size = Math.abs(feet), shown = size < 975 ? nearest(size, 50) : Math.min(9900, nearest(size, 100));
+    return shown === 0 ? "0" : (shown < 1e3 ? feet < 0 ? "-" : "+" : "") + shown;
+  }
+  function vertical(now, target) {
+    const wanted = now.selVertical;
+    return {
+      fail: now.failVertical > 0.5,
+      up: rung(now.vertical),
+      text: climb(now.vertical),
+      target: !target ? void 0 : {
+        text: `VS${wanted < 0 ? "\u2193" : "\u2191"}${Math.min(9900, Math.abs(Math.round(wanted)))}`,
+        up: rung(wanted),
+        beyond: Math.abs(wanted) > 3500
+      }
+    };
+  }
+
+  // src/pfd/attitude.ts
+  var MARKERS = [
+    { letter: "O", colour: "cyan", rate: 2 },
+    { letter: "M", colour: "amber", rate: 3 },
+    { letter: "I", colour: "white", rate: 6 }
+  ];
+  var steep = (pitch, bank) => Math.abs(bank) > 65 || pitch > 30 || pitch < -20;
+  var height = (feet) => Math.max(0, nearest(feet, feet < 200 ? 5 : feet < 1500 ? 10 : 50));
+  var Attitude = class {
+    constructor() {
+      this.glide = new Flash();
+      this.armed = false;
+      // the decision height counts once it was left behind
+      this.clock = 0;
+    }
+    update(now, seconds, panel, mode2, primary, below) {
+      this.clock += seconds;
+      const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
+      const fail = now.failAttitude > 0.5, radio4 = height(now.radio), set = panel.set.DH;
+      const decision = panel.minimum === "DH" ? set : void 0, shown = now.radio <= 2500 && !declutter;
+      if (decision === void 0 || radio4 > decision + 50) this.armed = decision !== void 0;
+      const low = this.armed && decision !== void 0 && radio4 <= decision;
+      const near = this.armed && decision !== void 0 && !low && radio4 <= decision + 50;
+      const marker = declutter ? void 0 : MARKERS[Math.round(now.marker) - 1];
+      return {
+        pitch,
+        bank,
+        fail,
+        declutter,
+        slip: clamp(now.slip / 127, -1, 1),
+        single: now.cross < 0.5,
+        bars: mode2.bars && !declutter && !fail ? { up: clamp(-now.fdPitch - pitch, -20, 20), right: clamp(between(bank, -now.fdBank), -30, 30) } : void 0,
+        radio: shown && !(near && !blink(this.clock)) ? { text: String(radio4), colour: low ? "amber" : "green" } : void 0,
+        minimum: declutter ? void 0 : minimum(panel, now.radio, low, below),
+        alert: low && shown ? "DH" : below && !declutter ? "MDA" : "",
+        marker: marker && this.clock * marker.rate % 1 < 0.6 ? marker : void 0,
+        glide: this.glide.lit(!declutter && sinking(now, primary), seconds)
+      };
+    }
+  };
+  function minimum(panel, radio4, low, below) {
+    const value2 = panel.set[panel.minimum], label2 = panel.minimum;
+    if (value2 === void 0) return { text: label2 === "DH" ? "----" : "-----", label: label2, colour: "amber" };
+    if (label2 === "DH" ? radio4 > 2500 && panel.sinceSet > 5 : value2 < 20) return void 0;
+    return { text: String(value2), label: label2, colour: low || below ? "amber" : "cyan" };
+  }
+  function sinking(now, primary) {
+    return now.radio < 925 && now.radio > 30 && now.gear > 0.5 && primary.slope !== void 0 && !primary.fms && primary.slope < -1.3 && !(now.cancelLeft > 0.5 || now.cancelRight > 0.5);
+  }
+
+  // src/pfd/compass.ts
+  var ROSE3 = 130;
+  var ARC3 = 62;
+  var NAMES2 = { 0: "N", 90: "E", 180: "S", 270: "W" };
+  var Compass = class {
+    constructor() {
+      this.setting = new Setting();
+      this.clock = 0;
+    }
+    update(now, seconds, panel, side2, sources7) {
+      this.clock += seconds;
+      const nose = circle(now.heading), fail = now.failHeading > 0.5, reach = panel.arc ? ARC3 : ROSE3;
+      const angle2 = (direction) => between(nose, direction);
+      const main = guide(now, panel.nav), preview = panel.preview ? radio(now, side2 === 2 ? 2 : 1) : void 0;
+      const bug2 = this.setting.read(now.selHeading, now.ground > 0.5);
+      const turning3 = preview !== void 0 && panel.sinceCourse < 15;
+      const colour = panel.same || main.nav === 3 - side2 ? "amber" : main.fms ? "magenta" : "green";
+      const soon = main.fms && now.wpTime > 0 && now.wpTime < 60;
+      return {
+        fail,
+        reach,
+        source: sources7.heading,
+        screens: sources7.screens,
+        nose,
+        labels: marksOf(nose, reach),
+        bug: fail || bug2 === void 0 ? void 0 : seen(angle2(bug2), reach),
+        bugText: fail || bug2 === void 0 ? "---" : heading(bug2),
+        course: fail || !main.ok && main.fms ? void 0 : __spreadProps(__spreadValues({}, pointer2(main, angle2, reach)), { colour }),
+        preview: fail || !(preview == null ? void 0 : preview.ok) ? void 0 : pointer2(preview, angle2, reach),
+        courseLabel: main.fms && !turning3 ? "DTK" : "CRS",
+        courseText: fail || !main.ok && main.fms ? "---" : heading(turning3 ? preview.course : main.course),
+        courseColour: fail || !main.ok && main.fms ? "amber" : turning3 ? "white" : colour,
+        name: { text: main.word, colour: main.ok ? colour : "red" },
+        previewName: preview && { text: preview.word, colour: preview.ok ? "white" : "red" },
+        distance: main.distance === void 0 ? "---NM" : `${main.distance.toFixed(main.distance < 99.95 ? 1 : 0)}NM`,
+        distanceColour: main.distance === void 0 ? "amber" : colour,
+        ident: soon && !blink(this.clock) ? "" : main.ident.slice(0, 6),
+        approach: main.fms && main.ok && now.gpsApproach > 0.5,
+        track: fail || now.groundSpeed < 20 ? void 0 : seen(angle2(now.track), reach),
+        bearings: panel.bearings.map((kind, i) => bearing(now, kind, i, fail, angle2))
+      };
+    }
+  };
+  var seen = (angle2, reach) => ({ angle: angle2, off: Math.abs(angle2) <= reach ? 0 : Math.sign(angle2) });
+  function marksOf(nose, reach) {
+    var _a;
+    const found = [];
+    for (let mark2 = 0; mark2 < 360; mark2 += 30) {
+      const angle2 = between(nose, mark2);
+      if (Math.abs(angle2) <= reach) found.push({ angle: angle2, text: (_a = NAMES2[mark2]) != null ? _a : String(mark2 / 10) });
+    }
+    return found;
+  }
+  function pointer2(from, angle2, reach) {
+    return __spreadProps(__spreadValues({}, seen(angle2(from.course), reach)), { lateral: from.ok ? from.lateral : void 0, to: from.to });
+  }
+  function bearing(now, kind, which, fail, angle2) {
+    if (kind === "OFF") return void 0;
+    if (kind === "FMS") return { name: "FMS", angle: fail || now.wpId === "" ? void 0 : angle2(now.wpBearing) };
+    if (kind === "ADF") {
+      const unit3 = which === 1 && now.adfTwo > 0.5 ? 2 : 1;
+      const ok = now[`adfSignal${unit3}`] > 0 && !(now.failAdf > 0.5) && !fail;
+      return { name: "ADF" + unit3, angle: ok ? angle2(now[`adf${unit3}`]) : void 0 };
+    }
+    const unit2 = which === 1 ? 2 : 1, from = radio(now, unit2);
+    return { name: "VOR" + unit2, angle: from.ok && !from.loc && !fail ? angle2(now[`radial${unit2}`] + 180) : void 0 };
+  }
+
+  // src/pfd/deviation.ts
+  function deviations(primary, preview, nose, colour) {
+    const beam = primary.loc ? primary : (preview == null ? void 0 : preview.loc) ? preview : void 0;
+    const tint = beam === primary ? colour : "grey";
+    const back = beam !== void 0 && Math.abs(between(nose, beam.course)) > 92 ? -1 : 1;
+    const path = primary.fms && primary.slope !== void 0 ? primary : void 0;
+    return {
+      lateral: beam && { at: beam.ok ? beam.lateral * back : void 0, colour: tint },
+      slope: beam || path ? {
+        beam: beam == null ? void 0 : beam.slope,
+        colour: tint,
+        path: path == null ? void 0 : path.slope,
+        failed: beam === primary && beam.slope === void 0 && back === 1
+        // GS in red
+      } : void 0
+    };
+  }
+
+  // src/pfd/draw_speed.ts
+  var { left: L, right: R } = SPEED;
+  var { top: top2, bottom, middle: Y, half } = TAPE;
+  var HIGH3 = bottom - top2;
+  var WINDOW = [
+    [L + 4, Y - 19],
+    [84, Y - 19],
+    [84, Y - 46],
+    [109, Y - 46],
+    [109, Y + 46],
+    [84, Y + 46],
+    [84, Y + 19],
+    [L + 4, Y + 19]
+  ];
+  function drawWheel(pen, { digit, roll }, x, y, size, colour, blank = false) {
+    const step = size * 1.4;
+    if (!blank) pen.text(digit, x, y + roll * step, { size, colour });
+    if (roll > 0) pen.text((digit + 1) % 10, x, y + (roll - 1) * step, { size, colour });
+  }
+  function crossed(pen, x, y, wide, high2) {
+    pen.line([[x, y], [x + wide, y + high2]], { colour: "red", width: 4 });
+    pen.line([[x + wide, y], [x, y + high2]], { colour: "red", width: 4 });
+  }
+  function drawBug(pen, x, up, way, colour) {
+    const y = Y - up, a = up >= half ? 0 : -10, b = up <= -half ? 0 : 10;
+    pen.shape([[x, y], [x + 17 * way, y + a], [x + 17 * way, y + b]], { fill: colour, colour, width: 1.5 });
+  }
+  function bugs(pen, tape) {
+    for (const { up, label: label2, aside } of tape.bugs) {
+      const y2 = Y - up, x = R + 16 + aside * 17;
+      pen.line([[R + 3, y2], [x, y2]], { colour: "green" });
+      pen.line([[x, y2 - 6], [x, y2 + 6]], { colour: "green" });
+      pen.text(label2, x + 6, y2, { colour: "green", size: 14, align: "left", narrow: 0.9 });
+    }
+    if (tape.reference === void 0) return;
+    const y = Y - tape.reference;
+    pen.line([
+      [R + 16, y - 13],
+      [R + 4, y - 13],
+      [R + 4, y - 7],
+      [R + 12, y],
+      [R + 4, y + 7],
+      [R + 4, y + 13],
+      [R + 16, y + 13]
+    ], { colour: "green" });
+  }
+  function inside2(pen, tape) {
+    for (const { up, label: label2 } of tape.marks) {
+      pen.line([[R - 13, Y - up], [R, Y - up]], { width: 2.5 });
+      pen.text(label2, R - 19, Y - up, { size: 18, align: "right", narrow: 0.95 });
+    }
+    if (tape.over !== void 0) pen.box(R - 9, top2, 9, half - tape.over, { fill: "red", bare: true });
+    if (tape.under !== void 0) pen.box(R - 9, Y - tape.under, 9, half + tape.under, { fill: "red", bare: true });
+    if (tape.reference !== void 0) {
+      pen.line([[L, Y - tape.reference], [R, Y - tape.reference]], { colour: "green", width: 2.5 });
+    }
+  }
+  function drawSpeed(pen, tape) {
+    pen.box(L, top2, R - L, HIGH3, { fill: "tape", bare: true });
+    if (!tape.fail) pen.window(L, top2, R - L + 2, HIGH3, () => inside2(pen, tape));
+    pen.line([[L, top2], [R, top2], [R, bottom], [L, bottom]], { width: 2.5 });
+    pen.shape(WINDOW, { fill: "black", width: 2.5 });
+    pen.line([[R - 7, Y], [R + 16, Y]], { width: 2.5 });
+    if (tape.fail) crossed(pen, L, top2, R - L, HIGH3);
+    else {
+      pen.inside(WINDOW, () => {
+        tape.wheels.forEach((wheel, i) => drawWheel(pen, wheel, 51 + i * 21, Y, 27, tape.colour, i === 0 && !wheel.digit));
+        const whole = Math.floor(tape.last);
+        for (let i = -1; i <= 2; i++) {
+          pen.text((whole + i + 10) % 10, 96.5, Y - (whole + i - tape.last) * 34, { size: 27, colour: tape.colour });
+        }
+      });
+      if (Math.abs(tape.trend) > 3) pen.line([[R + 6, Y], [R + 6, Y - tape.trend]], { colour: "magenta", width: 5 });
+      bugs(pen, tape);
+    }
+    if (tape.chosen) {
+      pen.text(tape.chosen.text, (L + R) / 2, 80, { colour: tape.chosen.colour, size: 20 });
+      if (tape.chosen.up !== void 0) drawBug(pen, R + 3, tape.chosen.up, 1, tape.chosen.colour);
+    }
+    pen.text(tape.foot.text, (L + R) / 2, 502, { colour: tape.foot.colour, size: 18, narrow: 0.95 });
+  }
+
+  // src/pfd/draw_words.ts
+  var { x: X2, y: Y2, r: R2 } = BALL;
+  var ACROSS2 = 35;
+  var DOWN2 = 33;
+  var BELOW2 = Y2 + R2 + 22;
+  var BESIDE = X2 + FLAT2 + 26;
+  function boxed(pen, words2, x, y, colour, size = 18) {
+    const rows = words2.split("\n"), wide = Math.max(...rows.map((row2) => row2.length)) * size * 0.8 + 10;
+    const high2 = (rows.length * 1.5 - 0.5) * size + 14;
+    pen.box(x - wide / 2, y - high2 / 2, wide, high2, { fill: "black", colour, width: 2 });
+    pen.text(words2, x, y - (rows.length - 1) * size * 0.75, { size, colour });
+  }
+  function drawModes(pen, mode2, fail) {
+    if (fail) {
+      pen.text("FD FAIL", X2, 40, { colour: "amber", size: 22 });
+      return;
+    }
+    pen.text(mode2.armedLateral, 170, 40, { size: 19 });
+    pen.text(mode2.lateral, 282, 40, { colour: "green", size: 23 });
+    pen.text(mode2.vertical, 402, 40, { colour: "green", size: 23 });
+    pen.text(mode2.armedVertical, 513, 40, { size: 19 });
+    const left5 = mode2.arrow.includes("\u2190"), right3 = mode2.arrow.includes("\u2192");
+    if (!left5 && !right3) return;
+    const how = { colour: "green", width: 3.5 };
+    pen.line([[X2 - 20, 72], [X2 + 20, 72]], how);
+    if (left5) pen.line([[X2 - 12, 64], [X2 - 21, 72], [X2 - 12, 80]], how);
+    if (right3) pen.line([[X2 + 12, 64], [X2 + 21, 72], [X2 + 12, 80]], how);
+  }
+  function drawAround(pen, ball2, mode2, sources7) {
+    if (mode2.autopilot) pen.text("AP", 184, 128, { colour: mode2.autopilot === "on" ? "green" : "red", size: 21 });
+    if (ball2.fail) boxed(pen, "ATT\nFAIL", X2, Y2 - 84, "red", 21);
+    pen.text(sources7.attitude, 222, 88, { colour: "amber", size: 17 });
+    pen.text(sources7.air, 478, 88, { colour: "amber", size: 17 });
+    if (ball2.alert) boxed(pen, ball2.alert, X2 - 108, Y2 - 58, "amber");
+    if (ball2.marker) boxed(pen, ball2.marker.letter, X2 - 122, Y2 + 62, ball2.marker.colour, 21);
+    if (ball2.glide) boxed(pen, "BELOW\nGLIDE", X2 + 98, Y2 - 62, "amber", 16);
+    if (ball2.radio) pen.text(ball2.radio.text, X2, Y2 + 122, { colour: ball2.radio.colour, size: 23 });
+    if (!ball2.minimum) return;
+    const { text, label: label2, colour } = ball2.minimum;
+    pen.text(text, 506, 506, { colour, size: 18, align: "right" });
+    pen.text(label2, 516, 506, { colour: text[0] === "-" ? "cyan" : colour, size: 18, align: "left" });
+  }
+  var BEAM = [[8, -5], [22, -13], [22, 13], [8, 5]];
+  var PATH = [[-8, 0], [-24, -11], [-24, 11]];
+  function drawDeviations(pen, { lateral, slope: slope3 }) {
+    if (lateral) {
+      for (const dot of [-2, -1, 1, 2]) pen.arc(X2 + dot * ACROSS2, BELOW2, 4.5, 0, 360, { width: 2.5 });
+      pen.box(X2 - 6, BELOW2 - 9, 12, 18, { width: 2.5 });
+      const at = lateral.at;
+      if (at !== void 0) {
+        pen.at(X2 + at * ACROSS2, BELOW2, 90, () => pen.shape(BEAM, { fill: lateral.colour, bare: true }));
+      }
+    }
+    if (!slope3) return;
+    for (const dot of [-2, -1, 1, 2]) pen.arc(BESIDE, Y2 + dot * DOWN2, 4.5, 0, 360, { width: 2.5 });
+    pen.box(BESIDE - 9, Y2 - 6, 18, 12, { width: 2.5 });
+    const { beam, path } = slope3;
+    if (beam !== void 0) {
+      pen.at(BESIDE, Y2 + beam * DOWN2, 0, () => pen.shape(BEAM, { fill: slope3.colour, bare: true }));
+    }
+    if (path !== void 0) {
+      pen.at(BESIDE, Y2 + path * DOWN2, 0, () => pen.shape(PATH, { fill: "magenta", bare: true }));
+    }
+    if (slope3.failed) pen.text("G\nS", BESIDE + 21, Y2 - DOWN2 * 2 + 4, { colour: "red", size: 17 });
+  }
+
+  // src/pfd/draw_altitude.ts
+  var { left: L2, right: R3 } = ALTITUDE;
+  var { top: top3, bottom: bottom2, middle: Y3 } = TAPE;
+  var HIGH4 = bottom2 - top3;
+  var WINDOW2 = [
+    [L2 + 9, Y3 - 18],
+    [662, Y3 - 18],
+    [662, Y3 - 34],
+    [R3 - 2, Y3 - 34],
+    [R3 - 2, Y3 + 34],
+    [662, Y3 + 34],
+    [662, Y3 + 18],
+    [L2 + 9, Y3 + 18]
+  ];
+  function hatch(pen, x, y, size, colour) {
+    const wide = size * 0.56, high2 = size;
+    pen.box(x - wide / 2, y - high2 / 2, wide, high2, { colour, width: 1.5 });
+    for (const at of [-0.3, 0, 0.3]) {
+      pen.line([[x - wide / 2, y + high2 * (at + 0.18)], [x + wide / 2, y + high2 * (at - 0.18)]], { colour, width: 1.5 });
+    }
+  }
+  function inside3(pen, tape) {
+    if (tape.ground) pen.box(L2, bottom2 - tape.ground, R3 - L2, tape.ground, { fill: "ground", bare: true });
+    for (const { up, long: long2, label: label2 } of tape.marks) {
+      pen.line([[L2, Y3 - up], [L2 + (long2 ? 20 : 14), Y3 - up]], { width: long2 ? 4 : 2.5 });
+      pen.text(label2, R3 - 5, Y3 - up, { size: 18, align: "right", narrow: 0.95 });
+    }
+    if (tape.minimum) pen.line([[L2, Y3 - tape.minimum.up], [R3, Y3 - tape.minimum.up]], { colour: tape.minimum.colour });
+  }
+  function figures(pen, tape) {
+    tape.wheels.forEach((wheel, i) => {
+      const blank = i === 0 && wheel.digit === 0 || i === 1 && !tape.wheels[0].digit && !wheel.digit;
+      if (i || tape.sign !== "hatch") drawWheel(pen, wheel, L2 + 21 + i * 17.5, Y3, 22, "white", blank);
+    });
+    if (tape.sign === "hatch") hatch(pen, L2 + 20, Y3, 21, "white");
+    if (tape.sign === "minus") pen.text("-", L2 + 20, Y3, { size: 22 });
+    const step = Math.floor(tape.last / 20);
+    for (let i = -1; i <= 2; i++) {
+      const feet = (step + i) * 20, figure2 = String(Math.abs(feet) % 100).padStart(2, "0");
+      pen.text(figure2, 682, Y3 - (feet - tape.last) * 1.15, { size: 17, narrow: 0.95 });
+    }
+  }
+  function drawAltitude(pen, tape) {
+    pen.box(L2, top3, R3 - L2, HIGH4, { fill: "tape", bare: true });
+    if (!tape.fail) pen.window(L2 - 2, top3, R3 - L2 + 2, HIGH4, () => inside3(pen, tape));
+    pen.line([[R3, top3], [L2, top3], [L2, bottom2], [R3, bottom2]], { width: 2.5 });
+    pen.shape(WINDOW2, { fill: "black", width: 2.5 });
+    pen.line([[L2 - 18, Y3], [L2 + 9, Y3]], { width: 2.5 });
+    if (tape.fail) crossed(pen, L2, top3, R3 - L2, HIGH4);
+    else {
+      pen.inside(WINDOW2, () => figures(pen, tape));
+      if (Math.abs(tape.trend) > 3) pen.line([[L2 - 6, Y3], [L2 - 6, Y3 - tape.trend]], { colour: "magenta", width: 5 });
+    }
+    if (tape.minimum) {
+      const y = Y3 - tape.minimum.up;
+      pen.line([
+        [L2 - 16, y - 13],
+        [L2 - 4, y - 13],
+        [L2 - 4, y - 7],
+        [L2 - 12, y],
+        [L2 - 4, y + 7],
+        [L2 - 4, y + 13],
+        [L2 - 16, y + 13]
+      ], { colour: tape.minimum.colour });
+    }
+    if (tape.apart) boxed(pen, "ALT", 652, Y3 - 94, "amber");
+    const chosen = tape.chosen;
+    if (chosen == null ? void 0 : chosen.lit) {
+      pen.text(chosen.text, R3 - 6, 78, { colour: chosen.colour, size: 20, align: "right" });
+      if (chosen.hatch) hatch(pen, R3 - 6 - chosen.text.length * 16.2 - 7, 78, 19, chosen.colour);
+      if (chosen.boxed) pen.box(L2 + 4, 64, R3 - L2 - 2, 28, { colour: chosen.colour, width: 2 });
+    }
+    if ((chosen == null ? void 0 : chosen.up) !== void 0) drawBug(pen, L2 - 3, chosen.up, -1, chosen.colour);
+    pen.text(tape.baro, 650, 503, { colour: "cyan", size: 19 });
+    pen.text(tape.metres, 650, 530, { size: 19 });
+  }
+  var { left: left4, right: right2, middle: ZERO2, half: REACH } = VERTICAL;
+  var PIVOT = { x: 766, y: ZERO2 };
+  function drawVertical(pen, scale3) {
+    pen.line([[right2, ZERO2 - REACH], [left4, ZERO2 - REACH], [left4, ZERO2 + REACH], [right2, ZERO2 + REACH]], { width: 2.5 });
+    if (!scale3.fail) {
+      for (const way of [-1, 1]) {
+        for (const feet of [500, 1e3, 2e3, 3e3]) {
+          const y = ZERO2 - way * rung(feet), lean = way * rung(feet) * 0.1;
+          pen.line([[left4, y], [left4 + (feet === 500 ? 8 : 13), y + lean * (feet === 500 ? 0.6 : 1)]], { width: 2.5 });
+          if (feet !== 500) pen.text(feet / 1e3, left4 + 23, y + lean * 1.6, { size: 15 });
+        }
+      }
+      pen.line([[left4, ZERO2], [left4 + 14, ZERO2]], { width: 2.5 });
+      pen.window(left4 - 6, ZERO2 - REACH, right2 - left4 + 6, 2 * REACH, () => pen.line([[left4 - 4, ZERO2 - scale3.up], [PIVOT.x, PIVOT.y]], { width: 4 }));
+      if (scale3.target && !scale3.target.beyond) {
+        const y = ZERO2 - scale3.target.up;
+        pen.line([[left4 - 20, y + scale3.target.up * -0.1], [left4 + 10, y]], { colour: "cyan", width: 4.5 });
+      }
+    }
+    pen.box(643, ZERO2 - 14, right2 - 643, 28, { fill: "black", width: 2.5 });
+    if (scale3.fail) crossed(pen, left4, ZERO2 - REACH, right2 - left4, 2 * REACH);
+    else pen.text(scale3.text, right2 - 5, ZERO2, { size: 17, align: "right", narrow: 0.92 });
+    pen.text("TCAS OFF", 658, ZERO2 + REACH + 20, { size: 14 });
+    if (scale3.target) pen.text(scale3.target.text, 658, ZERO2 - REACH - 17, { colour: "cyan", size: 17 });
+  }
+
+  // src/pfd/draw_ball.ts
+  var { x: X3, y: Y4, r: R4, degree: DEGREE2 } = BALL;
+  var PITCH2 = [2.5, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90];
+  var CHEVRONS = [45, 65, -35, -50, -65];
+  function ladder(pen, { pitch, bank, radio: radio4 }) {
+    const turn2 = bank * Math.PI / 180, down3 = 122 * Math.cos(turn2) - pitch * DEGREE2, aside = -122 * Math.sin(turn2);
+    const free2 = (x, y, half2) => !radio4 || Math.abs(y - down3) > 21 || Math.abs(x - aside) > half2 + 34;
+    for (const mark2 of PITCH2) {
+      for (const degrees2 of [mark2, -mark2]) {
+        const y = -degrees2 * DEGREE2;
+        if (Math.abs(degrees2 - pitch) > 27) continue;
+        const half2 = mark2 % 10 === 0 ? 38 : mark2 % 5 === 0 ? 20 : 10;
+        if (free2(0, y, half2)) pen.line([[-half2, y], [half2, y]], { width: 2.5 });
+        if (mark2 % 10) continue;
+        for (const x of [-58, 58]) if (free2(x, y, 10)) pen.text(mark2, x, y, { size: 17, narrow: 0.9 });
+      }
+    }
+    for (const degrees2 of CHEVRONS) {
+      if (Math.abs(degrees2 - pitch) > 32) continue;
+      const y = -degrees2 * DEGREE2, way = degrees2 > 0 ? 1 : -1;
+      pen.line([[-34, y - 14 * way], [0, y + 20 * way], [34, y - 14 * way]], { colour: "red", width: 7 });
+    }
+  }
+  function rollScale(pen, lowBank) {
+    for (const mark2 of [10, 20, 30, 60]) {
+      for (const angle2 of mark2 === 30 ? [29.2, 30.8, -29.2, -30.8] : [mark2, -mark2]) {
+        pen.line([polar(X3, Y4, angle2, R4), polar(X3, Y4, angle2, R4 + (mark2 === 30 ? 15 : 9))], { width: 2.5 });
+      }
+    }
+    for (const angle2 of [45, -45]) {
+      pen.at(...polar(X3, Y4, angle2, R4 + 2), angle2, () => pen.shape([[0, 0], [-8, -14], [8, -14]], { width: 2.5 }));
+    }
+    if (lowBank) pen.arc(X3, Y4, R4 + 14, -17, 17, { colour: "green", width: 4 });
+    pen.shape([[X3, Y4 - R4 - 1], [X3 - 11, Y4 - R4 - 18], [X3 + 11, Y4 - R4 - 18]], { width: 2.5, fill: "black" });
+  }
+  function rollPointer(pen, bank, slip) {
+    pen.at(X3, Y4, -bank, () => {
+      pen.shape([[0, -R4 + 4], [-19, -R4 + 34], [19, -R4 + 34]], { fill: "white", width: 1.5 });
+      pen.box(-5 + slip * 34, -R4 + 18, 10, 14, { fill: "black", width: 2 });
+    });
+  }
+  function crossBars(pen, up, right3) {
+    const x = X3 + clamp(right3 * 3, -95, 95), y = Y4 - up * DEGREE2;
+    pen.line([[x, Y4 - 104], [x, Y4 + 104]], { colour: "magenta", width: 4 });
+    pen.line([[X3 - 104, y], [X3 + 104, y]], { colour: "magenta", width: 4 });
+  }
+  function singleCue(pen, up, right3) {
+    pen.at(X3, Y4 - up * DEGREE2, clamp(right3, -30, 30), () => {
+      for (const way of [-1, 1]) {
+        pen.shape(
+          [[8 * way, -1], [122 * way, 20], [122 * way, 34], [44 * way, 15]],
+          { fill: "magenta", colour: "black", width: 1 }
+        );
+      }
+    });
+  }
+  var WING = (way) => [
+    [X3 + 34 * way, Y4 - 4],
+    [X3 + 104 * way, Y4 - 4],
+    [X3 + 104 * way, Y4 + 4],
+    [X3 + 42 * way, Y4 + 4],
+    [X3 + 42 * way, Y4 + 26],
+    [X3 + 34 * way, Y4 + 26]
+  ];
+  var LEFT3 = WING(-1);
+  var RIGHT3 = WING(1);
+  function aircraft2(pen, single) {
+    if (!single) {
+      for (const wing of [LEFT3, RIGHT3]) pen.shape(wing, { fill: "black", colour: "yellow", width: 2.5 });
+      pen.box(X3 - 4, Y4 - 4, 8, 8, { fill: "black", colour: "yellow", width: 2 });
+      return;
+    }
+    pen.shape(
+      [[X3, Y4], [X3 - 78, Y4 + 20], [X3 - 26, Y4 + 17], [X3, Y4 + 10], [X3 + 26, Y4 + 17], [X3 + 78, Y4 + 20]],
+      { fill: "black", colour: "yellow", width: 2.5 }
+    );
+    for (const way of [-1, 1]) pen.box(X3 + way * (FLAT2 - 9) - 9, Y4 - 5, 18, 10, { fill: "black", width: 2 });
+  }
+  function drawBall(pen, ball2, lowBank) {
+    pen.inside(OUTLINE, () => {
+      if (ball2.fail) pen.box(X3 - R4, Y4 - R4, 2 * R4, 2 * R4, { fill: "cyan", bare: true });
+      else {
+        pen.at(X3, Y4, -ball2.bank, () => {
+          const horizon = ball2.pitch * DEGREE2;
+          pen.box(-300, -900 + horizon, 600, 900, { fill: "sky", bare: true });
+          pen.box(-300, horizon, 600, 900, { fill: "ground", bare: true });
+          pen.line([[-300, horizon], [300, horizon]], { width: 2.5 });
+          pen.at(0, horizon, 0, () => ladder(pen, ball2));
+        });
+        rollPointer(pen, ball2.bank, ball2.slip);
+      }
+    });
+    pen.shape(OUTLINE, { width: 3 });
+    rollScale(pen, lowBank && !ball2.declutter);
+    if (ball2.bars && ball2.single) singleCue(pen, ball2.bars.up, ball2.bars.right);
+    aircraft2(pen, ball2.single);
+    if (ball2.bars && !ball2.single) crossBars(pen, ball2.bars.up, ball2.bars.right);
+  }
+
+  // src/pfd/draw_compass.ts
+  var { x: X4, y: Y5, r: R5, dot: DOT2 } = ROSE2;
+  var TIP = R5 - 50;
+  function scale2(pen, rose2) {
+    const first = Math.ceil((rose2.nose - rose2.reach) / 5) * 5;
+    for (let mark2 = first; mark2 <= rose2.nose + rose2.reach; mark2 += 5) {
+      const angle2 = mark2 - rose2.nose;
+      pen.line([polar(X4, Y5, angle2, R5), polar(X4, Y5, angle2, R5 - (mark2 % 10 ? 13 : 20))], { width: 2.5 });
+    }
+    if (rose2.fail) return;
+    for (const { angle: angle2, text } of rose2.labels) {
+      pen.at(...polar(X4, Y5, angle2, R5 - 34), angle2, () => pen.text(text, 0, 0, { size: 17 }));
+    }
+  }
+  function bug(pen, at, reach) {
+    if (at.off) {
+      offScale(pen, at.off, reach, R5 + 11, "cyan");
+      return;
+    }
+    pen.at(X4, Y5, at.angle, () => {
+      for (const way of [-1, 1]) {
+        pen.shape(
+          [[2 * way, -R5 - 3], [15 * way, -R5 - 3], [15 * way, -R5 - 17], [8 * way, -R5 - 17]],
+          { fill: "cyan", bare: true }
+        );
+      }
+    });
+  }
+  function offScale(pen, way, reach, far, colour) {
+    pen.at(...polar(X4, Y5, way * (reach + 2), far), way * reach, () => {
+      pen.line([[-9 * way, 0], [9 * way, 0]], { colour, width: 3.5 });
+      pen.line([[2 * way, -7], [10 * way, 0], [2 * way, 7]], { colour, width: 3.5 });
+    });
+  }
+  function course3(pen, at, reach, colour, thin) {
+    const width = thin ? 2.5 : 8, fill = thin ? void 0 : colour;
+    if (at.off && reach < 90) offScale(pen, at.off, reach, R5 - 30, colour);
+    pen.at(X4, Y5, at.angle, () => {
+      pen.line([[0, -TIP], [0, -72]], { colour, width });
+      pen.shape([[0, -TIP + 10], [-13, -TIP + 34], [13, -TIP + 34]], { colour, fill: fill != null ? fill : "black", width: 2.5 });
+      pen.line([[0, 72], [0, TIP]], { colour, width });
+      if (at.lateral === void 0) return;
+      pen.line([[at.lateral * DOT2, -58], [at.lateral * DOT2, 58]], { colour, width });
+    });
+  }
+  function deviation(pen, at) {
+    pen.at(X4, Y5, at.angle, () => {
+      for (const dot of [-2, -1, 1, 2]) pen.arc(dot * DOT2, 0, 5, 0, 360, { width: 2.5 });
+      if (at.to) pen.shape([[0, -52 * at.to], [-12, -32 * at.to], [12, -32 * at.to]], { fill: "white", bare: true });
+    });
+  }
+  function bearings(pen, rose2) {
+    rose2.bearings.forEach((one, i) => {
+      if ((one == null ? void 0 : one.angle) === void 0) return;
+      const ring2 = i === 0, colour = ring2 ? "cyan" : "white", how = { colour, width: 2.5 };
+      pen.at(X4, Y5, one.angle, () => {
+        pen.line([[0, -TIP], [0, -TIP + 14]], how);
+        if (ring2) {
+          pen.arc(0, -TIP + 25, 11, 0, 360, how);
+          pen.line([[0, -TIP + 36], [0, -56]], how);
+          pen.line([[0, 56], [0, TIP]], how);
+        } else {
+          pen.shape([[0, -TIP + 13], [11, -TIP + 27], [0, -TIP + 41], [-11, -TIP + 27]], how);
+          for (const x of [-9, 9]) pen.line([[x, -TIP + 31], [x, -52]], how);
+          pen.line([[-9, 52], [-9, TIP - 14], [9, TIP - 14], [9, 52]], how);
+          pen.line([[0, TIP - 14], [0, TIP]], how);
+        }
+      });
+    });
+  }
+  function aircraft3(pen) {
+    pen.line([[X4, Y5 - 19], [X4, Y5 + 20]], { width: 5 });
+    pen.line([[X4 - 22, Y5 + 4], [X4, Y5 - 7], [X4 + 22, Y5 + 4]], { width: 4 });
+    pen.line([[X4 - 9, Y5 + 20], [X4, Y5 + 15], [X4 + 9, Y5 + 20]], { width: 3.5 });
+  }
+  function names(pen, rose2) {
+    pen.text("HDG", 66, 582, { colour: "cyan", size: 19 });
+    pen.text(rose2.bugText, 66, 610, { colour: rose2.bugText[0] === "-" ? "amber" : "cyan", size: 19 });
+    if (rose2.bearings[0]) {
+      pen.arc(48, 706, 10, 0, 360, { colour: "cyan" });
+      pen.text(rose2.bearings[0].name, 66, 706, { colour: "cyan", size: 17, align: "left" });
+    }
+    if (rose2.bearings[1]) {
+      pen.shape([[48, 728], [59, 741], [48, 754], [37, 741]]);
+      pen.text(rose2.bearings[1].name, 66, 741, { size: 17, align: "left" });
+    }
+    pen.text(rose2.courseLabel, 66, 824, { colour: rose2.courseColour, size: 19 });
+    pen.text(rose2.courseText, 66, 852, { colour: rose2.courseColour, size: 19 });
+    pen.text(rose2.name.text, 186, 552, { colour: rose2.name.colour, size: 20 });
+    if (rose2.previewName) pen.text(rose2.previewName.text, 186, 580, { colour: rose2.previewName.colour, size: 18 });
+    pen.text(rose2.distance, 522, 552, { colour: rose2.distanceColour, size: 18 });
+    pen.text(rose2.ident, 522, 578, { colour: rose2.distanceColour, size: 18 });
+    if (rose2.approach) pen.text("APP", 142, 652, { colour: "magenta", size: 17 });
+    pen.text(rose2.source, 350, 526, { colour: "amber", size: 15 });
+    if (rose2.screens) boxed(pen, rose2.screens, 262, 526, "amber", 15);
+  }
+  function drawCompass(pen, rose2) {
+    scale2(pen, rose2);
+    if (rose2.course) deviation(pen, rose2.course);
+    bearings(pen, rose2);
+    if (rose2.preview) course3(pen, rose2.preview, rose2.reach, "grey", true);
+    if (rose2.course) course3(pen, rose2.course, rose2.reach, rose2.course.colour, false);
+    aircraft3(pen);
+    if (rose2.bug) bug(pen, rose2.bug, rose2.reach);
+    if (rose2.track && !rose2.track.off) {
+      pen.at(X4, Y5, rose2.track.angle, () => pen.text("T", 0, -R5 - 12, { colour: "magenta", size: 16 }));
+    }
+    pen.shape([[X4, Y5 - R5 + 1], [X4 - 11, Y5 - R5 - 17], [X4 + 11, Y5 - R5 - 17]], { width: 2.5 });
+    pen.line([[X4, Y5 - R5], [X4, Y5 - R5 + 24]], { width: 2.5 });
+    if (rose2.fail) boxed(pen, "HDG\nFAIL", X4, Y5 - 84, "red", 21);
+    names(pen, rose2);
+  }
+
+  // src/pfd/modes.ts
+  var on4 = (value2) => value2 > 0.5;
+  var NONE = { armedLateral: "", lateral: "", vertical: "", armedVertical: "" };
+  function modes(now, takeoff2) {
+    if (!on4(now.ap) && !on4(now.fd)) return NONE;
+    const course6 = on4(now.gps) ? "LNAV" : radio(now, 1).loc ? "LOC" : "VOR", path = on4(now.gps) ? "VPTH" : "GS";
+    const wanted = on4(now.bcMode) ? "BC" : on4(now.navMode) || on4(now.appMode) ? course6 : "";
+    const heading2 = on4(now.hdgMode);
+    const vertical2 = on4(now.gsActive) ? path : takeoff2 ? takeoff2 : on4(now.altMode) ? on4(now.altArm) ? "ASEL" : "ALT" : on4(now.flchMode) ? "FLCH" : on4(now.vsMode) ? "VS" : "PIT";
+    const level2 = on4(now.altArm) && vertical2 !== "ASEL", slope3 = on4(now.gsArm) && vertical2 !== path;
+    return {
+      armedLateral: heading2 ? wanted : "",
+      lateral: heading2 ? "HDG" : wanted || "ROL",
+      vertical: vertical2,
+      armedVertical: slope3 ? path === "GS" ? level2 ? "AL-GS" : "GS" : level2 ? "AL-VN" : "VNAV" : level2 ? "ASEL" : ""
+    };
+  }
+  var Guidance = class {
+    constructor() {
+      this.last = NONE;
+      this.flashes = [new Flash(), new Flash()];
+      this.captured = [false, false];
+      this.takeoff = "";
+      this.engaged = false;
+      this.sinceOff = Infinity;
+    }
+    update(now, seconds) {
+      if (!on4(now.takeoff)) this.takeoff = "";
+      else this.takeoff || (this.takeoff = on4(now.ground) ? "T/O" : "GA");
+      const shown = modes(now, this.takeoff), last = this.last;
+      if (shown.lateral !== last.lateral) this.captured[0] = last.armedLateral === shown.lateral;
+      if (shown.vertical !== last.vertical) {
+        this.captured[1] = last.vertical !== "" && (shown.vertical === "ASEL" || shown.vertical === "GS" || shown.vertical === "VPTH");
+      }
+      this.last = shown;
+      const lit2 = this.captured.map((yes, i) => !yes || this.flashes[i].lit(true, seconds));
+      this.captured.forEach((yes, i) => {
+        if (!yes) this.flashes[i].lit(false, seconds);
+      });
+      const engaged = on4(now.ap);
+      this.sinceOff = this.engaged && !engaged ? 0 : this.sinceOff + seconds;
+      this.engaged = engaged;
+      const one = radio(now, 1), two = radio(now, 2);
+      const dual = shown.lateral === "LOC" && shown.vertical === "GS" && two.ok && two.loc && one.ident === two.ident;
+      return __spreadProps(__spreadValues({}, shown), {
+        lateral: lit2[0] ? shown.lateral : "",
+        vertical: lit2[1] ? shown.vertical : "",
+        active: shown.lateral !== "",
+        vs: shown.vertical === "VS",
+        slope: shown.vertical === "GS",
+        // a normal disconnection: red, flashing for 2 seconds; how it was disconnected is not known here
+        autopilot: engaged ? "on" : this.sinceOff < 2 && this.sinceOff % 0.5 < 0.25 ? "off" : void 0,
+        arrow: !shown.lateral ? "" : dual ? "\u2190\u2192" : on4(now.couple) ? "\u2192" : "\u2190",
+        // command bars need more than the two basic modes, PDF page 520
+        bars: on4(now.fd) && !on4(now.directorOff) && !(shown.lateral === "ROL" && shown.vertical === "PIT"),
+        lowBank: now.maxBank > 0 && now.maxBank < 18
+        // the reduced limit is 17 degrees
+      });
+    }
+  };
+
+  // src/pfd/samples.ts
+  var IDLE2 = {
+    pitch: 0,
+    bank: 0,
+    slip: 0,
+    heading: 0,
+    track: 0,
+    groundSpeed: 0,
+    ias: 0,
+    mach: 0,
+    vertical: 0,
+    radio: 0,
+    ground: 1,
+    gear: 1,
+    alpha: 0,
+    stall: 16,
+    flaps: 0,
+    marker: 0,
+    failSpeed: 0,
+    failPitot: 0,
+    failAltitude: 0,
+    failVertical: 0,
+    failAttitude: 0,
+    failHeading: 0,
+    failNav: 0,
+    failAdf: 0,
+    ap: 0,
+    fd: 0,
+    fdPitch: 0,
+    fdBank: 0,
+    hdgMode: 0,
+    navMode: 0,
+    appMode: 0,
+    bcMode: 0,
+    takeoff: 0,
+    flchMode: 0,
+    vsMode: 0,
+    altMode: 0,
+    altArm: 0,
+    gsArm: 0,
+    gsActive: 0,
+    maxBank: 27,
+    selSpeed: 0,
+    selHeading: 0,
+    selAltitude: 0,
+    selVertical: 0,
+    couple: 0,
+    cross: 1,
+    directorOff: 0,
+    v1: 0,
+    vr: 0,
+    v2: 0,
+    vfsc: 0,
+    vsec: 0,
+    vcl: 0,
+    vc: 0,
+    vlr: 0,
+    ve: 0,
+    vref: 0,
+    vflo: 0,
+    gps: 0,
+    wpId: "",
+    wpDistance: 0,
+    wpBearing: 0,
+    wpTrack: 0,
+    wpTime: 0,
+    gpsCdi: 0,
+    gpsGsi: 0,
+    gpsApproach: 0,
+    adfTwo: 0,
+    altitude1: 0,
+    altitude2: 0,
+    baro1: 1013.25,
+    baro2: 1013.25,
+    has1: 0,
+    has2: 0,
+    loc1: 0,
+    loc2: 0,
+    slope1: 0,
+    slope2: 0,
+    flag1: 0,
+    flag2: 0,
+    cdi1: 0,
+    cdi2: 0,
+    gsi1: 0,
+    gsi2: 0,
+    obs1: 0,
+    obs2: 0,
+    radial1: 0,
+    radial2: 0,
+    to1: 0,
+    to2: 0,
+    hasDme1: 0,
+    hasDme2: 0,
+    dme1: 0,
+    dme2: 0,
+    ident1: "",
+    ident2: "",
+    frequency1: 113.2,
+    frequency2: 114.7,
+    adf1: 0,
+    adf2: 0,
+    adfSignal1: 0,
+    adfSignal2: 0,
+    attSource: 1,
+    adcSource: 1,
+    sgSource: 1,
+    minimumRing: 0,
+    minimumKnob: 0,
+    minimumPush: 0,
+    baroRing: 0,
+    format: 0,
+    bearing1: 0,
+    bearing2: 0,
+    vlKey: 0,
+    fmsKey: 0,
+    cancelLeft: 0,
+    cancelRight: 0
+  };
+  var cruise2 = __spreadProps(__spreadValues({}, IDLE2), {
+    ground: 0,
+    gear: 0,
+    radio: 17400,
+    ap: 1,
+    fd: 1,
+    pitch: -1.5,
+    fdPitch: -1.6,
+    alpha: 1.2,
+    heading: 262,
+    track: 257,
+    groundSpeed: 268,
+    ias: 210,
+    mach: 0.45,
+    vertical: 20,
+    altitude1: 19020,
+    altitude2: 19020,
+    selAltitude: 19e3,
+    selSpeed: 210,
+    selHeading: 265,
+    hdgMode: 1,
+    navMode: 1,
+    altMode: 1,
+    vc: 220,
+    has1: 1,
+    obs1: 250,
+    radial1: 77,
+    to1: 1,
+    cdi1: 80,
+    hasDme1: 1,
+    dme1: 53.8,
+    ident1: "ALP",
+    has2: 1,
+    obs2: 250,
+    radial2: 141,
+    to2: 2,
+    cdi2: -30,
+    hasDme2: 1,
+    dme2: 31.2,
+    ident2: "BRN"
+  });
+  var approach = __spreadProps(__spreadValues({}, IDLE2), {
+    ground: 0,
+    radio: 640,
+    ap: 1,
+    fd: 1,
+    pitch: 0.6,
+    bank: -2,
+    fdPitch: 1,
+    fdBank: -1,
+    alpha: 5,
+    flaps: 20,
+    heading: 191,
+    track: 194,
+    groundSpeed: 121,
+    ias: 124,
+    mach: 0.19,
+    vertical: -650,
+    altitude1: 1984,
+    altitude2: 1984,
+    baro1: 1006,
+    baro2: 1006,
+    selAltitude: 4e3,
+    selSpeed: 120,
+    selHeading: 185,
+    navMode: 1,
+    appMode: 1,
+    gsActive: 1,
+    vref: 115,
+    vflo: 140,
+    minimumPush: 1,
+    marker: 1,
+    has1: 1,
+    loc1: 1,
+    slope1: 1,
+    flag1: 1,
+    frequency1: 109.5,
+    obs1: 194,
+    cdi1: 14,
+    gsi1: -20,
+    hasDme1: 1,
+    dme1: 1.9,
+    ident1: "IAL",
+    has2: 1,
+    obs2: 210,
+    radial2: 338,
+    to2: 1,
+    hasDme2: 1,
+    dme2: 14.4,
+    ident2: "BRN",
+    frequency2: 114.7,
+    adfSignal1: 1,
+    adf1: 201
+  });
+  var ground2 = __spreadProps(__spreadValues({}, IDLE2), {
+    radio: 2,
+    altitude1: 1486,
+    altitude2: 1486,
+    heading: 75,
+    baro1: 1019,
+    baro2: 1019
+  });
+  var takeoff = __spreadProps(__spreadValues({}, IDLE2), {
+    ias: 87,
+    radio: 2,
+    altitude1: 1120,
+    altitude2: 1120,
+    heading: 8,
+    track: 8,
+    groundSpeed: 88,
+    fd: 1,
+    takeoff: 1,
+    hdgMode: 1,
+    fdPitch: -8,
+    slip: 15,
+    v1: 111,
+    vr: 113,
+    v2: 118,
+    vfsc: 132,
+    has1: 1,
+    obs1: 120,
+    radial1: 271,
+    to1: 1,
+    cdi1: 90,
+    hasDme1: 1,
+    dme1: 1.9,
+    ident1: "ALP",
+    flaps: 12,
+    cross: 0
+  });
+  var arc = __spreadProps(__spreadValues({}, IDLE2), {
+    ground: 0,
+    gear: 0,
+    radio: 5200,
+    ap: 1,
+    fd: 1,
+    pitch: -5,
+    bank: 14,
+    fdPitch: -6.5,
+    fdBank: 20,
+    alpha: 3,
+    heading: 60,
+    track: 64,
+    groundSpeed: 190,
+    ias: 180,
+    mach: 0.31,
+    vertical: 1500,
+    altitude1: 6320,
+    altitude2: 6320,
+    selAltitude: 7e3,
+    selSpeed: 200,
+    selHeading: 160,
+    navMode: 1,
+    flchMode: 1,
+    altArm: 1,
+    vcl: 180,
+    vsec: 172,
+    gps: 1,
+    wpId: "KORAX",
+    wpDistance: 6.1,
+    wpBearing: 71,
+    wpTrack: 73,
+    wpTime: 200,
+    gpsCdi: 25,
+    format: 1,
+    has1: 1,
+    loc1: 1,
+    frequency1: 110.3,
+    obs1: 107,
+    cdi1: -90,
+    slope1: 1,
+    flag1: 1,
+    gsi1: 100,
+    ident1: "IAL",
+    maxBank: 17,
+    cross: 0
+  });
+  var descent = __spreadProps(__spreadValues({}, IDLE2), {
+    ground: 0,
+    gear: 0,
+    radio: 2140,
+    ap: 1,
+    fd: 1,
+    pitch: 2,
+    fdPitch: 2.5,
+    alpha: 3,
+    heading: 154,
+    track: 157,
+    groundSpeed: 160,
+    ias: 150,
+    mach: 0.24,
+    vertical: -900,
+    altitude1: 2680,
+    altitude2: 2950,
+    baro2: 1023.5,
+    selAltitude: 2e3,
+    selSpeed: 132,
+    selHeading: 154,
+    hdgMode: 1,
+    appMode: 1,
+    vsMode: 1,
+    selVertical: -1e3,
+    altArm: 1,
+    gsArm: 1,
+    vref: 115,
+    vflo: 140,
+    vsec: 132,
+    has1: 1,
+    loc1: 1,
+    slope1: 1,
+    flag1: 1,
+    frequency1: 109.5,
+    obs1: 194,
+    cdi1: 127,
+    gsi1: -119,
+    hasDme1: 1,
+    dme1: 13.4,
+    ident1: "IAL",
+    adcSource: 1,
+    fmsKey: 1,
+    wpId: "KORAX",
+    wpDistance: 8.2,
+    wpBearing: 171,
+    wpTrack: 170,
+    wpTime: 220,
+    gpsApproach: 1,
+    gpsGsi: -40,
+    bearing1: 1,
+    adfSignal1: 1,
+    adf1: 205,
+    bearing2: 1
+  });
+  var failed = __spreadProps(__spreadValues({}, IDLE2), {
+    ground: 0,
+    radio: 1430,
+    ias: 160,
+    altitude1: 5e3,
+    altitude2: 5e3,
+    fd: 1,
+    hdgMode: 1,
+    failSpeed: 1,
+    failAltitude: 1,
+    failVertical: 1,
+    failAttitude: 1,
+    failHeading: 1,
+    frequency1: 109.5,
+    sgSource: 2,
+    attSource: 2
+  });
+  var upset = __spreadProps(__spreadValues({}, IDLE2), {
+    ground: 0,
+    gear: 0,
+    radio: 1900,
+    pitch: -33,
+    bank: 48,
+    slip: -70,
+    heading: 300,
+    track: 290,
+    groundSpeed: 90,
+    ias: 98,
+    mach: 0.15,
+    vertical: 4200,
+    altitude1: 9930,
+    altitude2: 9600,
+    alpha: 14,
+    selAltitude: 9e3,
+    vsMode: 1,
+    ap: 1
+  });
+  var SAMPLES3 = { cruise: cruise2, approach, ground: ground2, takeoff, arc, descent, failed, upset };
+
+  // src/pfd/sources.ts
+  function both3(key, name, unit2) {
+    return { [key + 1]: [name + ":1", unit2], [key + 2]: [name + ":2", unit2] };
+  }
+  var SPEEDS2 = {
+    v1: ["L:DO328_V1", "number"],
+    vr: ["L:DO328_VR", "number"],
+    v2: ["L:DO328_V2", "number"],
+    vfsc: ["L:DO328_VFSC", "number"],
+    vsec: ["L:DO328_VSEC", "number"],
+    vcl: ["L:DO328_VCL", "number"],
+    vc: ["L:DO328_VC", "number"],
+    vlr: ["L:DO328_VLRNG", "number"],
+    ve: ["L:DO328_VE", "number"],
+    vref: ["L:DO328_VREF", "number"],
+    vflo: ["L:DO328_VFLO", "number"]
+  };
+  var GUIDANCE = {
+    ap: ["AUTOPILOT MASTER", "bool"],
+    fd: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
+    fdPitch: ["AUTOPILOT FLIGHT DIRECTOR PITCH", "degrees"],
+    fdBank: ["AUTOPILOT FLIGHT DIRECTOR BANK", "degrees"],
+    hdgMode: ["AUTOPILOT HEADING LOCK", "bool"],
+    navMode: ["AUTOPILOT NAV1 LOCK", "bool"],
+    appMode: ["AUTOPILOT APPROACH HOLD", "bool"],
+    bcMode: ["AUTOPILOT BACKCOURSE HOLD", "bool"],
+    takeoff: ["AUTOPILOT TAKEOFF POWER ACTIVE", "bool"],
+    flchMode: ["AUTOPILOT FLIGHT LEVEL CHANGE", "bool"],
+    vsMode: ["AUTOPILOT VERTICAL HOLD", "bool"],
+    altMode: ["AUTOPILOT ALTITUDE LOCK", "bool"],
+    altArm: ["AUTOPILOT ALTITUDE ARM", "bool"],
+    gsArm: ["AUTOPILOT GLIDESLOPE ARM", "bool"],
+    gsActive: ["AUTOPILOT GLIDESLOPE ACTIVE", "bool"],
+    maxBank: ["AUTOPILOT MAX BANK", "degrees"],
+    selSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
+    selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"],
+    selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+    selVertical: ["AUTOPILOT VERTICAL HOLD VAR", "feet per minute"],
+    couple: ["L:DO328_CPL", "number"],
+    cross: ["L:DO328_FD_CROSS", "number"],
+    directorOff: ["L:DO328_FD_OFF", "number"]
+    // both are set in the menu of the other screen
+  };
+  var FLIGHT2 = {
+    pitch: ["PLANE PITCH DEGREES", "degrees"],
+    bank: ["PLANE BANK DEGREES", "degrees"],
+    slip: ["TURN COORDINATOR BALL", "position 128"],
+    heading: ["PLANE HEADING DEGREES MAGNETIC", "degrees"],
+    track: ["GPS GROUND MAGNETIC TRACK", "degrees"],
+    groundSpeed: ["GPS GROUND SPEED", "knots"],
+    ias: ["AIRSPEED INDICATED", "knots"],
+    mach: ["AIRSPEED MACH", "mach"],
+    vertical: ["VERTICAL SPEED", "feet per minute"],
+    radio: ["RADIO HEIGHT", "feet"],
+    ground: ["SIM ON GROUND", "bool"],
+    gear: ["GEAR HANDLE POSITION", "percent over 100"],
+    alpha: ["INCIDENCE ALPHA", "degrees"],
+    stall: ["STALL ALPHA", "degrees"],
+    flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
+    marker: ["MARKER BEACON STATE", "enum"],
+    failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"],
+    failPitot: ["PARTIAL PANEL PITOT", "enum"],
+    failAltitude: ["PARTIAL PANEL ALTIMETER", "enum"],
+    failVertical: ["PARTIAL PANEL VERTICAL VELOCITY", "enum"],
+    failAttitude: ["PARTIAL PANEL ATTITUDE", "enum"],
+    failHeading: ["PARTIAL PANEL HEADING", "enum"],
+    failNav: ["PARTIAL PANEL NAV", "enum"],
+    failAdf: ["PARTIAL PANEL ADF", "enum"]
+  };
+  var GPS = {
+    gps: ["GPS DRIVES NAV1", "bool"],
+    wpId: ["GPS WP NEXT ID", "string"],
+    wpDistance: ["GPS WP DISTANCE", "nautical miles"],
+    wpBearing: ["GPS WP BEARING", "degrees"],
+    wpTrack: ["GPS WP DESIRED TRACK", "degrees"],
+    wpTime: ["GPS WP ETE", "seconds"],
+    gpsCdi: ["GPS CDI NEEDLE", "number"],
+    gpsGsi: ["GPS GSI NEEDLE", "number"],
+    gpsApproach: ["GPS IS APPROACH ACTIVE", "bool"],
+    adfTwo: ["ADF AVAILABLE:2", "bool"]
+  };
+  function sources2(side2) {
+    const place = side2 === 2 ? "R" : "L";
+    return __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), SPEEDS2), GPS), both3("altitude", "INDICATED ALTITUDE", "feet")), both3("baro", "KOHLSMAN SETTING MB", "millibars")), both3("has", "NAV HAS NAV", "bool")), both3("loc", "NAV HAS LOCALIZER", "bool")), both3("slope", "NAV HAS GLIDE SLOPE", "bool")), both3("flag", "NAV GS FLAG", "bool")), both3("cdi", "NAV CDI", "number")), both3("gsi", "NAV GSI", "number")), both3("obs", "NAV OBS", "degrees")), both3("radial", "NAV RADIAL", "degrees")), both3("to", "NAV TOFROM", "enum")), both3("hasDme", "NAV HAS DME", "bool")), both3("dme", "NAV DME", "nautical miles")), both3("ident", "NAV IDENT", "string")), both3("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both3("adf", "ADF RADIAL MAG", "degrees")), both3("adfSignal", "ADF SIGNAL", "number")), {
+      // the source knobs of the pedestal: 0 is unit 1, 1 is NORM, 2 is unit 2
+      attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],
+      adcSource: ["L:DO328_SOURCE_ADC", "number"],
+      sgSource: ["L:DO328_SOURCE_SG", "number"],
+      // this pilot's half of the guidance panel, and the first officer's keys for both screens: see panel.ts
+      minimumRing: [`L:DO328_DH_MDA_${place}_OUTER`, "number"],
+      minimumKnob: [`L:DO328_DH_MDA_${place}`, "number"],
+      minimumPush: [`L:DO328_DH_MDA_${place}_PUSH`, "number"],
+      baroRing: [`L:DO328_BARO_${place}_OUTER`, "number"],
+      format: [`L:DO328_FMT_${place}`, "number"],
+      bearing1: [`L:DO328_BRG_1_${place}`, "number"],
+      bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+      vlKey: ["L:DO328_V_L_R", "number"],
+      fmsKey: ["L:DO328_FMS_R", "number"],
+      cancelLeft: ["L:DO328_GS_CNCL_L", "number"],
+      cancelRight: ["L:DO328_GS_CNCL_R", "number"]
+    });
+  }
+
+  // src/pfd/speed.ts
+  var VMO = 270;
+  var MMO = 0.59;
+  var VLG = 200;
+  var LOWEST = 30;
+  var MARGIN = 1.07;
+  var BUGS = [
+    ["1", "v1"],
+    ["R", "vr"],
+    ["2", "v2"],
+    ["FSC", "vfsc"],
+    ["SEC", "vsec"],
+    ["CL", "vcl"],
+    ["C", "vc"],
+    ["LR", "vlr"],
+    ["S", "ve"],
+    ["FLO", "vflo"]
+  ];
+  function highest(ias, mach, gear) {
+    const byMach = mach > 0.2 ? ias / mach * MMO : VMO;
+    return Math.min(VMO, byMach, gear > 0.5 ? VLG : VMO);
+  }
+  function shaker(ias, alpha, stall, flaps3) {
+    const none = -2.7 - 0.3 * clamp(flaps3, 0, 40);
+    return stall > none ? clamp(MARGIN * ias * Math.sqrt(clamp((alpha - none) / (stall - none), 0, 1.5)), 0, 300) : 0;
+  }
+  var Speed = class {
+    constructor() {
+      this.rate = 0;
+      // knots a second
+      this.low = 0;
+      this.machShown = false;
+      this.setting = new Setting();
+    }
+    update(now, seconds, declutter) {
+      const ground3 = now.ground > 0.5, ias = clamp(now.ias, LOWEST, 500);
+      const fail = now.failSpeed > 0.5 || now.failPitot > 0.5;
+      if (seconds > 0 && this.last !== void 0) {
+        this.rate = follow(this.rate, (ias - this.last) / seconds, seconds, 1.5);
+      }
+      this.last = ias;
+      this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
+      const guess = ground3 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
+      this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
+      const limit = highest(ias, now.mach, now.gear), low = this.low;
+      const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;
+      const colour = ias >= limit || ias <= low ? "red" : ias + trend > limit + 1 || ias + trend < low - 1 ? "amber" : "white";
+      const up = (speed) => (speed - ias) * SPEED.knot, seen2 = TAPE.half / SPEED.knot;
+      const chosen = this.setting.read(now.selSpeed, ground3);
+      return {
+        fail,
+        colour,
+        wheels: wheels(ias, 10, 9, 2),
+        last: ias % 10,
+        marks: marks(Math.max(0, ias - seen2), ias + seen2, 10).map((speed) => ({
+          up: up(speed),
+          label: speed >= LOWEST && (speed <= 200 || speed % 20 === 0) ? String(speed) : ""
+        })),
+        trend: clamp(trend * SPEED.knot, -TAPE.half, TAPE.half),
+        over: limit < ias + seen2 ? Math.max(-TAPE.half, up(limit)) : void 0,
+        under: low > Math.max(0, ias - seen2) ? Math.min(TAPE.half, up(low)) : void 0,
+        chosen: declutter ? void 0 : {
+          text: fail || chosen === void 0 ? "---" : String(Math.round(chosen)),
+          colour: fail || chosen === void 0 ? "amber" : "cyan",
+          up: fail || chosen === void 0 ? void 0 : clamp(up(chosen), -TAPE.half, TAPE.half)
+        },
+        bugs: declutter || fail ? [] : bugs2(now, ias, up),
+        reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : void 0,
+        foot: foot(now, ias + seen2, ground3, this.machShown, fail, colour)
+      };
+    }
+  };
+  function bugs2(now, ias, up) {
+    const found = BUGS.map(([label2, key]) => ({ label: label2, speed: now[key], up: up(now[key]), aside: 0 })).filter((one) => one.speed > 0 && Math.abs(one.up) < TAPE.half && !((one.label === "1" || one.label === "R") && ias > one.speed + 2)).sort((a, b) => a.up - b.up);
+    for (let i = 1; i < found.length; i++) {
+      if (found[i].up - found[i - 1].up < 17) found[i].aside = (found[i - 1].aside + 1) % 3;
+    }
+    return found;
+  }
+  function foot(now, top4, ground3, mach, fail, colour) {
+    if (fail) return { text: "-.--", colour: "amber" };
+    if (mach) return { text: now.mach.toFixed(2), colour };
+    if (!ground3) return { text: "", colour };
+    if (!(now.v1 > 0 && now.vr > 0 && now.v2 > 0)) return { text: "VSPD", colour: "amber" };
+    return { text: now.v1 > top4 ? `V1=${Math.round(now.v1)}` : "", colour: "green" };
+  }
+
+  // src/pfd/pfd.ts
+  var unit = (knob, side2) => knob < 0.5 ? 1 : knob > 1.5 ? 2 : side2 === 2 ? 2 : 1;
+  var named2 = (name, knob) => knob < 0.5 ? name + 1 : knob > 1.5 ? name + 2 : "";
+  function pfd(side2) {
+    return display({
+      width: 730,
+      height: 895,
+      rate: 20,
+      sources: sources2(side2),
+      samples: SAMPLES3,
+      dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2_INNER" : "L:DO328_DIM_EFIS1_INNER",
+      start: () => ({
+        panel: new Panel(side2),
+        guidance: new Guidance(),
+        attitude: new Attitude(),
+        speed: new Speed(),
+        altitude: new Altitude(),
+        compass: new Compass()
+      }),
+      step(now, memory, seconds) {
+        const { panel } = memory;
+        panel.update(now, seconds);
+        const mode2 = memory.guidance.update(now, seconds), primary = guide(now, panel.nav);
+        const preview = panel.preview ? radio(now, side2 === 2 ? 2 : 1) : void 0;
+        const declutter = steep(-now.pitch, now.bank);
+        const altitude = memory.altitude.update(
+          now,
+          seconds,
+          panel,
+          unit(now.adcSource, side2),
+          unit(now.adcSource, 3 - side2),
+          mode2.slope,
+          declutter
+        );
+        const rose2 = memory.compass.update(
+          now,
+          seconds,
+          panel,
+          side2,
+          { heading: named2("HDG", now.attSource), screens: named2("SG", now.sgSource) }
+        );
+        return {
+          mode: mode2,
+          altitude,
+          rose: rose2,
+          speed: memory.speed.update(now, seconds, declutter),
+          ball: memory.attitude.update(now, seconds, panel, mode2, primary, altitude.below),
+          vertical: vertical(now, mode2.vs && !declutter),
+          deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),
+          sources: { attitude: named2("ATT", now.attSource), air: named2("ADC", now.adcSource) }
+        };
+      },
+      draw(pen, shown) {
+        drawBall(pen, shown.ball, shown.mode.lowBank);
+        if (!shown.ball.declutter) drawModes(pen, shown.mode, shown.ball.fail);
+        drawAround(pen, shown.ball, shown.mode, shown.sources);
+        if (shown.deviations) drawDeviations(pen, shown.deviations);
+        drawSpeed(pen, shown.speed);
+        drawAltitude(pen, shown.altitude);
+        drawVertical(pen, shown.vertical);
+        drawCompass(pen, shown.rose);
+      }
+    });
+  }
+
+  // src/small/clearance_digits.ts
+  var LIT = {
+    0: "abcdef",
+    1: "bc",
+    2: "abged",
+    3: "abgcd",
+    4: "fgbc",
+    5: "afgcd",
+    6: "afgedc",
+    7: "abc",
+    8: "abcdefg",
+    9: "abfgcd",
+    "-": "g",
+    E: "afged",
+    r: "eg"
+  };
+  var BARS = {
+    a: [0, 0, 1, 0],
+    b: [1, 0, 1, 1],
+    c: [1, 1, 1, 2],
+    d: [0, 2, 1, 2],
+    e: [0, 1, 0, 2],
+    f: [0, 0, 0, 1],
+    g: [0, 1, 1, 1]
+  };
+  function figures2(pen, row2, x, y, how) {
+    var _a;
+    const { wide, high: high2, pitch, thick, colour = "white", lean = 0 } = how, half2 = thick / 2;
+    let middle2 = x;
+    const place = (u, v) => [middle2 + u - lean * v / high2, y + v];
+    for (const letter of row2) {
+      if (letter === ".") {
+        const u = wide / 2 - pitch + (pitch - wide) / 2, v = high2 / 2;
+        const dot = [[-half2, -thick], [half2, -thick], [half2, 0], [-half2, 0]];
+        pen.shape(dot.map(([a, b]) => place(u + a, v + b + half2)), { fill: colour, bare: true });
+        continue;
+      }
+      for (const bar of (_a = LIT[letter]) != null ? _a : "") {
+        const [u0, v0, u1, v1] = BARS[bar], flat2 = v0 === v1, gap = thick * 0.12;
+        const [a, b] = [(u0 - 0.5) * wide, (v0 - 1) * high2 / 2], [c, d] = [(u1 - 0.5) * wide, (v1 - 1) * high2 / 2];
+        const [left5, right3, top4, foot2] = [a - half2, a + half2, b - half2, b + half2];
+        const outline2 = flat2 ? [[a + gap, b], [right3, top4], [c - half2, top4], [c - gap, b], [c - half2, foot2], [right3, foot2]] : [[a, b + gap], [right3, foot2], [right3, d - half2], [a, d - gap], [left5, d - half2], [left5, foot2]];
+        pen.shape(outline2.map(([u, v]) => place(u, v)), { fill: colour, bare: true });
+      }
+      middle2 += pitch;
+    }
+  }
+
+  // src/small/rmu_tuning.ts
+  var every = (step) => Array.from({ length: 1e3 / step }, (_, i) => i * step);
+  var COM = { low: 118, high: 136, parts: every(25) };
+  var COM_NARROW = { low: 118, high: 136, parts: every(5).filter((part) => part % 25 !== 20) };
+  var NAV = { low: 108, high: 117, parts: every(50) };
+  var ADF = { low: 100, high: 1749.5, outer: 10, inner: 0.5 };
+  var round = (place, count) => (place % count + count) % count;
+  function tuned(band3, mhz, outer, inner) {
+    const khz = Math.round(mhz * 1e3), whole = Math.floor(khz / 1e3), rest = khz - whole * 1e3;
+    let place = 0;
+    band3.parts.forEach((part, i) => {
+      if (Math.abs(part - rest) < Math.abs(band3.parts[place] - rest)) place = i;
+    });
+    const count = band3.high - band3.low + 1;
+    const start = Math.min(band3.high, Math.max(band3.low, whole));
+    return band3.low + round(start - band3.low + outer, count) + band3.parts[round(place + inner, band3.parts.length)] / 1e3;
+  }
+  function tunedAdf(khz, outer, inner) {
+    const count = (ADF.high - ADF.low) / ADF.inner + 1, start = Math.min(ADF.high, Math.max(ADF.low, khz));
+    const place = Math.round((start - ADF.low + outer * ADF.outer) / ADF.inner) + inner;
+    return ADF.low + round(place, count) * ADF.inner;
+  }
+  function codeAfter(code2, outer, inner) {
+    const pair2 = (value2, clicks) => {
+      const n = round(Math.floor(value2 / 10) % 8 * 8 + value2 % 10 % 8 + clicks, 64);
+      return Math.floor(n / 8) * 10 + n % 8;
+    };
+    const now = Math.min(7777, Math.max(0, Math.round(code2)));
+    return pair2(Math.floor(now / 100), outer) * 100 + pair2(now % 100, inner);
+  }
+  var packed = (value2) => parseInt(String(Math.max(0, Math.round(value2))), 16);
+
+  // src/small/clearance.ts
+  var sources3 = {
+    com: ["COM ACTIVE FREQUENCY:1", "MHz"],
+    nav: ["NAV ACTIVE FREQUENCY:1", "MHz"],
+    audio: ["NAV SOUND:1", "bool"],
+    squelch: ["L:DO328_COM1_SQUELCH", "number"],
+    emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
+    swap: ["L:DO328_CLEARANCE_SWAP", "number"],
+    sq: ["L:DO328_CLEARANCE_SQ", "number"],
+    navKey: ["L:DO328_CLEARANCE_NAV", "number"],
+    modes: ["L:DO328_CLEARANCE_MODE", "number"],
+    outer: ["L:DO328_CLEARANCE_TUNE_OUTER", "number"],
+    inner: ["L:DO328_CLEARANCE_TUNE", "number"]
+  };
+  var sample = {
+    com: 121.7,
+    nav: 113.5,
+    audio: 0,
+    squelch: 0,
+    emergency: 0,
+    swap: 0,
+    sq: 0,
+    navKey: 0,
+    modes: 0,
+    outer: 0,
+    inner: 0
+  };
+  var written = (mhz) => mhz >= 100 && mhz < 1e3 ? (Math.floor(mhz * 100 + 1e-3) / 100).toFixed(2) : "---.--";
+  function clearance(_side) {
+    return display({
+      width: 500,
+      height: 240,
+      rate: 10,
+      sources: sources3,
+      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      samples: { day: sample, audio: __spreadProps(__spreadValues({}, sample), { audio: 1, squelch: 1, com: 127.25, emergency: 1 }) },
+      start: () => ({
+        nav: false,
+        swap: new Press(),
+        sq: new Press(),
+        navKey: new Press(),
+        modes: new Turn(1),
+        outer: new Turn(1),
+        inner: new Turn(1)
+      }),
+      step(now, memory) {
+        const send = [];
+        if (memory.swap.pressed(now.swap)) memory.nav = !memory.nav;
+        if (memory.sq.pressed(now.sq)) send.push(["L:DO328_COM1_SQUELCH", "number", now.squelch > 0.5 ? 0 : 1]);
+        if (memory.navKey.pressed(now.navKey)) send.push(["K:RADIO_VOR1_IDENT_TOGGLE", "number", 1]);
+        if (memory.modes.clicks(now.modes) % 2) {
+          send.push(["L:DO328_CLEARANCE_EMRG", "number", now.emergency > 0.5 ? 0 : 1]);
+        }
+        const outer = memory.outer.clicks(now.outer), inner = memory.inner.clicks(now.inner);
+        if (outer || inner) {
+          const mhz = memory.nav ? tuned(NAV, now.nav, outer, inner) : tuned(COM, now.com, outer, inner);
+          send.push([memory.nav ? "K:NAV1_RADIO_SET_HZ" : "K:COM_RADIO_SET_HZ", "Hz", Math.round(mhz * 1e6)]);
+        }
+        return {
+          com: written(now.com),
+          nav: written(now.nav),
+          cursor: memory.nav ? 1 : 0,
+          emergency: now.emergency > 0.5,
+          audio: now.audio > 0.5,
+          squelch: now.squelch > 0.5,
+          send
+        };
+      },
+      draw: drawClearance
+    });
+  }
+  function drawClearance(pen, picture) {
+    const small = { size: 20, align: "left", width: 3, narrow: 0.95 };
+    const figure2 = { wide: 33, high: 58, pitch: 68, thick: 7, lean: 6 };
+    pen.text("1", 16, 24, small);
+    pen.text("COM", 16, 72, small);
+    pen.text("NAV", 16, 186, small);
+    const y = picture.cursor ? 186 : 72;
+    pen.shape([[92, y - 15], [92, y + 15], [120, y]], { fill: "white", bare: true });
+    figures2(pen, picture.com, 143, 72, figure2);
+    figures2(pen, picture.nav, 143, 186, figure2);
+    if (picture.audio) pen.text("NAV AUDIO", 16, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
+    if (picture.squelch) pen.text("SQ", 392, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
+    if (picture.emergency) pen.text("E\nM\nR\nG", 466, 66, { size: 23, width: 3 });
+  }
+
+  // src/small/clock.ts
+  function clock(side2) {
+    const place = side2 === 2 ? "R" : "L";
+    const sources7 = {
+      time: ["E:ZULU TIME", "seconds"],
+      mode: [`L:DO328_CLOCK_MODE_${place}`, "number"],
+      start: [`L:DO328_CLOCK_START_${place}`, "number"],
+      reset: [`L:DO328_CLOCK_RESET_${place}`, "number"]
+    };
+    const sample4 = { time: 51753, mode: 0, start: 0, reset: 0 };
+    return display({
+      width: 440,
+      height: 220,
+      rate: 5,
+      sources: sources7,
+      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      samples: { day: sample4 },
+      start: () => ({ watch: false, runs: false, gone: 0, mode: new Press(), go: new Press(), reset: new Press() }),
+      step(now, memory, seconds) {
+        if (memory.mode.pressed(now.mode)) memory.watch = !memory.watch;
+        if (memory.go.pressed(now.start)) memory.runs = !memory.runs;
+        if (memory.runs) memory.gone += seconds;
+        if (memory.reset.pressed(now.reset)) memory.gone = 0;
+        const shown = memory.watch ? memory.gone : now.time;
+        const [hours, minutes2, rest] = [shown / 3600 % 24, shown / 60 % 60, shown % 60].map(Math.floor);
+        return memory.watch && !hours ? { name: "ET", big: `${digits(minutes2, 2)}:${digits(rest, 2)}`, small: "" } : {
+          name: memory.watch ? "ET" : "GMT",
+          big: `${digits(hours, 2)}:${digits(minutes2, 2)}`,
+          small: digits(rest, 2)
+        };
+      },
+      draw(pen, { name, big: big2, small }) {
+        pen.text(big2, 26, 120, { size: 84, align: "left", width: 9, narrow: 0.8 });
+        pen.text(small, 414, 137, { size: 50, align: "right", width: 6, narrow: 0.8 });
+        pen.text(name, 414, 60, { size: 26, align: "right", width: 4 });
+      }
+    });
+  }
+
+  // src/small/fms_page.ts
+  var COLUMNS = 24;
+  var Page = class {
+    constructor(title2, sheet = 1, sheets = 1) {
+      this.pieces = [];
+      this.keys = {};
+      this.title = title2;
+      this.sheet = sheet;
+      this.sheets = sheets;
+      const count = `${sheet}/${sheets}`;
+      this.put(1, Math.max(0, Math.floor((COLUMNS - 4 - title2.length) / 2)), title2);
+      this.put(1, COLUMNS - count.length, count, { small: true });
+    }
+    put(row2, at, words2, { colour = "white", small = false, inverse = false } = {}) {
+      this.pieces.push({ row: row2, at, words: words2, colour, small, inverse });
+      return this;
+    }
+    /** Words that end at the right edge. */
+    right(row2, words2, how = {}) {
+      return this.put(row2, COLUMNS - words2.length, words2, how);
+    }
+    /** The name of a value, small, over it. */
+    label(row2, left5, right3 = "") {
+      this.put(row2, 1, left5, { small: true });
+      return this.right(row2, right3, { small: true });
+    }
+    /** Words with an arrow to their line key. */
+    prompt(row2, key, words2, action) {
+      this.keys[key] = action;
+      return key[5] === "L" ? this.put(row2, 0, "\u25C0" + words2) : this.right(row2, words2 + "\u25B6");
+    }
+  };
+
+  // src/small/fms_draw.ts
+  var LEFT4 = 34;
+  var WIDE = (800 - 2 * LEFT4) / COLUMNS;
+  var TOP2 = 40;
+  var HIGH5 = 56;
+  var middle = (column) => LEFT4 + (column + 0.5) * WIDE;
+  var height2 = (row2) => TOP2 + (row2 - 1) * HIGH5;
+  function drawFms(pen, { page, pad, alert }) {
+    for (const piece of page.pieces) write(pen, piece);
+    const y = height2(9);
+    pen.line([[LEFT4 + 14, y - 18], [LEFT4 + 6, y - 18], [LEFT4 + 6, y + 18], [LEFT4 + 14, y + 18]]);
+    pen.line([[786 - LEFT4, y - 18], [794 - LEFT4, y - 18], [794 - LEFT4, y + 18], [786 - LEFT4, y + 18]]);
+    write(pen, { row: 9, at: 1, words: pad, colour: alert ? "amber" : "white", small: false, inverse: false });
+  }
+  function write(pen, { row: row2, at, words: words2, colour, small, inverse }) {
+    const y = height2(row2) + (small ? 4 : 0), size = small ? 24 : 32;
+    if (inverse) pen.box(LEFT4 + at * WIDE - 2, y - 22, words2.length * WIDE + 4, 44, { fill: colour, bare: true });
+    const ink = inverse ? "black" : colour, width = small ? 3.4 : 4.4, narrow = small ? 1.3 : 1.25;
+    [...words2].forEach((letter, i) => {
+      const x = middle(at + i);
+      if (letter === "\u25C0" || letter === "\u25B6") {
+        const way = letter === "\u25C0" ? -1 : 1;
+        pen.shape([[x + way * 9, y], [x - way * 7, y - 12], [x - way * 7, y + 12]], { fill: ink, bare: true });
+      } else if (letter !== " ") {
+        pen.text(letter, x, y, { size, narrow, width, colour: ink });
+        const [aside, up] = [size * 0.15, size * 0.2];
+        if (letter === "0") pen.line([[x - aside, y + up], [x + aside, y - up]], { colour: ink, width: width * 0.8 });
+      }
+    });
+  }
+
+  // src/small/fms_flight.ts
+  var Flight = class {
+    constructor() {
+      /** Seconds in the air, kilograms burnt, nautical miles through the air and over the ground. */
+      this.gone = 0;
+      this.burnt = 0;
+      this.air = 0;
+      this.ground = 0;
+    }
+    follow(now, seconds) {
+      const flying = !(now.ground > 0.5);
+      if (this.flying === false && flying && now.cas > 50) {
+        if (this.on === void 0 || now.time - this.on > 60 || now.time < this.on) {
+          this.off = now.time;
+          this.gone = this.burnt = this.air = this.ground = 0;
+        }
+        this.on = void 0;
+      }
+      if (this.flying && !flying && this.off !== void 0) this.on = now.time;
+      if (this.flying === void 0 || flying === false || now.cas > 50) this.flying = flying;
+      if (this.off === void 0 || this.on !== void 0) return;
+      const hours = seconds / 3600;
+      this.gone += seconds;
+      this.burnt += Math.max(0, now.flow1 + now.flow2) * hours;
+      this.air += Math.max(0, now.tas) * hours;
+      this.ground += Math.max(0, now.speed) * hours;
+    }
+  };
+
+  // src/small/fms_plan.ts
+  var TURN3 = Math.PI / 180;
+  var MOVES = 40;
+  function leg(from, to) {
+    const [a, b, over] = [from.lat * TURN3, to.lat * TURN3, (to.lon - from.lon) * TURN3];
+    const across = Math.sin(over) * Math.cos(b);
+    const along2 = Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(over);
+    const straight = Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(over);
+    return {
+      course: circle(Math.atan2(across, along2) / TURN3),
+      miles: Math.atan2(Math.hypot(across, along2), straight) / TURN3 * 60
+    };
+  }
+  function placesOf(now) {
+    if (!(now.plan > 0.5) || !(now.route.length > 1 || now.next)) return [];
+    const { route } = now, distance = clamp(now.distance, 0, 9999);
+    const index = clamp(Math.round(now.index), 1, Math.max(1, route.length - 1));
+    const known = route.length > 1 && (!now.next || route[index].ident === now.next);
+    const found = [{ ident: (known ? route[index - 1].ident : now.previous) || "-----" }];
+    let far = distance;
+    const wait = () => now.speed > MOVES ? far / now.speed * 3600 : void 0;
+    found.push({
+      ident: (known ? route[index].ident : now.next) || "-----",
+      course: circle(now.track),
+      miles: distance,
+      far,
+      wait: wait(),
+      height: now.height > 0 && now.height < 6e4 ? now.height : void 0
+    });
+    for (let i = index + 1; known && i < route.length; i++) {
+      const { course: course6, miles } = leg(route[i - 1], route[i]);
+      far += miles;
+      found.push({ ident: route[i].ident, course: circle(course6 - now.magvar), miles, far, wait: wait() });
+    }
+    return found;
+  }
+  function clockOf(seconds) {
+    if (seconds === void 0 || !(Math.abs(seconds) < 1e7)) return "----";
+    const minutes2 = Math.floor((seconds % 86400 + 86400) % 86400 / 60);
+    return `${String(Math.floor(minutes2 / 60)).padStart(2, "0")}${String(minutes2 % 60).padStart(2, "0")}`;
+  }
+  function spanOf(seconds) {
+    if (seconds === void 0 || !(seconds >= 0 && seconds < 36e4)) return "--+--";
+    const minutes2 = Math.round(seconds / 60);
+    return `${String(Math.floor(minutes2 / 60)).padStart(2, "0")}+${String(minutes2 % 60).padStart(2, "0")}`;
+  }
+  var levelOf = (feet) => feet === void 0 ? "-----" : feet >= 17950 ? `FL${String(Math.round(feet / 100)).padStart(3, "0")}` : String(Math.round(feet / 10) * 10);
+  var milesOf = (miles) => miles === void 0 ? "---" : miles < 99.95 ? miles.toFixed(1) : String(Math.round(Math.min(miles, 9999)));
+
+  // src/small/fms_pages.ts
+  var kilos = (value2) => String(Math.round(clamp(value2, 0, 99999)));
+  var after = (seconds, now) => seconds === void 0 ? void 0 : now.time + seconds;
+  function planPage(now, asked, direct2, passed) {
+    const places = placesOf(now), sheets = Math.max(1, Math.ceil(places.length / 3)), sheet = clamp(asked, 1, sheets);
+    const page = new Page(direct2 ? "ACTIVE FLIGHT PLAN" : "ACTIVE FLT PLAN", sheet, sheets);
+    if (!places.length) return emptyPlan(page);
+    places.slice(sheet * 3 - 3, sheet * 3).forEach((place, i) => {
+      var _a;
+      const at = sheet * 3 - 3 + i, row2 = 3 + i * 2, left5 = `LINE_L${i + 1}`;
+      const colour = at === 0 ? "yellow" : at === 1 ? "magenta" : "green";
+      const time = at === 0 ? passed : after(place.wait, now);
+      page.put(row2, 0, place.ident, { colour }).put(row2, 9, clockOf(time) + "Z", { small: true, colour: "green" });
+      page.keys[left5] = { copy: place.ident };
+      if (at === 0) return;
+      page.put(row2 - 1, 1, heading((_a = place.course) != null ? _a : 0) + "\xB0", { small: true, colour: "green" });
+      page.put(row2 - 1, 8, `${milesOf(place.miles)} NM`, { small: true, colour: "green" });
+      page.right(row2, `---/${levelOf(place.height)}`, { colour: "blue" });
+    });
+    if (direct2) {
+      page.put(2, 8, "DIRECT", { inverse: true }).right(2, "DEST ", { small: true });
+      page.right(3, places[places.length - 1].ident, { colour: "green" });
+      page.keys.LINE_R1 = { copy: places[places.length - 1].ident };
+      return page.prompt(8, "LINE_L4", "PATTERN", {}).prompt(8, "LINE_R4", "INTERCEPT", {});
+    }
+    if (sheet === 1) {
+      page.right(2, "SPD CMD", { small: true });
+      const { wantedSpeed } = now;
+      page.right(3, wantedSpeed > 0 && wantedSpeed < 1e3 ? String(Math.round(wantedSpeed)) : "---", { colour: "blue" });
+    }
+    if (sheet === sheets && sheets > 1) page.prompt(8, "LINE_L4", "ARRIVAL", {});
+    else page.prompt(8, "LINE_L4", "DEPARTURE", {});
+    return page.prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
+  }
+  function emptyPlan(page) {
+    page.label(2, "ORIGIN/ETD", "DEST").put(3, 0, "\u25A1\u25A1\u25A1\u25A1", { colour: "green" });
+    page.right(3, "\u25A1\u25A1\u25A1\u25A1", { colour: "green" });
+    page.label(4, "RECALL OR CREATE").label(5, "FPL NAMED").put(6, 0, "----------", { colour: "amber" });
+    page.keys.LINE_L1 = page.keys.LINE_R1 = page.keys.LINE_L2 = page.keys.LINE_L3 = {};
+    return page.prompt(8, "LINE_L4", "FPL LIST", {}).prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
+  }
+  function progress1(now) {
+    const page = new Page("PROGRESS", 1, 3), places = placesOf(now), burn = now.flow1 + now.flow2;
+    page.put(2, 1, "TO", { small: true }).put(2, 7, "DIST", { small: true }).put(2, 13, "ETE", { small: true }).right(2, "FUEL", { small: true }).put(4, 1, "DEST", { small: true });
+    const line2 = (row2, place, colour) => {
+      var _a;
+      page.put(row2, 0, (_a = place == null ? void 0 : place.ident) != null ? _a : "-----", { colour });
+      page.put(row2, 7, milesOf(place == null ? void 0 : place.far), { colour: "green" }).put(row2, 13, spanOf(place == null ? void 0 : place.wait), { colour: "green" });
+      const left5 = (place == null ? void 0 : place.wait) === void 0 ? void 0 : now.fuel - burn * place.wait / 3600;
+      const short = left5 !== void 0 && left5 < 0;
+      page.right(row2, left5 === void 0 ? "----" : kilos(left5), { colour: short ? "amber" : "green" });
+    };
+    line2(3, places[1], "magenta");
+    line2(5, places.length > 2 ? places[places.length - 1] : places[1], "green");
+    page.put(6, 1, "GPS", { small: true, colour: "green" }).right(6, "1 LRN USED", { small: true, colour: "green" });
+    const radio4 = (there, ident, mhz) => there > 0.5 && mhz > 100 && mhz < 1e3 ? `${ident.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4)} ${mhz.toFixed(2)}`.trim() : "---.--";
+    page.put(7, 0, radio4(now.navThere1, now.ident1, now.nav1), { colour: "green" });
+    page.right(7, radio4(now.navThere2, now.ident2, now.nav2), { colour: "green" });
+    page.put(8, 7, "<-SELECT->", { small: true });
+    return page.prompt(8, "LINE_L4", "NAV 1", { go: "tune" }).prompt(8, "LINE_R4", "NAV 2", { go: "tune" });
+  }
+  function progress2(now) {
+    var _a;
+    const page = new Page("PROGRESS", 2, 3), places = placesOf(now), far = (_a = places[places.length - 1]) == null ? void 0 : _a.far;
+    const { altitude, climb: climb2, speed, wanted, wantedSpeed, landing: landing2 } = now;
+    const both4 = (miles) => miles === void 0 || !(miles >= 0) || speed < 40 ? "---NM/--+--" : `${milesOf(miles)}NM/${spanOf(miles / speed * 3600)}`;
+    const top4 = climb2 > 200 && wanted > altitude + 100 ? (wanted - altitude) / climb2 / 60 * speed : void 0;
+    const highest2 = climb2 > 200 ? Math.max(altitude, wanted) : altitude;
+    const start = far === void 0 ? void 0 : far - (highest2 - landing2) / 318;
+    const order = (value2, most) => value2 > 0 && value2 < most ? String(Math.round(value2)) : "---";
+    page.label(2, "SPD/ALT CMD", "VS AT TOD");
+    page.put(3, 0, `${order(wantedSpeed, 1e3)}/${order(wanted, 6e4)}`, { colour: "blue" });
+    const sink = start === void 0 || speed < 40 ? "----" : `${Math.round(speed * 5.3 / 100) * 100}\u2193`;
+    page.right(3, sink, { colour: "blue" });
+    page.label(4, "TOC", "FUEL QTY").put(5, 0, both4(top4), { colour: "green" });
+    page.right(5, kilos(now.fuel), { colour: "green" });
+    page.label(6, "TOD", "GROSS WT").put(7, 0, both4(start), { colour: "green" });
+    page.right(7, kilos(now.weight), { colour: "green" });
+    return page.prompt(8, "LINE_L4", "AIR DATA", { go: "air" }).prompt(8, "LINE_R4", "FLT SUM", { go: "summary" });
+  }
+  function progress3(now) {
+    const page = new Page("PROGRESS", 3, 3), aside = clamp(now.aside, -99, 99);
+    page.label(2, "TRACK", "GS").put(3, 0, heading(now.course) + "\xB0", { colour: "green" });
+    page.right(3, String(Math.round(clamp(now.speed, 0, 999))), { colour: "green" });
+    page.label(4, "CROSS TRACK", "WIND");
+    const side2 = Math.abs(aside) < 0.05 ? "" : aside > 0 ? "R" : "L";
+    page.put(5, 0, `${side2}${Math.abs(aside).toFixed(1)}NM`, { colour: "green" });
+    page.right(5, windOf(now), { colour: "blue" });
+    page.label(6, "POSITION").put(7, 0, placeOf(now), { colour: "green" });
+    return page.prompt(8, "LINE_L4", "POS SENSORS", { go: "sensors" }).prompt(8, "LINE_R4", "FLT SUM", { go: "summary" });
+  }
+  var windOf = (now) => `${heading(now.wind - now.magvar)}\xB0/${Math.round(clamp(now.windSpeed, 0, 999))}`;
+  function placeOf(now) {
+    const write2 = (value2, wide, letters) => {
+      const tenths = Math.round(Math.abs(clamp(value2, -180, 180)) * 600), whole = Math.floor(tenths / 600);
+      return letters[value2 < 0 ? 1 : 0] + String(whole).padStart(wide, "0") + "\xB0" + ((tenths - whole * 600) / 10).toFixed(1).padStart(4, "0");
+    };
+    return `${write2(now.lat, 2, "NS")} ${write2(now.lon, 3, "EW")}`;
+  }
+  var progressPage = (now, sheet) => [progress1, progress2, progress3][clamp(sheet, 1, 3) - 1](now);
+  function summaryPage(flight2) {
+    const page = new Page("FLIGHT SUMMARY"), hours = flight2.gone / 3600, started = flight2.off !== void 0;
+    const mean = (miles) => hours > 0.02 ? String(Math.round(miles / hours)) : "---";
+    page.label(2, "T/O", "LAND ").put(2, 8, "ENROUTE", { small: true });
+    page.put(3, 0, clockOf(flight2.off) + "Z", { colour: "green" });
+    page.right(3, clockOf(flight2.on) + "Z", { colour: "green" });
+    page.put(3, 9, spanOf(started ? flight2.gone : void 0), { colour: "green" });
+    page.put(4, 0, "FUEL USED", { small: true }).right(4, "AVG TAS/GS", { small: true });
+    page.put(5, 0, kilos(flight2.burnt), { colour: "blue" });
+    page.right(5, `${mean(flight2.air)}/${mean(flight2.ground)}`, { colour: "blue" });
+    page.put(6, 1, "AIR", { small: true }).put(6, 6, "<--DIST-->", { small: true }).right(6, "GROUND", { small: true });
+    page.put(7, 0, `${Math.round(flight2.air)}NM`, { colour: "green" });
+    page.right(7, `${Math.round(flight2.ground)}NM`, { colour: "green" });
+    return page.prompt(8, "LINE_R4", "PROGRESS 3", { go: "progress", sheet: 3 });
+  }
+
+  // src/small/rmu_sources.ts
+  var number = (name) => [name, "number"];
+  var EACH2 = {
+    com: (n) => [`COM ACTIVE FREQUENCY:${n}`, "MHz"],
+    comNext: (n) => [`COM STANDBY FREQUENCY:${n}`, "MHz"],
+    comThere: (n) => [`COM AVAILABLE:${n}`, "bool"],
+    spacing: (n) => [`COM SPACING MODE:${n}`, "enum"],
+    squelch: (n) => number(`L:DO328_COM${n}_SQUELCH`),
+    nav: (n) => [`NAV ACTIVE FREQUENCY:${n}`, "MHz"],
+    navNext: (n) => [`NAV STANDBY FREQUENCY:${n}`, "MHz"],
+    navThere: (n) => [`NAV AVAILABLE:${n}`, "bool"],
+    hasNav: (n) => [`NAV HAS NAV:${n}`, "bool"],
+    hasDme: (n) => [`NAV HAS DME:${n}`, "bool"],
+    localizer: (n) => [`NAV HAS LOCALIZER:${n}`, "bool"],
+    slope: (n) => [`NAV HAS GLIDE SLOPE:${n}`, "bool"],
+    dme: (n) => [`NAV DME:${n}`, "nautical miles"],
+    radial: (n) => [`NAV RADIAL:${n}`, "degrees"],
+    course: (n) => [`NAV OBS:${n}`, "degrees"],
+    toFrom: (n) => [`NAV TOFROM:${n}`, "enum"],
+    cdi: (n) => number(`NAV CDI:${n}`),
+    gsi: (n) => number(`NAV GSI:${n}`),
+    adf: (n) => [`ADF ACTIVE FREQUENCY:${n}`, "kHz"],
+    adfThere: (n) => [`ADF AVAILABLE:${n}`, "bool"],
+    adfSignal: (n) => number(`ADF SIGNAL:${n}`),
+    beacon: (n) => [`ADF RADIAL MAG:${n}`, "degrees"],
+    tq: (n) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
+    np: (n) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
+    itt: (n) => [`TURB ENG ITT:${n}`, "celsius"],
+    // The gas generator of the model is this engine's NH.
+    nh: (n) => [`TURB ENG N1:${n}`, "percent"],
+    fuel: (n) => [`FUELSYSTEM TANK WEIGHT:${n}`, "kilograms"],
+    igniting: (n) => [`TURB ENG IS IGNITING:${n}`, "bool"],
+    flow: (n) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
+    oilHeat: (n) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
+    oilPress: (n) => [`GENERAL ENG OIL PRESSURE:${n}`, "psi"],
+    battery: (n) => [`ELECTRICAL BATTERY VOLTAGE:${n}`, "volts"]
+  };
+  var ONCE = {
+    code: ["TRANSPONDER CODE:1", "number"],
+    state: ["TRANSPONDER STATE:1", "enum"],
+    ident: ["TRANSPONDER IDENT:1", "bool"],
+    flight: ["ATC ID", "string"],
+    altitude: ["PRESSURE ALTITUDE", "feet"],
+    ground: ["SIM ON GROUND", "bool"],
+    heading: ["HEADING INDICATOR", "degrees"],
+    marker: ["MARKER BEACON STATE", "enum"],
+    cabin: ["PRESSURIZATION CABIN ALTITUDE", "feet"],
+    pressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+    standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
+    // Ours, shared by both units, the clearance head and whoever shows the traffic.
+    emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
+    tcas: ["L:DO328_TCAS_MODE", "number"],
+    view: ["L:DO328_TCAS_VIEW", "number"],
+    absolute: ["L:DO328_TCAS_ABSOLUTE", "number"]
+  };
+  var KEYS4 = [
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5",
+    "L6",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "SQ",
+    "DIM",
+    "1_2",
+    "STO",
+    "PGE",
+    "TST",
+    "DME"
+  ];
+  function sourcesOf(side2) {
+    const found = __spreadValues({}, ONCE);
+    for (const [key, make] of Object.entries(EACH2)) for (const n of [1, 2]) found[key + n] = make(n);
+    for (const key of [...KEYS4, "TUNE_OUTER", "TUNE"]) found[key] = number(`L:DO328_RMU${side2 === 2 ? 2 : 1}_${key}`);
+    return found;
+  }
+  var of = (now, key, n) => now[`${key}${n}`];
+  function sample2(changed = {}) {
+    const both4 = (key, first, second = first) => ({ [`${key}1`]: first, [`${key}2`]: second });
+    const quiet = { TUNE_OUTER: 0, TUNE: 0 };
+    for (const key of KEYS4) quiet[key] = 0;
+    return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, quiet), both4("com", 121.7, 119.1)), both4("comNext", 126.35, 135.725)), both4("comThere", 1)), both4("spacing", 0)), both4("squelch", 0)), both4("nav", 110.4, 114.3)), both4("navNext", 109.6, 113.5)), both4("navThere", 1)), both4("hasNav", 1)), both4("hasDme", 1)), both4("localizer", 0)), both4("slope", 0)), both4("dme", 57.2)), both4("radial", 191)), both4("course", 5)), both4("toFrom", 1)), both4("cdi", 25)), both4("gsi", 0)), both4("adf", 278, 429.5)), both4("adfThere", 1)), both4("adfSignal", 60)), both4("beacon", 330)), both4("tq", 85.2, 84.7)), both4("np", 99.8)), both4("itt", 745, 740)), both4("nh", 98, 97.8)), both4("fuel", 1450, 1440)), both4("igniting", 0)), both4("flow", 600, 610)), both4("oilHeat", 85, 84)), both4("oilPress", 61)), both4("battery", 28)), {
+      code: 1200,
+      state: 4,
+      ident: 0,
+      flight: "DO 328",
+      altitude: 1730,
+      ground: 0,
+      heading: 358,
+      marker: 0,
+      cabin: 5e3,
+      pressure: 5.5,
+      standbyPitot: 1,
+      emergency: 0,
+      tcas: 2,
+      view: 0,
+      absolute: 0
+    }), changed);
+  }
+  var SAMPLES4 = {
+    flight: sample2(),
+    narrow: sample2({
+      spacing1: 1,
+      spacing2: 1,
+      com1: 132.205,
+      comNext1: 121.785,
+      comNext2: 124.055,
+      squelch1: 1,
+      ident: 1,
+      state: 4,
+      tcas: 1
+    }),
+    // The simulator's aeroplane may have no second radios: this is how unit 2 then looks.
+    alone: sample2({ comThere2: 0, navThere2: 0, adfThere2: 0, state: 1, tcas: 0 }),
+    // The page key and a key of the page menu at once: the page behind it.
+    menu: sample2({ PGE: 1 }),
+    memory: sample2({ PGE: 1, L2: 1, R5: 1 }),
+    traffic: sample2({ PGE: 1, L4: 1 }),
+    navigation: sample2({ PGE: 1, R2: 1 }),
+    approach: sample2({
+      PGE: 1,
+      R2: 1,
+      localizer1: 1,
+      slope1: 1,
+      nav1: 110.3,
+      course1: 2,
+      gsi1: 30,
+      marker: 2,
+      dme1: 5.2
+    }),
+    engine: sample2({ PGE: 1, R3: 1, igniting1: 1 }),
+    engine2: sample2({ PGE: 1, R4: 1, battery1: 0, standbyPitot: 0 }),
+    setup: sample2({ PGE: 1, R6: 1, ground: 1 })
+  };
+
+  // src/small/rmu_send.ts
+  var hertz = (mhz) => Math.round(mhz * 1e6);
+  var own2 = (name, value2) => [`L:DO328_${name}`, "number", value2];
+  var band2 = (now, kind, n) => kind === "nav" ? NAV : of(now, "spacing", n) > 0.5 ? COM_NARROW : COM;
+  function free(now, kind, n) {
+    return of(now, `${kind}There`, n) > 0.5 && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
+  }
+  function preset(now, kind, n, mhz) {
+    if (!free(now, kind, n)) return [];
+    const event = kind === "nav" ? `NAV${n}_STBY_SET_HZ` : n === 1 ? "COM_STBY_RADIO_SET_HZ" : "COM2_STBY_RADIO_SET_HZ";
+    return [[`K:${event}`, "Hz", hertz(mhz)]];
+  }
+  function active(now, kind, n, mhz) {
+    if (!free(now, kind, n)) return [];
+    const event = kind === "nav" ? `NAV${n}_RADIO_SET_HZ` : n === 1 ? "COM_RADIO_SET_HZ" : "COM2_RADIO_SET_HZ";
+    return [[`K:${event}`, "Hz", hertz(mhz)]];
+  }
+  var swap = (now, kind, n) => free(now, kind, n) ? [[`K:${kind.toUpperCase()}${n}_RADIO_SWAP`, "number", 1]] : [];
+  var adf = (now, n, khz) => free(now, "adf", n) ? [[n === 1 ? "K:ADF_COMPLETE_SET" : "K:ADF2_COMPLETE_SET", "Frequency ADF BCD32", packed(khz * 1e4)]] : [];
+  var code = (value2) => [["K:XPNDR_SET", "Frequency BCD16", packed(value2)]];
+  var spacing = (n) => [[`K:COM_${n}_SPACING_MODE_SWITCH`, "number", 1]];
+  var course4 = (n, degrees2) => [[`K:VOR${n}_SET`, "number", degrees2]];
+  var squelch = (now, n) => [own2(`COM${n}_SQUELCH`, of(now, "squelch", n) > 0.5 ? 0 : 1)];
+  var absolute = (on5) => [own2("TCAS_ABSOLUTE", on5 ? 1 : 0)];
+  var view = (now, clicks) => [own2("TCAS_VIEW", round(Math.round(now.view) + clicks, 3))];
+  var MODES = ["STANDBY", "ATC ON", "ATC ALT", "TA ONLY", "TA/RA"];
+  var STATES = [1, 3, 4, 4, 4];
+  var TRAFFIC = [0, 0, 0, 1, 2];
+  function modeOf(now) {
+    if (now.state < 2.5 || now.state > 5.5) return 0;
+    if (now.state < 3.5) return 1;
+    return now.tcas > 1.5 ? 4 : now.tcas > 0.5 ? 3 : 2;
+  }
+  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own2("TCAS_MODE", TRAFFIC[wanted])];
+  function turn(now, memory, outer, inner) {
+    const { cursor: cursor2 } = memory;
+    switch (cursor2) {
+      case "com":
+      case "nav": {
+        const n = memory.radio(cursor2);
+        return preset(now, cursor2, n, tuned(band2(now, cursor2, n), of(now, `${cursor2}Next`, n), outer, inner));
+      }
+      case "comName":
+      case "navName": {
+        const kind = cursor2 === "comName" ? "com" : "nav", n = memory.radio(kind);
+        const known = memory.stored[kind].filter((one) => one !== void 0);
+        if (!known.length) return [];
+        const at = known.findIndex((one) => Math.abs(one - of(now, `${kind}Next`, n)) < 5e-4);
+        return preset(now, kind, n, known[at < 0 ? 0 : round(at + outer + inner, known.length)]);
+      }
+      case "adf": {
+        const n = memory.radio("adf");
+        return adf(now, n, tunedAdf(of(now, "adf", n) || ADF.low, outer, inner));
+      }
+      case "adfMode":
+        memory.adfMode = round(memory.adfMode + outer + inner, 4);
+        return [];
+      case "code":
+        return code(codeAfter(now.code, outer, inner));
+      case "mode": {
+        const at = modeOf(now);
+        return at ? mode(Math.min(4, Math.max(1, at + outer + inner))) : [];
+      }
+      case "altitude":
+        return absolute(!(now.absolute > 0.5));
+      case "view":
+        return view(now, outer + inner);
+      default:
+        return [];
+    }
+  }
+
+  // src/small/fms_more.ts
+  var PERF = [
+    [
+      [["PERF INIT", "weights"], ["PERF DATA", "cruise"]],
+      [["PERF PLAN"], ["TAKEOFF"]],
+      [["CLIMB"], ["CRUISE"]],
+      [["DESCENT"], ["LANDING"]]
+    ],
+    [[["INIT"], ["DATA"]], [["INIT"], ["DATA"]], [["FUEL MGT", "cruise"], ["S.E. RANGE"]], [["THRUST MGT"], [""]]]
+  ];
+  var INDEX = [
+    [
+      [["FPL LIST"], ["FPL SEL"]],
+      [["WPT LIST"], ["DATA BASE"]],
+      [["DEPARTURE"], ["ARRIVAL"]],
+      [["POS SENSORS", "sensors"], ["TUNE", "tune"]]
+    ],
+    [
+      [["NOTAM"], ["PATTERNS"]],
+      [["IDENT", "ident"], ["MAINTENANCE"]],
+      [["POS INIT", "sensors"], ["CROSS PTS"]],
+      [["DATA LOAD"], ["FLT SUM", "summary"]]
+    ]
+  ];
+  function indexPage(kind, asked) {
+    const sheet = clamp(asked, 1, 2), page = new Page(kind === "perf" ? "PERF INDEX" : "NAV INDEX", sheet, 2);
+    (kind === "perf" ? PERF : INDEX)[sheet - 1].forEach(([left5, right3], i) => {
+      const row2 = 2 + i * 2, n = i + 1;
+      page.prompt(row2, `LINE_L${n}`, left5[0], { go: left5[1] });
+      if (right3[0]) page.prompt(row2, `LINE_R${n}`, right3[0], { go: right3[1] });
+    });
+    if (kind === "perf" && sheet === 2) {
+      page.put(2, 6, "<-WHAT-IF->", { small: true }).put(4, 5, "<-STORED FPL->", { small: true });
+    }
+    return page;
+  }
+  function weightsPage(now) {
+    const page = new Page("PERF INIT").label(2, "ZERO FUEL WT", "FUEL").label(4, "GROSS WT", "CRZ ALT");
+    page.put(3, 0, kilos(now.weight - now.fuel), { colour: "green" }).right(3, kilos(now.fuel), { colour: "green" });
+    page.put(5, 0, kilos(now.weight), { colour: "green" });
+    page.right(5, now.wanted > 0 && now.wanted < 6e4 ? String(Math.round(now.wanted)) : "-----", { colour: "blue" });
+    page.label(6, "WEIGHTS IN KG");
+    page.keys.LINE_L1 = page.keys.LINE_L2 = page.keys.LINE_R1 = page.keys.LINE_R2 = {};
+    return page.prompt(8, "LINE_L4", "PERF INDEX", { go: "perf" }).prompt(8, "LINE_R4", "PERF DATA", { go: "cruise" });
+  }
+  function cruisePage(now) {
+    const page = new Page("PERF DATA"), burn = Math.max(0, now.flow1 + now.flow2);
+    const hours = burn > 20 ? now.fuel / burn : void 0;
+    page.label(2, "FUEL QTY", "FUEL FLOW").put(3, 0, kilos(now.fuel), { colour: "green" });
+    page.right(3, kilos(burn), { colour: "green" }).label(4, "ENDURANCE", "RANGE");
+    page.put(5, 0, spanOf(hours === void 0 ? void 0 : hours * 3600), { colour: "green" });
+    const range2 = hours === void 0 || now.speed < 40 ? void 0 : hours * now.speed;
+    page.right(5, `${milesOf(range2)}NM`, { colour: "green" });
+    page.label(6, "KG/NM", "GS");
+    page.put(7, 0, burn > 20 && now.speed > 40 ? clamp(burn / now.speed, 0, 99).toFixed(2) : "-.--", { colour: "green" });
+    page.right(7, String(Math.round(clamp(now.speed, 0, 999))), { colour: "green" });
+    return page.prompt(8, "LINE_L4", "PERF INDEX", { go: "perf" }).prompt(8, "LINE_R4", "PROGRESS", { go: "progress" });
+  }
+  function airPage(now) {
+    const page = new Page("AIR DATA"), off = Math.round(clamp(now.sat - now.standard, -99, 99));
+    const sign = (value2) => value2 < 0 ? `-${-value2}` : `+${value2}`;
+    const speeds = `${Math.round(clamp(now.cas, 0, 999))}/${clamp(now.mach, 0, 9).toFixed(2)}M`;
+    page.label(2, "CAS/MACH", "ALT").put(3, 0, speeds, { colour: "blue" });
+    page.right(3, String(Math.round(clamp(now.altitude, -9990, 99990) / 10) * 10), { colour: "blue" });
+    page.label(4, "SAT/ISA DEV", "TAS");
+    page.put(5, 0, `${sign(Math.round(clamp(now.sat, -99, 99)))}\xB0/${sign(off)}\xB0`, { colour: "blue" });
+    page.right(5, String(Math.round(clamp(now.tas, 0, 999))), { colour: "blue" });
+    page.label(6, "WIND").put(7, 0, windOf(now), { colour: "blue" });
+    return page.prompt(8, "LINE_L4", "PROGRESS", { go: "progress", sheet: 2 }).prompt(8, "LINE_R4", "FLT SUM", { go: "summary" });
+  }
+  function sensorsPage(now) {
+    const page = new Page("POS SENSORS").label(2, "GPS", "USED").put(3, 0, placeOf(now), { colour: "green" });
+    page.label(4, "VOR/DME", "NOT USED");
+    page.keys.LINE_L1 = { copy: placeOf(now) };
+    return page.prompt(8, "LINE_L4", "NAV INDEX", { go: "index" }).prompt(8, "LINE_R4", "PROGRESS", { go: "progress", sheet: 3 });
+  }
+  function identPage() {
+    const page = new Page("NAV IDENT").label(2, "AIRCRAFT", "UNITS").put(3, 0, "DO 328-110", { colour: "green" });
+    page.right(3, "KG NM FT", { colour: "green" }).label(4, "NAV DATA BASE").put(5, 0, "SIMULATOR", { colour: "green" });
+    return page.prompt(8, "LINE_L4", "NAV INDEX", { go: "index" }).prompt(8, "LINE_R4", "POS SENSORS", { go: "sensors" });
+  }
+  function navEntry(entry) {
+    if (!/^1[01][0-9](\.[0-9]{0,2})?$/.test(entry)) return void 0;
+    const mhz = Number(entry);
+    return mhz >= NAV.low && Math.abs(tuned(NAV, mhz, 0, 0) - mhz) < 5e-4 ? mhz : void 0;
+  }
+  function tunePage(now) {
+    const page = new Page("TUNE").label(2, "NAV 1", "PRESET").label(4, "NAV 2", "PRESET");
+    const radios2 = now;
+    for (const n of [1, 2]) {
+      const there = now[`navThere${n}`] > 0.5, [mhz, next] = [now[`nav${n}`], now[`navNext${n}`]];
+      const write2 = (value2) => there && value2 >= 100 && value2 < 1e3 ? value2.toFixed(2) : "---.--";
+      page.put(1 + n * 2, 0, write2(mhz), { colour: "green" }).right(1 + n * 2, write2(next), { colour: "green" });
+      if (!there) continue;
+      const take = (set) => (entry) => {
+        const wanted = navEntry(entry);
+        return wanted === void 0 || !free(radios2, "nav", n) ? void 0 : set(radios2, "nav", n, wanted);
+      };
+      page.keys[`LINE_L${n}`] = { copy: write2(mhz), take: take(active) };
+      page.keys[`LINE_R${n}`] = { copy: write2(next), take: take(preset) };
+    }
+    return page.prompt(8, "LINE_L4", "NAV INDEX", { go: "index" }).prompt(8, "LINE_R4", "PROGRESS", { go: "progress" });
+  }
+
+  // src/small/fms_pad.ts
+  var DELETE = "*DELETE*";
+  var LONG4 = 22;
+  var WAIT = 0.5;
+  var PACE = 0.1;
+  var Pad = class {
+    constructor() {
+      this.entry = "";
+      this.message = "";
+      this.held = 0;
+    }
+    write(letter) {
+      this.message = "";
+      if (this.entry === DELETE) this.entry = "";
+      if (letter === "-" && this.entry.endsWith("-")) this.entry = this.entry.slice(0, -1) + "+";
+      else if (letter === "-" && this.entry.endsWith("+")) this.entry = this.entry.slice(0, -1) + "-";
+      else if (this.entry.length < LONG4) this.entry += letter;
+    }
+    delete() {
+      if (!this.message) this.entry = DELETE;
+    }
+    /** CLR: a message, a whole entry with a star in front, or else the last letter. */
+    clear() {
+      if (this.message) this.message = "";
+      else if (/^[*#]/.test(this.entry)) this.entry = "";
+      else this.entry = this.entry.slice(0, -1);
+    }
+    /** Called at every picture with the state of the CLR key; the first letter goes with the push itself. */
+    hold(down3, seconds) {
+      this.held = down3 ? this.held + seconds : 0;
+      while (this.held > WAIT + PACE) {
+        this.held -= PACE;
+        this.clear();
+      }
+    }
+  };
+
+  // src/small/fms_sources.ts
+  var MORE = ["PERF", "NAV", "PREV", "NEXT", "FPL", "PROG", "DIR", "DEL", "CLR"];
+  var LINES = ["LINE_L1", "LINE_L2", "LINE_L3", "LINE_L4", "LINE_R1", "LINE_R2", "LINE_R3", "LINE_R4"];
+  var LETTERS2 = [
+    ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("").map((one) => [one, one]),
+    ["POINT", "."],
+    ["SLASH", "/"],
+    ["PLUS_MINUS", "-"]
+  ];
+  var ALL = [...LINES, ...MORE, ...LETTERS2.map((one) => one[0])];
+  var VALUES2 = {
+    route: ["FLIGHT PLAN", "route"],
+    plan: ["GPS IS ACTIVE FLIGHT PLAN", "bool"],
+    index: ["GPS FLIGHT PLAN WP INDEX", "number"],
+    next: ["GPS WP NEXT ID", "string"],
+    previous: ["GPS WP PREV ID", "string"],
+    distance: ["GPS WP DISTANCE", "nautical miles"],
+    track: ["GPS WP DESIRED TRACK", "degrees"],
+    height: ["GPS WP NEXT ALT", "feet"],
+    aside: ["GPS WP CROSS TRK", "nautical miles"],
+    ete: ["GPS ETE", "seconds"],
+    speed: ["GPS GROUND SPEED", "knots"],
+    course: ["GPS GROUND MAGNETIC TRACK", "degrees"],
+    lat: ["GPS POSITION LAT", "degrees"],
+    lon: ["GPS POSITION LON", "degrees"],
+    magvar: ["MAGVAR", "degrees"],
+    time: ["E:ZULU TIME", "seconds"],
+    ground: ["SIM ON GROUND", "bool"],
+    fuel: ["FUEL TOTAL QUANTITY WEIGHT", "kilograms"],
+    weight: ["TOTAL WEIGHT", "kilograms"],
+    flow1: ["ENG FUEL FLOW PPH:1", "kilograms per hour"],
+    flow2: ["ENG FUEL FLOW PPH:2", "kilograms per hour"],
+    cas: ["AIRSPEED INDICATED", "knots"],
+    mach: ["AIRSPEED MACH", "mach"],
+    tas: ["AIRSPEED TRUE", "knots"],
+    altitude: ["INDICATED ALTITUDE", "feet"],
+    climb: ["VERTICAL SPEED", "feet per minute"],
+    wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+    wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
+    landing: ["L:DO328_LAND_ELEV", "number"],
+    sat: ["AMBIENT TEMPERATURE", "celsius"],
+    standard: ["STANDARD ATM TEMPERATURE", "celsius"],
+    wind: ["AMBIENT WIND DIRECTION", "degrees"],
+    windSpeed: ["AMBIENT WIND VELOCITY", "knots"],
+    nav1: ["NAV ACTIVE FREQUENCY:1", "MHz"],
+    navNext1: ["NAV STANDBY FREQUENCY:1", "MHz"],
+    nav2: ["NAV ACTIVE FREQUENCY:2", "MHz"],
+    navNext2: ["NAV STANDBY FREQUENCY:2", "MHz"],
+    navThere1: ["NAV AVAILABLE:1", "bool"],
+    navThere2: ["NAV AVAILABLE:2", "bool"],
+    ident1: ["NAV IDENT:1", "string"],
+    ident2: ["NAV IDENT:2", "string"],
+    emergency: ["L:DO328_CLEARANCE_EMRG", "number"]
+  };
+  function fmsSources() {
+    const found = __spreadValues({}, VALUES2);
+    for (const key of ALL) found[key] = [`L:DO328_FMS1_${key}`, "number"];
+    return found;
+  }
+  var down2 = (now, key) => now[key];
+  var ROUTE = [
+    { ident: "EDMO", lat: 48.08, lon: 11.28 },
+    { ident: "KPT", lat: 47.75, lon: 10.35 },
+    { ident: "TRA", lat: 47.69, lon: 8.44 },
+    { ident: "WIL", lat: 47.18, lon: 7.91 },
+    { ident: "FRI", lat: 46.78, lon: 7.22 },
+    { ident: "SPR", lat: 46.47, lon: 6.45 },
+    { ident: "LSGG", lat: 46.24, lon: 6.11 }
+  ];
+  function sample3(changed = {}) {
+    const quiet = {};
+    for (const key of ALL) quiet[key] = 0;
+    return __spreadValues(__spreadProps(__spreadValues({}, quiet), {
+      route: ROUTE,
+      plan: 1,
+      index: 2,
+      next: "TRA",
+      previous: "KPT",
+      distance: 39,
+      track: 266,
+      height: 14e3,
+      aside: 0.1,
+      ete: 2310,
+      speed: 286,
+      course: 266,
+      lat: 47.722,
+      lon: 9.4,
+      magvar: 3,
+      time: 51753,
+      ground: 0,
+      fuel: 1840,
+      weight: 12650,
+      flow1: 290,
+      flow2: 292,
+      cas: 230,
+      mach: 0.46,
+      tas: 291,
+      altitude: 14e3,
+      climb: 0,
+      wanted: 14e3,
+      wantedSpeed: 230,
+      landing: 1400,
+      sat: -12,
+      standard: -12.7,
+      wind: 250,
+      windSpeed: 14,
+      nav1: 109.6,
+      navNext1: 110.9,
+      nav2: 114.3,
+      navNext2: 113.9,
+      navThere1: 1,
+      navThere2: 1,
+      ident1: "KPT",
+      ident2: "TRA",
+      emergency: 0
+    }), changed);
+  }
+  var SAMPLES5 = {
+    plan: sample3(),
+    empty: sample3({ route: [], plan: 0, next: "", previous: "", ground: 1, speed: 0 }),
+    progress: sample3({ PROG: 1 }),
+    direct: sample3({ DIR: 1 }),
+    index: sample3({ NAV: 1 }),
+    perf: sample3({ PERF: 1 }),
+    progress2: sample3({ PROG: 1, NEXT: 1, altitude: 9e3, climb: 1200 }),
+    progress3: sample3({ PROG: 1, PREV: 1 }),
+    index2: sample3({ NAV: 1, NEXT: 1 }),
+    perf2: sample3({ PERF: 1, NEXT: 1 }),
+    tune: sample3({ NAV: 1, LINE_R4: 1 }),
+    sensors: sample3({ NAV: 1, LINE_L4: 1 }),
+    ident: sample3({ NAV: 1, NEXT: 1, LINE_L2: 1 }),
+    summary: sample3({ NAV: 1, NEXT: 1, LINE_R4: 1 }),
+    weights: sample3({ PERF: 1, LINE_L1: 1 }),
+    cruise: sample3({ PERF: 1, LINE_R1: 1 }),
+    air: sample3({ PROG: 1, NEXT: 1, LINE_L4: 1 }),
+    refused: sample3({ NAV: 1, LINE_L1: 1 }),
+    last: sample3({ NEXT: 1 })
+  };
+
+  // src/small/fms.ts
+  var OPENS = {
+    PERF: "perf",
+    NAV: "index",
+    FPL: "plan",
+    PROG: "progress",
+    DIR: "direct"
+  };
+  var Memory = class {
+    constructor() {
+      this.name = "plan";
+      this.sheet = 1;
+      this.pad = new Pad();
+      this.flight = new Flight();
+      /** The place we fly to, and when it became so. */
+      this.next = "";
+      this.keys = /* @__PURE__ */ new Map();
+    }
+    pressed(now, key) {
+      let press = this.keys.get(key);
+      if (!press) this.keys.set(key, press = new Press());
+      return press.pressed(down2(now, key));
+    }
+  };
+  function pageOf(now, memory) {
+    const { name, sheet, passed, flight: flight2 } = memory;
+    switch (name) {
+      case "plan":
+      case "direct":
+        return planPage(now, sheet, name === "direct", passed);
+      case "progress":
+        return progressPage(now, sheet);
+      case "perf":
+      case "index":
+        return indexPage(name, sheet);
+      case "summary":
+        return summaryPage(flight2);
+      case "air":
+        return airPage(now);
+      case "sensors":
+        return sensorsPage(now);
+      case "tune":
+        return tunePage(now);
+      case "ident":
+        return identPage();
+      case "weights":
+        return weightsPage(now);
+      case "cruise":
+        return cruisePage(now);
+    }
+  }
+  function choose(action, memory) {
+    var _a, _b;
+    const { pad } = memory;
+    if (action.go) {
+      memory.name = action.go;
+      memory.sheet = (_a = action.sheet) != null ? _a : 1;
+      return [];
+    }
+    if (pad.message) return [];
+    if (!pad.entry) {
+      if (action.copy && !action.copy.includes("--")) pad.entry = action.copy;
+      else if (!action.copy) pad.message = "NOT AVAILABLE";
+      return [];
+    }
+    const orders = pad.entry === DELETE ? void 0 : (_b = action.take) == null ? void 0 : _b.call(action, pad.entry);
+    if (orders) pad.entry = "";
+    else pad.message = action.take ? "INVALID ENTRY" : "NOT AVAILABLE";
+    return orders != null ? orders : [];
+  }
+  function fms3(_side) {
+    return display({
+      width: 800,
+      height: 528,
+      rate: 10,
+      sources: fmsSources(),
+      samples: SAMPLES5,
+      dimmer: "L:DO328_FMS1_BRT",
+      start: () => new Memory(),
+      step(now, memory, seconds) {
+        const { pad } = memory, send = [];
+        memory.flight.follow(now, seconds);
+        if (now.next !== memory.next) {
+          memory.passed = memory.next && now.next && !(now.ground > 0.5) ? now.time : void 0;
+          memory.next = now.next;
+        }
+        for (const [key, letter] of LETTERS2) if (memory.pressed(now, key)) pad.write(letter);
+        if (memory.pressed(now, "DEL")) pad.delete();
+        if (memory.pressed(now, "CLR")) pad.clear();
+        pad.hold(down2(now, "CLR") > 0.5, seconds);
+        for (const key of MORE) {
+          const name = OPENS[key];
+          if (!name || !memory.pressed(now, key)) continue;
+          memory.name = name;
+          memory.sheet = 1;
+        }
+        const { sheet, sheets } = pageOf(now, memory);
+        memory.sheet = sheet;
+        if (memory.pressed(now, "NEXT")) memory.sheet = sheet % sheets + 1;
+        if (memory.pressed(now, "PREV")) memory.sheet = (sheet + sheets - 2) % sheets + 1;
+        for (const key of LINES) {
+          if (!memory.pressed(now, key)) continue;
+          const action = pageOf(now, memory).keys[key];
+          if (action) send.push(...choose(action, memory));
+        }
+        return { page: pageOf(now, memory), pad: pad.message || pad.entry, alert: pad.message !== "", send };
+      },
+      draw: drawFms
+    });
+  }
+
+  // src/small/landing.ts
+  var LOWEST2 = -1500;
+  var HIGHEST = 14e3;
+  var STEP2 = 100;
+  var HOLD2 = 1;
+  var sources4 = {
+    set: ["L:DO328_PRESS_ELV_SET", "number"],
+    manual: ["L:DO328_PRESS_AUTO_MAN", "number"]
+  };
+  var idle = { set: HOLD2, manual: 0 };
+  function steps(memory, way, seconds) {
+    if (!way) {
+      memory.held = memory.rest = 0;
+      return 0;
+    }
+    if (!memory.held) {
+      memory.held = 1e-6;
+      return way;
+    }
+    memory.rest += seconds * (memory.held < 5 ? 200 : 1e3) / STEP2;
+    memory.held += seconds;
+    const whole = Math.floor(memory.rest + 1e-6);
+    memory.rest -= whole;
+    return way * whole;
+  }
+  function landing(_side) {
+    return display({
+      width: 390,
+      height: 80,
+      rate: 5,
+      sources: sources4,
+      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      samples: { unset: idle, set: __spreadProps(__spreadValues({}, idle), { set: 2 }), manual: __spreadProps(__spreadValues({}, idle), { manual: 1 }) },
+      start: () => ({ feet: void 0, held: 0, rest: 0, ready: false }),
+      step(now, memory, seconds) {
+        var _a;
+        const way = now.set > 1.5 ? 1 : now.set < 0.5 ? -1 : 0;
+        memory.ready || (memory.ready = way >= 0);
+        const moved = memory.ready && !(now.manual > 0.5) ? steps(memory, way, seconds) : 0;
+        const send = [];
+        if (moved) {
+          memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP2, LOWEST2, HIGHEST);
+          send.push(["L:DO328_LAND_ELEV", "number", memory.feet]);
+        }
+        const words2 = now.manual > 0.5 ? "" : memory.feet === void 0 ? "-----" : String(memory.feet).padStart(5);
+        return { words: words2, send };
+      },
+      draw(pen, { words: words2 }) {
+        figures2(pen, words2, 59, 40, { wide: 34, high: 52, pitch: 68, thick: 7, lean: 7 });
+      }
+    });
+  }
+
+  // src/small/rmu_engine.ts
+  var BOTH = [1, 2];
+  function row(name, now, key, places, limit = Infinity, step = 0.1 ** places) {
+    const [left5, right3] = BOTH.map((n) => clamp(of(now, key, n), -999, 9999));
+    const write2 = (value2) => (Math.round(value2 / step) * step).toFixed(places);
+    const colour = (value2) => value2 > limit ? "red" : "white";
+    return { name, left: write2(left5), right: write2(right3), leftColour: colour(left5), rightColour: colour(right3) };
+  }
+  function enginesOf(now, sheet) {
+    const cautions = [
+      ...now.standbyPitot > 0.5 ? [] : ["PITOT S HEAT FAIL"],
+      ...BOTH.filter((n) => of(now, "battery", n) < 18).map((n) => `BATT ${n} FAIL`)
+    ];
+    const torque2 = BOTH.map((n) => clamp(of(now, "tq", n), 0, 120));
+    const cabin3 = String(Math.round(clamp(now.cabin, -9990, 99990) / 10) * 10);
+    const rows = sheet === 1 ? [
+      row("NP", now, "np", 1, 102.5),
+      row("ITT", now, "itt", 0, 800),
+      row("NH", now, "nh", 1, 102.7),
+      row("FQ", now, "fuel", 0, Infinity, 10),
+      {
+        name: "ALT DP",
+        left: cabin3,
+        right: clamp(now.pressure, -9, 99).toFixed(2),
+        leftColour: "white",
+        rightColour: "white"
+      }
+    ] : [row("FF", now, "flow", 0, Infinity, 10), row("OIL TEMP", now, "oilHeat", 0), row("OIL PRS", now, "oilPress", 0)];
+    return {
+      page: "engine",
+      sheet,
+      rows,
+      torque: torque2,
+      cautions,
+      over: torque2.map((one) => one > 100),
+      igniting: BOTH.map((n) => of(now, "igniting", n) > 0.5)
+    };
+  }
+  var FOOT3 = 226;
+  var TOP3 = 66;
+  var high = (value2) => FOOT3 - (FOOT3 - TOP3) * value2 / 120;
+  function drawEngines2(pen, picture) {
+    const { sheet, rows, torque: torque2, over, igniting, cautions } = picture, size = 27, narrow = 0.88;
+    const start = sheet === 1 ? 282 : 78;
+    rows.forEach(({ name, left: left5, right: right3, leftColour, rightColour }, i) => {
+      const y = start + i * 64;
+      pen.text(left5, 26, y, { size, narrow, align: "left", colour: leftColour });
+      pen.text(name, 252, y, { size, narrow, colour: "cyan" });
+      pen.text(right3, 478, y, { size, narrow, align: "right", colour: rightColour });
+    });
+    if (sheet === 1) {
+      torque2.forEach((value2, i) => {
+        const x = i ? 412 : 72, way = i ? 1 : -1, edge = i ? x + 20 : x;
+        pen.box(x, high(100), 20, FOOT3 - high(100), { fill: "green", bare: true });
+        pen.box(x, TOP3, 20, high(100) - TOP3 - 3, { fill: "red", bare: true });
+        const y = high(value2);
+        pen.shape(
+          [[edge + way * 4, y], [edge + way * 30, y - 11], [edge + way * 30, y + 11]],
+          { fill: "white", bare: true }
+        );
+        pen.text(
+          value2.toFixed(1),
+          i ? 396 : 108,
+          146,
+          { size, narrow, align: i ? "right" : "left", colour: over[i] ? "red" : "white" }
+        );
+        if (igniting[i]) pen.text("IGN", i ? 422 : 82, 34, { size: 22, narrow });
+      });
+      pen.text("TQ", 252, 146, { size, narrow, colour: "cyan" });
+      if (cautions.length) pen.text("MSG", 252, 612, { size, narrow, colour: "amber" });
+    } else {
+      cautions.forEach((words2, i) => pen.text(words2, 26, 292 + i * 50, { size, narrow, align: "left", colour: "amber" }));
+    }
+    pen.text(`PAGE ${sheet === 1 ? 2 : 1}`, 26, 654, { size: 22, narrow, align: "left" });
+  }
+
+  // src/small/rmu_navigation.ts
+  var MARKERS2 = [
+    { words: "OM", colour: "cyan" },
+    { words: "MM", colour: "yellow" },
+    { words: "IM", colour: "white" }
+  ];
+  function navigationOf(now, memory) {
+    const n = memory.side, there = of(now, "navThere", n) > 0.5, heard = there && of(now, "hasNav", n) > 0.5;
+    const adfThere = of(now, "adfThere", n) > 0.5, localizer2 = heard && of(now, "localizer", n) > 0.5;
+    const to = of(now, "toFrom", n), khz = of(now, "adf", n), mhz = of(now, "nav", n);
+    return {
+      page: "navigation",
+      cursor: memory.cursor,
+      heading: circle(now.heading),
+      nav: there && mhz > 0 && mhz < 1e3 ? mhz.toFixed(2) : "---.--",
+      adf: adfThere && khz >= 0 && khz < 1e4 ? khz.toFixed(1) : "---.-",
+      course: circle(of(now, "course", n)),
+      localizer: localizer2,
+      /** The way to each station. A localizer gives none. */
+      vor: heard && !localizer2 ? circle(of(now, "radial", n) + 180) : void 0,
+      beacon: adfThere && of(now, "adfSignal", n) > 0 ? circle(of(now, "beacon", n)) : void 0,
+      aside: heard ? clamp(of(now, "cdi", n) / 127, -1, 1) : void 0,
+      slope: localizer2 && of(now, "slope", n) > 0.5 ? clamp(of(now, "gsi", n) / 119, -1, 1) : void 0,
+      way: !heard || localizer2 ? "" : to > 0.5 && to < 1.5 ? "TO" : to > 1.5 && to < 2.5 ? "FR" : "",
+      dme: there && of(now, "hasDme", n) > 0.5 ? clamp(of(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
+      marker: MARKERS2[Math.round(now.marker) - 1]
+    };
+  }
+  var X5 = 252;
+  var Y6 = 492;
+  var FAR = 300;
+  var HALF = 45;
+  var lost = (value2, colour) => value2 === void 0 ? "amber" : colour;
+  var bearing2 = (value2) => value2 === void 0 ? "---" : heading(value2);
+  function drawNavigation2(pen, picture) {
+    compass(pen, picture.heading);
+    pointer3(pen, picture, picture.vor, "cyan", 0);
+    pointer3(pen, picture, picture.beacon, "white", 1);
+    course5(pen, picture);
+    if (picture.localizer) slope2(pen, picture.slope);
+    const label2 = { size: 20, narrow: 0.9 }, value2 = { size: 24, narrow: 0.85 };
+    const missing = (words2, colour) => words2.includes("-") ? "amber" : colour;
+    corner(pen, 8, 14, "NAV", picture.nav, missing(picture.nav, "white"), picture.cursor === "nav");
+    corner(pen, 370, 14, "ADF", picture.adf, missing(picture.adf, "white"), picture.cursor === "adf");
+    corner(pen, 8, 596, "CRS", heading(picture.course) + "\xB0", "green", picture.cursor === "course");
+    corner(pen, 370, 596, "DME", picture.dme, missing(picture.dme, "white"), false);
+    if (!picture.localizer) {
+      pen.text(bearing2(picture.vor) + "\xB0", 20, 394, __spreadProps(__spreadValues({}, value2), { align: "left", colour: lost(picture.vor, "cyan") }));
+      pen.arc(27, 426, 7, 0, 360, { colour: "cyan" });
+      pen.text("VOR", 46, 426, __spreadProps(__spreadValues({}, label2), { align: "left", colour: "cyan" }));
+    }
+    pen.text(bearing2(picture.beacon) + "\xB0", 20, 476, __spreadProps(__spreadValues({}, value2), { align: "left", colour: lost(picture.beacon, "white") }));
+    pen.shape([[27, 498], [36, 508], [27, 518], [18, 508]]);
+    pen.text("ADF", 46, 508, __spreadProps(__spreadValues({}, label2), { align: "left" }));
+    if (picture.way) pen.text(picture.way, 172, 646, { size: 24, colour: "green" });
+    if (picture.marker) pen.text(picture.marker.words, 332, 646, { size: 24, colour: picture.marker.colour });
+  }
+  function corner(pen, x, y, name, value2, colour, boxed2) {
+    pen.text(name, x + 63, y + 18, { size: 20, narrow: 0.9 });
+    pen.text(value2, x + 63, y + 54, { size: 26, narrow: 0.82, colour });
+    if (boxed2) pen.box(x, y + 34, 126, 40, { colour: "yellow", width: 4 });
+  }
+  function compass(pen, now) {
+    var _a;
+    pen.shape([[214, 20], [290, 20], [290, 62], [X5, 88], [214, 62]]);
+    pen.text(heading(now), X5, 43, { size: 24, narrow: 0.9 });
+    pen.shape([[X5, 186], [X5 - 9, 168], [X5 + 9, 168]], { fill: "white", bare: true });
+    pen.arc(X5, Y6, FAR, -HALF, HALF);
+    for (const at of marks(now - HALF, now + HALF, 5)) {
+      const turn2 = at - now, long2 = at % 10 ? 9 : 17;
+      pen.line([polar(X5, Y6, turn2, FAR), polar(X5, Y6, turn2, FAR - long2)]);
+      if (at % 30 || Math.abs(turn2) > HALF - 3) continue;
+      const words2 = (_a = { 0: "N", 9: "E", 18: "S", 27: "W" }[circle(at) / 10]) != null ? _a : String(circle(at) / 10);
+      pen.at(...polar(X5, Y6, turn2, FAR - 36), turn2, () => pen.text(words2, 0, 0, { size: 22 }));
+    }
+  }
+  function pointer3(pen, { heading: now }, at, colour, row2) {
+    if (at === void 0) return;
+    const turn2 = between(now, at);
+    if (Math.abs(turn2) <= HALF) {
+      const [x2, y2] = polar(X5, Y6, turn2, FAR + 13);
+      if (row2) pen.shape([[x2, y2 - 12], [x2 + 10, y2], [x2, y2 + 12], [x2 - 10, y2]], { colour, fill: "tube" });
+      else pen.arc(x2, y2, 9, 0, 360, { colour, fill: "tube" });
+      return;
+    }
+    const way = Math.sign(turn2), x = X5 + way * 224, y = 168 + row2 * 30;
+    for (const more of row2 ? [0, 9] : [0]) {
+      pen.line([[x - way * (12 + more), y - 9], [x - way * more, y], [x - way * (12 + more), y + 9]], { colour });
+    }
+  }
+  function course5(pen, picture) {
+    pen.at(X5, Y6, between(picture.heading, picture.course), () => {
+      const how = { colour: "green", width: 5 };
+      pen.line([[0, -86], [0, -196]], how);
+      pen.shape([[0, -238], [-13, -196], [13, -196]], __spreadProps(__spreadValues({}, how), { fill: "green", width: 2 }));
+      pen.line([[0, 86], [0, 128]], how);
+      for (const x of [-96, -48, 48, 96]) pen.arc(x, 0, 5);
+      if (picture.aside === void 0) {
+        pen.line([[-30, -74], [30, -24]], { colour: "red", width: 5 });
+        pen.line([[30, -74], [-30, -24]], { colour: "red", width: 5 });
+      } else pen.line([[picture.aside * 96, -80], [picture.aside * 96, 80]], how);
+    });
+    pen.line([[X5, Y6 - 20], [X5, Y6 + 24]], { width: 5 });
+    pen.line([[X5 - 22, Y6 + 2], [X5 + 22, Y6 + 2]], { width: 5 });
+    pen.line([[X5 - 10, Y6 + 22], [X5 + 10, Y6 + 22]], { width: 4 });
+  }
+  function slope2(pen, aside) {
+    for (const y2 of [-96, -48, 48, 96]) pen.arc(462, 420 + y2, 5);
+    pen.line([[448, 420], [476, 420]], { width: 4 });
+    if (aside === void 0) {
+      pen.line([[446, 396], [478, 444]], { colour: "red", width: 5 });
+      pen.line([[478, 396], [446, 444]], { colour: "red", width: 5 });
+      return;
+    }
+    const y = 420 + aside * 96;
+    pen.shape([[450, y], [434, y - 10], [434, y + 10]], { colour: "green", fill: "green" });
+  }
+
+  // src/small/rmu_draw.ts
+  function drawRmu(pen, picture) {
+    pen.cover(504, 688, "tube");
+    if (picture.page === "radios") drawRadios(pen, picture);
+    else if (picture.page === "navigation") drawNavigation2(pen, picture);
+    else if (picture.page === "engine") drawEngines2(pen, picture);
+    else drawList(pen, picture);
+    if (picture.light < 1) pen.cover(504, 688, "black", 1 - picture.light);
+  }
+  var LEFT5 = 20;
+  var MIDDLE4 = 252;
+  var RIGHT4 = 484;
+  var TOP4 = 30;
+  var SECOND = 284;
+  var THIRD = 474;
+  var FOOT4 = 654;
+  var COM2 = (LEFT5 + MIDDLE4) / 2;
+  var NAV2 = (MIDDLE4 + RIGHT4) / 2;
+  var PLACES = {
+    com: [COM2, 176, 104, 33],
+    comName: [COM2, 230, 104, 18],
+    nav: [NAV2, 176, 104, 33],
+    navName: [NAV2, 230, 104, 18],
+    code: [COM2, 338, 80, 33],
+    mode: [COM2, 394, 104, 20],
+    altitude: [COM2, 522, 104, 23],
+    view: [COM2, 592, 104, 23],
+    adf: [NAV2, 338, 104, 33],
+    adfMode: [NAV2, 394, 70, 20]
+  };
+  function drawRadios(pen, picture) {
+    const { com, nav, atc, adf: adf2, tcas, test: test2, cursor: cursor2 } = picture;
+    pen.box(LEFT5, TOP4, RIGHT4 - LEFT5, FOOT4 - TOP4, { width: 4 });
+    pen.line([[MIDDLE4, TOP4], [MIDDLE4, FOOT4]], { width: 4 });
+    for (const y2 of [SECOND, THIRD]) pen.line([[LEFT5, y2], [RIGHT4, y2]], { width: 4 });
+    title(pen, LEFT5, TOP4, com.title, com.cross);
+    title(pen, MIDDLE4, TOP4, nav.title, nav.cross);
+    title(pen, LEFT5, SECOND, "ATC/TCAS", atc.cross);
+    title(pen, MIDDLE4, SECOND, adf2.title, adf2.cross);
+    if (tcas) title(pen, LEFT5, THIRD, "TCAS DSPY 1", false);
+    pen.box(222, SECOND - 13, 16, 26, { fill: atc.ident ? "yellow" : "tube", width: 3 });
+    for (const [x2, box3, name] of [[COM2, com, "com"], [NAV2, nav, "nav"]]) {
+      if ((test2 == null ? void 0 : test2.box) === name) tested2(pen, x2, 100, test2.done);
+      else big(pen, x2, 100, box3.active, box3.cross ? "amber" : "white");
+      big(pen, x2, 176, box3.preset, box3.cross ? "amber" : "cyan");
+      pen.text(box3.name, "squelch" in box3 && box3.squelch ? x2 + 26 : x2, 230, { size: 18, narrow: 0.9 });
+      if (box3.squelch) pen.text("SQ", x2 - 98, 230, { size: 18, align: "left", colour: "green" });
+    }
+    if ((test2 == null ? void 0 : test2.box) === "code") tested2(pen, COM2, 338, test2.done);
+    else big(pen, COM2, 338, atc.code, atc.cross ? "amber" : "white");
+    pen.text(atc.mode, COM2, 394, { size: 24, narrow: 0.88, colour: "green" });
+    pen.text(atc.ident ? "ID" : atc.flight, COM2, 440, { size: 18, narrow: 0.9, colour: atc.ident ? "yellow" : "white" });
+    if ((test2 == null ? void 0 : test2.box) === "adf") tested2(pen, NAV2, 338, test2.done);
+    else big(pen, NAV2, 338, adf2.active, adf2.cross ? "amber" : "white");
+    pen.text(adf2.mode, NAV2, 394, { size: 24, narrow: 0.88, colour: "green" });
+    if (tcas) {
+      const how = { size: 26, narrow: 0.88, align: "left" };
+      pen.text("ALT:", 42, 522, how);
+      pen.text(tcas.altitude, 126, 522, __spreadProps(__spreadValues({}, how), { colour: "green" }));
+      pen.text(tcas.view, 42, 592, __spreadProps(__spreadValues({}, how), { colour: "green" }));
+    }
+    if (cursor2 === "course") return;
+    const [x, y, wide, high2] = PLACES[cursor2];
+    pen.box(x - wide, y - high2, wide * 2, high2 * 2, { colour: "yellow", width: 5 });
+  }
+  function title(pen, x, y, words2, cross) {
+    const how = { size: 20, narrow: 0.88 }, long2 = Pen.long(words2, how.size, how.narrow);
+    pen.box(x + 12, y - 12, long2 + 14, 24, { fill: "tube", bare: true });
+    pen.text(words2, x + 19, y, __spreadProps(__spreadValues({}, how), { align: "left", colour: cross ? "magenta" : "white" }));
+  }
+  function big(pen, x, y, words2, colour) {
+    const colourNow = words2.includes("-") ? "amber" : colour;
+    pen.text(words2, x, y, { size: 42, narrow: words2.length > 6 ? 0.76 : 0.88, width: 5, colour: colourNow });
+  }
+  var tested2 = (pen, x, y, done) => pen.text(done ? "PASS" : "TEST", x, y, { size: 34, width: 4, colour: done ? "green" : "amber" });
+  function drawList(pen, { title: name, items, line: line2 }) {
+    const size = 25, long2 = Pen.long(name, size, 0.9);
+    pen.text(name, 252, 42, { size, narrow: 0.9 });
+    pen.line([[252 - long2 / 2 - 8, 64], [252 + long2 / 2 + 8, 64]]);
+    if (line2) {
+      pen.line([[20, 172], [484, 172]]);
+      pen.box(252 - 84, 158, 168, 28, { fill: "tube", bare: true });
+      pen.text(line2, 252, 172, { size: 20, narrow: 0.9 });
+    }
+    for (const { key, words: words2, value: value2, colour = "white", size: high2 = 22, boxed: boxed2 } of items) {
+      const right3 = key[0] === "R", y = 128 + (Number(key[1]) - 1) * 96, how = { size: 22, narrow: 0.88 };
+      const rows = words2.split("\n"), first = y - (rows.length - 1) * 16.5;
+      if (value2 === void 0) {
+        pen.text(words2, right3 ? 484 : 20, first, __spreadProps(__spreadValues({}, how), { align: right3 ? "right" : "left" }));
+        continue;
+      }
+      const left5 = right3 ? 276 : 20, from = words2 ? left5 + Pen.long(words2, 22, 0.88) + 12 : left5;
+      pen.text(words2, left5, y, __spreadProps(__spreadValues({}, how), { align: "left" }));
+      pen.text(value2, high2 > 22 ? left5 + 38 : from, y, { size: high2, narrow: 0.84, align: "left", colour });
+      if (boxed2) pen.box(left5 + 30, y - 26, 178, 52, { colour: "yellow", width: 4 });
+    }
+  }
+
+  // src/small/rmu_memory.ts
+  var SLOTS = 12;
+  var Memory2 = class {
+    constructor(side2) {
+      this.page = "radios";
+      this.cursor = "com";
+      /** Which boxes show the radio of the other side. */
+      this.cross = { com: false, nav: false, adf: false, code: false };
+      this.stored = { com: [], nav: [] };
+      this.adfMode = 0;
+      /** The memory page: the boxed place, the first of the six places on show. */
+      this.slot = 0;
+      this.first = 0;
+      this.dimming = false;
+      this.light = 100;
+      this.manualTraffic = false;
+      this.flightShown = true;
+      this.trafficShown = true;
+      /** Seconds since a key or knob was moved, since the altitudes became absolute, and that the test key is held. */
+      this.idle = 0;
+      this.absolute = 0;
+      this.testing = 0;
+      /** The last mode of the transponder other than standby. */
+      this.mode = 4;
+      this.keys = {};
+      this.held = {};
+      this.outer = new Turn(1);
+      this.inner = new Turn(1);
+      this.side = side2;
+      for (const key of KEYS4) this.keys[key] = new Press();
+    }
+    /** What the hands did since the last picture. The page key counts before the line keys. `long` are the keys that have
+     * just been held for two seconds. */
+    hands(now, seconds) {
+      const order = ["PGE", ...KEYS4.filter((key) => key !== "PGE")];
+      const pressed = order.filter((key) => this.keys[key].pressed(now[key]));
+      const long2 = KEYS4.filter((key) => {
+        var _a;
+        const before = (_a = this.held[key]) != null ? _a : 0, after2 = now[key] > 0.5 ? before + seconds : 0;
+        this.held[key] = after2;
+        return before < 2 && after2 >= 2;
+      });
+      const outer = this.outer.clicks(now.TUNE_OUTER), inner = this.inner.clicks(now.TUNE);
+      this.idle = pressed.length || outer || inner ? 0 : this.idle + seconds;
+      this.testing = now.TST > 0.5 ? this.testing + seconds : 0;
+      return { pressed, long: long2, outer, inner };
+    }
+    /** The number of the radio that a box shows. */
+    radio(box3) {
+      return this.cross[box3] ? this.side === 1 ? 2 : 1 : this.side;
+    }
+    /** The place of a frequency among the stored ones, or -1. */
+    place(kind, mhz) {
+      return this.stored[kind].findIndex((one) => one !== void 0 && Math.abs(one - mhz) < 5e-4);
+    }
+    /** The first empty place, or -1. */
+    empty(kind) {
+      for (let i = 0; i < SLOTS; i++) if (this.stored[kind][i] === void 0) return i;
+      return -1;
+    }
+  };
+
+  // src/small/rmu_logic.ts
+  var BOXES = {
+    L2: ["com", "comName"],
+    R2: ["nav", "navName"],
+    L3: ["code"],
+    L4: ["mode"],
+    L5: ["altitude"],
+    L6: ["view"],
+    R3: ["adf"],
+    R4: ["adfMode"]
+  };
+  var MENU = {
+    L1: "radios",
+    L2: "com",
+    L3: "nav",
+    L4: "traffic",
+    L6: "radios",
+    R2: "navigation",
+    R3: "engine1",
+    R4: "engine2",
+    R6: "setup"
+  };
+  var BACK = 20;
+  var ABSOLUTE = 25;
+  function hands(now, memory, seconds) {
+    const { pressed, long: long2, outer, inner } = memory.hands(now, seconds), orders = [];
+    for (const key of pressed) orders.push(...push(key, now, memory));
+    for (const key of long2) orders.push(...hold(key, now, memory));
+    if (outer || inner) {
+      if (memory.dimming) memory.light = clamp(memory.light + (outer + inner) * 5, 0, 100);
+      else orders.push(...knobs(now, memory, outer, inner));
+    }
+    if (memory.idle > BACK) {
+      memory.dimming = false;
+      if (memory.page === "engine2") memory.page = "engine1";
+      if (memory.page === "navigation") memory.cursor = "course";
+    }
+    memory.absolute = now.absolute > 0.5 ? memory.absolute + seconds : 0;
+    if (memory.absolute > ABSOLUTE) {
+      memory.absolute = 0;
+      orders.push(...absolute(false));
+    }
+    if (modeOf(now)) memory.mode = modeOf(now);
+    return orders;
+  }
+  function open(memory, page) {
+    memory.page = page;
+    memory.slot = memory.first = 0;
+    memory.cursor = page === "navigation" ? "course" : "com";
+  }
+  function push(key, now, memory) {
+    if (key === "DIM") {
+      memory.dimming = !memory.dimming;
+      return [];
+    }
+    memory.dimming = false;
+    if (key === "PGE") {
+      open(memory, memory.page === "radios" ? "menu" : "radios");
+      return [];
+    }
+    if (key === "SQ") return squelch(now, memory.radio("com"));
+    switch (memory.page) {
+      case "radios":
+        return radios(key, now, memory);
+      case "menu": {
+        const page = MENU[key];
+        if (page) open(memory, page);
+        return [];
+      }
+      case "com":
+      case "nav":
+        return stored(key, now, memory, memory.page);
+      case "navigation": {
+        const field = { L1: "nav", R1: "adf", L6: "course" }[key];
+        if (field) memory.cursor = field;
+        return [];
+      }
+      case "traffic":
+        if (key === "L1") return absolute(!(now.absolute > 0.5));
+        if (key === "L2") memory.manualTraffic = !memory.manualTraffic;
+        break;
+      case "setup":
+        if (key === "L2") memory.trafficShown = !memory.trafficShown;
+        if (key === "L3") memory.flightShown = !memory.flightShown;
+        break;
+      case "engine1":
+      case "engine2":
+        if (key === "L6") memory.page = memory.page === "engine1" ? "engine2" : "engine1";
+        return [];
+    }
+    if (key === "L6") open(memory, "radios");
+    return [];
+  }
+  function radios(key, now, memory) {
+    const { cursor: cursor2 } = memory, kind = cursor2.startsWith("nav") ? "nav" : "com";
+    if (key === "L1") return swap(now, "com", memory.radio("com"));
+    if (key === "R1") return swap(now, "nav", memory.radio("nav"));
+    if (key === "1_2") {
+      const box3 = cursor2.startsWith("adf") ? "adf" : /^(com|nav)/.test(cursor2) ? kind : "code";
+      if (box3 !== "code" || modeOf(now)) memory.cross[box3] = !memory.cross[box3];
+    }
+    if (key === "STO" && /^(com|nav)/.test(cursor2)) {
+      const mhz = of(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
+      if (place >= 0 && memory.place(kind, mhz) < 0) memory.stored[kind][place] = mhz;
+    }
+    if (key === "DME") memory.dmeHeld = memory.dmeHeld ? void 0 : of(now, "nav", memory.radio("nav"));
+    const boxes = BOXES[key];
+    if (!boxes || !memory.trafficShown && (key === "L5" || key === "L6")) return [];
+    const at = boxes.indexOf(cursor2);
+    memory.cursor = boxes[(at + 1) % boxes.length];
+    if (at < 0) return [];
+    if (key === "L4") return mode(modeOf(now) ? 0 : memory.mode);
+    if (key === "L5") return absolute(!(now.absolute > 0.5));
+    if (key === "L6") return view(now, 1);
+    if (key === "R4") memory.adfMode = (memory.adfMode + 1) % 4;
+    return [];
+  }
+  function hold(key, now, memory) {
+    if (memory.page !== "radios") return [];
+    const n = memory.radio("adf");
+    if (key === "STO" && memory.cursor === "code") memory.code = now.code;
+    if (key === "STO" && memory.cursor === "adf") memory.adf = of(now, "adf", n);
+    if (key === "L3" && memory.code !== void 0) return code(memory.code);
+    if (key === "R3" && memory.adf !== void 0) return adf(now, n, memory.adf);
+    return [];
+  }
+  function knobs(now, memory, outer, inner) {
+    if (memory.page === "radios") return turn(now, memory, outer, inner);
+    if (memory.page === "com" || memory.page === "nav") {
+      memory.slot = clamp(memory.slot + outer + inner, 0, SLOTS - 1);
+      memory.first = memory.slot < 6 ? 0 : 6;
+      return [];
+    }
+    if (memory.page !== "navigation") return [];
+    const n = memory.side;
+    if (memory.cursor === "nav") {
+      return active(now, "nav", n, tuned(band2(now, "nav", n), of(now, "nav", n), outer, inner));
+    }
+    if (memory.cursor === "adf") return adf(now, n, tunedAdf(of(now, "adf", n), outer, inner));
+    return of(now, "navThere", n) > 0.5 ? course4(n, circle(Math.round(of(now, "course", n)) + outer * 10 + inner)) : [];
+  }
+  function stored(key, now, memory, kind) {
+    const list = memory.stored[kind], n = memory.radio(kind), place = ["L2", "L3", "L4", "R2", "R3", "R4"].indexOf(key);
+    if (place >= 0) memory.slot = memory.first + place;
+    const boxed2 = list[memory.slot];
+    switch (key) {
+      case "L1":
+        return boxed2 === void 0 ? [] : active(now, kind, n, boxed2);
+      case "R1":
+        return kind === "com" && free(now, "com", n) ? spacing(n) : [];
+      case "L5":
+        memory.slot = memory.first = memory.first ? 0 : 6;
+        break;
+      case "L6":
+        open(memory, "radios");
+        break;
+      case "R5":
+        list.length = Math.max(list.length, memory.slot);
+        list.splice(memory.slot, 0, of(now, `${kind}Next`, n));
+        list.length = Math.min(list.length, SLOTS);
+        break;
+      case "R6":
+        delete list[memory.slot];
+        break;
+    }
+    return [];
+  }
+
+  // src/small/rmu_picture.ts
+  var VIEWS = ["NORMAL", "ABOVE", "BELOW"];
+  var ADF_MODES = ["ADF", "ANT", "BFO", "VOICE"];
+  var TESTS = { com: 2, nav: 20, adf: 6, code: 6 };
+  var written2 = (mhz, narrow = false) => {
+    const cut = Math.floor(mhz * (narrow ? 1e3 : 100) + 0.01) / (narrow ? 1e3 : 100);
+    return mhz >= 100 && mhz < 1e3 ? cut.toFixed(narrow ? 3 : 2) : narrow ? "---.---" : "---.--";
+  };
+  var plain = (words2) => words2.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8);
+  function radio3(now, memory, kind) {
+    const n = memory.radio(kind), there = of(now, `${kind}There`, n) > 0.5;
+    const narrow = kind === "com" && of(now, "spacing", n) > 0.5, next = of(now, `${kind}Next`, n);
+    const place = memory.place(kind, next), empty = memory.empty(kind);
+    const held = kind === "nav" ? memory.dmeHeld : void 0;
+    return {
+      title: `${kind.toUpperCase()} ${n}`,
+      cross: memory.cross[kind],
+      active: there ? written2(of(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
+      preset: there ? written2(next, narrow) : narrow ? "---.---" : "---.--",
+      name: !there ? "" : held ? `DME H ${written2(held)}` : place >= 0 ? `MEMORY ${place + 1}` : `TEMP ${empty < 0 ? SLOTS : empty + 1}`,
+      squelch: kind === "com" && of(now, "squelch", n) > 0.5
+    };
+  }
+  function radiosOf(now, memory) {
+    var _a, _b;
+    const n = memory.radio("adf"), mode2 = modeOf(now), { cursor: cursor2 } = memory;
+    const box3 = (_b = (_a = /^(com|nav|adf)/.exec(cursor2)) == null ? void 0 : _a[0]) != null ? _b : "code";
+    return {
+      page: "radios",
+      com: radio3(now, memory, "com"),
+      nav: radio3(now, memory, "nav"),
+      cursor: cursor2,
+      atc: {
+        cross: memory.cross.code,
+        code: String(Math.min(7777, Math.max(0, Math.round(now.code)))).padStart(4, "0"),
+        mode: mode2 ? `${memory.radio("code")} ${MODES[mode2]}` : MODES[0],
+        ident: now.ident > 0.5,
+        flight: memory.flightShown ? plain(now.flight) : ""
+      },
+      adf: {
+        title: `ADF ${n}`,
+        cross: memory.cross.adf,
+        mode: ADF_MODES[memory.adfMode],
+        active: of(now, "adfThere", n) > 0.5 && of(now, "adf", n) < 1e4 ? of(now, "adf", n).toFixed(1) : "---.-"
+      },
+      tcas: memory.trafficShown ? {
+        altitude: now.absolute > 0.5 ? "FL" : "REL",
+        view: VIEWS[Math.min(2, Math.max(0, Math.round(now.view)))]
+      } : void 0,
+      /** The box under test, and whether the test is done. */
+      test: memory.testing > 0 ? { box: box3, done: memory.testing >= TESTS[box3] } : void 0
+    };
+  }
+  var MENU2 = [
+    { key: "L1", words: "RADIO PAGE" },
+    { key: "L2", words: "COM MEMORY" },
+    { key: "L3", words: "NAV MEMORY" },
+    { key: "L4", words: "ATC/TCAS" },
+    { key: "L6", words: "RETURN" },
+    { key: "R2", words: "NAVIGATION" },
+    { key: "R3", words: "ENGINE PG1" },
+    { key: "R4", words: "ENGINE PG2" },
+    { key: "R6", words: "SETUP" }
+  ];
+  function memories(now, memory, kind) {
+    const n = memory.radio(kind), narrow = kind === "com" && of(now, "spacing", n) > 0.5;
+    const places = ["L2", "L3", "L4", "R2", "R3", "R4"].map((key, i) => {
+      const slot = memory.first + i, mhz = memory.stored[kind][slot];
+      return {
+        key,
+        words: String(slot + 1),
+        value: mhz === void 0 ? "" : written2(mhz, narrow),
+        size: 30,
+        colour: "cyan",
+        boxed: slot === memory.slot
+      };
+    });
+    const there = of(now, `${kind}There`, n) > 0.5;
+    return [
+      { key: "L1", words: "", value: there ? written2(of(now, kind, n), narrow) : "---.--", size: 36, colour: "white" },
+      ...kind === "com" ? [{ key: "R1", words: "BANDWIDTH\nSELECT" }] : [],
+      ...places,
+      { key: "L5", words: "MORE" },
+      { key: "L6", words: "RETURN" },
+      { key: "R5", words: "INSERT" },
+      { key: "R6", words: "DELETE" }
+    ];
+  }
+  function pictureOf(now, memory) {
+    const { page } = memory;
+    const list = (title2, items, line2 = "") => ({ page: "list", title: title2, items, line: line2 });
+    switch (page) {
+      case "radios":
+        return radiosOf(now, memory);
+      case "navigation":
+        return navigationOf(now, memory);
+      case "engine1":
+      case "engine2":
+        return enginesOf(now, page === "engine1" ? 1 : 2);
+      case "menu":
+        return list(`SYSTEM ${memory.side} PAGE MENU`, MENU2);
+      case "com":
+      case "nav": {
+        const n = memory.radio(page), narrow = of(now, "spacing", n) > 0.5 ? "NARROW" : "WIDE";
+        return list(page === "com" ? `COM ${n} ${narrow}` : `NAV ${n}`, memories(now, memory, page), "MEMORIES");
+      }
+      case "traffic":
+        return list("ATC/TCAS CONTROL", [
+          { key: "L1", words: "INTRUDER ALTITUDE:", value: now.absolute > 0.5 ? "FL" : "REL", colour: "green" },
+          { key: "L2", words: "TA DISPLAY:", value: memory.manualTraffic ? "MANUAL" : "AUTO", colour: "green" },
+          { key: "L3", words: "FLIGHT ID:", value: plain(now.flight), colour: "green" },
+          {
+            key: "L5",
+            words: `ATC ALTITUDE ${memory.radio("code")}:`,
+            colour: "green",
+            value: String(Math.min(99999, Math.max(-2e3, Math.round(now.altitude / 10) * 10)))
+          },
+          { key: "L6", words: "RETURN TO\nRADIOS" }
+        ]);
+      case "setup":
+        return list("RMU SETUP", [
+          { key: "L2", words: "TCAS DISPLAY:", value: memory.trafficShown ? "ENABLED" : "DISABLED", colour: "green" },
+          { key: "L3", words: "ATC FLIGHT ID:", value: memory.flightShown ? "ENABLED" : "DISABLED", colour: "green" },
+          { key: "L6", words: "RETURN TO\nRADIOS" }
+        ]);
+    }
+  }
+
+  // src/small/rmu.ts
+  function rmu(side2) {
+    return display({
+      width: 504,
+      height: 688,
+      rate: 15,
+      sources: sourcesOf(side2),
+      samples: SAMPLES4,
+      start: () => new Memory2(side2 === 2 ? 2 : 1),
+      step(now, memory, seconds) {
+        const send = hands(now, memory, seconds);
+        return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0.15 + 0.85 * memory.light / 100, send });
+      },
+      draw: drawRmu
+    });
+  }
+
+  // src/small/standby_draw.ts
+  var MIDDLE5 = 240;
+  var BALL2 = 160;
+  var DEGREE3 = 5.4;
+  var SCALE = [
+    [10, 13, 6],
+    [20, 13, 6],
+    [30, 25, 10],
+    [60, 22, 10],
+    [90, 22, 10]
+  ];
+  function drawStandby(pen, { up, turn: turn2, flag }) {
+    const round2 = Array.from({ length: 72 }, (_, i) => polar(MIDDLE5, MIDDLE5, i * 5, BALL2));
+    pen.inside(round2, () => {
+      pen.cover(480, 480, "sky");
+      pen.cover(480, 480, "cyan", 0.42);
+      pen.at(MIDDLE5, MIDDLE5, turn2, () => {
+        ball(pen, up);
+        pointer4(pen);
+      });
+    });
+    pen.arc(MIDDLE5, MIDDLE5, BALL2 + 1, 0, 360, { colour: "dark", width: 3 });
+    for (const [angle2, long2, width] of SCALE) {
+      for (const at of [-angle2, angle2]) {
+        pen.line([polar(MIDDLE5, MIDDLE5, at, BALL2 + 9), polar(MIDDLE5, MIDDLE5, at, BALL2 + 9 + long2)], { width });
+      }
+    }
+    pen.shape([[MIDDLE5, 80], [MIDDLE5 - 15, 44], [MIDDLE5 + 15, 44]], { fill: "white", bare: true });
+    if (flag) warning(pen);
+  }
+  function ball(pen, up) {
+    const down3 = (pitch) => (up - pitch) * DEGREE3;
+    pen.box(-BALL2 * 2, down3(0), BALL2 * 4, 1e3, { fill: "ground", bare: true });
+    pen.line([[-BALL2 * 2, down3(0)], [BALL2 * 2, down3(0)]], { width: 7 });
+    for (const pitch of marks(-85, 85, 5)) {
+      const y = down3(pitch), colour = pitch > 0 ? "black" : "white";
+      if (!pitch || Math.abs(y) > BALL2 + 12) continue;
+      const half2 = pitch % 10 ? 18 : 48;
+      pen.line([[-half2, y], [half2, y]], { colour, width: 3.5 });
+      if (pitch % 10) continue;
+      for (const x of [-72, 72]) pen.text(Math.abs(pitch), x, y, { size: 18, colour, width: 3.5 });
+    }
+  }
+  function pointer4(pen) {
+    pen.shape([[0, -BALL2], [-22, -BALL2 + 40], [22, -BALL2 + 40]], { fill: "black", bare: true });
+    pen.shape([[0, -BALL2 + 5], [-14, -BALL2 + 34], [14, -BALL2 + 34]], { fill: "white", bare: true });
+  }
+  function warning(pen) {
+    pen.at(402, 192, 10, () => {
+      pen.shape(
+        [[-5, -52], [7, -52], [16, 12], [16, 40], [8, 50], [-8, 50], [-16, 40], [-16, 12]],
+        { fill: "red", bare: true }
+      );
+      pen.at(0, 6, 90, () => pen.text("OFF", 0, 0, { size: 15, colour: "black", width: 3 }));
+    });
+  }
+
+  // src/small/standby.ts
+  var sources5 = {
+    pitch: ["PLANE PITCH DEGREES", "degrees"],
+    bank: ["PLANE BANK DEGREES", "degrees"],
+    caged: ["ATTITUDE CAGE", "bool"],
+    power: ["CIRCUIT GENERAL PANEL ON", "bool"]
+  };
+  var level = { pitch: 0, bank: 0, caged: 0, power: 1 };
+  var RUN_DOWN = 180;
+  var RUN_UP = 20;
+  var FALLEN = { up: -12, turn: 38 };
+  function standby(_side) {
+    return display({
+      width: 480,
+      height: 480,
+      rate: 20,
+      sources: sources5,
+      dimmer: "L:DO328_DIM_STBY",
+      // A painted ball is seen without power too. This value is 2 at all times.
+      power: ["NUMBER OF ENGINES", "number"],
+      samples: {
+        level,
+        banked: __spreadProps(__spreadValues({}, level), { pitch: -8, bank: -25 }),
+        descent: __spreadProps(__spreadValues({}, level), { pitch: 12, bank: 10 }),
+        caged: __spreadProps(__spreadValues({}, level), { pitch: -5, bank: 15, caged: 1 })
+      },
+      start: () => ({ spin: void 0 }),
+      step(now, memory, seconds) {
+        var _a;
+        const powered = now.power > 0.5, caged = now.caged > 0.5;
+        (_a = memory.spin) != null ? _a : memory.spin = powered ? 1 : 0;
+        memory.spin = clamp(memory.spin + (powered ? seconds / RUN_UP : -seconds / RUN_DOWN), 0, 1);
+        const up = caged ? 0 : clamp(0 - now.pitch, -90, 90), turn2 = caged ? 0 : clamp(now.bank, -180, 180);
+        const fall = caged ? 0 : clamp(1 - memory.spin * 2, 0, 1);
+        return {
+          up: up + (FALLEN.up - up) * fall,
+          turn: turn2 + (FALLEN.turn - turn2) * fall,
+          flag: caged || !powered || memory.spin < 0.9
+        };
+      },
+      draw: drawStandby
+    });
+  }
+
+  // src/small/volts.ts
+  var sources6 = {
+    first: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
+    second: ["ELECTRICAL BUS VOLTAGE:1", "volts"]
+  };
+  function volts2(_side) {
+    return display({
+      width: 720,
+      height: 140,
+      rate: 2,
+      sources: sources6,
+      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      samples: { flight: { first: 28.02, second: 27.96 }, battery: { first: 24.4, second: 24.4 } },
+      start: () => ({}),
+      step: (now) => ({ windows: [now.first, now.second].map((one) => clamp(one, 0, 99.9).toFixed(1).padStart(4)) }),
+      draw(pen, { windows }) {
+        pen.cover(720, 140, "white", 0.62);
+        pen.cover(720, 140, "green", 0.16);
+        windows.forEach((words2, i) => figures2(pen, words2, 92 + i * 364, 70, { wide: 46, high: 88, pitch: 84, thick: 13, colour: "black", lean: 9 }));
+        pen.box(352, 0, 16, 140, { fill: "black", bare: true });
+      }
+    });
+  }
+
+  // src/displays.ts
+  var DISPLAYS = {
+    clearance,
+    clock,
+    eicas,
+    fms: fms3,
+    landing,
+    mfd,
+    pfd,
+    rmu,
+    standby,
+    volts: volts2
+  };
+
+  // src/kit/route.ts
+  var number2 = (value2) => typeof value2 === "number" ? value2 : NaN;
+  function read2(plan2) {
+    var _a, _b, _c;
+    const found = [];
+    for (const one of Array.isArray(plan2 == null ? void 0 : plan2.waypoints) ? plan2.waypoints : []) {
+      const place = (_a = one == null ? void 0 : one.lla) != null ? _a : one, lat = number2(place == null ? void 0 : place.lat), lon = number2((_b = place == null ? void 0 : place.long) != null ? _b : place == null ? void 0 : place.lon);
+      const ident = String((one == null ? void 0 : one.ident) || String((_c = one == null ? void 0 : one.icao) != null ? _c : "").slice(7).trim());
+      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon)) found.push({ ident, lat, lon });
+    }
+    return found;
+  }
+  var Route = class {
+    constructor(asked) {
+      this.fixes = [];
+      this.wait = 0;
+      this.busy = false;
+      this.asked = asked;
+    }
+    update(seconds) {
+      this.wait -= seconds;
+      if (this.wait <= 0 && !this.busy) {
+        this.wait = 5;
+        this.busy = true;
+        Promise.resolve().then(this.asked).then((plan2) => {
+          this.fixes = read2(plan2);
+        }, () => {
+          this.fixes = [];
+        }).then(() => {
+          this.busy = false;
+        });
+      }
+      return this.fixes;
+    }
+  };
+
+  // src/kit/sim.ts
+  var SUPPLY = ["CIRCUIT AVIONICS ON", "bool"];
+  var LONGEST2 = 1;
+  function clean(value2, unit2) {
+    if (unit2 === "string") return typeof value2 === "string" ? value2 : "";
+    const number3 = Number(value2);
+    return Number.isFinite(number3) ? number3 : 0;
+  }
+  var ask = ([name, unit2]) => clean(SimVar.GetSimVarValue(name, unit2), unit2);
+  var brightness = (dimmer) => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
+  function paint2(canvas, shown, picture, light = 1) {
+    const on5 = canvas.getContext("2d");
+    if (!on5) return;
+    on5.setTransform(canvas.width / shown.width, 0, 0, canvas.height / shown.height, 0, 0);
+    const pen = new Pen(on5);
+    pen.cover(shown.width, shown.height);
+    if (light <= 0) return;
+    on5.save();
+    shown.draw(pen, picture);
+    on5.restore();
+    if (light < 1) pen.cover(shown.width, shown.height, "black", 1 - light);
+  }
+  function register(name, make) {
+    class Screen extends BaseInstrument {
+      constructor() {
+        super(...arguments);
+        this.last = 0;
+      }
+      get templateID() {
+        return "DO328_" + name.toUpperCase();
+      }
+      Update() {
+        var _a, _b, _c, _d;
+        super.Update();
+        const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
+        if (!canvas) return;
+        (_b = this.shown) != null ? _b : this.shown = make(Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1);
+        const shown = this.shown, gone2 = now - this.last;
+        if (gone2 >= 0 && gone2 < 1 / shown.rate) return;
+        this.last = now;
+        if (!ask((_c = shown.power) != null ? _c : SUPPLY)) {
+          this.memory = void 0;
+          paint2(canvas, shown, void 0, 0);
+          return;
+        }
+        (_d = this.memory) != null ? _d : this.memory = shown.start();
+        const seconds = gone2 > 0 && gone2 < LONGEST2 ? gone2 : 0;
+        const values = {};
+        for (const key of Object.keys(shown.sources)) {
+          const source = shown.sources[key];
+          values[key] = source[1] === "route" ? this.plan(seconds) : ask(source);
+        }
+        const picture = shown.step(values, this.memory, seconds);
+        const { send = [] } = picture != null ? picture : {};
+        for (const [name2, unit2, value2] of send) SimVar.SetSimVarValue(name2, unit2, value2);
+        const dimmer = shown.dimmer ? Number(ask([shown.dimmer, "number"])) : 100;
+        paint2(canvas, shown, picture, brightness(dimmer));
+      }
+      plan(seconds) {
+        var _a;
+        (_a = this.route) != null ? _a : this.route = new Route(() => RegisterViewListener("JS_LISTENER_FLIGHTPLAN").call("GET_FLIGHTPLAN"));
+        return this.route.update(seconds);
+      }
+    }
+    registerInstrument("do328-" + name, Screen);
+  }
+
+  // <stdin>
+  register("eicas", DISPLAYS["eicas"]);
+})();

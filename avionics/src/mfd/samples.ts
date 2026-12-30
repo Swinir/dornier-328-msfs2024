@@ -1,0 +1,87 @@
+/** Made-up values for tests and pictures: a cruise with a flight plan, a localizer approach, the ramp, and faults. The
+ * waypoints and the flight are invented. */
+import type { Now } from "./sources.ts";
+
+/** Both of a pair, for the values that are alike. */
+const twice = <K extends string>(key: K, left: number, right = left) =>
+  ({ [key + 1]: left, [key + 2]: right }) as { [P in `${K}${1 | 2}`]: number };
+
+const FLOWN = {
+  lat: 47.9, lon: 9.4, heading: 312, trueHeading: 315, track: 318, groundSpeed: 286, ias: 205, tas: 298, windFrom: 235,
+  wind: 34, outside: -21, altitude: 21000, vertical: 0, ground: 0, flight: "DO328", tail: "DO328", selHeading: 335,
+  selAltitude: 25000, attSource: 1, failHeading: 0, failNav: 0,
+};
+const LEGS = {
+  route: [
+    { ident: "KELMO", lat: 47.7, lon: 9.72 }, { ident: "ALBEN", lat: 48.12, lon: 9.02 },
+    { ident: "RIVOX", lat: 48.36, lon: 8.96 }, { ident: "TANUS", lat: 48.52, lon: 8.3 },
+    { ident: "OSTIR", lat: 48.95, lon: 8.12 }, { ident: "BEVAN", lat: 49.32, lon: 7.4 },
+  ],
+  wpIndex: 1, wpId: "ALBEN", wpLat: 48.12, wpLon: 9.02, wpAltitude: 21000, wpDistance: 20.2, wpTime: 254, wpTrack: 309,
+  wpBearing: 308, wpCross: 0.3, gpsCdi: -12, gpsGsi: 0, gpsApproach: 0, gps: 1,
+};
+const TUNED = {
+  ...twice("has", 1), ...twice("loc", 0), ...twice("slope", 0), ...twice("cdi", 20, -35), ...twice("gsi", 0),
+  ...twice("obs", 290, 25), ...twice("to", 1), ...twice("hasDme", 1), ...twice("dme", 31.4, 18.2),
+  ident1: "XAM", ident2: "ZUL", ...twice("frequency", 113.4, 116.05), ...twice("radial", 104, 236),
+  ...twice("adf", 20), ...twice("adfSignal", 0.6, 0),
+};
+const ENGINES = {
+  ...twice("tq", 82.2, 82.5), ...twice("np", 80.7), ...twice("itt", 641, 640), ...twice("nh", 95.1, 95.4),
+  ...twice("oilHeat", 80), ...twice("oilPress", 60, 61), ...twice("igniting", 0), ...twice("burning", 1),
+  ...twice("blade", 38), ...twice("flow", 770, 775), ...twice("used", 279, 280), ...twice("valve", 1),
+  ...twice("feed", 30), ...twice("fuel", 880, 905), ...twice("pump", 0), ...twice("jetOff", 0), crossFeed: 1, apu: 0,
+  ...twice("usedFrom", 0), ...twice("counted", 0), calculated: 0,
+};
+const POWER = {
+  ...twice("generating", 1), ...twice("amps", 200, 190), ...twice("generator", 1), ...twice("battery", 1),
+  ...twice("volts", 27.6), bus: 28, external: 0, ...twice("altOff", 0), ...twice("invOff", 0), ...twice("extraOff", 0),
+  dcTie: 0, acTie: 0, tru: 1,
+};
+const SYSTEMS = {
+  elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 1.5,
+  ...twice("flap", 0), lever: 0, rudderFree: 0,
+  ...twice("brake", 40, 42), parking: 0, antiSkid: 1, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
+  ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,
+  cockpitKnob: 45, high: 0, cabinAltitude: 5200, cabinRate: 0, cabinPressure: 6.2, pressureManual: 0, oxygenOff: 0,
+  masks: 0, ice: 0, iceTest: 0, ...twice("intake", 0), ...twice("screenOff", 0), ...twice("propHeat", 1),
+  ...twice("bootsOff", 0), ...twice("horns", 0), iceCycle: 1, iceSingle: 0, door0: 0, door1: 0, door2: 0,
+  ...twice("exit", 0),
+};
+const PRESSED = {
+  key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, vlKey: 0,
+  fmsKey: 0, cross: 0, directorOff: 0,
+};
+
+const cruise: Now = { ...FLOWN, ...LEGS, ...TUNED, ...ENGINES, ...POWER, ...SYSTEMS, ...PRESSED };
+export const SAMPLES = {
+  map: cruise,
+  approach: {
+    ...cruise, heading: 58, trueHeading: 61, track: 61, groundSpeed: 128, ias: 125, tas: 131, wind: 14, windFrom: 110,
+    outside: 9, altitude: 3400, vertical: -650, selHeading: 60, selAltitude: 5000, gps: 0, ...twice("loc", 1),
+    ...twice("slope", 1), ...twice("obs", 61), ident1: "IXA", ident2: "IXA", ...twice("dme", 6.8),
+    ...twice("frequency", 110.3), ...twice("gsi", -20), ...twice("flap", 20), lever: 2, ...twice("tq", 34, 35),
+    ...twice("np", 100), elevator: 35, ...twice("aileron", -55), rudder: -30, cabinAltitude: 1700, cabinRate: -300,
+    cabinPressure: 1.1, ice: 4, ...twice("intake", 1),
+    ...twice("propHeat", 2), iceCycle: 2, ...twice("horns", 1), ...twice("pump", 1),
+  },
+  ground: {
+    ...cruise, route: [], wpId: "", wpDistance: 0, wpTime: 0, wpAltitude: 0, groundSpeed: 0, ias: 0, tas: 0, wind: 4,
+    outside: 18, altitude: 1370, selAltitude: 5000, selHeading: 312, vertical: 0, ground: 1, parking: 1,
+    ...twice("has", 0), ...twice("hasDme", 0), ...twice("adfSignal", 0), ...twice("tq", 0), ...twice("np", 0),
+    ...twice("nh", 0), ...twice("itt", 18), ...twice("oilHeat", 18), ...twice("oilPress", 0), ...twice("burning", 0),
+    ...twice("blade", 80), ...twice("flow", 0), ...twice("used", 0), ...twice("valve", 0), ...twice("feed", 0),
+    ...twice("generating", 0), ...twice("amps", 0), bus: 24.4, ...twice("volts", 24.4), ...twice("bleed", 0),
+    ...twice("packOff", 1), cabinAltitude: 1370, cabinPressure: 0, elevator: 0, ...twice("aileron", 0), rudder: 0,
+    ...twice("brake", 180, 260), standby: 0, door0: 100, door1: 100, exit2: 1,
+  },
+  faults: {
+    ...cruise, failHeading: 1, wpId: "", route: [], ...twice("generating", 1, 0), ...twice("amps", 420, 0),
+    ...twice("burning", 1, 0), ...twice("nh", 95, 8), ...twice("oilPress", 58, 6), ...twice("tq", 104, 0),
+    ...twice("np", 100, 4), ...twice("itt", 812, 120), ...twice("feed", 28, 0), ...twice("valve", 1, 0),
+    ...twice("flow", 890, 0), ...twice("fuel", 60, 640), dcTie: 1, acTie: 1, crossFeed: 0, ...twice("flap", 9, 14),
+    lever: 1, mainOff: 1, antiSkid: 0, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
+    ...twice("bleed", 1, 0), cabinAltitude: 11200, cabinRate: 1400, cabinPressure: 3.1, pressureManual: 1, ice: 6,
+    ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1,
+  },
+} satisfies Record<string, Now>;

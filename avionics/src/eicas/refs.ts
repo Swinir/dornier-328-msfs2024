@@ -1,0 +1,77 @@
+/** The reference data that the menus set: speeds, flaps and torque for each part of the flight. The aircraft works the
+ * torques out from its performance tables, which the simulator does not have; ours are fixed. */
+import { clamp } from "../kit/numbers.ts";
+
+export type Rating = "T/O" | "CLB" | "CRZ" | "LDG" | "SE";
+export type Speed = "v1" | "vr" | "v2" | "vcl" | "vc" | "vlrng" | "vstd" | "vflo" | "vref" | "vsec";
+export type Setting = Speed | "flapsUp" | "flapsDown" | "celsius" | "fahrenheit" | "torque";
+
+const RATINGS: readonly Rating[] = ["T/O", "CLB", "CRZ", "LDG", "SE"];
+/** Torques in percent: take-off and the go-around 100; climb and cruise after data/do328-110.json; estimates. */
+const TORQUES: Readonly<Record<Rating, number>> = { "T/O": 100, CLB: 85, CRZ: 85.5, LDG: 100, SE: 100 };
+/** Knots. Those of climb, cruise, landing and one engine are the examples of AOM volume 2, PDF pages 693 and 694; the
+ * take-off speeds are estimates for a middle weight. */
+const SPEEDS: Readonly<Record<Speed, number>> = {
+  v1: 105, vr: 107, v2: 113, vcl: 180, vc: 237, vlrng: 195, vstd: 222, vflo: 140, vref: 115, vsec: 132,
+};
+/** The speeds that belong to each part of the flight, by the menu that sets them (PDF pages 693 and 694). */
+const SHOWN: Readonly<Record<Rating, readonly Speed[]>> = {
+  "T/O": ["v1", "vr", "v2"], CLB: ["vcl"], CRZ: ["vc", "vlrng"], LDG: ["vref", "vflo"], SE: ["vsec"],
+};
+
+export class Refs {
+  rating?: Rating;
+  flapsUp = 12;
+  flapsDown = 20;
+  readonly speeds: Record<Speed, number> = { ...SPEEDS };
+  /** The torque set by hand, and whether it is used instead of the computed one. */
+  readonly manual: Record<Rating, number> = { ...TORQUES };
+  readonly byHand: Partial<Record<Rating, boolean>> = {};
+  /** Set by hand; else the sensed temperature counts. */
+  celsius?: number;
+
+  /** Where the torque bug stands. */
+  get target(): number | undefined {
+    if (!this.rating) return undefined;
+    return this.byHand[this.rating] ? this.manual[this.rating] : TORQUES[this.rating];
+  }
+  computed(rating: Rating): number {
+    return TORQUES[rating];
+  }
+  /** The speeds of the chosen part of the flight for the bugs of the flight displays: [variable, knots], 0 for none. */
+  bugs(): [string, number][] {
+    const shown = this.rating ? SHOWN[this.rating] : [];
+    const all = RATINGS.reduce<readonly Speed[]>((some, rating) => [...some, ...SHOWN[rating]], []);
+    return all.map(speed =>
+      ["L:DO328_" + speed.toUpperCase(), shown.includes(speed) ? this.speeds[speed] : 0]);
+  }
+  /** After a landing all of it is void (PDF page 692). */
+  clear(): void {
+    this.rating = this.celsius = undefined;
+    this.flapsUp = 12;
+    this.flapsDown = 20;
+    Object.assign(this.speeds, SPEEDS);
+    Object.assign(this.manual, TORQUES);
+    for (const rating of RATINGS) this.byHand[rating] = false;
+  }
+
+  /** Turns a value by some clicks of the knob. The speeds keep their order: V1 up to VR up to V2, VC 5 kt over VSEC
+   * and VFLO 3 kt over VREF. */
+  turn(what: Setting, clicks: number, sensed: number): void {
+    const { speeds } = this;
+    if (what === "flapsUp") this.flapsUp = clicks > 0 ? 20 : clicks < 0 ? 12 : this.flapsUp;
+    else if (what === "flapsDown") this.flapsDown = clicks > 0 ? 32 : clicks < 0 ? 20 : this.flapsDown;
+    else if (what === "torque") {
+      if (this.rating) this.manual[this.rating] = clamp(this.manual[this.rating] + clicks * 0.1, 0, 120);
+    } else if (what === "celsius" || what === "fahrenheit") {
+      const step = what === "celsius" ? clicks : clicks / 1.8;
+      this.celsius = clamp((this.celsius ?? Math.round(sensed)) + step, -60, 60);
+    } else {
+      const least: Partial<Record<Speed, number>> = { vr: speeds.v1, v2: speeds.vr, vc: speeds.vsec + 5,
+        vflo: speeds.vref + 3 };
+      const most: Partial<Record<Speed, number>> = { v1: speeds.vr, vr: speeds.v2, vsec: speeds.vc - 5,
+        vref: speeds.vflo - 3 };
+      speeds[what] = clamp(speeds[what] + clicks, least[what] ?? 60, most[what] ?? 270);
+    }
+  }
+}

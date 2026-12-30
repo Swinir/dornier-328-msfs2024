@@ -1,0 +1,62 @@
+/** The multifunction display: a map and the pages of the systems, chosen with the keys under the glass. */
+import { display, Press } from "../kit/display.ts";
+import { blink } from "../kit/numbers.ts";
+import { type Bearing, Source } from "../pfd/panel.ts";
+import type { Page } from "./choices.ts";
+import { Controls } from "./controls.ts";
+import { drawMenu } from "./draw_menu.ts";
+import { drawNavigation } from "./draw_nav.ts";
+import { navigation, type Panel } from "./nav.ts";
+import { flat, paint } from "./parts.ts";
+import { SAMPLES } from "./samples.ts";
+import { type Now, on, sources } from "./sources.ts";
+import { system } from "./systems.ts";
+import { tested } from "./self_test.ts";
+
+const BEARINGS: readonly Bearing[] = ["VOR", "ADF", "FMS", "OFF"];
+
+/** The keys of the guidance and display panel that count for this screen too, read as the primary display reads them:
+ * see pfd/panel.ts. */
+class Chosen {
+  private readonly side: number;
+  private readonly right = new Source(2);
+  private readonly keys = [new Press(), new Press()] as const;
+  private readonly bearings: [Bearing, Bearing] = ["VOR", "VOR"];
+
+  constructor(side: number) {
+    this.side = side;
+  }
+
+  update(now: Now): Panel {
+    this.right.update(now.vlKey, now.fmsKey);
+    [now.bearing1, now.bearing2].forEach((key, i) => {
+      if (this.keys[i].pressed(key)) this.bearings[i] = BEARINGS[(BEARINGS.indexOf(this.bearings[i]) + 1) % 4];
+    });
+    const left = on(now.gps) ? "FMS" : 1, right = this.right.nav, mine = this.side === 2;
+    const preview = mine ? this.right.preview ? 2 : undefined
+      : left === "FMS" && on(now.has1) && on(now.loc1) ? 1 : undefined;
+    return { nav: mine ? right : left, preview, same: left === right, bearings: this.bearings };
+  }
+}
+
+/** `page` opens the screen with that system page, for pictures and tests. In the cockpit it starts with the map. */
+export function mfd(side: number, page?: Page) {
+  return display({
+    width: 730, height: 895, rate: 12, sources: sources(side), samples: SAMPLES,
+    dimmer: side === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
+    start: () => ({ controls: new Controls(side, page), panel: new Chosen(side), clock: 0 }),
+    step(now: Now, memory, seconds) {
+      const { controls, panel } = memory, { chosen } = controls;
+      memory.clock = (memory.clock + seconds) % 3600;
+      const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
+      const parts = system(now, chosen);
+      return { send, menu, parts: parts && flat(parts),
+        nav: parts ? undefined : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock)) };
+    },
+    draw(pen, { menu, parts, nav }) {
+      if (parts) paint(pen, parts);
+      else if (nav) drawNavigation(pen, nav);
+      drawMenu(pen, menu);
+    },
+  });
+}

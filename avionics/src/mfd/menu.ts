@@ -1,0 +1,166 @@
+/** The tree of menus over the five keys. AOM volume 2, PDF pages 479 to 500 and 610. The APU page is left out: it is an
+ * option, and the manual at hand does not show it. */
+import { left } from "./fuel.ts";
+import { on, pair } from "./sources.ts";
+import type { Choices, Format, Key, Menu, MenuName, Page, Send } from "./choices.ts";
+
+const FORMATS: readonly Format[] = ["arc", "rose", "plan"];
+/** Nothing in the simulator answers these keys, so they do nothing. */
+const nothing = (): void => {};
+const ground: NonNullable<Key["there"]> = now => on(now.ground);
+
+/** Turns a variable of ours over. */
+const flip = (send: Send, name: string, value: number): void => {
+  send.push(["L:DO328_" + name, "number", on(value) ? 0 : 1]);
+};
+const opens = (words: string, menu: MenuName): Key => ({ words, press: (_now, chosen) => { chosen.menu = menu; } });
+type Switch = "radar" | "tcas" | "sector" | "target" | "react" | "idents" | "stations";
+const toggle = (words: string, key: Switch): Key => ({
+  words, press: (_now, chosen) => { chosen[key] = !chosen[key]; }, mark: chosen => chosen[key] ? "*" : "",
+});
+const system = (words: string, page: Page, more: Partial<Key> = {}): Key => ({
+  words, page, press: (_now, chosen) => { chosen.page = page; },
+  mark: chosen => chosen.page === page ? "*" : "", ...more,
+});
+const scroll = (words: string, way: 1 | -1): Key => ({
+  words,
+  press(now, chosen) {
+    const last = Math.max(0, now.route.length - 1);
+    chosen.scroll = Math.max(0, Math.min(last, chosen.scroll + way));
+    if (chosen.format === "arc") chosen.cursor = { to: chosen.scroll, bearing: 0, distance: 0 };
+  },
+});
+const test = (words: string, at: number, there?: Key["there"]): Key =>
+  ({ words, press: nothing, mark: chosen => chosen.held === at ? "*" : "", there });
+
+/** LMAN and RMAN start a count of the fuel from a figure that is set by hand: first push to set, second to enter. */
+const counter = (words: string, which: 1 | 2): Key => ({
+  words: now => words + "\n" + (left(now, which) ?? "----"),
+  press: (_now, chosen) => { chosen.setting = chosen.setting === which ? 0 : which; },
+  mark: (chosen, now) => chosen.setting === which ? "*" : String(left(now, which) ?? ""),
+  full: chosen => chosen.setting === which,
+});
+/** Forgets one of the highest brake temperatures. */
+const cool = (words: string, which: 0 | 1 | 2 | 3): Key =>
+  ({ words, press: (_now, chosen) => { chosen.hottest[which] = -Infinity; } });
+
+const NEXT = (menu: MenuName) => opens("NEXT", menu);
+const RADAR_KNOB = (chosen: Choices) => chosen.turns;
+
+export const MENUS: Readonly<Record<MenuName, Menu>> = {
+  "MAIN 1/2": {
+    back: "MAIN 2/2",                                       // the manual does not say how to get there: estimate
+    keys: [
+      opens("DISPLAY", "DISPLAY"), opens("RADAR", "RADAR"), opens("SYSTEM", "SYSTEM 1/3"),
+      // only with the arc and the plan, PDF page 490
+      { words: "FMS", press: (_now, chosen) => { if (chosen.format !== "rose") chosen.menu = "FMS"; } },
+      { words: "MFD\nFORMAT", press(_now, chosen) {
+        chosen.format = FORMATS[(FORMATS.indexOf(chosen.format) + 1) % FORMATS.length];
+      } },
+    ],
+  },
+  "MAIN 2/2": {
+    back: "MAIN 1/2",
+    keys: [
+      opens("TEST", "TEST"),
+      { words: "EXCEED", press: (_now, chosen) => { chosen.exceed = !chosen.exceed; },
+        mark: chosen => chosen.exceed ? "*" : "", there: ground },
+      { words: "GND\nMAINT", press: nothing, there: ground },
+      { words: "FWC2\nMSG", press: nothing, there: (_now, side) => side === 2 },
+      { words: "INHIBIT\nCANCEL", press: nothing },
+    ],
+  },
+  DISPLAY: {
+    back: "MAIN 1/2", heads: [["PFD", 1, 2], ["MFD", 3, 5]],
+    keys: [
+      { words: "FD", press: (now, _chosen, send) => flip(send, "FD_OFF", now.directorOff),
+        mark: (_chosen, now) => on(now.directorOff) ? "" : "*" },
+      { words: "SC CP", press: (now, _chosen, send) => flip(send, "FD_CROSS", now.cross),
+        mark: (_chosen, now) => on(now.cross) ? "CP" : "SC" },
+      toggle("RADAR", "radar"), toggle("TCAS", "tcas"), undefined,
+    ],
+  },
+  RADAR: {
+    back: "MAIN 1/2", knob: RADAR_KNOB,
+    keys: [
+      { words: "STBY\nTEST", press: (_now, chosen) => { chosen.mode = chosen.mode === "STBY" ? "TEST" : "STBY"; },
+        mark: chosen => chosen.mode },
+      { words: "WX\nGMAP", press: (_now, chosen) => { chosen.mode = chosen.mode === "WX" ? "GMAP" : "WX"; },
+        mark: chosen => chosen.mode },
+      { words: "GAIN\nPRE VAR", press(_now, chosen) {
+        chosen.fixed = !chosen.fixed;
+        chosen.turns = chosen.fixed ? "RNG" : "GAIN";
+      }, mark: chosen => chosen.fixed ? "PRE" : "VAR" },
+      { words: "TILT", press: (_now, chosen) => { chosen.turns = chosen.turns === "TILT" ? "RNG" : "TILT"; },
+        mark: chosen => chosen.turns === "TILT" ? "*" : "" },
+      opens("RADAR\nSUB", "RADAR SUB"),
+    ],
+  },
+  "RADAR SUB": {
+    back: "RADAR",
+    keys: [toggle("SECTOR", "sector"), toggle("TGT", "target"), undefined, toggle("RCT", "react"), undefined],
+  },
+  FMS: {
+    back: "MAIN 1/2",
+    keys: [toggle("WAYPNT\nIDENT", "idents"), toggle("NAVAID\nAIRPRT", "stations"), scroll("SCROLL\nFORE", 1),
+      scroll("SCROLL\nBACK", -1), opens("CURSOR", "CURSOR")],
+  },
+  CURSOR: {
+    back: "FMS", knob: chosen => chosen.aims || "RNG",
+    keys: [
+      { words: "XFER", press: nothing },
+      { words: "CLEAR",
+        press: (_now, chosen) => { Object.assign(chosen, { cursor: undefined, aims: "", scroll: 0 }); } },
+      scroll("SCROLL\nFORE", 1), scroll("SCROLL\nBACK", -1),
+      { words: "CURSOR\nBRG DIS", press: (_now, chosen) => { chosen.aims = chosen.aims === "BRG" ? "DIS" : "BRG"; },
+        mark: chosen => chosen.aims },
+    ],
+  },
+  "SYSTEM 1/3": {
+    back: "MAIN 1/2", knob: "",
+    keys: [
+      system("FLIGHT\nCONTROL", "FLIGHT CONTROL"), system("HYDR", "HYDR"), system("ENGINE", "ENGINE"),
+      system("FUEL", "FUEL", { press(_now, chosen) {
+        if (chosen.page === "FUEL") chosen.menu = "FUEL SET";
+        chosen.page = "FUEL";
+      } }),
+      NEXT("SYSTEM 2/3"),
+    ],
+  },
+  "SYSTEM 2/3": {
+    back: "MAIN 1/2", knob: "",
+    keys: [system("ELECTR", "ELECTR"), system("ECS", "ECS"), system("ICE\nPROTECT", "ICE PROTECT"), undefined,
+      NEXT("SYSTEM 3/3")],
+  },
+  "SYSTEM 3/3": {
+    back: "MAIN 1/2", knob: "",
+    keys: [
+      system("CPCS/\nOXYGEN", "CPCS OXYGEN"), system("DOORS", "DOORS"),
+      system("SYS\nMAINT", "SYS MAINT", { hold: (_now, chosen) => { chosen.menu = "MAX BRAKE TEMP RESET"; } }),
+      system("SENSOR\nDATA", "SENSOR DATA", { there: ground }), NEXT("SYSTEM 1/3"),
+    ],
+  },
+  "FUEL SET": {
+    back: "SYSTEM 1/3", knob: "FUEL",
+    keys: [
+      counter("LMAN", 1),
+      { words: "RESET\nUSED", press(now, _chosen, send) {
+        const [left, right] = pair(now, "used");
+        send.push(["L:DO328_FUEL_USED_FROM_LH", "number", left], ["L:DO328_FUEL_USED_FROM_RH", "number", right]);
+      } },
+      undefined,
+      { words: "ACTUAL\nCALC", press: (now, _chosen, send) => flip(send, "FUEL_CALCULATED", now.calculated),
+        mark: (_chosen, now) => on(now.calculated) ? "CALC" : "ACTUAL" },
+      counter("RMAN", 2),
+    ],
+  },
+  TEST: {
+    back: "MAIN 2/2",
+    keys: [test("RADALT", 1), test("ADC/\nAHRS", 2, ground), test("TCAS", 3, ground),
+      test("EFIS/\nEICAS", 4, ground), test("GPWS", 5, ground)],
+  },
+  "MAX BRAKE TEMP RESET": {
+    back: "SYSTEM 3/3", knob: "",
+    keys: [cool("L OUTB", 0), cool("L INB", 1), undefined, cool("R INB", 2), cool("R OUTB", 3)],
+  },
+};

@@ -1,0 +1,338 @@
+/** The engine display: gauges, limits, message rules, menus. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ADVISORIES } from "../src/eicas/advisories.ts";
+import { CAUTIONS } from "../src/eicas/cautions.ts";
+import { eicas } from "../src/eicas/eicas.ts";
+import { angle, GENERATOR, HEAT, PROPELLER, TORQUE } from "../src/eicas/scales.ts";
+import { fake, shows } from "./fake.ts";
+
+const shown = eicas(1), { samples } = shown;
+type Seen = typeof samples[string];
+
+/** A display that goes on: `run` steps it for some seconds and gives the last picture. */
+function start(sample: string, changed: Partial<Seen> = {}) {
+  let values = { ...samples[sample], ...changed } as Seen;
+  const memory = shown.start(), sent: string[] = [];
+  const run = (seconds: number, more: Partial<Seen> = {}) => {
+    values = { ...values, ...more };
+    let picture = shown.step(values, memory, 0.1);
+    for (let gone = 0.1; gone < seconds - 0.01; gone += 0.1) {
+      sent.push(...picture.send.map(one => `${one[0]} ${one[2]}`));
+      picture = shown.step(values, memory, 0.1);
+    }
+    sent.push(...picture.send.map(one => `${one[0]} ${one[2]}`));
+    return picture;
+  };
+  const press = (key: number) => {
+    run(0.1, { [`key${key}`]: 1 });
+    return run(0.1, { [`key${key}`]: 0 });
+  };
+  /** Answers the caution and waits for a moment at which flashing words are lit. */
+  const answer = () => {
+    run(0.1, { acknowledged: 1 });
+    return run(0.1, { acknowledged: 0 });
+  };
+  const lines = (seconds = 0.1) => run(seconds).window.rows.map(row => row.text);
+  return { run, press, answer, lines, sent };
+}
+const near = (seen: number, wanted: number) => assert.ok(Math.abs(seen - wanted) < 0.5, `${seen}, not ${wanted}`);
+const gauge = (sample: string, changed: Partial<Seen>, which: number, seconds = 0.1) =>
+  start(sample, changed).run(seconds).engines.sides[0].gauges[which];
+
+test("the limit of each round gauge is at nine o'clock", () => {
+  for (const [scale, limit] of [[TORQUE, 100], [PROPELLER, 102.5], [HEAT, 800], [GENERATOR, 102.7]] as const) {
+    near(angle(scale, limit), 270);
+    near(angle(scale, -5), 0);
+    near(angle(scale, 5000), scale[scale.length - 1][1]);
+  }
+  near(angle(TORQUE, 50), 135);
+});
+
+test("torque turns red after five seconds over 100.4 % and at once over 103 %", () => {
+  assert.equal(gauge("cruise", { tq1: 100.4 }, 0, 9).colour, "white");
+  assert.equal(gauge("cruise", { tq1: 102 }, 0, 4).colour, "white");
+  assert.equal(gauge("cruise", { tq1: 102 }, 0, 6).colour, "red");
+  assert.equal(gauge("cruise", { tq1: 103.5 }, 0).colour, "red");
+  assert.equal(gauge("cruise", { tq1: 250 }, 0).figure, "161.0");
+});
+
+test("the torque bug flashes when the torque is 3 % above it", () => {
+  const { run } = start("cruise", { tq1: 90 }), seen = new Set<boolean>();
+  for (let i = 0; i < 12; i++) seen.add(run(0.1).engines.sides[0].gauges[0].bug === undefined);
+  assert.equal(seen.size, 2);
+  near(gauge("cruise", {}, 0).bug!, 85.5 * 2.7);
+});
+
+test("propeller speed: amber between 26.9 and 46.2 %, red over 102.5 %, and the synchroniser", () => {
+  assert.equal(gauge("cruise", { np1: 20 }, 1).colour, "white");
+  assert.equal(gauge("cruise", { np1: 40 }, 1).colour, "amber");
+  assert.equal(gauge("cruise", { np1: 103 }, 1).colour, "red");
+  assert.equal(start("cruise").run(0.1).engines.sync, true);
+  assert.equal(start("cruise", { np2: 90 }).run(0.1).engines.sync, false);
+  assert.deepEqual(gauge("cruise", { np2: 90 }, 1).syncs!.map(one => one.colour), ["cyan", "white"]);
+  assert.deepEqual(gauge("cruise", { sync1: 0 }, 1).syncs!.map(one => one.filled), [false, false]);
+});
+
+test("ITT: 20 seconds between 800 and 850 degrees, more is red, a start may be hotter for 5 seconds", () => {
+  assert.equal(gauge("cruise", { itt1: 799 }, 2).colour, "white");
+  assert.equal(gauge("cruise", { itt1: 820 }, 2, 19).colour, "amber");
+  assert.equal(gauge("cruise", { itt1: 820 }, 2, 21).colour, "red");
+  assert.equal(gauge("cruise", { itt1: 860 }, 2).colour, "red");
+  assert.equal(gauge("ground", { itt1: 900, nh1: 40 }, 2, 4).colour, "amber");
+  assert.equal(gauge("ground", { itt1: 900, nh1: 40 }, 2, 6).colour, "red");
+  assert.equal(gauge("ground", { itt1: 960, nh1: 40 }, 2).colour, "red");
+});
+
+test("NH is amber below 64 % and red over 102.7 %, and NL with it", () => {
+  const { run } = start("cruise");
+  assert.equal(run(0.1, { nh1: 63 }).engines.sides[0].low, "amber");
+  assert.equal(run(0.1, { nh1: 80 }).engines.sides[0].low, undefined);
+  const fast = run(0.1, { nh1: 103 }).engines.sides[0];
+  assert.deepEqual([fast.low, fast.gauges[3].colour], ["red", "red"]);
+});
+
+test("oil: temperature and pressure change colour at their limits", () => {
+  const oil = (changed: Partial<Seen>, seconds = 0.1) => {
+    const { oilHeat, oilPress } = start("cruise", changed).run(seconds).engines.sides[0];
+    return [oilHeat.colour, oilPress.colour];
+  };
+  assert.deepEqual(oil({}), ["white", "white"]);
+  assert.deepEqual(oil({ oilHeat1: 40, oilPress1: 39 }), ["amber", "red"]);
+  assert.deepEqual(oil({ oilHeat1: 126, oilPress1: 50 }), ["red", "white"]);
+  assert.deepEqual(oil({ oilPress1: 50 }, 21), ["white", "amber"]);
+  assert.deepEqual(oil({ oilPress1: 50, nh1: 70 }, 21), ["white", "white"]);
+});
+
+test("fuel in kilograms, amber when a wing runs low", () => {
+  const { run } = start("cruise", { fuel1: 2204.6, flow1: 220.46 });
+  const { fuel, flow, fuelColour } = run(0.1).engines.sides[0];
+  assert.deepEqual([fuel, flow, fuelColour], ["1000", "100", "white"]);
+  assert.equal(run(9, { fuel1: 240 }).engines.sides[0].fuelColour, "white");
+  assert.equal(run(2).engines.sides[0].fuelColour, "amber");
+});
+
+test("the message tables: 40 and more, short enough, each once, with a page", () => {
+  const all = [...CAUTIONS, ...ADVISORIES];
+  assert.ok(all.length >= 40, String(all.length));
+  for (const { words, each, held, page } of all) {
+    assert.ok(words.replace("#", each === "LR" ? "L-R" : "1").length <= 18, words);
+    assert.equal(words.includes("#"), each !== undefined, words);
+    assert.match(held, /^1?2?3?$/);
+    assert.ok(page > 70 && page < 1010, words);
+  }
+  for (const table of [CAUTIONS, ADVISORIES]) assert.equal(new Set(table.map(one => one.words)).size, table.length);
+});
+
+test("a quiet cruise shows END alone; the parked aircraft its parking brake", () => {
+  assert.deepEqual(start("cruise").lines(15), ["END"]);
+  assert.deepEqual(start("ground").lines(15), ["P-BRK ON", "END"]);
+  assert.deepEqual(start("takeoff").lines(15), ["AUTOFEATHER ARM", "AIR COND ON", "END"]);
+});
+
+test("amber stands over cyan, the newest of each on top, END last", () => {
+  const { run, lines } = start("cruise");
+  run(1, { oxygenOff: 1 });
+  run(1, { hydValve: 2, hydStandby: 1 });
+  run(1, { inverterOff1: 1 });
+  run(1, { steeringOff: 1 });
+  const seen = lines(4.5);
+  assert.deepEqual(seen, ["INV 1 FAIL", "HYD PRIO VLV CLSD", "NWS INOP", "HYD STBY PMP MAN", "OXY-PAX OFF", "END"]);
+  run(0.1, { inverterOff1: 0, oxygenOff: 0 });
+  assert.equal(lines().includes("INV 1 FAIL"), false);
+});
+
+test("both sides share a line, and a second side makes it new", () => {
+  const { run, answer } = start("cruise", { ecuManual1: 1 });
+  run(1);
+  assert.equal(answer().window.rows[0].text, "L ENG ECU FAIL");
+  run(0.4, { ecuManual2: 1 });
+  const seen = new Set<string>();
+  for (let i = 0; i < 15; i++) seen.add(run(0.1).window.rows[0].text);
+  assert.deepEqual([...seen].sort(), ["", "L-R ENG ECU FAIL"]);
+});
+
+test("amber flashes until the master caution is answered, cyan for five seconds", () => {
+  const dark = (it: ReturnType<typeof start>) => {
+    let blank = 0;
+    for (let i = 0; i < 15; i++) blank += it.run(0.1).window.rows[0].text ? 0 : 1;
+    return blank;
+  };
+  const amber = start("cruise", { inverterOff1: 1 }), cyan = start("cruise", { oxygenOff: 1 });
+  amber.run(30);
+  assert.equal(dark(amber), 5);
+  amber.answer();
+  assert.equal(dark(amber), 0);
+  assert.equal(dark(cyan), 5);
+  cyan.run(5);
+  assert.equal(dark(cyan), 0);
+});
+
+test("the master caution light: on with a new amber message, off without any", () => {
+  const { run, sent } = start("cruise");
+  run(1, { oxygenOff: 1 });
+  assert.deepEqual(sent.splice(0).filter(one => one.startsWith("MASTER")), []);
+  run(1, { inverterOff1: 1 });
+  assert.deepEqual(sent.splice(0), ["MASTER CAUTION ACKNOWLEDGED 0", "MASTER CAUTION ACTIVE 1"]);
+  run(1, { inverterOff1: 0 });
+  assert.deepEqual(sent, ["MASTER CAUTION ACTIVE 0"]);
+});
+
+test("a long list scrolls with the knob, but only when every amber message is answered", () => {
+  const it = start("trouble");
+  const first = it.run(15);
+  assert.equal(first.window.rows.length, 14);
+  assert.ok(first.window.below > 3);
+  assert.equal(it.run(0.1, { knob: 56 }).window.above, 0);
+  it.answer();
+  const scrolled = it.run(0.1, { knob: 59 }).window;
+  assert.equal(scrolled.above, 3);
+  assert.equal(scrolled.above + scrolled.rows.length + scrolled.below, 14 + first.window.below);
+  assert.equal(it.run(0.1, { knob: 99 }).window.rows[13].text, "END");
+  assert.equal(it.run(0.1, { beacon: 1 }).window.above, 0);
+});
+
+test("phases hold back new messages and leave the old ones", () => {
+  const { run, answer } = start("takeoff", { key1: 0 });
+  const amber = () => answer().window.rows.filter(row => row.colour === "amber").map(row => row.text);
+  run(2, { inverterOff1: 1 });
+  run(1, { speed: 90 });
+  run(1, { inverterOff2: 1 });
+  assert.deepEqual(amber(), ["INV 1 FAIL"]);
+  run(1, { ground: 0, height: 60, altitude: 410 });
+  assert.deepEqual(amber(), ["INV 1 FAIL"]);
+  run(1, { altitude: 800, height: 450 });
+  assert.deepEqual(amber(), ["INV 2 FAIL", "INV 1 FAIL"]);
+});
+
+test("the landing phase holds back until the aircraft has slowed down", () => {
+  const { run, lines } = start("cruise", { tq1: 20, tq2: 20, height: 200, speed: 110, gearLeft: 100, gearNose: 100,
+    gearRight: 100, autofeather: 1 });
+  run(1);
+  run(1, { fuel1: 1300, crossFeed: 0 });
+  assert.deepEqual(lines(5).filter(text => text.startsWith("FUEL")), []);
+  run(1, { ground: 1, speed: 60, height: 0 });
+  assert.ok(lines(0.5).length > 4);
+});
+
+test("a message can wait and can stay", () => {
+  const { run, lines } = start("cruise", { fuel1: 240, fuel2: 240 });
+  run(9);
+  assert.equal(lines()[0], "END");
+  run(2);
+  assert.equal(lines(1).length, 2);
+  const ice = start("cruise", { ice: 5 });
+  ice.run(1);
+  assert.deepEqual(ice.lines(6), ["ICE DETECTED", "END"]);
+  ice.run(200, { ice: 0 });
+  assert.equal(ice.lines()[0], "ICE DETECTED");
+  ice.run(120);
+  assert.equal(ice.lines()[0], "END");
+});
+
+test("a stopped engine is a failure only when its lever still asks for power", () => {
+  const stopped = { nh1: 5, burning1: 0, generating1: 0, valve1: 0, np1: 3 };
+  const failed = start("cruise"), feathered = start("cruise");
+  failed.run(1);
+  failed.run(1, stopped);
+  assert.ok(failed.answer().window.rows.some(row => row.text === "L ENGINE FAIL"));
+  feathered.run(1);
+  feathered.run(1, { ...stopped, condition1: 0 });
+  assert.ok(!feathered.answer().window.rows.some(row => row.text === "L ENGINE FAIL"));
+});
+
+test("the take-off configuration: flaps, trim, propellers, brake", () => {
+  const wrong = start("takeoff", { flapLeft: 0, flapRight: 0, elevatorTrim: 2, condition1: 76, parkingBrake: 1 });
+  wrong.run(1);
+  const seen = wrong.answer().window.rows.filter(row => row.colour === "amber").map(row => row.text);
+  assert.deepEqual(seen, ["FLAPS", "ELEV TRIM", "PROP SPEED", "P-BRK ON"]);
+  const parked = start("ground", { testConfig: 1, nh1: 80, burning1: 1 });
+  parked.run(1);
+  assert.ok(parked.answer().window.rows.some(row => row.text === "P-BRK ON" && row.colour === "amber"));
+});
+
+test("REF DATA: a key chooses the rating and opens its page, < goes back", () => {
+  const { run, press } = start("ground");
+  assert.equal(run(0.1).menu.title, "REF DATA");
+  assert.equal(run(0.1).rating, undefined);
+  const climb = press(2);
+  assert.deepEqual([climb.menu.title, climb.rating], ["CLIMB", "CLB"]);
+  near(climb.engines.sides[0].gauges[0].bug!, 85 * 2.7);
+  assert.equal(press(0).menu.words.find(one => one.mark === "full")!.words, "CLIMB");
+  assert.equal(press(0).menu.title, "MAIN");
+  assert.equal(press(3).menu.title, "COPY");
+  press(0);
+  assert.equal(press(4).menu.title.slice(0, 5), "AHRS1");
+  press(0);
+  assert.equal(press(2).menu.title, "REF DATA");
+});
+
+test("the knob sets the boxed value, the speeds keep their order, and the box goes with a second press", () => {
+  const { run, press } = start("ground");
+  press(1);
+  const v1 = () => run(0.1).menu.words[1];
+  assert.equal(press(2).menu.knob, "SET");
+  run(0.1, { knob: 49 });
+  assert.deepEqual([v1().value, v1().mark], ["104", "box"]);
+  run(0.1, { knob: 90 });
+  assert.equal(v1().value, "107");
+  assert.equal(press(2).menu.knob, "MSG");
+  assert.equal(v1().mark, undefined);
+});
+
+test("torque by hand moves the bug, the computed one takes it back", () => {
+  const { run, press } = start("ground");
+  press(1);
+  press(5);
+  assert.equal(press(5).menu.torque!.byHand, true);
+  const seen = run(0.1, { knob: 45 });
+  assert.equal(seen.menu.torque!.manual, "99.5");
+  near(seen.engines.sides[0].gauges[0].bug!, 99.5 * 2.7);
+  near(press(4).engines.sides[0].gauges[0].bug!, 270);
+});
+
+test("after a landing the data are void", () => {
+  const { run } = start("cruise");
+  assert.equal(run(1).rating, "CRZ");
+  assert.equal(run(1, { ground: 1, speed: 90 }).rating, "CRZ");
+  assert.equal(run(1, { np1: 60, np2: 60 }).rating, undefined);
+});
+
+test("flaps and trims in take-off mode", () => {
+  const { run } = start("takeoff");
+  const right = run(0.3).flight;
+  assert.deepEqual([right.trims.band, right.trims.colour, right.flaps.colours[0]], [true, "green", "cyan"]);
+  assert.equal(right.flaps.asked, undefined);
+  const wrong = run(0.1, { flapLeft: 5, flapRight: 5, elevatorTrim: 1 }).flight;
+  assert.deepEqual([wrong.trims.band, wrong.trims.colour, wrong.flaps.colours[0]], [false, "white", "amber"]);
+  assert.equal(wrong.flaps.asked, 12);
+  assert.equal(run(0.1, { ground: 0, altitude: 900 }).flight.flaps.colours[0], "cyan");
+});
+
+test("the cabin box", () => {
+  const { cabin } = start("trouble").run(0.1).flight;
+  assert.deepEqual([cabin.altitude, cabin.rate, cabin.climbs, cabin.heat], ["5400", "450", true, "24"]);
+  assert.equal(start("cruise", { cabinRate: -320 }).run(0.1).flight.cabin.climbs, false);
+});
+
+test("the picture stays cheap", () => {
+  for (const sample of Object.keys(samples)) {
+    const { pen, calls } = fake(), memory = shown.start();
+    shown.draw(pen, shown.step(samples[sample], memory, 0.1));
+    const strokes = calls.filter(call => call.name === "stroke").length;
+    assert.ok(strokes < 400, `${sample}: ${strokes}`);
+  }
+  assert.ok(shows(shown, "cruise").includes("FF KG/HR"));
+});
+
+test("the speeds of the chosen part of the flight go to the flight displays, once", () => {
+  const { run, press, sent } = start("ground");
+  run(1);
+  assert.ok(sent.includes("L:DO328_V1 0"));
+  sent.length = 0;
+  press(1);
+  assert.deepEqual(sent.filter(one => one.includes("DO328_V")), ["L:DO328_V1 105", "L:DO328_VR 107", "L:DO328_V2 113"]);
+  sent.length = 0;
+  run(1);
+  assert.deepEqual(sent.filter(one => one.includes("DO328_V")), []);
+});

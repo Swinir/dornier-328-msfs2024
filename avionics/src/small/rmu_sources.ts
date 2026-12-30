@@ -1,0 +1,100 @@
+/** What a radio management unit reads, and the values it is drawn with outside the simulator. Unit 1 has COM 1, NAV 1
+ * and ADF 1, unit 2 the second ones; the 1/2 key shows those of the other side, so each unit reads both. */
+import type { Source, Values } from "../kit/display.ts";
+
+const number = (name: string): Source => [name, "number"];
+
+/** What there is once for each radio or engine; the key gets a 1 or a 2 behind it. */
+const EACH = {
+  com: (n: number) => [`COM ACTIVE FREQUENCY:${n}`, "MHz"],
+  comNext: (n: number) => [`COM STANDBY FREQUENCY:${n}`, "MHz"],
+  comThere: (n: number) => [`COM AVAILABLE:${n}`, "bool"], spacing: (n: number) => [`COM SPACING MODE:${n}`, "enum"],
+  squelch: (n: number) => number(`L:DO328_COM${n}_SQUELCH`),
+  nav: (n: number) => [`NAV ACTIVE FREQUENCY:${n}`, "MHz"],
+  navNext: (n: number) => [`NAV STANDBY FREQUENCY:${n}`, "MHz"],
+  navThere: (n: number) => [`NAV AVAILABLE:${n}`, "bool"],
+  hasNav: (n: number) => [`NAV HAS NAV:${n}`, "bool"], hasDme: (n: number) => [`NAV HAS DME:${n}`, "bool"],
+  localizer: (n: number) => [`NAV HAS LOCALIZER:${n}`, "bool"],
+  slope: (n: number) => [`NAV HAS GLIDE SLOPE:${n}`, "bool"],
+  dme: (n: number) => [`NAV DME:${n}`, "nautical miles"], radial: (n: number) => [`NAV RADIAL:${n}`, "degrees"],
+  course: (n: number) => [`NAV OBS:${n}`, "degrees"], toFrom: (n: number) => [`NAV TOFROM:${n}`, "enum"],
+  cdi: (n: number) => number(`NAV CDI:${n}`), gsi: (n: number) => number(`NAV GSI:${n}`),
+  adf: (n: number) => [`ADF ACTIVE FREQUENCY:${n}`, "kHz"], adfThere: (n: number) => [`ADF AVAILABLE:${n}`, "bool"],
+  adfSignal: (n: number) => number(`ADF SIGNAL:${n}`), beacon: (n: number) => [`ADF RADIAL MAG:${n}`, "degrees"],
+  tq: (n: number) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
+  np: (n: number) => [`PROP MAX RPM PERCENT:${n}`, "percent"], itt: (n: number) => [`TURB ENG ITT:${n}`, "celsius"],
+  // The gas generator of the model is this engine's NH.
+  nh: (n: number) => [`TURB ENG N1:${n}`, "percent"], fuel: (n: number) => [`FUELSYSTEM TANK WEIGHT:${n}`, "kilograms"],
+  igniting: (n: number) => [`TURB ENG IS IGNITING:${n}`, "bool"],
+  flow: (n: number) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
+  oilHeat: (n: number) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
+  oilPress: (n: number) => [`GENERAL ENG OIL PRESSURE:${n}`, "psi"],
+  battery: (n: number) => [`ELECTRICAL BATTERY VOLTAGE:${n}`, "volts"],
+} satisfies Readonly<Record<string, (n: number) => Source>>;
+
+const ONCE = {
+  code: ["TRANSPONDER CODE:1", "number"], state: ["TRANSPONDER STATE:1", "enum"],
+  ident: ["TRANSPONDER IDENT:1", "bool"],
+  flight: ["ATC ID", "string"], altitude: ["PRESSURE ALTITUDE", "feet"], ground: ["SIM ON GROUND", "bool"],
+  heading: ["HEADING INDICATOR", "degrees"], marker: ["MARKER BEACON STATE", "enum"],
+  cabin: ["PRESSURIZATION CABIN ALTITUDE", "feet"], pressure: ["PRESSURIZATION PRESSURE DIFFERENTIAL", "psi"],
+  standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
+  // Ours, shared by both units, the clearance head and whoever shows the traffic.
+  emergency: ["L:DO328_CLEARANCE_EMRG", "number"], tcas: ["L:DO328_TCAS_MODE", "number"],
+  view: ["L:DO328_TCAS_VIEW", "number"], absolute: ["L:DO328_TCAS_ABSOLUTE", "number"],
+} as const satisfies Readonly<Record<string, Source>>;
+
+export const KEYS = ["L1", "L2", "L3", "L4", "L5", "L6", "R1", "R2", "R3", "R4", "R5", "R6", "SQ", "DIM", "1_2", "STO",
+  "PGE", "TST", "DME"] as const;
+export type Key = typeof KEYS[number];
+type Knob = "TUNE_OUTER" | "TUNE";
+type Two = 1 | 2;
+
+type Names = `${keyof typeof EACH}${Two}` | Exclude<keyof typeof ONCE, "flight"> | Key | Knob;
+export type Now = { readonly [K in Names]: number } & { readonly flight: string };
+type Read = { readonly [K in Names]: Source } & { readonly flight: readonly ["ATC ID", "string"] };
+
+export function sourcesOf(side: number): Read {
+  const found: Record<string, Source> = { ...ONCE };
+  for (const [key, make] of Object.entries(EACH)) for (const n of [1, 2]) found[key + n] = make(n) as Source;
+  for (const key of [...KEYS, "TUNE_OUTER", "TUNE"]) found[key] = number(`L:DO328_RMU${side === 2 ? 2 : 1}_${key}`);
+  return found as unknown as Read;
+}
+
+/** A value of radio or engine n. */
+export const of = (now: Now, key: keyof typeof EACH, n: Two): number => now[`${key}${n}`];
+export type { Two };
+
+function sample(changed: Partial<Now> = {}): Values<Read> {
+  const both = (key: string, first: number, second = first) => ({ [`${key}1`]: first, [`${key}2`]: second });
+  const quiet: Record<string, number> = { TUNE_OUTER: 0, TUNE: 0 };
+  for (const key of KEYS) quiet[key] = 0;
+  return {
+    ...quiet, ...both("com", 121.7, 119.1), ...both("comNext", 126.35, 135.725), ...both("comThere", 1),
+    ...both("spacing", 0), ...both("squelch", 0), ...both("nav", 110.4, 114.3), ...both("navNext", 109.6, 113.5),
+    ...both("navThere", 1), ...both("hasNav", 1), ...both("hasDme", 1), ...both("localizer", 0), ...both("slope", 0),
+    ...both("dme", 57.2), ...both("radial", 191), ...both("course", 5), ...both("toFrom", 1), ...both("cdi", 25),
+    ...both("gsi", 0), ...both("adf", 278, 429.5), ...both("adfThere", 1), ...both("adfSignal", 60),
+    ...both("beacon", 330), ...both("tq", 85.2, 84.7), ...both("np", 99.8), ...both("itt", 745, 740),
+    ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("igniting", 0), ...both("flow", 600, 610),
+    ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("battery", 28),
+    code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0, cabin: 5000,
+    pressure: 5.5, standbyPitot: 1, emergency: 0, tcas: 2, view: 0, absolute: 0, ...changed,
+  } as Values<Read>;
+}
+
+export const SAMPLES = {
+  flight: sample(),
+  narrow: sample({ spacing1: 1, spacing2: 1, com1: 132.205, comNext1: 121.785, comNext2: 124.055, squelch1: 1,
+    ident: 1, state: 4, tcas: 1 }),
+  // The simulator's aeroplane may have no second radios: this is how unit 2 then looks.
+  alone: sample({ comThere2: 0, navThere2: 0, adfThere2: 0, state: 1, tcas: 0 }),
+  // The page key and a key of the page menu at once: the page behind it.
+  menu: sample({ PGE: 1 }), memory: sample({ PGE: 1, L2: 1, R5: 1 }), traffic: sample({ PGE: 1, L4: 1 }),
+  navigation: sample({ PGE: 1, R2: 1 }),
+  approach: sample({
+    PGE: 1, R2: 1, localizer1: 1, slope1: 1, nav1: 110.3, course1: 2, gsi1: 30, marker: 2, dme1: 5.2,
+  }),
+  engine: sample({ PGE: 1, R3: 1, igniting1: 1 }),
+  engine2: sample({ PGE: 1, R4: 1, battery1: 0, standbyPitot: 0 }), setup: sample({ PGE: 1, R6: 1, ground: 1 }),
+};
