@@ -691,8 +691,8 @@
       "note": "Page 4.2, for the PW118 and PW119: two stages, 4.01 and 3.85 to 1. So the power turbine turns at 20,000 rpm at 100 % NP."
     },
     "engine.sfc_takeoff": {
-      "value": 0.303, "unit": "kg/kWh", "source": "wikipedia-pw100", "confidence": "secondary",
-      "note": "One source only: 0.498 lb/shp/h at sea level for the PW118 class. No figure for the PW119B was found."
+      "value": 0.332, "unit": "kg/kWh", "source": "aom-1", "confidence": "manufacturer",
+      "note": "1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C."
     },
     "engine.torque_ground_idle": {
       "value": 5, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
@@ -959,28 +959,32 @@
       "unit": "text", "source": "deutsche-aircraft", "confidence": "manufacturer"
     },
     "limits.touchdown_pitch_max": {
+      "value": 8, "unit": "deg", "source": "aom-1", "confidence": "manufacturer",
+      "note": "The most that the crew may use, or the tail may touch. PDF page 175."
+    },
+    "limits.tail_strike_pitch": {
       "value": 9, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
       "note": "The tail strikes at this attitude."
     },
     "limits.takeoff_landing_altitude_max": {
-      "value": 2438.4, "unit": "m", "source": "jet-cards", "confidence": "secondary",
-      "note": "8,000 ft pressure altitude. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 3657.6, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "12,000 ft pressure altitude; the lowest is -1,000 ft. The page says it of the take-off. PDF page 68."
     },
     "limits.gear_flap_altitude_max": {
-      "value": 5486.4, "unit": "m", "source": "jet-cards", "confidence": "secondary",
-      "note": "18,000 ft, for gear operation and flaps extended. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 5486.4, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "18,000 ft, for gear operation and flaps extended. PDF pages 67 and 82."
     },
     "limits.tailwind_max": {
-      "value": 10, "unit": "kt", "source": "jet-cards", "confidence": "secondary",
-      "note": "Take-off and landing. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 10, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Take-off and landing. PDF page 66."
     },
     "limits.crosswind_demonstrated": {
-      "value": 24, "unit": "kt", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 21, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Dry and wet runway. PDF page 66."
     },
     "limits.runway_slope_max": {
-      "value": 2, "unit": "percent", "source": "jet-cards", "confidence": "secondary",
-      "note": "Up or down. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 2, "unit": "percent", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Up or down. PDF page 66."
     },
     "limits.load_factor_max_flaps_up": {
       "value": 2.7, "unit": "g", "source": "jet-cards", "confidence": "secondary",
@@ -1008,8 +1012,8 @@
       "note": "20,000 ft."
     },
     "performance.typical_cruise_speed": {
-      "value": 310, "unit": "kt", "source": "skybrary", "confidence": "secondary",
-      "note": "True airspeed. One source only."
+      "value": 300, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "True airspeed: the normal flight of the planning tables at FL170 to FL310, propellers at 80.8 %. Worked out from PDF page 330."
     },
     "performance.typical_cruise_mach": {
       "value": 0.54, "unit": "mach", "source": "skybrary", "confidence": "secondary",
@@ -1308,8 +1312,8 @@
       "note": "500 ft in every case, with a compare warning of the attitudes on the PFD or a reversion chosen. PDF pages 249 to 252 and 265."
     },
     "autopilot.min_height_one_engine": {
-      "value": 152.4, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
-      "note": "With one engine the autopilot is off by 500 ft. PDF pages 74, 75 and 80."
+      "value": 152.4, "unit": "m", "source": "qrh", "confidence": "manufacturer",
+      "note": "With one engine the autopilot is off by 500 ft. Quick reference handbook, PDF page 26."
     },
     "autopilot.trim_max": {
       "value": 25, "unit": "percent", "source": "aom-1", "confidence": "manufacturer",
@@ -1464,6 +1468,11 @@
     "controls.aileron_down": {"value": 25, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
     "controls.elevator_up": {"value": 30, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
     "controls.elevator_down": {"value": 25, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
+    "controls.elevator_trim_up": {
+      "value": 15, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Of the tabs on both elevators. PDF page 644."
+    },
+    "controls.elevator_trim_down": {"value": 5, "unit": "deg", "source": "aom-2", "confidence": "manufacturer", "note": "PDF page 644."},
     "controls.rudder_right": {
       "value": 24, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate",
       "note": "Mod 10 and 20. Mod 00: 18 deg."

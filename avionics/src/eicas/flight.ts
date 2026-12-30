@@ -2,6 +2,7 @@
 import { cabinOf, told } from "../kit/air.ts";
 import type { Colour } from "../kit/colours.ts";
 import { clamp, follow, nearest } from "../kit/numbers.ts";
+import { TAB, tab } from "../kit/trim.ts";
 import { on } from "./message.ts";
 import type { Plane } from "./plane.ts";
 
@@ -15,7 +16,7 @@ export interface Flight {
     readonly asked?: number };
 }
 /** The elevator trim's scale and its take-off range, degrees (pages 643 and 644). */
-export const PITCH = { low: -5, high: 15, from: 4.5, to: 10.5 } as const;
+export const PITCH = { low: -TAB.down, high: TAB.up, from: 4.5, to: 10.5 } as const;
 /** The flap lever's positions, degrees. */
 export const DETENTS = [0, 12, 20, 32] as const;
 
@@ -36,7 +37,7 @@ export class Cabin {
 /** `takeoff` is the take-off mode: T/O chosen on the menu, until some height after lift-off. */
 export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlaps: number): Flight {
   const cabin = cabinOf(plane), rate = clamp(nearest(cabin.rate, 50), -9950, 9950);
-  const elevator = clamp(plane.elevatorTrim, PITCH.low, PITCH.high);
+  const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
   const band = takeoff && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
   const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
   const angles = [plane.flapLeft, plane.flapRight].map(it => clamp(it, 0, 32));

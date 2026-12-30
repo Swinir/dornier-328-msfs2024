@@ -9,7 +9,7 @@ const both = values => Object.fromEntries([1, 2].flatMap(n =>
 const FULL = tanks(180, 180, 200, 200, 28, 28);
 const STANDS = { "SIM ON GROUND": 1, "AMBIENT TEMPERATURE": 15, "TOTAL AIR TEMPERATURE": 15, "AMBIENT PRESSURE": 1013,
   "FUEL WEIGHT PER GALLON": 6.7, "GEAR CENTER POSITION": 1, "GEAR LEFT POSITION": 1, "GEAR RIGHT POSITION": 1,
-  "GEAR HANDLE POSITION": 1, "ANTISKID BRAKES ACTIVE": 1, ...FULL };
+  "GEAR HANDLE POSITION": 1, ...FULL };
 /** The knobs whose middle is not 0. */
 const KNOBS = { DO328_ELEC_TRU: 1, DO328_FUEL_XFEED: 1, DO328_REFUEL_QTY: 1, DO328_HYD_STBY_PUMP: 1, DO328_HYD_VALVE: 1,
   DO328_START_SELECTOR_LH: 1, DO328_START_SELECTOR_RH: 1, DO328_ENRICH_SOLENOID: 1, DO328_PROP_OVERSPEED_TEST: 1,
@@ -38,7 +38,8 @@ const starting = { ...plugged, ...batteries, "GENERAL ENG STARTER:1": 1, "TURB E
 
 const flight = (given, own = {}, seconds = 60) => {
   const one = load({ ...STANDS, ...given });
-  one.init(1n, 0), Object.assign(one.own, KNOBS, own);
+  one.init(1n, 0), Object.assign(one.own, KNOBS), one.update(1n, 0.05);
+  Object.assign(one.own, KNOBS, own);    // after the first step, in which the module puts the switches for the start
   for (let i = 0; i < seconds * 20; i++) one.update(1n, 0.05);
   return one.own;
 };

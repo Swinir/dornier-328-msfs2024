@@ -81,7 +81,7 @@ export const ONE = {
   cabinKnob: own("AIR_TEMP_CABIN"),
   aileronTrim: ["AILERON TRIM PCT", "percent"],
   rudderTrim: ["RUDDER TRIM PCT", "percent"],
-  elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
+  elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],            // of each way: kit/trim.ts
   flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
   flapLever: ["FLAPS HANDLE INDEX", "number"],
@@ -89,7 +89,7 @@ export const ONE = {
   gearNose: ["GEAR CENTER POSITION", "percent"],
   gearRight: ["GEAR RIGHT POSITION", "percent"],
   parkingBrake: ["BRAKE PARKING POSITION", "bool"],
-  antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+  skidOff: own("ANTI_SKID"),
   brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
   brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
   ice: ["STRUCTURAL ICE PCT", "percent"],

@@ -314,7 +314,8 @@
     cabinKnob: own3("AIR_TEMP_CABIN"),
     aileronTrim: ["AILERON TRIM PCT", "percent"],
     rudderTrim: ["RUDDER TRIM PCT", "percent"],
-    elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
+    elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],
+    // of each way: kit/trim.ts
     flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
     flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
     flapLever: ["FLAPS HANDLE INDEX", "number"],
@@ -322,7 +323,7 @@
     gearNose: ["GEAR CENTER POSITION", "percent"],
     gearRight: ["GEAR RIGHT POSITION", "percent"],
     parkingBrake: ["BRAKE PARKING POSITION", "bool"],
-    antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+    skidOff: own3("ANTI_SKID"),
     brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
     brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
     ice: ["STRUCTURAL ICE PCT", "percent"],
@@ -496,7 +497,7 @@
       words: "ANTI SKID INOP",
       held: "12",
       page: 707,
-      when: (plane) => (told(plane) ? on(plane.skidInop) : !on(plane.antiSkid)) && down(plane) && !standing(plane)
+      when: (plane) => (told(plane) ? on(plane.skidInop) : on(plane.skidOff)) && down(plane) && !standing(plane)
     },
     { words: "NWS INOP", held: "12", page: 707, when: (plane) => on(plane.steeringOff) && !standing(plane) },
     { words: "PROXI HYD SINGLE", held: "123", page: 400, when: (plane) => Math.round(plane.hydProxi) === 1 },
@@ -722,6 +723,10 @@
     { words: "ELT ACTIV", held: "", page: 673, when: (plane) => on(plane.beacon) }
   ];
 
+  // src/kit/trim.ts
+  var TAB = { down: 5, up: 15 };
+  var tab = (percent) => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
+
   // src/eicas/scales.ts
   var TORQUE = [[0, 0], [100, 270], [120, 297]];
   var PROPELLER = [[0, 0], [26.9, 27], [46.2, 45], [102.5, 270], [110, 285]];
@@ -861,6 +866,47 @@
     return { sides: [made[0], made[1]], sync: synchronised(plane.sides[0], plane.sides[1]) };
   }
 
+  // src/eicas/flight.ts
+  var PITCH = { low: -TAB.down, high: TAB.up, from: 4.5, to: 10.5 };
+  var DETENTS = [0, 12, 20, 32];
+  var Cabin = class {
+    step(plane, seconds) {
+      if (told2(plane)) return plane.cabinHeat;
+      const blown = plane.sides.some((one) => one.nh > 64 && on(one.bleed) && !on(one.packOff));
+      const wanted = blown ? 18 + clamp(plane.cabinKnob, 0, 100) * 0.12 : clamp(plane.outside, -40, 50);
+      this.heat = this.heat === void 0 ? wanted : follow(this.heat, wanted, seconds, blown ? 300 : 1800);
+      return this.heat;
+    }
+  };
+  function flight(plane, heat3, takeoff2, takeoffFlaps) {
+    const cabin3 = cabinOf(plane), rate = clamp(nearest(cabin3.rate, 50), -9950, 9950);
+    const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
+    const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
+    const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
+    const angles = [plane.flapLeft, plane.flapRight].map((it) => clamp(it, 0, 32));
+    const colours = angles.map((it) => takeoff2 && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
+    return {
+      cabin: {
+        altitude: String(clamp(nearest(cabin3.altitude, 50), -1e3, 25e3) || 0),
+        climbs: rate >= 0,
+        rate: String(Math.abs(rate)),
+        heat: heat3.toFixed(0)
+      },
+      trims: {
+        aileron: clamp(plane.aileronTrim / 100, -1, 1),
+        rudder: clamp(plane.rudderTrim / 100, -1, 1),
+        elevator,
+        band: band3,
+        colour: band3 && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white"
+      },
+      flaps: {
+        angles: [angles[0], angles[1]],
+        colours: [colours[0], colours[1]],
+        asked: angles.some((it) => Math.abs(it - asked) > 0.5) ? asked : void 0
+      }
+    };
+  }
+
   // src/eicas/cautions.ts
   var running3 = (one) => one.nh >= RUNS;
   var turning = (one) => one.np >= RUNS;
@@ -909,15 +955,15 @@
       words: "FLAPS",
       held: "23",
       page: 328,
-      // 12 or 20 degrees are for take-off
-      when: (plane) => plane.leaving && (flap(plane) < 11 || flap(plane) > 21)
+      // take-off is with 12: volume 1, page 67
+      when: (plane) => plane.leaving && Math.abs(flap(plane) - 12) > 1
     },
     {
       words: "ELEV TRIM",
       held: "23",
       page: 652,
       // the green band of page 644
-      when: (plane) => plane.leaving && (plane.elevatorTrim < 4.5 || plane.elevatorTrim > 10.5)
+      when: (plane) => plane.leaving && (tab(plane.elevatorTrim) < PITCH.from || tab(plane.elevatorTrim) > PITCH.to)
     },
     {
       words: "PROP SPEED",
@@ -1376,47 +1422,6 @@
     pen.text("FQ   KG", MIDDLE, 746.5, { size: 16 });
   }
 
-  // src/eicas/flight.ts
-  var PITCH = { low: -5, high: 15, from: 4.5, to: 10.5 };
-  var DETENTS = [0, 12, 20, 32];
-  var Cabin = class {
-    step(plane, seconds) {
-      if (told2(plane)) return plane.cabinHeat;
-      const blown = plane.sides.some((one) => one.nh > 64 && on(one.bleed) && !on(one.packOff));
-      const wanted = blown ? 18 + clamp(plane.cabinKnob, 0, 100) * 0.12 : clamp(plane.outside, -40, 50);
-      this.heat = this.heat === void 0 ? wanted : follow(this.heat, wanted, seconds, blown ? 300 : 1800);
-      return this.heat;
-    }
-  };
-  function flight(plane, heat3, takeoff2, takeoffFlaps) {
-    const cabin3 = cabinOf(plane), rate = clamp(nearest(cabin3.rate, 50), -9950, 9950);
-    const elevator = clamp(plane.elevatorTrim, PITCH.low, PITCH.high);
-    const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
-    const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
-    const angles = [plane.flapLeft, plane.flapRight].map((it) => clamp(it, 0, 32));
-    const colours = angles.map((it) => takeoff2 && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
-    return {
-      cabin: {
-        altitude: String(clamp(nearest(cabin3.altitude, 50), -1e3, 25e3) || 0),
-        climbs: rate >= 0,
-        rate: String(Math.abs(rate)),
-        heat: heat3.toFixed(0)
-      },
-      trims: {
-        aileron: clamp(plane.aileronTrim / 100, -1, 1),
-        rudder: clamp(plane.rudderTrim / 100, -1, 1),
-        elevator,
-        band: band3,
-        colour: band3 && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white"
-      },
-      flaps: {
-        angles: [angles[0], angles[1]],
-        colours: [colours[0], colours[1]],
-        asked: angles.some((it) => Math.abs(it - asked) > 0.5) ? asked : void 0
-      }
-    };
-  }
-
   // src/eicas/draw-flight.ts
   var LEFT = 440;
   var RIGHT = 722;
@@ -1869,7 +1874,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     cabinKnob: 50,
     aileronTrim: 0,
     rudderTrim: 8,
-    elevatorTrim: 2.5,
+    elevatorTrim: 17,
     flapLeft: 0,
     flapRight: 0,
     flapLever: 0,
@@ -1877,7 +1882,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     gearNose: 0,
     gearRight: 0,
     parkingBrake: 0,
-    antiSkid: 1,
+    skidOff: 0,
     ice: 0,
     standbyPitot: 1,
     essentialVolts: 28,
@@ -1924,7 +1929,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     cabinAltitude: 350,
     cabinPressure: 0,
     rudderTrim: 0,
-    elevatorTrim: 3.8,
+    elevatorTrim: 25,
     gearLeft: 100,
     gearNose: 100,
     gearRight: 100,
@@ -1944,7 +1949,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       flapLeft: 12,
       flapRight: 12,
       flapLever: 1,
-      elevatorTrim: 7.2,
+      elevatorTrim: 48,
       autofeather: 1
     }),
     /** The right engine has lost its oil and much else is wrong. */
@@ -1974,7 +1979,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       iceCycle: 0,
       aileronTrim: -30,
       rudderTrim: 45,
-      elevatorTrim: 5,
+      elevatorTrim: 33,
       flapLeft: 9,
       flapRight: 9,
       flapLever: 1,
@@ -1987,7 +1992,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       cabinManual: 1,
       autopilot: 0,
       rudderFree: 1,
-      antiSkid: 0
+      skidOff: 1
     }),
     /** The main hydraulic system has lost its oil. */
     leak: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(RUNNING2)), CRUISE), HEALTHY), {
@@ -2265,7 +2270,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     rudder: ["RUDDER DEFLECTION PCT", "percent"],
     aileronTrim: ["AILERON TRIM PCT", "percent"],
     rudderTrim: ["RUDDER TRIM PCT", "percent"],
-    elevatorTrim: ["ELEVATOR TRIM POSITION", "degrees"],
+    elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],
     flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
     flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
     lever: ["FLAPS HANDLE INDEX", "number"],
@@ -2275,7 +2280,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
     brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
     parking: ["BRAKE PARKING POSITION", "bool"],
-    antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
+    skidOff: ["L:DO328_ANTI_SKID", "number"],
     steeringOff: ["L:DO328_NWS", "number"],
     mainOff: ["L:DO328_HYD_MAIN", "number"],
     standby: ["L:DO328_HYD_STBY_PUMP", "number"],
@@ -3466,13 +3471,13 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     rudder: -4,
     aileronTrim: 5,
     rudderTrim: -10,
-    elevatorTrim: 1.5
+    elevatorTrim: 15
   }), twice3("flap", 0)), {
     lever: 0,
     rudderFree: 0
   }), twice3("brake", 40, 42)), {
     parking: 0,
-    antiSkid: 1,
+    skidOff: 0,
     steeringOff: 0,
     mainOff: 0,
     standby: 1,
@@ -3611,7 +3616,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     }), twice3("flap", 9, 14)), {
       lever: 1,
       mainOff: 1,
-      antiSkid: 0,
+      skidOff: 1,
       steeringOff: 1
     }), twice3("brake", 310, 520)), {
       cabinManual: 1,
@@ -4088,7 +4093,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   }
   function trims2(now) {
     const x = 234, y = 468, [roll, turn2] = [now.aileronTrim * 0.4, now.rudderTrim * 0.74].map((way, i) => clamp(way, i ? -74 : -40, i ? 74 : 40));
-    const nose = 440 - clamp(now.elevatorTrim * 10, -100, 100) * 0.68;
+    const nose = 440 - clamp(now.elevatorTrim, -100, 100) * 0.68;
     const curve = (radius) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map((angle2) => polar(x, y, angle2, radius));
     return [
       words("TRIM", 118, 386),
@@ -4293,7 +4298,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     ];
   }
   function users(now) {
-    const ours2 = told(now), off = ours2 ? on2(now.skidInop) : !on2(now.antiSkid);
+    const ours2 = told(now), off = ours2 ? on2(now.skidInop) : on2(now.skidOff);
     return notes(572, 204, 230, [
       [on2(now.skidFail), "ANTI SKID FAIL", "amber"],
       [off, "ANTI SKID INOP", "cyan"],

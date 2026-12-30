@@ -118,7 +118,7 @@ impl Reads {
         }
     }
 
-    /// What `L:DO328_FAIL_...` asks to fail.
+    /// What `L:DO328_FAIL_...` asks to fail: 1 for good, 2 until the crew resets it, see `resets.rs`.
     pub fn faults(&self, vars: &impl Vars) -> Faults {
         let mut faults = Faults::default();
         self.faults.iter().for_each(|&(fault, own)| faults.set(fault, vars.own_value(own) > 0.5));

@@ -84,6 +84,7 @@ fn a_start_from_the_cockpit() {
     given(&mut sim, "GENERAL ENG STARTER:1", 1.0);
     run(&mut running, &mut sim, 0.5);
     assert_eq!(sim.given["GENERAL ENG STARTER:1"], 0.0, "the selector is on OFF");
+    own(&mut sim, "FUEL_ELPMP_AUTO_LH", 0.0); // before start: AOM volume 1, PDF page 140
     own(&mut sim, "START_SELECTOR_LH", 0.0);
     given(&mut sim, "GENERAL ENG STARTER:1", 1.0);
     given(&mut sim, "TURB ENG N1:1", 15.0);
@@ -117,7 +118,8 @@ fn a_flight_that_begins_in_the_air_is_left_alone() {
     for _ in 0..100 {
         running.update(&mut sim, 0.05);
     }
-    assert_eq!(sim.events, []);
+    // only the switches of places.rs
+    assert!(sim.events.iter().all(|(name, _)| name == "ENGINE_BLEED_AIR_SOURCE_SET"), "{:?}", sim.events);
     assert_eq!(sim.given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0.0);
     assert_eq!((sim.own["DO328_ECU_LH_FAIL"], sim.own["DO328_ECU_RH_FAIL"]), (0.0, 0.0));
 }

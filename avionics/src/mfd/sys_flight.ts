@@ -41,8 +41,8 @@ function surfaces(now: Now): Parts {
 function trims(now: Now): Parts {
   const x = 234, y = 468, [roll, turn] = [now.aileronTrim * 0.4, now.rudderTrim * 0.74].map((way, i) =>
     clamp(way, i ? -74 : -40, i ? 74 : 40));
-  // 25 % to each tick; the elevator's whole way is 10 degrees, estimate
-  const nose = 440 - clamp(now.elevatorTrim * 10, -100, 100) * 0.68;
+  // 25 % to each tick
+  const nose = 440 - clamp(now.elevatorTrim, -100, 100) * 0.68;
   const curve = (radius: number) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map(angle => polar(x, y, angle, radius));
   return [
     words("TRIM", 118, 386), shape([...curve(102), ...curve(92).reverse()], { width: 2 }),

@@ -25,7 +25,6 @@ impl Flight {
             ("BRAKE LEFT POSITION", 0.0),
             ("BRAKE RIGHT POSITION", 0.0),
             ("BRAKE PARKING POSITION", 0.0),
-            ("ANTISKID BRAKES ACTIVE", 1.0),
             ("NOSEWHEEL MAX STEERING ANGLE", 1.047),
             ("AILERON LEFT DEFLECTION PCT", 0.0),
             ("AILERON RIGHT DEFLECTION PCT", 0.0),
@@ -195,6 +194,26 @@ fn a_nose_wheel_without_steering_stays_straight() {
     assert_eq!(flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"], 0.0);
     let flight = flight.own("NWS", 0.0).run(3.0);
     assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 1.047).abs() < 0.011);
+}
+
+/// AOM volume 2, PDF page 727.
+#[test]
+fn above_high_taxi_only_the_pedals_steer() {
+    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"].to_degrees();
+    let flight = Flight::new(true, &[]).own("CONDITION_L", 76.7).own("CONDITION_R", 39.5).run(20.0);
+    assert!((angle(&flight) - 60.0).abs() < 1.0);
+    let flight = flight.own("CONDITION_R", 100.0).run(1.0);
+    assert!((angle(&flight) - 10.0).abs() < 1.0, "one lever is enough");
+    let flight = flight.own("NWS", 1.0).run(1.0);
+    assert_eq!(angle(&flight), 0.0);
+}
+
+/// Our button is the only one that counts: the SDK names no key that gives an aircraft its anti-skid.
+#[test]
+fn the_anti_skid_button_switches_it_off() {
+    let flight = Flight::new(true, &[]).run(20.0);
+    assert_eq!(flight.sim.own["DO328_ANTI_SKID_INOP"], 0.0);
+    assert_eq!(flight.own("ANTI_SKID", 1.0).run(1.0).sim.own["DO328_ANTI_SKID_INOP"], 1.0);
 }
 
 #[test]
