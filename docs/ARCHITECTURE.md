@@ -39,6 +39,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
+| `systems/` | The aircraft's systems, in Rust. See [The systems](#the-systems). |
+| `tools/build_systems.py` | Builds them into the module that the sim loads. Needs the sim's development kit. |
+| `project/PackageSources/SimObjects/Airplanes/Do328-110/common/wasm/do328.wasm` | That module. Never edited by hand. |
 | `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`; `aircraft_*.png` are drawn by hand in Blender from the scene that `build_aircraft.py` leaves. |
 | `tests/ci.sh` | Runs every test suite. The Claude hooks ask for it before a commit. |
 | `tests/*_test.py` | The `python` suite: one `unittest` file per thing it checks. |
@@ -67,6 +70,7 @@ project/
       ai.cfg, cockpit.cfg                   mandatory, nearly empty
     common/panel/panel.cfg                empty, but without it the sim hides the aircraft: the screens stand with
                                           the part that holds their glass (tools/model/panel_cfg.py)
+    common/wasm/do328.wasm                the systems' own simulation: see "The systems"
     common/model/, common/texture/        the 3D model: see "How a model is made"
     presets/swinir/passenger/             the one preset: title, seats, thumbnails (placeholders), empty panel and sound
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
@@ -115,8 +119,44 @@ What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is igno
 | `python` | Every `tests/*_test.py`, with `python -m unittest`. |
 | `avionics` | Every `avionics/test/*.test.ts`, with Node's own test runner. Needs Node 24 or newer and nothing from npm; without Node it is left out and `ci.sh` says so, except on GitHub, where that is an error. |
 
+| `module` | `systems/module.test.mjs`: loads the built module with a made-up sim and runs it. Needs Node, as above. |
+| `systems` | `systems/test.sh`: the form of the Rust sources, clippy's warnings, every Rust test. Needs Rust; without it it is left out in the same way. |
+
 When all suites pass, `ci.sh` stamps the files it tested (`.claude/hooks/guard.py stamp`). The commit hook
 compares that stamp with the files about to be committed.
+
+## The systems
+
+What the sim's own systems cannot show is simulated in `systems/`, in Rust:
+
+| Path | What it holds |
+|---|---|
+| `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
+| `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
+| `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the lit words of the buttons. Each number has its source, or is called an estimate. |
+| `systems/core/src/faults.rs` | What can fail, by name. |
+| `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what. |
+| `systems/module.test.mjs` | Runs the built module without the sim. |
+| `systems/built.txt` | The sums of the sources and of the module built from them. |
+
+The sim finds the module through `[WASM_SYSTEM.0]` in `systems.cfg`. To change the systems, with Rust and the sim's
+development kit (its installer sets `MSFS2024_SDK`):
+
+```
+bash systems/test.sh
+python tools/build_systems.py              # or with the kit's folder as its argument; commit what it writes too
+```
+
+The systems read the switches and the sim's engines, and write variables of ours: `L:DO328_DC_ESS_VOLTS` and the like for
+the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting `L:DO328_FAIL_<NAME>` to 1, with a name
+from `faults.rs`, makes that part fail. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
+for what it must know itself: its lights, its starters and whether the screens have power. The two are not joined yet: a
+dead bus of ours does not darken a light or a screen.
+
+The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
+than its sources, or asks for something that the sim does not have. Nobody has loaded it in the sim yet: the sign that
+it runs is the variable `L:DO328_SYSTEMS_STEPS`, which grows by 20 a second.
 
 ## The screens
 

@@ -67,13 +67,17 @@ const ENGINES = {
 } as const;
 
 const POWER = {
-  ...both("generating", "ELECTRICAL GENERATOR ACTIVE", "bool"), ...both("amps", "ELECTRICAL GENERATOR AMPS", "amperes"),
-  ...both("generator", "ELECTRICAL GENERATOR SWITCH", "bool"), ...both("battery", "ELECTRICAL MASTER BATTERY", "bool"),
-  ...both("volts", "ELECTRICAL BATTERY VOLTAGE", "volts"), bus: ["ELECTRICAL BUS VOLTAGE:1", "volts"],
-  external: ["EXTERNAL POWER ON:1", "bool"],
-  ...sides("altOff", "ELEC_ALT"), ...sides("invOff", "ELEC_INV", ["_1", "_2"]),
-  ...sides("extraOff", "ELEC_NON_ESS", ["_1", "_2"]), dcTie: ["L:DO328_ELEC_DC_TIE", "number"],
-  acTie: ["L:DO328_ELEC_AC_TIE", "number"], tru: ["L:DO328_ELEC_TRU", "number"],         // 0 LH, 1 NORM, 2 RH
+  // ours, from systems/sim/src/writes.rs: volts, amperes, and 1 for a closed relay or a part that works
+  ...sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"]), ...sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"]),
+  ...sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"]), ...sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"]),
+  ...sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"]), ...sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"]),
+  ...sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"]), essential: ["L:DO328_DC_ESS_VOLTS", "number"],
+  hydraulicBus: ["L:DO328_DC_HYD_SUB_VOLTS", "number"],
+  external: ["L:DO328_ELEC_EXT_DC_ON", "number"], dcTie: ["L:DO328_ELEC_DC_TIE_LEVEL", "number"],
+  ...sides("alternator", "ALT", ["_LH_ONLINE", "_RH_ONLINE"]), acTie: ["L:DO328_ELEC_AC_TIE_LEVEL", "number"],
+  ...sides("phase", "AC_BUS", ["_1_VOLTS", "_2_VOLTS"]), ...sides("inverter", "INV", ["_1_ONLINE", "_2_ONLINE"]),
+  ...sides("high", "INV_BUS", ["_1_VOLTS", "_2_VOLTS"]), ...sides("low", "INV_BUS", ["_1_LOW_VOLTS", "_2_LOW_VOLTS"]),
+  truSwitch: ["L:DO328_ELEC_TRU", "number"], tru: ["L:DO328_TRU_ONLINE", "number"],      // 0 LH, 1 NORM, 2 RH
 } as const;
 
 const SURFACES = {

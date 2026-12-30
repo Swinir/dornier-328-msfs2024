@@ -14,7 +14,8 @@ const iceAir = (one: Side) => running(one) && on(one.bleed) && !on(one.iceBleedO
 const deicing = (plane: Plane) => plane.iceCycle !== 1 || on(plane.iceSingle);
 /** In flight a stopped engine's generator, valves and pumps are no news any more. */
 const news = (plane: Plane, one: Side) => on(plane.ground) || running(one);
-const alternating = (one: Side) => turning(one) && !on(one.alternatorOff);
+/** Volts under which a bus of direct or of alternating current has failed, PDF pages 239 to 241. */
+const DIRECT = 18, ALTERNATING = 98;
 const flap = (plane: Plane) => Math.max(plane.flapLeft, plane.flapRight);
 /** The side that the fuel goes to while the cross-feed is open: 0 LH feeds the right engine (page 374). */
 const fedAcross = (plane: Plane, index: number) => plane.crossFeed === (index ? 0 : 2);
@@ -60,19 +61,24 @@ export const CAUTIONS: readonly Message[] = [
     when: (plane, one, other) => [one, other].some((it, i) => fedAcross(plane, i) && on(it.pump)) },
   // electrics
   { words: "# DC GEN FAIL", each: "LR", held: "123", page: 240,
-    when: (plane, one) => on(one.generator) && !on(one.generating) && news(plane, one) },
-  { words: "# ALT FAIL", each: "LR", held: "123", page: 240,               // the propeller turns too slowly: estimate
-    when: (plane, one) => on(plane.ground) && !turning(one) && !on(one.alternatorOff) },
-  { words: "BATT # FAIL", each: "12", held: "23", page: 239,               // under 18 V, as the buses of the page
-    when: (_plane, one) => on(one.battery) && one.volts < 18 },
-  { words: "INV # FAIL", each: "12", held: "12", page: 239, when: (_plane, one) => on(one.inverterOff) },  // estimate
-  { words: "NON-ESS # FAIL", each: "12", held: "12", page: 241, when: (_plane, one) => on(one.nonEssentialOff) },
+    when: (plane, one) => on(one.generatorFail) && news(plane, one) },
+  { words: "# ALT FAIL", each: "LR", held: "123", page: 240,
+    when: (plane, one) => on(one.alternatorFail) && (on(plane.ground) || turning(one)) },
+  { words: "# AC VOLT FAIL", each: "LR", held: "23", page: 240, when: (_plane, one) => one.phaseVolts < ALTERNATING },
+  { words: "BATT # FAIL", each: "12", held: "23", page: 239, when: (_plane, one) => on(one.batteryFail) },
+  { words: "DC BUS # FAIL", each: "12", held: "12", page: 239, when: (_plane, one) => one.busVolts < DIRECT },
+  { words: "ESS BUS FAIL", held: "12", page: 239, when: plane => plane.essentialVolts < DIRECT },
+  { words: "INV # FAIL", each: "12", held: "12", page: 239, when: (_plane, one) => !on(one.inverter) },
+  { words: "INV BUS # FAIL", each: "12", held: "12", page: 240,
+    when: (_plane, one) => one.inverterVolts < ALTERNATING },
+  { words: "NON-ESS # FAIL", each: "12", held: "12", page: 241,
+    when: (plane, one) => one.extraVolts < DIRECT && (running(one) || !on(plane.ground)) },
   { words: "APU GEN FAIL", held: "123", page: 657,                         // phases: as the other generators
     when: plane => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95 },
   // hydraulics: no such system in the model, so its pumps are told from their power and switches (estimate)
   { words: "HYD MAIN PRSS LOW", held: "12", page: 400, wait: 5,
     when: (plane, one, other) => plane.hydStandby === 0
-      && (on(plane.hydMainOff) || !alternating(one) && !alternating(other)) },
+      && (on(plane.hydMainOff) || Math.max(one.phaseVolts, other.phaseVolts) < ALTERNATING) },
   { words: "HYD PRIO VLV CLSD", held: "2", page: 401, when: plane => plane.hydValve === 2 },
   // ice protection
   { words: "AIRFOIL DEICE FAIL", held: "12", page: 429,

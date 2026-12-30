@@ -126,7 +126,7 @@ test("the message tables: 40 and more, short enough, each once, with a page", ()
 
 test("a quiet cruise shows END alone; the parked aircraft its parking brake", () => {
   assert.deepEqual(start("cruise").lines(15), ["END"]);
-  assert.deepEqual(start("ground").lines(15), ["P-BRK ON", "END"]);
+  assert.deepEqual(start("ground").lines(15), ["L-R AC VOLT FAIL", "P-BRK ON", "END"]);
   assert.deepEqual(start("takeoff").lines(15), ["AUTOFEATHER ARM", "AIR COND ON", "END"]);
 });
 
@@ -134,11 +134,11 @@ test("amber stands over cyan, the newest of each on top, END last", () => {
   const { run, lines } = start("cruise");
   run(1, { oxygenOff: 1 });
   run(1, { hydValve: 2, hydStandby: 1 });
-  run(1, { inverterOff1: 1 });
+  run(1, { inverter1: 0 });
   run(1, { steeringOff: 1 });
   const seen = lines(4.5);
   assert.deepEqual(seen, ["INV 1 FAIL", "HYD PRIO VLV CLSD", "NWS INOP", "HYD STBY PMP MAN", "OXY-PAX OFF", "END"]);
-  run(0.1, { inverterOff1: 0, oxygenOff: 0 });
+  run(0.1, { inverter1: 1, oxygenOff: 0 });
   assert.equal(lines().includes("INV 1 FAIL"), false);
 });
 
@@ -158,7 +158,7 @@ test("amber flashes until the master caution is answered, cyan for five seconds"
     for (let i = 0; i < 15; i++) blank += it.run(0.1).window.rows[0].text ? 0 : 1;
     return blank;
   };
-  const amber = start("cruise", { inverterOff1: 1 }), cyan = start("cruise", { oxygenOff: 1 });
+  const amber = start("cruise", { inverter1: 0 }), cyan = start("cruise", { oxygenOff: 1 });
   amber.run(30);
   assert.equal(dark(amber), 5);
   amber.answer();
@@ -172,9 +172,9 @@ test("the master caution light: on with a new amber message, off without any", (
   const { run, sent } = start("cruise");
   run(1, { oxygenOff: 1 });
   assert.deepEqual(sent.splice(0).filter(one => one.startsWith("MASTER")), []);
-  run(1, { inverterOff1: 1 });
+  run(1, { inverter1: 0 });
   assert.deepEqual(sent.splice(0), ["MASTER CAUTION ACKNOWLEDGED 0", "MASTER CAUTION ACTIVE 1"]);
-  run(1, { inverterOff1: 0 });
+  run(1, { inverter1: 1 });
   assert.deepEqual(sent, ["MASTER CAUTION ACTIVE 0"]);
 });
 
@@ -195,9 +195,9 @@ test("a long list scrolls with the knob, but only when every amber message is an
 test("phases hold back new messages and leave the old ones", () => {
   const { run, answer } = start("takeoff", { key1: 0 });
   const amber = () => answer().window.rows.filter(row => row.colour === "amber").map(row => row.text);
-  run(2, { inverterOff1: 1 });
+  run(2, { inverter1: 0 });
   run(1, { speed: 90 });
-  run(1, { inverterOff2: 1 });
+  run(1, { inverter2: 0 });
   assert.deepEqual(amber(), ["INV 1 FAIL"]);
   run(1, { ground: 0, height: 60, altitude: 410 });
   assert.deepEqual(amber(), ["INV 1 FAIL"]);
@@ -231,7 +231,7 @@ test("a message can wait and can stay", () => {
 });
 
 test("a stopped engine is a failure only when its lever still asks for power", () => {
-  const stopped = { nh1: 5, burning1: 0, generating1: 0, valve1: 0, np1: 3 };
+  const stopped = { nh1: 5, burning1: 0, generatorFail1: 1, valve1: 0, np1: 3 };
   const failed = start("cruise"), feathered = start("cruise");
   failed.run(1);
   failed.run(1, stopped);
@@ -239,6 +239,21 @@ test("a stopped engine is a failure only when its lever still asks for power", (
   feathered.run(1);
   feathered.run(1, { ...stopped, condition1: 0 });
   assert.ok(!feathered.answer().window.rows.some(row => row.text === "L ENGINE FAIL"));
+});
+
+test("electrics: a dead bus is told, and a standing engine's parts only where the manual has them", () => {
+  const { run, lines } = start("cruise");
+  run(1, { busVolts1: 0, essentialVolts: 12, inverterVolts1: 0, inverterVolts2: 0, generatorFail2: 1 });
+  const seen = lines(4.5);
+  for (const words of ["DC BUS 1 FAIL", "ESS BUS FAIL", "INV BUS 1 FAIL", "R DC GEN FAIL"]) {
+    assert.ok(seen.includes(words), `${words} is not among ${seen}`);
+  }
+  // on the ground with only the right engine running, and idle, so that no take-off phase holds anything back
+  const taxi = start("cruise", { ground: 1, nh1: 20, np1: 0, power1: 0, power2: 0, speed: 5, height: 0,
+    extraVolts1: 0, extraVolts2: 0 });
+  taxi.run(1);
+  const told = taxi.lines(4.5);
+  assert.ok(told.includes("NON-ESS 2 FAIL") && !told.includes("NON-ESS 1 FAIL"), String(told));
 });
 
 test("the take-off configuration: flaps, trim, propellers, brake", () => {
