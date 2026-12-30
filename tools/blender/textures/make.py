@@ -17,7 +17,7 @@ from blender.textures import dirt, glass, pictures, propeller, rivets, screens, 
 
 SHEETS = {"DECAL_RIVETS": rivets.make, "DECAL_SEAMS": rivets.seams, "DECAL_DIRT": dirt.make, "TYRE": tyre.make,
           "PROPELLER": propeller.make, "WINDSCREEN": glass.windscreen, "CABIN_WINDOW": glass.cabin}
-FROM_SCENE = ("PAINT_BODY", "PAINT_WINGS", "DECAL_LABELS", "DECAL_COCKPIT")
+FROM_SCENE = ("PAINT_BODY", "PAINT_WINGS", "DECAL_WORN_BODY", "DECAL_WORN_WINGS", "DECAL_LABELS", "DECAL_COCKPIT")
 WANTED = [name for name, row in TEXTURES.items() if row["maps"] and name not in FROM_SCENE]
 
 

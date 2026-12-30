@@ -9,7 +9,7 @@ import re
 
 import numpy as np
 
-from blender.export import scene, shapes, tints
+from blender.export import layers, scene, shapes, tints
 
 
 @dataclasses.dataclass(frozen=True)
@@ -20,12 +20,15 @@ class Level:
     decals: tuple         # the decals that stay
     materials: int        # how many materials stay at most: the smallest are painted as the largest
     moving: str = ""      # what still moves: names that match this expression
+    dirty: float = 0.0    # metres: a node of its own that is smaller shows no dirt, which would be one more to draw
 
 
-ALL = ("DECAL_RIVETS", "DECAL_SEAMS", "DECAL_LABELS", "DECAL_COCKPIT", "DECAL_LEGEND", "DECAL_DIRT")
+ALL = ("DECAL_RIVETS", "DECAL_SEAMS", "DECAL_LABELS", "DECAL_COCKPIT", "DECAL_LEGEND", "DECAL_DIRT",
+       "DECAL_WORN_BODY", "DECAL_WORN_WINGS")
 # Tuned until all parts together keep the limits in tools/model/model_files.py.
-OUTSIDE = (Level(1.0, 9, 0.0, ALL, 99), Level(0.35, 2, 0.003, ALL, 40),
-           Level(0.20, 1, 0.008, ("DECAL_LABELS",), 20), Level(0.07, 1, 0.02, (), 6), Level(0.02, 1, 0.05, (), 4))
+OUTSIDE = (Level(1.0, 9, 0.0, ALL, 99), Level(0.35, 2, 0.003, ALL, 40, dirty=2.0),
+           Level(0.20, 1, 0.008, ("DECAL_LABELS", *ALL[-2:]), 20, dirty=9.0), Level(0.07, 1, 0.02, (), 6),
+           Level(0.02, 1, 0.05, (), 4))
 # Seen from the cockpit there is only the first. The others are what shows through the windows from outside.
 YOKES = "YOKE|DOOR|SUN_VISOR"
 INSIDE = (Level(1.0, 9, 0.0, ALL, 99), Level(0.12, 1, 0.02, (), 20, YOKES), Level(0.03, 1, 0.05, (), 8, YOKES),
@@ -41,6 +44,8 @@ def staying(items, level, whole):
         if shape is not None:
             decal = np.array([name.startswith("DECAL_") and name not in level.decals for name in shape.material], bool)
             gone = one.detail >= level.detail or shape.size() < level.smallest * whole
+            if one.own and shape.size() < level.dirty:
+                decal |= np.isin(shape.material.astype(str), list(layers.WORN.values()))
             shape = None if gone and not one.name.startswith("PROP_") else shape.only(~decal)
         still = one.clip and not re.search(level.moving, one.clip)
         dark = one.glow and not (shape is not None and len(shape))  # a lit word that is left out needs no node

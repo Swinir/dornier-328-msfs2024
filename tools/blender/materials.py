@@ -64,6 +64,8 @@ MATERIALS = {
     "DECAL_LABELS": ("decal", (0.05, 0.05, 0.05), 0.0, 0.45),
     "DECAL_COCKPIT": ("decal", (0.90, 0.90, 0.88), 0.0, 0.50),
     "DECAL_DIRT": ("decal", (0.06, 0.05, 0.04), 0.0, 0.85),
+    "DECAL_WORN_BODY": ("decal", (0.07, 0.06, 0.06), 0.0, 0.55),     # the dirt over PAINT_BODY, in any livery
+    "DECAL_WORN_WINGS": ("decal", (0.07, 0.06, 0.06), 0.0, 0.55),    # and over PAINT_WINGS
 }
 # The five main screens and the small ones: the sim draws on them, so each is a material of its own.
 SCREENS = ("PFD1", "MFD1", "EICAS", "MFD2", "PFD2", "RMU1", "RMU2", "STANDBY", "GUIDANCE", "CLOCK1", "CLOCK2",

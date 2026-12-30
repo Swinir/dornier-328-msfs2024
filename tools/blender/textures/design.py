@@ -1,5 +1,8 @@
-"""The house livery: white, with a petrol field that starts as a blade under the nose, swallows the gear fairing and
-climbs the rear body into the fin, followed by a thin copper line. Our own design, nobody's name or logo.
+"""The paint schemes before any wear, by name in SCHEMES.
+
+blank   white all over, as an aircraft without an owner: what others paint on
+house   white, with a petrol field that starts as a blade under the nose, swallows the gear fairing and climbs the
+        rear body into the fin, followed by a thin copper line. Our own design, nobody's name or logo.
 
 A colour is a function of the place on the aircraft, so body, fin and rudder match without a seam.
 """
@@ -50,10 +53,16 @@ def field(rgb, deep, line, gap):
     return mix(rgb, COPPER, noise.step(outside, -soft, soft) * (1 - noise.step(outside - line, -soft, soft)))
 
 
-def paint(atlas):
-    """The livery's clean colours."""
+def blank(atlas):
+    """White everywhere."""
     rgb = np.empty((*atlas.up.shape, 3), np.float32)
     rgb[:] = WHITE
+    return rgb
+
+
+def house(atlas):
+    """The house livery's clean colours."""
+    rgb = blank(atlas)
     aside = np.abs(atlas.side)
     line = 0.018 + 0.050 * noise.step(atlas.back, 6.0, 18.5)    # the copper line grows towards the tail
     tip = aside - 9.62 - 0.19 * (9.0 - atlas.back)              # the wing tips, cut on a slant
@@ -66,3 +75,6 @@ def paint(atlas):
         rgb = np.where(atlas.belongs(lambda name, start=start: name.startswith(start))[..., None], painted, rgb)
     rgb[atlas.belongs(lambda name: name.startswith("GEAR"))] = PETROL    # the wheel doors lie wholly in the field
     return rgb
+
+
+SCHEMES = {"blank": blank, "house": house}

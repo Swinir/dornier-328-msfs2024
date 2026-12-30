@@ -1,4 +1,5 @@
-"""What flying does to the clean livery: tones of repainted panels, dirt, streaks, soot, chips and footmarks."""
+"""What flying leaves on the paint: dirt, streaks, soot, chips and footmarks. It is a layer of its own that lies over any
+livery, so that one picture serves them all and the sim can show more or less of it."""
 import numpy as np
 
 from blender import paint
@@ -13,13 +14,28 @@ OIL, SOOT = (0.050, 0.034, 0.019), (0.016, 0.015, 0.014)
 PRIMER, ALLOY = (0.30, 0.33, 0.20), (0.50, 0.51, 0.52)
 
 
-class Coat:
-    """The paint while it ages: colour, roughness, metal, and where it is chipped."""
+COATS = 3    # the dirt of an aircraft that was not washed for long; the sim shows a tenth of it on a clean one
 
-    def __init__(self, atlas, rgb, gloss):
-        self.atlas, self.rgb = atlas, rgb
-        self.rough = np.full(atlas.up.shape, gloss, np.float32)
-        self.metal, self.chips = np.zeros_like(self.rough), np.zeros_like(self.rough)
+
+def panels(atlas):
+    """How panels painted at different times differ a trace: by what their colour is multiplied, and what is added to
+    their roughness."""
+    aside, wing = np.abs(atlas.side), atlas.belongs(lambda name: name.startswith("WING"))
+    ring = np.where(wing, np.searchsorted(RIBS, aside), np.searchsorted(RINGS, atlas.back))
+    lap = np.where(wing, np.searchsorted((8.0, 9.2), atlas.back), np.searchsorted(LAPS, atlas.up))
+    number = (atlas.owner.astype(int) * 31 + ring * 7 + lap * 3 + (atlas.side > 0) * 113) % 257
+    chance = noise.dice("panels").standard_normal((2, 257)).astype(np.float32)
+    cloud = noise.cloud(atlas.size, "panel cloud", 8, 500, 1.35)
+    return 1 + 0.008 * chance[0][number] + 0.004 * cloud, 0.015 * chance[1][number] + 0.012 * cloud
+
+
+class Coat:
+    """The layer while it grows: how much it hides, and its colour, roughness and metal, each times that share."""
+
+    def __init__(self, atlas):
+        self.atlas, shape = atlas, atlas.up.shape
+        self.share, self.rough, self.metal = (np.zeros(shape, np.float32) for _ in range(3))
+        self.rgb = np.zeros((*shape, 3), np.float32)
         self.along = atlas.across_rows()    # 1 where the air flows along the picture's rows
         self.cloud = noise.cloud(atlas.size, "livery cloud", 8, 500, 1.35)
         self.fine = noise.cloud(atlas.size, "livery fine", 200, 1400, 0.5)
@@ -28,30 +44,28 @@ class Coat:
         self.flow = np.where(self.along > 0, rows, columns)    # streaks that follow the air
 
     def cover(self, share, colour, rough):
-        """Lays dirt over the paint where `share` is 1."""
-        share = np.clip(share, 0, 1)
+        """Lays dirt over all that is there already where `share` is 1."""
+        share = np.clip(share, 0, 1).astype(np.float32)
         self.rgb = mix(self.rgb, colour, share)
         self.rough += (rough - self.rough) * share
+        self.metal *= 1 - share
+        self.share += (1 - self.share) * share
+
+    def finished(self):
+        """The layer's own colour, roughness and metal, and how much it hides after COATS times the same dirt."""
+        whole = np.maximum(self.share, 1e-4)
+        seen = self.share > 0.002
+        rgb = np.where(seen[..., None], self.rgb / whole[..., None], GRIME)
+        rough, metal = np.where(seen, self.rough / whole, 0.55), np.where(seen, self.metal / whole, 0)
+        return rgb, rough, metal, 1 - (1 - self.share) ** COATS
 
     def weather(self):
-        self.panels()
         self.film()
         self.gaps()
         self.runs()
         self.engines()
         self.feet()
         self.chipped()
-
-    def panels(self):
-        """Panels painted at different times differ a trace in tone and gloss."""
-        atlas = self.atlas
-        aside, wing = np.abs(atlas.side), atlas.belongs(lambda name: name.startswith("WING"))
-        ring = np.where(wing, np.searchsorted(RIBS, aside), np.searchsorted(RINGS, atlas.back))
-        lap = np.where(wing, np.searchsorted((8.0, 9.2), atlas.back), np.searchsorted(LAPS, atlas.up))
-        number = (atlas.owner.astype(int) * 31 + ring * 7 + lap * 3 + (atlas.side > 0) * 113) % 257
-        chance = noise.dice("panels").standard_normal((2, 257)).astype(np.float32)
-        self.rgb *= (1 + 0.011 * chance[0][number] + 0.006 * self.cloud)[..., None]
-        self.rough += 0.018 * chance[1][number] + 0.020 * self.cloud
 
     def film(self):
         """A thin film everywhere, thicker on the belly, behind the wheels and towards the tail."""
@@ -71,7 +85,7 @@ class Coat:
         shut = noise.step(1 - self.atlas.shade, 0.25, 0.95)
         self.cover(shut * (0.30 + 0.12 * self.cloud), GRIME, 0.62)
         seams = streaks.smeared(self.atlas, sources.seams(), self.along, self.flow)
-        self.cover(0.55 * seams, np.minimum(0.55 * self.rgb, GRIME), 0.58)    # on any paint a little darker than it
+        self.cover(0.40 * seams, GRIME, 0.58)
 
     def runs(self):
         """Rain runs under openings, dirt dragged from drains, grease thrown out of hinges."""
@@ -116,7 +130,7 @@ class Coat:
         middle = level * (1 - noise.step(np.abs(atlas.side), 1.0, 2.4))
         middle = middle * noise.step(atlas.back, 6.8, 7.6) * (1 - noise.step(atlas.back, 10.2, 11.2))
         worn = noise.step(noise.cloud(atlas.size, "feet", 25, 300, 1.5) + 0.5 * self.flow, -1.0, 3.0)
-        self.cover(middle * (0.04 + 0.17 * worn), GRIME, 0.60)
+        self.cover(middle * (0.03 + 0.12 * worn), GRIME, 0.50)
 
     def chipped(self):
         """Paint chipped by hail, sand and stones in front, and by hands and steps at the edges of doors."""
@@ -128,8 +142,7 @@ class Coat:
         self.cover(edge * noise.step(self.cloud + 0.6 * self.fine, -0.6, 2.0) * 0.40, GRIME, 0.5)
         chance = self.fine + 0.3 * self.cloud
         spots = np.maximum(noise.step(chance + 1.5 * edge, 3.6, 4.0), noise.step(chance + 0.9 * ahead, 4.2, 4.5))
-        self.chips = spots * atlas.painted
-        self.cover(self.chips * 0.85, PRIMER, 0.55)
+        self.cover(spots * atlas.painted * 0.85, PRIMER, 0.55)
         bare = noise.step(chance + 1.5 * edge, 4.4, 4.7) * atlas.painted
         self.cover(bare, ALLOY, 0.40)
-        self.metal = np.maximum(self.metal, bare)
+        self.metal += bare * (1 - self.metal)
