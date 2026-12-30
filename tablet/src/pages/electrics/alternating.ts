@@ -1,11 +1,12 @@
 /** Alternating current: the alternators and their buses, the transformer rectifier unit that turns it into direct
  * current for the essential bus, and the inverters, which go the other way. */
 import { amps, type Contact, hertz, mains, on, type Part, type Reading, type Wire } from "../../kit/scheme.ts";
+import { type Side, SIDES } from "../../kit/sides.ts";
 import { breaker } from "./direct.ts";
 
-const SIDES = ["LH", "RH"] as const, SWITCH = ["LH", "NORM", "RH"];
+const SWITCH = ["LH", "NORM", "RH"];
 
-function alternator(side: 0 | 1): Part {
+function alternator(side: Side): Part {
   const name = SIDES[side];
   return {
     id: "alt" + (side + 1), name: "ALT " + name, kind: "source", at: [side * 2, 4],
@@ -69,7 +70,7 @@ export const parts: readonly Part[] = [
 ];
 
 const relay = (id: string, name: string, about: string, variable: string, wanted = 1, leg = 0): Contact => ({
-  id, name, about, leg, kind: "relay", closed: now => Math.round(now(variable)) === wanted,
+  id, name, about, leg, kind: "relay", passes: now => Math.round(now(variable)) === wanted,
   rows: [["Position", now => Math.round(now(variable)) === wanted ? "Closed" : "Open"]],
 });
 const PICK = "The TRU switch picks the alternator that feeds the unit.";

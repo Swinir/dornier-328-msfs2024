@@ -31,8 +31,8 @@ impl Default for Levels {
 }
 
 impl Levels {
-    /// Reads the switches and lets the oil find its way: the auxiliary reservoir runs over into the main one, and that
-    /// one fills the standby one.
+    /// Reads the switches and lets the oil find its way: the auxiliary reservoir runs over into the main one, that one
+    /// fills the standby one, and the standby one, which stands in it, runs over into it again.
     pub fn step(&mut self, supply: &Supply, faults: Faults, seconds: f64) {
         let broken = [Fault::ProxiA, Fault::ProxiB, Fault::ProxiC];
         self.failed = [0, 1, 2].map(|i| !supply.proxi[i] || faults.has(broken[i]));
@@ -42,6 +42,9 @@ impl Levels {
         let over = (self.aux - FULL[2]).max(0.0);
         self.aux -= over;
         self.main = (self.main + over).min(FULL[0]);
+        let spilt = (self.standby - FULL[1]).max(0.0);
+        self.standby -= spilt;
+        self.main += spilt;
         let filled = (FULL[1] - self.standby).clamp(0.0, (self.main - LOW[0]).max(0.0));
         self.standby += filled;
         self.main -= filled;

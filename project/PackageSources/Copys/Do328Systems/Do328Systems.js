@@ -210,6 +210,40 @@
     ]
   };
 
+  // src/kit/scheme.ts
+  function subjects(scheme) {
+    const found = [...scheme.parts];
+    for (const { contact: contact2 } of scheme.wires) if (contact2) found.push(contact2);
+    return found;
+  }
+  var on = (value) => value > 0.5;
+  var plain = (value, places = 0) => value.toFixed(places).replace(/^-(0(\.0+)?)$/, "$1");
+  var volts = (value) => plain(value, 1) + " V";
+  var mains = (value) => plain(value) + " V";
+  var amps = (value) => plain(value) + " A";
+  var percent = (value) => plain(value) + " %";
+  var degrees = (value) => plain(value) + " \xB0C";
+  var hertz = (value) => plain(value) + " Hz";
+  var kilos = (value) => plain(value) + " kg";
+  var hourly = (value) => plain(value) + " kg/h";
+  var psi = (value) => plain(value) + " psi";
+  var fine = (value) => plain(value, 1) + " psi";
+  var feet = (value) => plain(value) + " ft";
+  var angle = (value) => plain(value) + "\xB0";
+  var yes = (value) => on(value) ? "Yes" : "No";
+
+  // src/kit/breakers.ts
+  var find = (place) => {
+    const one = breakers_default.breakers.find((one2) => one2[1] === place);
+    if (!one) throw new Error("no circuit breaker " + place);
+    return one;
+  };
+  var amperes = (place) => find(place)[3];
+  var isOut = (place) => (now2) => on(now2(find(place)[4]));
+  var powered = (...places) => (now2) => places.some((place) => !isOut(place)(now2) && on(now2(`DC_${find(place)[0]}_LIVE`)));
+  var plugs = (...places) => places.map((place) => ["Breaker " + place, (now2) => isOut(place)(now2) ? "Pulled" : "In"]);
+  var ofBus = (bus2) => breakers_default.breakers.filter((one) => one[0] === bus2);
+
   // src/kit/geometry.ts
   var WIDE = 0.86;
   var HIGH = 0.56;
@@ -246,6 +280,22 @@
       long: Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1])
     };
   }
+
+  // src/kit/letters.ts
+  var WIDTHS = {
+    250: "ijlI.,' ",
+    340: "frt-\xB0",
+    510: "ckszvxy",
+    560: "abdeghnopquJFELTZ0123456789",
+    640: "ABCDPRSUVXYK",
+    710: "GHNOQ%w",
+    880: "mMW"
+  };
+  var long = (text, size2) => [...text].reduce((sum, one) => {
+    var _a, _b;
+    return sum + Number((_b = (_a = Object.entries(WIDTHS).find(([, letters]) => letters.includes(one))) == null ? void 0 : _a[0]) != null ? _b : 600);
+  }, 0) / 1e3 * size2;
+  var fitting = (text, size2, room2) => Math.min(size2, Math.floor(size2 * room2 / long(text, size2)));
 
   // src/kit/tree.ts
   function flat(children, into = []) {
@@ -311,6 +361,7 @@
   var LONG = 19;
   var SEEN = 4;
   var REACH = 32;
+  var NAME = 23;
   var points = (spots) => spots.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   var line = (from, to, kind) => h("polyline", { points: points([from, to]), class: kind });
   var size = (pixels) => `width:${pixels}px;height:${pixels}px`;
@@ -346,16 +397,28 @@
       },
       h("rect", { x, y, width: wide, height: high, rx: one.kind === "source" ? 14 : 3, class: "body" }),
       one.kind === "bus" && h("rect", { x, y, width: wide, height: 8, class: "bar" }),
-      h("text", { x: x + 12, y: top, class: "name" }, one.name),
+      h("text", {
+        x: x + 12,
+        y: top,
+        class: "name",
+        style: `font-size:${fitting(one.name, NAME, wide - 44)}px`
+      }, one.name),
       !blind && mark(power, !!fault, x + wide - 20, top - 8),
       count > 0 && sign(count, x + wide - 34, top - 8),
       fault ? h("text", { x: x + 12, y: low, class: "value" }, fault) : values.map((value, i) => h("text", { x: i ? x + wide - 12 : x + 12, y: low, class: i ? "value right" : "value" }, value))
     );
   }
+  function valve(place, open2) {
+    const [x, y] = place(0, 0);
+    return [
+      h("circle", { cx: x, cy: y, r: 14, class: "body" }),
+      open2 ? line(place(-14, 0), place(14, 0), "blade") : line(place(0, -14), place(0, 14), "blade")
+    ];
+  }
   function contact(one, corners, power, now2, blind, picked) {
-    var _a;
-    const { at: [x, y], long, level } = middle(corners, (_a = one.leg) != null ? _a : 0), HALF = Math.min(LONG, long / 2 - SEEN);
-    const closed = !blind && one.closed(now2);
+    var _a, _b, _c;
+    const { at: [x, y], long: long2, level } = middle(corners, (_a = one.leg) != null ? _a : 0), HALF = Math.min(LONG, long2 / 2 - SEEN);
+    const closed = !blind && one.passes(now2);
     const place = (along, aside) => level ? [x + along, y + aside] : [x + aside, y + along];
     if (blind) {
       return h(
@@ -365,17 +428,17 @@
         [-HALF, HALF].map((along) => h("circle", { cx: place(along, 0)[0], cy: place(along, 0)[1], r: 4, class: "gone" }))
       );
     }
-    const broken = one.kind === "fuse" && !closed;
-    const state = closed ? "closed " + power : broken ? "fault" : "open";
+    const broken = (_c = (_b = one.fault) == null ? void 0 : _b.call(one, now2)) != null ? _c : one.kind === "fuse" && !closed;
+    const state = `${closed ? "passes" : "stops"} ${broken ? "fault" : closed ? power : ""}`.trim();
     const kind = `contact ${one.kind} ${state}${picked ? " picked" : ""}`;
-    const size2 = (long2, thick) => level ? { width: long2, height: thick } : { width: thick, height: long2 };
+    const size2 = (long3, thick) => level ? { width: long3, height: thick } : { width: thick, height: long3 };
     const [left, top] = level ? [x - HALF, y - 9] : [x - 9, y - HALF];
     return h(
       "g",
       { "data-press": one.id, class: kind },
       h("rect", { x: x - REACH, y: y - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
       line(place(-HALF, 0), place(HALF, 0), "gap"),
-      one.kind === "fuse" ? [
+      one.kind === "valve" ? valve(place, closed) : one.kind === "fuse" ? [
         h("rect", __spreadProps(__spreadValues({ x: left, y: top }, size2(2 * HALF, 18)), { rx: 4, class: "body" })),
         closed ? line(place(-HALF, 0), place(HALF, 0), "blade") : [line(place(-HALF, 0), place(-7, 0), "blade"), line(place(7, 0), place(HALF, 0), "blade")]
       ] : [
@@ -396,26 +459,33 @@
       ]
     );
   }
-  function wire(one, scheme, sheet, power, now2, blind, open) {
+  function halves([from, to], one, passes, flows) {
+    if (flows) {
+      const full = (end) => end === "dead" ? "dead" : "ready";
+      if (!passes) return [full(from), full(to)];
+      const state = from === "live" && to === "live" ? "live" : full(from);
+      return [state, state];
+    }
+    const better = from === "live" || to === "live" ? "live" : "dead";
+    return !one.contact ? [from, from] : passes ? [better, better] : [from, to];
+  }
+  function wire(one, scheme, sheet, power, now2, blind, open2) {
     var _a, _b;
     const corners = way(scheme, sheet, one), ends = [power(one.from), power(one.to)];
-    const closed = one.contact ? !blind && one.contact.closed(now2) : true;
-    const both = ends.includes("live") ? "live" : "dead";
+    const closed = one.contact ? !blind && one.contact.passes(now2) : true;
+    const [first, second] = halves(ends, one, closed, scheme.flows);
     const leg = (_b = (_a = one.contact) == null ? void 0 : _a.leg) != null ? _b : 0, at = middle(corners, leg).at;
     const half = (spots, state) => h(
       "polyline",
       { points: points(spots), class: "wire " + state }
     );
-    const lines = !one.contact ? [half(corners, ends[0])] : [
-      half([...corners.slice(0, leg + 1), at], closed ? both : ends[0]),
-      half([at, ...corners.slice(leg + 1)], closed ? both : ends[1])
-    ];
-    return { live: closed && both === "live", lines: h("g", {}, lines), contact: one.contact && contact(one.contact, corners, both, now2, blind, open === one.contact.id) };
+    const lines = !one.contact ? [half(corners, first)] : [half([...corners.slice(0, leg + 1), at], first), half([at, ...corners.slice(leg + 1)], second)];
+    return { live: closed && first === "live", lines: h("g", {}, lines), contact: one.contact && contact(one.contact, corners, first, now2, blind, open2 === one.contact.id) };
   }
-  function picture(scheme, sheet, now2, blind, open) {
+  function picture(scheme, sheet, now2, blind, open2) {
     const power = (id) => blind ? "dead" : scheme.parts.find((one) => one.id === id).read(now2).power;
-    const wires3 = scheme.wires.map((one) => wire(one, scheme, sheet, power, now2, blind, open));
-    const order = [...wires3].sort((one, other) => Number(one.live) - Number(other.live));
+    const wires7 = scheme.wires.map((one) => wire(one, scheme, sheet, power, now2, blind, open2));
+    const order = [...wires7].sort((one, other) => Number(one.live) - Number(other.live));
     return h(
       "svg",
       {
@@ -425,30 +495,15 @@
         height: sheet.high
       },
       order.map((one) => one.lines),
-      wires3.map((one) => one.contact),
-      scheme.parts.map((one) => part(one, box(scheme, sheet, one), now2, blind, open === one.id))
+      wires7.map((one) => one.contact),
+      scheme.parts.map((one) => part(one, box(scheme, sheet, one), now2, blind, open2 === one.id))
     );
   }
-
-  // src/kit/scheme.ts
-  function subjects(scheme) {
-    const found = [...scheme.parts];
-    for (const { contact: contact2 } of scheme.wires) if (contact2) found.push(contact2);
-    return found;
-  }
-  var on = (value) => value > 0.5;
-  var plain = (value, places = 0) => value.toFixed(places).replace(/^-(0(\.0+)?)$/, "$1");
-  var volts = (value) => plain(value, 1) + " V";
-  var mains = (value) => plain(value) + " V";
-  var amps = (value) => plain(value) + " A";
-  var percent = (value) => plain(value) + " %";
-  var degrees = (value) => plain(value) + " \xB0C";
-  var hertz = (value) => plain(value) + " Hz";
 
   // src/kit/details.ts
   var NAMED = 6;
   function breakers(bus2, now2) {
-    const mine = breakers_default.breakers.filter((one) => one[0] === bus2), out = mine.filter((one) => on(now2(one[4])));
+    const mine = ofBus(bus2), out = mine.filter((one) => on(now2(one[4])));
     if (!mine.length) return void 0;
     return h(
       "div",
@@ -516,11 +571,11 @@
       h("rect", { x: 0, y: 0, width: 400, height: 200, class: "paint" }),
       dirt === 1 && [
         h("path", { d: "M0 142 Q120 118 210 136 T400 108 L400 200 L0 200 Z", class: "dust" }),
-        STREAKS.map(([i, long, wide, dark]) => h("path", {
+        STREAKS.map(([i, long2, wide, dark]) => h("path", {
           class: "streak",
           "fill-opacity": dark,
           transform: `translate(${rivets[i]} 70)`,
-          d: `M${-wide} 0 L${wide} 0 Q${wide} ${long / 2} 0 ${long} Q${-wide} ${long / 2} ${-wide} 0 Z`
+          d: `M${-wide} 0 L${wide} 0 Q${wide} ${long2 / 2} 0 ${long2} Q${-wide} ${long2 / 2} ${-wide} 0 Z`
         })),
         h("path", { d: "M0 54 L400 54 L400 63 L0 65 Z", class: "streak", "fill-opacity": 0.25 })
       ],
@@ -549,11 +604,212 @@
     ), h("p", {}, about))))
   );
 
-  // src/pages/electrics/direct.ts
+  // src/kit/sides.ts
   var SIDES = ["LH", "RH"];
+  var WORDS = ["left", "right"];
+  var mirror = (side) => (column) => side ? 4 - column : column;
+  var mirrored = (side, ...places) => places.map(([column, row]) => [mirror(side)(column), row]);
+  var spanned = (side, from, to) => side ? [4 - to, 4 - from] : [from, to];
+  var both = (make3) => [...make3(0), ...make3(1)];
+
+  // src/pages/air.ts
+  var PUSH = 1;
+  var FLOWS = 5e-3;
+  var FAILED = 2;
+  var is = (value) => Math.round(value);
+  var minute = (value) => (value * 60).toFixed(1) + " kg/min";
+  var button = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
+  var valve2 = (id, name, about, variable, rows = []) => ({
+    id,
+    name,
+    about,
+    kind: "valve",
+    passes: (now2) => is(now2(variable)) === 1,
+    fault: (now2) => is(now2(variable)) === FAILED,
+    rows: [["Position", (now2) => {
+      var _a;
+      return (_a = ["Shut", "Open", "Failed"][is(now2(variable))]) != null ? _a : "Shut";
+    }], ...rows]
+  });
+  function supply(side) {
+    const name = SIDES[side], at = mirror(side), bleed = "BLEED_" + name, pack2 = "PACK_" + name;
+    return [
+      {
+        id: "engine" + side,
+        name: "Engine " + name,
+        kind: "source",
+        at: [at(0), 0],
+        about: `The ${WORDS[side]} engine gives air from its low pressure port. When it turns slowly, a valve opens the high pressure port.`,
+        read: (now2) => ({
+          power: is(now2(bleed + "_MAIN")) === 1 ? "live" : "dead",
+          values: [is(now2(bleed + "_MAIN")) !== 1 ? "Shut" : is(now2(bleed + "_HP")) === 1 ? "High port" : "Low port"],
+          fault: on(now2(bleed + "_OVHT")) ? "Too hot" : on(now2(bleed + "_OVPRSS")) ? "Too much" : is(now2(bleed + "_HP")) === FAILED ? "HP valve" : void 0
+        }),
+        rows: [
+          ["Gives", (now2) => minute(now2(bleed + "_FLOW"))],
+          ["High pressure valve", (now2) => {
+            var _a;
+            return (_a = ["Shut", "Open", "Failed"][is(now2(bleed + "_HP"))]) != null ? _a : "Shut";
+          }]
+        ]
+      },
+      {
+        id: "duct" + side,
+        name: "Duct " + name,
+        kind: "bus",
+        at: [at(0.5), 1],
+        span: spanned(side, -0.43, 1.43),
+        about: "The hot air on its way. A loop beside it feels a leak.",
+        read: (now2) => ({
+          power: now2(bleed + "_PSI") > PUSH ? "live" : "dead",
+          values: [fine(now2(bleed + "_PSI")), degrees(now2(bleed + "_HEAT"))],
+          fault: on(now2(bleed + "_LEAK")) ? "Leak" : void 0
+        }),
+        rows: [
+          ["Pressure", (now2) => fine(now2(bleed + "_PSI"))],
+          ["Temperature", (now2) => degrees(now2(bleed + "_HEAT"))],
+          ...plugs(side ? "E17" : "E15")
+        ]
+      },
+      {
+        id: "pack" + side,
+        name: "Pack " + name,
+        kind: "unit",
+        at: [at(1), 2],
+        about: "Cools the air: a heat exchanger, then a compressor and a turbine. On the ground a fan cools the exchanger.",
+        read: (now2) => ({
+          power: now2(pack2 + "_FLOW") > FLOWS ? "live" : "dead",
+          values: [now2(pack2 + "_FLOW") > FLOWS ? minute(now2(pack2 + "_FLOW")) : "Off"],
+          fault: on(now2(pack2 + "_OVHT")) ? "Too hot" : on(now2(pack2 + "_FAN_FAIL")) ? "Fan stands" : void 0
+        }),
+        rows: [
+          ["Flow", (now2) => minute(now2(pack2 + "_FLOW"))],
+          ["Compressor", (now2) => degrees(now2(pack2 + "_HEAT"))],
+          ["Its button", button("AIR_" + pack2)],
+          ...plugs(...side ? ["R2"] : ["E2", "L2"])
+        ]
+      }
+    ];
+  }
+  function room(side) {
+    const [name, key, fan, valve4, place, off] = side ? ["Cockpit", "COCKPIT", "FRONT", "OUTFLOW_FRONT", "R1", "fwd"] : ["Cabin", "CABIN", "REAR", "OUTFLOW_REAR", "L3", "aft"], at = mirror(side);
+    return [
+      {
+        id: "room" + side,
+        name,
+        kind: "unit",
+        at: [at(1), 3],
+        about: side ? "Gets its air from the right pack; what is too much for it goes to the cabin." : "Gets its air from both packs.",
+        read: (now2) => ({
+          power: now2("PACK_LH_FLOW") + now2("PACK_RH_FLOW") > FLOWS ? "live" : "dead",
+          values: [degrees(now2(key + "_TEMP"))]
+        }),
+        rows: [["Inside", (now2) => degrees(now2(key + "_TEMP"))], ["Air from the pack", (now2) => degrees(now2(key + "_SUPPLY_TEMP"))]]
+      },
+      {
+        id: "fan" + side,
+        name: (side ? "Front" : "Rear") + " fan",
+        kind: "unit",
+        at: [at(0), 3],
+        about: "Moves the air round inside, so that the packs need less.",
+        read: (now2) => ({
+          power: on(now2(`FAN_${fan}_RUNS`)) ? "live" : "dead",
+          values: [on(now2(`FAN_${fan}_RUNS`)) ? "Runs" : powered(place)(now2) ? "Off" : "No power"],
+          fault: !on(now2(`FAN_${fan}_RUNS`)) && on(now2("REC_FAN_FAIL")) && powered(place)(now2) ? "Stands" : void 0
+        }),
+        rows: [["Runs", (now2) => yes(now2(`FAN_${fan}_RUNS`))], ["RECIRC button", button("AIR_RECIRC")], ...plugs(place)]
+      },
+      {
+        id: "outflow" + side,
+        name: "Outflow " + off,
+        kind: "unit",
+        at: [at(1), 4],
+        about: side ? "The crew moves it with the knob when the automatic control is off." : "The automatic control holds the cabin's pressure with it.",
+        read: (now2) => ({ power: now2(valve4) > 0.5 ? "live" : "dead", values: [percent(now2(valve4))] }),
+        rows: [["Open", (now2) => percent(now2(valve4))]]
+      }
+    ];
+  }
+  var controlled = (now2) => powered("D5")(now2) || on(now2("DC_BUS_2_LIVE"));
+  var middle2 = [
+    {
+      id: "apu",
+      name: "APU",
+      kind: "source",
+      at: [2, 0],
+      about: "The auxiliary power unit in the tail. On the ground it can give the air while the engines stand.",
+      read: (now2) => on(now2("BLEED_APU")) ? { power: "live", values: ["Gives air"] } : { power: "dead", values: ["No air"] },
+      rows: [["Its air is in the ducts", (now2) => yes(now2("BLEED_APU"))]]
+    },
+    {
+      id: "pressure",
+      name: "Cabin pressure",
+      kind: "bus",
+      at: [2, 5],
+      span: [0.57, 3.43],
+      about: "The height that the air inside is like, and how much more it presses than the air outside.",
+      read: (now2) => ({
+        power: now2("CABIN_PSI") > 0.05 ? "live" : "ready",
+        values: [feet(now2("CABIN_HEIGHT")), fine(now2("CABIN_PSI"))],
+        fault: on(now2("WARN_CAB_ALT_CAB_ALT")) ? "Cabin too high, " + feet(now2("CABIN_HEIGHT")) : on(now2("CPCS_AUTO_FAIL")) && controlled(now2) ? "Automatic control failed" : void 0
+      }),
+      rows: [
+        ["Cabin height", (now2) => feet(now2("CABIN_HEIGHT"))],
+        ["On the screens", (now2) => feet(now2("CABIN_ALT"))],
+        ["Climbs", (now2) => feet(now2("CABIN_RATE")) + "/min"],
+        ["Over the outside", (now2) => fine(now2("CABIN_PSI"))],
+        ["Control", (now2) => on(now2("PRESS_AUTO_MAN")) ? "MAN" : on(now2("CPCS_AUTO_FAIL")) ? "AUTO, failed" : "AUTO"],
+        ["Both sensors agree", (now2) => on(now2("CPCS_MISCOMPARE")) ? "No" : "Yes"],
+        ...plugs("D5", "D26")
+      ]
+    }
+  ];
+  var wires = (side) => {
+    const name = SIDES[side], places = (...way2) => mirrored(side, ...way2);
+    return [
+      { from: "engine" + side, to: "duct" + side, way: places([0, 0], [0, 1]), contact: valve2(
+        "main" + side,
+        "Main bleed valve " + name,
+        "Lets the engine's air into the duct and holds its pressure down. Heat or too much pressure shuts it.",
+        `BLEED_${name}_MAIN`,
+        side ? [] : plugs("E1")
+      ) },
+      { from: "duct" + side, to: "pack" + side, way: places([1, 1], [1, 2]), contact: valve2(
+        "packValve" + side,
+        "Pack valve " + name,
+        "Sets how much air the pack takes.",
+        `PACK_${name}_OPEN`,
+        plugs("E3")
+      ) },
+      { from: "pack" + side, to: "room" + side, way: places([1, 2], [1, 3]) },
+      { from: "fan" + side, to: "room" + side, way: places([0, 3], [1, 3]) },
+      { from: "room" + side, to: "outflow" + side, way: places([1, 3], [1, 4]) },
+      { from: "outflow" + side, to: "pressure", way: places([1, 4], [1, 5]) }
+    ];
+  };
+  var air = {
+    columns: 5,
+    rows: 6,
+    flows: true,
+    words: ["Flows", "Ready", "Off"],
+    parts: [...both((side) => [...supply(side), ...room(side)]), ...middle2],
+    wires: [
+      ...both(wires),
+      { from: "pack1", to: "room0", way: [[2.72, 2], [2.72, 2.5], [1.28, 2.5], [1.28, 3]] },
+      { from: "duct0", to: "duct1", way: [[0.5, 1], [3.5, 1]], contact: valve2(
+        "cross",
+        "Crossbleed valve",
+        "Joins both ducts, so that one engine can feed both packs.",
+        "BLEED_CROSS",
+        plugs("E16")
+      ) },
+      { from: "apu", to: "duct0", way: [[1.72, 0], [1.72, 0.5], [1.28, 0.5], [1.28, 1]] }
+    ]
+  };
+
+  // src/pages/electrics/direct.ts
   var flow = (one) => amps(Math.abs(one)) + (one > 0.5 ? " out" : one < -0.5 ? " in" : "");
   var short = (one) => one < -0.5 ? flow(one) : amps(one);
-  var yes = (value) => on(value) ? "Yes" : "No";
   function generator(side) {
     const name = SIDES[side], main2 = side + 1;
     return {
@@ -728,7 +984,7 @@
     name,
     about,
     kind: "relay",
-    closed: (now2) => on(now2(variable)),
+    passes: (now2) => on(now2(variable)),
     rows: [["Position", (now2) => on(now2(variable)) ? "Closed" : "Open"], ...more]
   });
   var fuse = (id, key, name) => ({
@@ -736,22 +992,22 @@
     name,
     kind: "fuse",
     about: "150 A. Only a mechanic replaces it.",
-    closed: (now2) => !on(now2(`DC_${key}_FUSE_BLOWN`)),
+    passes: (now2) => !on(now2(`DC_${key}_FUSE_BLOWN`)),
     rows: [
       ["State", (now2) => on(now2(`DC_${key}_FUSE_BLOWN`)) ? "Blown" : "Good"],
       ["Current", (now2) => amps(now2(`DC_${key}_FEED_AMPS`))]
     ]
   });
   function breaker(id, place, name, leg = 0) {
-    const [, , , size2, variable] = breakers_default.breakers.find((one) => one[1] === place);
+    const out = isOut(place);
     return {
       id,
       name,
       leg,
       kind: "breaker",
-      about: `Circuit breaker ${place}, ${size2} A.`,
-      closed: (now2) => !on(now2(variable)),
-      rows: [["Position", (now2) => on(now2(variable)) ? "Pulled" : "In"]]
+      about: `Circuit breaker ${place}, ${amperes(place)} A.`,
+      passes: (now2) => !out(now2),
+      rows: [["Position", (now2) => out(now2) ? "Pulled" : "In"]]
     };
   }
   var choice = (id, name, about, variable, way2, leg = 0) => ({
@@ -760,12 +1016,12 @@
     about,
     leg,
     kind: "relay",
-    closed: (now2) => Math.round(now2(variable)) === way2,
+    passes: (now2) => Math.round(now2(variable)) === way2,
     rows: [["Position", (now2) => Math.round(now2(variable)) === way2 ? "Closed" : "Open"]]
   });
   var LINE = "Joins the generator to its bus once it gives the right voltage.";
   var BETTER = "The control unit hangs the essential bus on the better main bus.";
-  var wires = [
+  var wires2 = [
     {
       from: "gen1",
       to: "main1",
@@ -869,10 +1125,9 @@
   ];
 
   // src/pages/electrics/alternating.ts
-  var SIDES2 = ["LH", "RH"];
   var SWITCH = ["LH", "NORM", "RH"];
   function alternator(side) {
-    const name = SIDES2[side];
+    const name = SIDES[side];
     return {
       id: "alt" + (side + 1),
       name: "ALT " + name,
@@ -976,11 +1231,11 @@
     about,
     leg,
     kind: "relay",
-    closed: (now2) => Math.round(now2(variable)) === wanted,
+    passes: (now2) => Math.round(now2(variable)) === wanted,
     rows: [["Position", (now2) => Math.round(now2(variable)) === wanted ? "Closed" : "Open"]]
   });
   var PICK = "The TRU switch picks the alternator that feeds the unit.";
-  var wires2 = [
+  var wires3 = [
     { from: "tru", to: "essential", way: [[2, 3], [2, 2]], contact: relay2(
       "truRelay",
       "Essential bus from the TRU",
@@ -1037,7 +1292,660 @@
     columns: 5,
     rows: 6,
     parts: [...parts, ...parts2],
-    wires: [...wires, ...wires2]
+    wires: [...wires2, ...wires3],
+    words: ["Live", "Ready", "No power"]
+  };
+
+  // src/pages/engines.ts
+  var TURNS = 1;
+  var SELECTOR = [["START", "OFF", "VENT"], ["VENT", "OFF", "START"]];
+  var button2 = (name, pushed, out) => (now2) => on(now2(name)) ? pushed : out;
+  function engine(side) {
+    const name = SIDES[side], at = mirror(side), of = (key) => (now2) => now2(`ENG_${key}_${name}`);
+    const [nh, np, torque, itt, blade] = [of("NH"), of("NP"), of("TORQUE"), of("ITT"), of("BLADE")];
+    const [oil, heat, level, governor] = [of("OIL_PRESS"), of("OIL_HEAT"), of("OIL_LEVEL"), of("PROP_PRESS")];
+    const burns = (now2) => on(of("BURNS")(now2)), ecu = `ENG_ECU_${name}_WORKS`;
+    const burn = (now2) => now2(`FUEL_BURN_${name}_KGH`);
+    return [
+      {
+        id: "starter" + side,
+        name: "Starter " + name,
+        kind: "source",
+        at: [at(0), 0],
+        about: "The generator, used as a motor, turns the engine until it runs by itself.",
+        read: (now2) => on(now2(`ENGINE_START_${name}_START`)) ? { power: "live", values: ["Turns"] } : { power: "dead", values: ["Off"] },
+        rows: [
+          ["Selector", (now2) => {
+            var _a;
+            return (_a = SELECTOR[side][Math.round(now2("START_SELECTOR_" + name))]) != null ? _a : "OFF";
+          }],
+          ...plugs(side ? "D19" : "D17")
+        ]
+      },
+      {
+        id: "spark" + side,
+        name: "Ignition " + name,
+        kind: "source",
+        at: [at(1), 0],
+        about: "Two igniters light the fuel.",
+        read: (now2) => on(of("IGNITING")(now2)) ? { power: "live", values: ["Sparks"] } : { power: "dead", values: ["Off"] },
+        rows: [["Sparks", (now2) => yes(of("IGNITING")(now2))], ...plugs(side ? "D20" : "D16")]
+      },
+      {
+        id: "core" + side,
+        name: "Gas generator " + name,
+        kind: "bus",
+        at: [at(0.5), 1],
+        span: spanned(side, -0.43, 1.43),
+        about: `The ${WORDS[side]} engine's compressors, its flame and the turbines that drive them. NH is the speed of the inner shaft, ITT the heat between the turbines.`,
+        read: (now2) => ({
+          power: burns(now2) ? "live" : nh(now2) > TURNS ? "ready" : "dead",
+          values: ["NH " + percent(nh(now2)), degrees(itt(now2))]
+        }),
+        rows: [["NH", (now2) => percent(nh(now2))], ["ITT", (now2) => degrees(itt(now2))], ["Fuel burns", (now2) => burns(now2) ? "Yes" : "No"]]
+      },
+      {
+        id: "control" + side,
+        name: "ECU " + name,
+        kind: "unit",
+        at: [at(0), 2],
+        about: "The electronic control sets the fuel. Without it the mechanical one does, and the crew must look after the limits.",
+        read: (now2) => ({
+          power: on(now2(ecu)) ? "live" : "dead",
+          values: [on(now2(ecu)) ? "Works" : on(now2("ECU_" + name)) ? "MAN" : "Off"],
+          fault: on(now2(`ECU_${name}_FAIL`)) && !on(now2("ECU_" + name)) ? "Failed" : void 0
+        }),
+        rows: [["Its button", button2("ECU_" + name, "MAN", "AUTO")], ...plugs(...side ? ["R4", "D21"] : ["I1", "D15"])]
+      },
+      {
+        id: "flow" + side,
+        name: "Fuel " + name,
+        kind: "unit",
+        at: [at(1), 2],
+        about: "What the engine burns.",
+        read: (now2) => burn(now2) > TURNS ? { power: "live", values: [hourly(burn(now2))] } : { power: "dead", values: ["None"] },
+        rows: [["Burns", (now2) => hourly(burn(now2))], ["Whole wing, by its gauge", (now2) => now2(`FUEL_QTY_${name}_KG`).toFixed(0) + " kg"]]
+      },
+      {
+        id: "gears" + side,
+        name: "Gearbox " + name,
+        kind: "bus",
+        at: [at(0.5), 3],
+        span: spanned(side, -0.43, 1.43),
+        about: "The power turbine drives the propeller through it. The torque tells the power.",
+        read: (now2) => ({
+          power: torque(now2) > TURNS ? "live" : np(now2) > TURNS ? "ready" : "dead",
+          values: ["Torque " + percent(torque(now2)), "NP " + percent(np(now2))]
+        }),
+        rows: [["Torque", (now2) => percent(torque(now2))], ["Propeller, NP", (now2) => percent(np(now2))]]
+      },
+      {
+        id: "propeller" + side,
+        name: "Prop " + name,
+        kind: "unit",
+        at: [at(1), 4],
+        about: "Six blades that turn in the hub. A governor holds the speed with oil; without oil they go into the wind.",
+        read: (now2) => ({
+          power: np(now2) > TURNS ? "live" : "dead",
+          values: [on(of("FEATHERED")(now2)) ? "Feathered" : angle(blade(now2))],
+          fault: on(of("PROP_LOW")(now2)) ? "Oil low" : void 0
+        }),
+        rows: [
+          ["Blades at", (now2) => angle(blade(now2))],
+          ["Feathered", (now2) => yes(of("FEATHERED")(now2))],
+          ["Governor's oil", (now2) => psi(governor(now2))],
+          ["MAN FEATHER", button2("FEATHER_" + name, "In", "Out")],
+          ...plugs(side ? "D22" : "D14")
+        ]
+      },
+      {
+        id: "pump" + side,
+        name: "Aux pump " + name,
+        kind: "unit",
+        at: [at(0), 4],
+        about: "An electric pump that turns the blades into the wind when the engine gives no oil.",
+        read: (now2) => on(of("PROP_PUMP")(now2)) ? { power: "live", values: ["Runs"] } : { power: "dead", values: ["Off"] },
+        rows: [["Runs", (now2) => yes(of("PROP_PUMP")(now2))]]
+      },
+      {
+        id: "oil" + side,
+        name: "Oil " + name,
+        kind: "unit",
+        at: [at(0.5), 5],
+        about: "For engine, gearbox and propeller.",
+        read: (now2) => ({
+          power: oil(now2) > TURNS ? "live" : "dead",
+          values: [psi(oil(now2)), degrees(heat(now2))]
+        }),
+        rows: [
+          ["Pressure", (now2) => psi(oil(now2))],
+          ["Temperature", (now2) => degrees(heat(now2))],
+          ["Level", (now2) => percent(level(now2))]
+        ]
+      }
+    ];
+  }
+  var middle3 = [
+    {
+      id: "sync",
+      name: "Prop sync",
+      kind: "unit",
+      at: [2, 3],
+      about: "The synchrophaser holds both propellers at one speed and brings their blades into step, which makes the cabin quieter.",
+      read: (now2) => on(now2("ENG_SYNC")) ? { power: "live", values: ["In step"] } : { power: "dead", values: ["Off"] },
+      rows: [["In step", (now2) => yes(now2("ENG_SYNC"))], ...plugs("D18")]
+    },
+    {
+      id: "autofeather",
+      name: "Autofeather",
+      kind: "unit",
+      at: [2, 4],
+      about: "For take-off: when one engine loses its power, it feathers that propeller by itself, and never both.",
+      read: (now2) => on(now2("FEATHER_AUTO_ARM")) ? { power: "live", values: ["Armed"] } : { power: "dead", values: [on(now2("FEATHER_AUTO")) ? "On" : "Off"] },
+      rows: [["Armed", (now2) => yes(now2("FEATHER_AUTO_ARM"))], ["Its button", button2("FEATHER_AUTO", "In", "OFF")]]
+    }
+  ];
+  var wires4 = (side) => {
+    const link = (from, to, ...way2) => ({ from: from + side, to: to + side, way: mirrored(side, ...way2) });
+    return [
+      link("starter", "core", [0, 0], [0, 1]),
+      link("spark", "core", [1, 0], [1, 1]),
+      link("control", "core", [0, 2], [0, 1]),
+      link("flow", "core", [1, 2], [1, 1]),
+      link("core", "gears", [0.5, 1], [0.5, 3]),
+      link("gears", "propeller", [1, 3], [1, 4]),
+      link("pump", "propeller", [0, 4], [1, 4]),
+      link("oil", "gears", [0.5, 5], [0.5, 3]),
+      { from: "autofeather", to: "propeller" + side, way: mirrored(side, [2, 4], [1, 4]) }
+    ];
+  };
+  var engines = {
+    columns: 5,
+    rows: 6,
+    flows: true,
+    words: ["Works", "Turns", "Off"],
+    parts: [...both(engine), ...middle3],
+    wires: both(wires4)
+  };
+
+  // src/pages/fuel.ts
+  var SOME = 0.5;
+  var PUSH2 = 1;
+  var BURNS = 1;
+  var TURNS2 = 50;
+  var SHOWN = ["Gauged", "Counted down", "Nothing"];
+  var SELECTOR2 = ["LH", "OFF", "RH"];
+  var pushes = (side) => (now2) => now2(`FUEL_JETPMP_${side}_PRSS`) > PUSH2 || now2(`FUEL_ELPMP_${side}_PRSS`) > PUSH2;
+  function tanks(side) {
+    const name = SIDES[side], at = mirror(side), full = (kind) => `FUEL_TANK_${name}_${kind}_KG`;
+    const tank = (id, kind, place, about, low) => ({
+      id: id + side,
+      name: `${kind[0]}${kind.slice(1).toLowerCase()} ${name}`,
+      kind: "source",
+      at: [at(place), low ? 1 : 0],
+      about,
+      read: (now2) => {
+        const there = now2(full(kind));
+        return {
+          power: there < SOME ? "dead" : pushes(name)(now2) ? "live" : "ready",
+          values: [kilos(there)],
+          fault: low && on(now2(low)) ? "Low, " + kilos(there) : void 0
+        };
+      },
+      rows: [
+        ["In this tank", (now2) => kilos(now2(full(kind)))],
+        ["Whole wing, by its gauge", (now2) => kilos(now2(`FUEL_QTY_${name}_KG`))],
+        ["Temperature", (now2) => degrees(now2(`FUEL_TANK_${name}_TEMP`))]
+      ]
+    });
+    return [
+      tank("inner", "INNER", 1, `The largest tank of the ${WORDS[side]} wing. It runs into the outer one.`),
+      tank("outer", "OUTER", 0, "It runs into the feeder tank at the wing's end."),
+      tank(
+        "feeder",
+        "FEEDER",
+        0.5,
+        "Both pumps stand in it. The other two tanks keep it full.",
+        `FUEL_FEEDER_LOW_${name}`
+      )
+    ];
+  }
+  function pumps(side) {
+    const name = SIDES[side], at = mirror(side), jet = "FUEL_JETPMP_" + name, electric = "FUEL_ELPMP_" + name;
+    const fed = powered(side ? "C25" : "C14");
+    const pump = (id, words, place, about, variable, off, rows, failed) => ({
+      id: id + side,
+      name: `${words} ${name}`,
+      kind: "unit",
+      at: [at(place), 2],
+      about,
+      read: (now2) => now2(variable + "_PRSS") > PUSH2 ? { power: "live", values: [fine(now2(variable + "_PRSS"))], fault: failed(now2) } : { power: "dead", values: [off(now2)], fault: failed(now2) },
+      rows: [["Pressure", (now2) => fine(now2(variable + "_PRSS"))], ...rows]
+    });
+    return [
+      pump(
+        "jet",
+        "Jet pump",
+        0,
+        `A stream from the ${WORDS[side]} engine's own pump drives it, so it works as long as the engine turns.`,
+        jet,
+        (now2) => now2("ENG_NH_" + name) > TURNS2 ? "Off" : "Engine off",
+        [["Its button", (now2) => on(now2(jet)) ? "OFF" : "In"], ...plugs(side ? "C24" : "C15")],
+        (now2) => on(now2(jet + "_FAIL")) && now2("ENG_NH_" + name) > TURNS2 ? "No pressure" : void 0
+      ),
+      pump(
+        "electric",
+        "El. pump",
+        1,
+        "For the start, for crossfeed, and when the jet pump is weak. AUTO switches it on by itself.",
+        electric,
+        (now2) => fed(now2) ? "Off" : "No power",
+        [
+          ["Switched on", (now2) => yes(now2(electric + "_RUNS"))],
+          ["By hand", (now2) => yes(now2(electric))],
+          ["AUTO", (now2) => on(now2("FUEL_ELPMP_AUTO_" + name)) ? "OFF" : "In"],
+          ...plugs(side ? "C25" : "C14")
+        ],
+        (now2) => !fed(now2) ? void 0 : on(now2(electric + "_RUNS")) && now2(electric + "_PRSS") <= PUSH2 || on(now2(electric + "_FAIL")) ? "No pressure" : on(now2(`FUEL_ELPMP_AUTO_${name}_FAIL`)) ? "AUTO failed" : void 0
+      )
+    ];
+  }
+  function line2(side) {
+    const name = SIDES[side], at = mirror(side), pipe = `FUEL_PIPE_${name}_PSI`, burn = `FUEL_BURN_${name}_KGH`;
+    return [
+      {
+        id: "pipe" + side,
+        name: "Feed line " + name,
+        kind: "bus",
+        at: [at(0.5), 3],
+        span: spanned(side, -0.43, 1.43),
+        about: "What both pumps push into. A heater keeps ice out of the fuel.",
+        read: (now2) => ({
+          power: now2(pipe) > PUSH2 ? "live" : "dead",
+          values: [fine(now2(pipe)), degrees(now2(`FUEL_FEED_${name}_TEMP`))]
+        }),
+        rows: [
+          ["Pressure", (now2) => fine(now2(pipe))],
+          ["Behind the heater", (now2) => degrees(now2(`FUEL_FEED_${name}_TEMP`))]
+        ]
+      },
+      {
+        id: "engine" + side,
+        name: "Engine " + name,
+        kind: "unit",
+        at: [at(0.5), 4],
+        about: "It needs 5 psi at its inlet. With less it lives for a moment on what stands in the line.",
+        read: (now2) => ({
+          power: now2(burn) > BURNS ? "live" : now2(`FUEL_PRSS_${name}`) > PUSH2 ? "ready" : "dead",
+          values: [now2(burn) > BURNS ? hourly(now2(burn)) : "Off"],
+          fault: on(now2(`FUEL_FLOW_${name}_BAR`)) && on(now2("FUEL_PRSS_LOW_" + name)) ? "Low pressure" : on(now2("FUEL_FILTER_" + name)) ? "Filter blocked" : void 0
+        }),
+        rows: [
+          ["Burns", (now2) => hourly(now2(burn))],
+          ["Pressure at the inlet", (now2) => fine(now2("FUEL_PRSS_" + name))],
+          ["Filter", (now2) => on(now2("FUEL_FILTER_" + name)) ? "Blocked, passed by" : "Clear"]
+        ]
+      }
+    ];
+  }
+  var gauge = (side) => [
+    [side, (now2) => kilos(now2(`FUEL_QTY_${side}_KG`))],
+    [side + " is", (now2) => {
+      var _a;
+      return (_a = SHOWN[Math.round(now2(`FUEL_QTY_${side}_SHOWN`))]) != null ? _a : SHOWN[0];
+    }]
+  ];
+  var middle4 = [
+    {
+      id: "gauges",
+      name: "Gauges",
+      kind: "unit",
+      at: [2, 0],
+      about: "What the screens show for each wing. When a gauge fails, the crew can enter a figure, and the fuel burnt is taken off it.",
+      read: (now2) => ({
+        power: "ready",
+        values: [now2("FUEL_QTY_LH_KG").toFixed(0), kilos(now2("FUEL_QTY_RH_KG"))],
+        fault: SIDES.some((side) => on(now2(`FUEL_QTY_${side}_FAIL`))) ? "Gauge failed" : void 0
+      }),
+      rows: both((side) => gauge(SIDES[side]))
+    },
+    {
+      id: "refuel",
+      name: "Refuelling",
+      kind: "source",
+      at: [2, 1],
+      about: "The truck's hose at the right wing. Each valve shuts by itself at half of the chosen amount.",
+      read: (now2) => SIDES.some((side) => on(now2(`FUEL_REFUEL_${side}_OPEN`))) ? { power: "live", values: ["To " + kilos(now2("FUEL_PRESEL_KG"))] } : { power: "dead", values: ["Off"] },
+      rows: [
+        ["Chosen amount", (now2) => kilos(now2("FUEL_PRESEL_KG"))],
+        ["LH takes no more", (now2) => yes(now2("FUEL_REFUEL_LH_HIGH"))],
+        ["RH takes no more", (now2) => yes(now2("FUEL_REFUEL_RH_HIGH"))]
+      ]
+    }
+  ];
+  var valve3 = (id, name, about, passes, fault, rows = []) => ({
+    id,
+    name,
+    about,
+    kind: "valve",
+    passes: (now2) => on(now2(passes)),
+    fault: (now2) => !!fault && on(now2(fault)),
+    rows: [["Position", (now2) => on(now2(passes)) ? "Open" : "Shut"], ...rows]
+  });
+  var wires5 = (side) => {
+    const name = SIDES[side], places = (...way2) => mirrored(side, ...way2);
+    return [
+      { from: "inner" + side, to: "outer" + side, way: places([1, 0], [0, 0]) },
+      { from: "outer" + side, to: "feeder" + side, way: places([0.25, 0], [0.25, 1]) },
+      { from: "feeder" + side, to: "jet" + side, way: places([0.25, 1], [0.25, 2]) },
+      { from: "feeder" + side, to: "electric" + side, way: places([0.75, 1], [0.75, 2]) },
+      { from: "jet" + side, to: "pipe" + side, way: places([0, 2], [0, 3]) },
+      { from: "electric" + side, to: "pipe" + side, way: places([1, 2], [1, 3]) },
+      {
+        from: "pipe" + side,
+        to: "engine" + side,
+        way: places([0.5, 3], [0.5, 4]),
+        contact: valve3("shutOff" + side, "Shut-off valve " + name, "The condition lever opens and shuts it; the fire button shuts it too.", `FUEL_FLOW_${name}_BAR`, `FUEL_SOV_${name}_FAIL`, plugs(side ? "C23" : "C16"))
+      },
+      {
+        from: "refuel",
+        to: "feeder" + side,
+        way: places([2, 1], [0.5, 1]),
+        contact: valve3("refuelValve" + side, "Refuelling valve " + name, "Fuel fills the feeder first, then the outer and the inner tank.", `FUEL_REFUEL_${name}_OPEN`)
+      }
+    ];
+  };
+  var fuel = {
+    columns: 5,
+    rows: 5,
+    flows: true,
+    words: ["Flows", "Full", "Off or empty"],
+    parts: [...both((side) => [...tanks(side), ...pumps(side), ...line2(side)]), ...middle4],
+    wires: [...both(wires5), {
+      from: "pipe0",
+      to: "pipe1",
+      way: [[0.5, 3], [3.5, 3]],
+      contact: valve3(
+        "crossfeed",
+        "Crossfeed valve",
+        "Open, one side's pumps can feed both engines. The selector names the engine that is to be fed by the other side.",
+        "FUEL_XFEED_FLOW_LEVEL",
+        "FUEL_XFEED_FAIL",
+        [["Selector", (now2) => {
+          var _a;
+          return (_a = SELECTOR2[Math.round(now2("FUEL_XFEED"))]) != null ? _a : "OFF";
+        }], ...plugs("C13", "C26")]
+      )
+    }]
+  };
+
+  // src/pages/hydraulics.ts
+  var PRESSED = 300;
+  var SOME2 = 1;
+  var REASONS = ["Off", "On demand", "By hand", "Low level"];
+  var KNOB = ["OFF", "AUTO", "MAN"];
+  var VALVE = ["ALL", "AUTO", "ROLL"];
+  var LEVER = ["OFF", "MAX", "PARK"];
+  var pressed2 = (name) => (now2) => now2(name) > PRESSED;
+  var line3 = pressed2("HYD_LINE_PSI");
+  var gear = pressed2("HYD_GEAR_PSI");
+  var open = (now2) => !on(now2("HYD_ROLL_ONLY"));
+  var button3 = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
+  function reservoir(id, name, at, level, about, used, fault, more = []) {
+    return {
+      id,
+      name,
+      kind: "source",
+      at,
+      about,
+      read: (now2) => ({
+        power: now2(level) < SOME2 ? "dead" : used(now2) ? "live" : "ready",
+        values: [percent(now2(level))],
+        fault: fault(now2)
+      }),
+      rows: [["Level", (now2) => percent(now2(level))], ...more]
+    };
+  }
+  var user = (id, name, at, about, live, values, rows, fault = () => void 0) => ({
+    id,
+    name,
+    kind: "unit",
+    at,
+    about,
+    rows,
+    read: (now2) => ({ power: live(now2) ? "live" : "dead", values: values(now2), fault: fault(now2) })
+  });
+  var flap = (side) => (now2) => angle(now2("HYD_FLAP_" + side));
+  var LEGS = [["Nose", "HYD_LEG_NOSE"], ["Left", "HYD_LEG_LH"], ["Right", "HYD_LEG_RH"]];
+  function legs(now2) {
+    const out = LEGS.map(([, name]) => now2(name));
+    return out.every((one) => one > 99.5) ? "Down" : out.every((one) => one < 0.5) ? "Up" : "On the way";
+  }
+  var parts3 = [
+    reservoir(
+      "main",
+      "Main tank",
+      [1, 0],
+      "HYD_MAIN_LEVEL",
+      "The oil of the whole system.",
+      (now2) => on(now2("HYD_MAIN_RUNS")),
+      (now2) => on(now2("HYD_MAIN_QTY_LOW")) ? "Low, " + percent(now2("HYD_MAIN_LEVEL")) : void 0,
+      [
+        ["Oil temperature", (now2) => degrees(now2("HYD_HEAT"))],
+        ["Its sensor", (now2) => on(now2("HYD_MAIN_QTY_FAIL")) ? "Failed" : "Good"]
+      ]
+    ),
+    reservoir("standby", "Stby tank", [3, 0], "HYD_STBY_LEVEL", "Oil that a leak elsewhere cannot take: it is kept for the standby pump.", (now2) => now2("HYD_STBY_RUNS") > 0.5, () => void 0),
+    {
+      id: "mainPump",
+      name: "Main pump",
+      kind: "unit",
+      at: [1, 1],
+      about: "An electric pump on the alternating current, so it needs an alternator or the ground unit.",
+      read: (now2) => ({
+        power: on(now2("HYD_MAIN_RUNS")) ? "live" : "dead",
+        values: [on(now2("HYD_MAIN_RUNS")) ? "Runs" : "Off"],
+        fault: on(now2("HYD_MAIN_PMP_FAIL")) ? "Failed" : void 0
+      }),
+      rows: [["Runs", (now2) => yes(now2("HYD_MAIN_RUNS"))], ["Its button", button3("HYD_MAIN")]]
+    },
+    {
+      id: "standbyPump",
+      name: "Stby pump",
+      kind: "unit",
+      at: [3, 1],
+      about: "A small pump on direct current. At AUTO it helps when the pressure falls under 1,958 psi.",
+      read: (now2) => {
+        var _a;
+        return {
+          power: now2("HYD_STBY_RUNS") > 0.5 ? "live" : "dead",
+          values: [(_a = REASONS[Math.round(now2("HYD_STBY_RUNS"))]) != null ? _a : REASONS[0]],
+          fault: on(now2("HYD_STBY_FAIL")) ? "Failed" : void 0
+        };
+      },
+      rows: [
+        ["Runs", (now2) => {
+          var _a;
+          return (_a = REASONS[Math.round(now2("HYD_STBY_RUNS"))]) != null ? _a : REASONS[0];
+        }],
+        ["Its knob", (now2) => {
+          var _a;
+          return (_a = KNOB[Math.round(now2("HYD_STBY_PUMP"))]) != null ? _a : KNOB[0];
+        }],
+        ...plugs("D7", "D9")
+      ]
+    },
+    {
+      id: "line",
+      name: "System pressure",
+      kind: "bus",
+      at: [2, 2],
+      span: [-0.43, 4.43],
+      about: "The line behind the pumps. The gauge in the cockpit shows nothing when it has no power; this does.",
+      read: (now2) => ({
+        power: line3(now2) ? "live" : "dead",
+        values: [psi(now2("HYD_LINE_PSI")), degrees(now2("HYD_HEAT"))],
+        fault: on(now2("HYD_PRSS_HIGH")) ? "Too high, " + psi(now2("HYD_LINE_PSI")) : void 0
+      }),
+      rows: [
+        ["Pressure", (now2) => psi(now2("HYD_LINE_PSI"))],
+        ["On the gauge", (now2) => psi(now2("HYD_PSI"))],
+        ["Oil temperature", (now2) => degrees(now2("HYD_HEAT"))],
+        ["PRSS LOW told", (now2) => yes(now2("HYD_PRSS_LOW"))],
+        ...plugs("D11")
+      ]
+    },
+    user(
+      "spoilers",
+      "Spoilers",
+      [0, 3],
+      "The roll spoilers help the ailerons. They keep their oil when the priority valve cuts off everything else.",
+      line3,
+      (now2) => ["L " + percent(now2("SPOILER_L")), "R " + percent(now2("SPOILER_R"))],
+      [["Left one out", (now2) => percent(now2("SPOILER_L"))], ["Right one out", (now2) => percent(now2("SPOILER_R"))]]
+    ),
+    user(
+      "flaps",
+      "Flaps",
+      [1, 3],
+      "Electronics move them with oil and stop them when both sides differ.",
+      (now2) => line3(now2) && open(now2),
+      (now2) => [flap("LH")(now2), ...powered("B14")(now2) ? [] : ["No power"]],
+      [["Left side", flap("LH")], ["Right side", flap("RH")], ...plugs("B14")],
+      (now2) => on(now2("FLAP_ASYM")) ? "Sides differ" : on(now2("FLAP_CTRL_FAIL")) && powered("B14")(now2) ? "Failed" : void 0
+    ),
+    user(
+      "brakes",
+      "Brakes",
+      [2, 3],
+      "The pedals' brakes, with an accumulator that lasts for a few more uses.",
+      pressed2("HYD_NORMAL_PSI"),
+      (now2) => [psi(now2("HYD_NORMAL_PSI"))],
+      [
+        ["Accumulator", (now2) => psi(now2("HYD_NORMAL_PSI"))],
+        ["On the gauge", (now2) => psi(now2("HYD_BRAKE_PSI"))],
+        ["Anti-skid", (now2) => on(now2("ANTI_SKID_FAIL")) ? "Failed" : on(now2("ANTI_SKID_INOP")) ? "Off" : "Works"],
+        ...plugs("C2", "C3")
+      ],
+      (now2) => on(now2("ANTI_SKID_FAIL")) && powered("C3")(now2) ? "Anti-skid" : void 0
+    ),
+    {
+      id: "gearLine",
+      name: "Gear line",
+      kind: "bus",
+      at: [3.5, 3],
+      span: [2.57, 4.43],
+      about: "Behind the sensing valve, with the main accumulator.",
+      read: (now2) => ({ power: gear(now2) ? "live" : "dead", values: [psi(now2("HYD_GEAR_PSI"))] }),
+      rows: [["Pressure", (now2) => psi(now2("HYD_GEAR_PSI"))]]
+    },
+    user(
+      "legs",
+      "Gear",
+      [3, 4],
+      "Oil moves the legs both ways. Without it the crew lets them fall and pushes them home with the hand pump.",
+      gear,
+      (now2) => [legs(now2)],
+      [
+        ...LEGS.map(([word, name]) => [word + " leg out", (now2) => percent(now2(name))]),
+        ["Uplock", (now2) => on(now2("GEAR_UPLOCK_FAIL")) ? "Failed" : "Good"],
+        ...plugs("C10", "C11")
+      ],
+      (now2) => on(now2("GEAR_UPLOCK_FAIL")) ? "Uplock failed" : void 0
+    ),
+    user(
+      "steering",
+      "Steering",
+      [4, 4],
+      "Turns the nose wheel. It comes in after the nose wheel has touched down.",
+      (now2) => gear(now2) && now2("HYD_STEERING") > SOME2,
+      (now2) => [now2("HYD_STEERING") > SOME2 ? percent(now2("HYD_STEERING")) : powered("C4")(now2) ? "Free" : "No power"],
+      [["Authority", (now2) => percent(now2("HYD_STEERING"))], ["Its button", button3("NWS")], ...plugs("C4")],
+      (now2) => on(now2("NWS_FAIL")) && powered("C4")(now2) ? "Failed" : void 0
+    ),
+    reservoir(
+      "aux",
+      "Hand tank",
+      [0, 5],
+      "HYD_AUX_LEVEL",
+      "The small tank of the hand pump and of the parking brake.",
+      () => false,
+      (now2) => on(now2("HYD_AUX_QTY_LOW")) ? "Low, " + percent(now2("HYD_AUX_LEVEL")) : void 0,
+      [["Its sensor", (now2) => on(now2("HYD_AUX_QTY_FAIL")) ? "Failed" : "Good"]]
+    ),
+    {
+      id: "handPump",
+      name: "Hand pump",
+      kind: "unit",
+      at: [1, 5],
+      about: "Under its cover on the cockpit floor. It charges the parking brake or pushes the gear home.",
+      read: (now2) => on(now2("HYD_COVER_OPEN")) ? { power: "ready", values: ["Cover open"] } : { power: "dead", values: ["Stowed"] },
+      rows: [["Cover", (now2) => on(now2("HYD_COVER_OPEN")) ? "Open" : "Shut"]]
+    },
+    {
+      id: "park",
+      name: "Park brake",
+      kind: "unit",
+      at: [3.5, 5],
+      about: "The lever brakes all wheels from an accumulator of its own.",
+      read: (now2) => ({
+        power: now2("HYD_PARK_PSI") > PRESSED ? on(now2("BRAKE")) ? "live" : "ready" : "dead",
+        values: [psi(now2("HYD_PARK_PSI"))],
+        fault: on(now2("HYD_ACCU_LOW")) ? "Low, " + psi(now2("HYD_PARK_PSI")) : void 0
+      }),
+      rows: [
+        ["Accumulator", (now2) => psi(now2("HYD_PARK_PSI"))],
+        ["Lever", (now2) => {
+          var _a;
+          return (_a = LEVER[Math.round(now2("BRAKE"))]) != null ? _a : LEVER[0];
+        }]
+      ]
+    }
+  ];
+  var priority = (id) => ({
+    id,
+    name: "Priority valve",
+    kind: "valve",
+    passes: open,
+    about: "At AUTO it shuts when the main tank is nearly empty. What is left is then for the roll spoilers alone.",
+    rows: [
+      ["Position", (now2) => open(now2) ? "Open to all" : "Roll spoilers only"],
+      ["Its switch", (now2) => {
+        var _a;
+        return (_a = VALVE[Math.round(now2("HYD_VALVE"))]) != null ? _a : VALVE[0];
+      }]
+    ]
+  });
+  var wires6 = [
+    { from: "main", to: "mainPump", way: [[1, 0], [1, 1]] },
+    { from: "standby", to: "standbyPump", way: [[3, 0], [3, 1]] },
+    { from: "mainPump", to: "line", way: [[1, 1], [1, 2]] },
+    { from: "standbyPump", to: "line", way: [[3, 1], [3, 2]] },
+    { from: "line", to: "spoilers", way: [[0, 2], [0, 3]] },
+    { from: "line", to: "flaps", way: [[1, 2], [1, 3]], contact: priority("priorityFlaps") },
+    { from: "line", to: "brakes", way: [[2, 2], [2, 3]], contact: priority("priorityBrakes") },
+    { from: "line", to: "gearLine", way: [[3.5, 2], [3.5, 3]], contact: {
+      id: "sensing",
+      name: "Sensing valve",
+      kind: "valve",
+      passes: (now2) => on(now2("HYD_SENSING_OPEN")),
+      about: "Shuts when the pressure falls, so that gear and steering cannot take it from flaps, brakes and roll spoilers.",
+      rows: [["Position", (now2) => on(now2("HYD_SENSING_OPEN")) ? "Open" : "Shut"]]
+    } },
+    { from: "gearLine", to: "legs", way: [[3, 3], [3, 4]] },
+    { from: "gearLine", to: "steering", way: [[4, 3], [4, 4]] },
+    { from: "gearLine", to: "park", way: [[3.5, 3], [3.5, 5]] },
+    { from: "aux", to: "handPump", way: [[0, 5], [1, 5]] },
+    { from: "handPump", to: "park", way: [[1, 5], [3.5, 5]] },
+    { from: "handPump", to: "legs", way: [[1.28, 5], [1.28, 4], [3, 4]] }
+  ];
+  var hydraulics = {
+    columns: 5,
+    rows: 6,
+    flows: true,
+    words: ["Pressure", "Ready", "No pressure"],
+    parts: parts3,
+    wires: wires6
   };
 
   // src/pages/index.ts
@@ -1047,25 +1955,25 @@
       id: "fuel",
       name: "Fuel",
       icon: ["M12 3 C16 9 18 12 18 15 A6 6 0 0 1 6 15 C6 12 8 9 12 3 Z"],
-      waiting: "tanks, pumps, valves and the flow to each engine"
+      scheme: fuel
     },
     {
       id: "hydraulics",
       name: "Hydraulics",
       icon: ["M7 3 L17 3 L17 12 L7 12 Z", "M12 12 L12 21", "M8 21 L16 21", "M7 8 L17 8"],
-      waiting: "pumps, pressures, and what they move"
+      scheme: hydraulics
     },
     {
       id: "air",
       name: "Air",
       icon: ["M3 9 L14 9 A3 3 0 1 0 11 6", "M3 14 L18 14 A3 3 0 1 1 15 17"],
-      waiting: "bleed air, packs, cabin pressure and temperatures"
+      scheme: air
     },
     {
       id: "engines",
       name: "Engines",
       icon: ["M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9", "M12 9 L12 2", "M12 15 L12 22", "M9 12 L2 12", "M15 12 L22 12"],
-      waiting: "both engines, their control units and propellers"
+      scheme: engines
     },
     { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] }
   ];
@@ -1087,7 +1995,7 @@
     still: ["The values stand still", "The sim is paused, or the aircraft's systems have stopped."],
     running: void 0
   };
-  var LEGEND = [["live", "Live"], ["ready", "Ready"], ["dead", "No power"], ["fault", "Fault"]];
+  var LEGEND = ["live", "ready", "dead", "fault"];
   var icon = (paths) => h("svg", { viewBox: "0 0 24 24", style: size(38) }, paths.map((d) => h("path", { d })));
   var Frame = class {
     constructor() {
@@ -1106,7 +2014,7 @@
     view(wide, high, now2, pulse) {
       const lying = wide >= high, scale = wide / (lying ? LYING : STANDING), notice = this.page.scheme && NOTICES[pulse];
       const sheet = { wide: Math.round(wide / scale), high: Math.round(high / scale) };
-      const room = {
+      const room2 = {
         wide: sheet.wide - (lying ? RAIL : 0),
         high: sheet.high - BAR - DOCK - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0)
       };
@@ -1128,31 +2036,28 @@
           h("div", { class: "title" }, h("h1", {}, this.page.name), this.page.scheme && h(
             "div",
             { class: "legend" },
-            LEGEND.map(([kind, word]) => h("span", {}, h(
-              "svg",
-              { viewBox: "-14 -14 28 28", style: size(28) },
-              mark(kind === "fault" ? "live" : kind, kind === "fault", 0, 0)
-            ), word))
+            LEGEND.map((kind, i) => {
+              var _a;
+              return h("span", {}, h(
+                "svg",
+                { viewBox: "-14 -14 28 28", style: size(28) },
+                mark(kind === "fault" ? "live" : kind, kind === "fault", 0, 0)
+              ), (_a = this.page.scheme.words[i]) != null ? _a : "Fault");
+            })
           )),
           notice && h("div", { class: "notice " + pulse }, h(
             "svg",
             { viewBox: "-16 -16 32 32", style: size(44) },
             mark("ready", pulse === "never", 0, 0)
           ), h("div", {}, h("strong", {}, notice[0]), h("span", {}, notice[1]))),
-          h("div", { class: "page", style: `height:${room.high}px` }, this.inside(room, now2, pulse === "never"))
+          h("div", { class: "page", style: `height:${room2.high}px` }, this.inside(room2, now2, pulse === "never"))
         )
       );
     }
-    inside(room, now2, blind) {
-      const { scheme, waiting, name } = this.page;
-      if (waiting) return [h(
-        "div",
-        { class: "waiting" },
-        h("h2", {}, `${name} is not connected yet`),
-        h("p", {}, `This page will show ${waiting}.`)
-      )];
+    inside(room2, now2, blind) {
+      const { scheme } = this.page;
       if (!scheme) return [aircraft(this.dirt)];
-      return [picture(scheme, room, now2, blind, this.open), this.told(scheme, now2, blind)];
+      return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
     told(scheme, now2, blind) {
@@ -1222,8 +2127,8 @@
   }
 
   // src/app.ts
-  var NAME = "Do328Systems";
-  var HOME = `coui://html_ui/efb_ui/efb_apps/${NAME}/`;
+  var NAME2 = "Do328Systems";
+  var HOME = `coui://html_ui/efb_ui/efb_apps/${NAME2}/`;
   var MODELS = ["328"];
   var PAUSE = 100;
   var TRIES = 300;
@@ -1270,7 +2175,7 @@
         // sleep: it is kept when somebody leaves it
         this.available = Subject.create(true);
         this.name = "Do 328 systems";
-        this.internalName = NAME;
+        this.internalName = NAME2;
         this.icon = HOME + "icon.svg";
         this.compatibleAircraftModels = MODELS;
         this.favoriteIndex = -1;
@@ -1286,7 +2191,7 @@
       /** The choice of the last flight counts even when nobody opens the app. */
       async install() {
         setDirt(storedDirt());
-        await window.EFB_API.loadCss(HOME + NAME + ".css");
+        await window.EFB_API.loadCss(HOME + NAME2 + ".css");
       }
       get unitsSettingsManager() {
         return this.units;
