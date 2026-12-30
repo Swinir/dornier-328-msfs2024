@@ -21,6 +21,225 @@
   };
   var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
+  // src/kit/tree.ts
+  function flat(children, into = []) {
+    for (const child of children) {
+      if (Array.isArray(child)) flat(child, into);
+      else if (child || child === "") into.push(child);
+    }
+    return into;
+  }
+  function h(tag, attributes = {}, ...children) {
+    const kept = {};
+    for (const [name, value] of Object.entries(attributes)) {
+      if (value !== void 0 && value !== false) kept[name] = String(value);
+    }
+    return { tag, attributes: kept, children: flat(children) };
+  }
+  var SVG = "http://www.w3.org/2000/svg";
+  function make(node, inside) {
+    if (typeof node === "string") return document.createTextNode(node);
+    const drawn = node.tag === "svg" || inside.namespaceURI === SVG;
+    const made = drawn ? document.createElementNS(SVG, node.tag) : document.createElement(node.tag);
+    for (const [name, value] of Object.entries(node.attributes)) made.setAttribute(name, value);
+    for (const child of node.children) made.appendChild(make(child, made));
+    return made;
+  }
+  function change(parent, element, old, next) {
+    if (typeof old === "string" || typeof next === "string" || old.tag !== next.tag) {
+      if (old === next) return;
+      if (typeof old === "string" && typeof next === "string") element.nodeValue = next;
+      else parent.replaceChild(make(next, parent), element);
+      return;
+    }
+    const target = element;
+    for (const name of Object.keys(old.attributes)) if (!(name in next.attributes)) target.removeAttribute(name);
+    for (const [name, value] of Object.entries(next.attributes)) {
+      if (old.attributes[name] !== value) target.setAttribute(name, value);
+    }
+    const shared = Math.min(old.children.length, next.children.length);
+    while (target.childNodes.length > next.children.length) target.removeChild(target.lastChild);
+    for (let i = 0; i < shared; i++) change(target, target.childNodes[i], old.children[i], next.children[i]);
+    for (const child of next.children.slice(shared)) target.appendChild(make(child, target));
+  }
+  var Shown = class {
+    constructor(place) {
+      this.place = place;
+    }
+    show(next) {
+      if (this.last) change(this.place, this.place.firstChild, this.last, next);
+      else this.place.appendChild(make(next, this.place));
+      this.last = next;
+    }
+  };
+  function pressed(target) {
+    var _a;
+    for (let at = target; at; at = at.parentNode) {
+      const name = (_a = at.getAttribute) == null ? void 0 : _a.call(at, "data-press");
+      if (name) return name;
+    }
+    return void 0;
+  }
+
+  // src/pages/probe.ts
+  var SEEN = {
+    SEEN_PITCH: ["A:PLANE PITCH DEGREES", "degrees"],
+    SEEN_BANK: ["A:PLANE BANK DEGREES", "degrees"],
+    SEEN_PITCH_REF: ["A:AUTOPILOT PITCH HOLD REF", "degrees"],
+    SEEN_BANK_REF: ["A:AUTOPILOT BANK HOLD REF", "degrees"],
+    SEEN_MASTER: ["A:AUTOPILOT MASTER", "bool"],
+    SEEN_PITCH_HOLD: ["A:AUTOPILOT PITCH HOLD", "bool"],
+    SEEN_BANK_HOLD: ["A:AUTOPILOT BANK HOLD", "bool"],
+    SEEN_LEVELER: ["A:AUTOPILOT WING LEVELER", "bool"],
+    SEEN_TRIM: ["A:ELEVATOR TRIM POSITION", "degrees"],
+    SEEN_ELEVATOR: ["A:ELEVATOR POSITION", "percent"],
+    SEEN_AILERON: ["A:AILERON POSITION", "percent"],
+    SEEN_YOKE_Y: ["A:YOKE Y POSITION", "percent"],
+    SEEN_YOKE_X: ["A:YOKE X POSITION", "percent"],
+    SEEN_RATE: ["A:SIMULATION RATE", "number"],
+    SEEN_SPEED: ["A:AIRSPEED INDICATED", "knots"],
+    SEEN_HEIGHT: ["A:INDICATED ALTITUDE", "feet"]
+  };
+  var KEYS = [
+    "AP_MASTER",
+    "AUTOPILOT_ON",
+    "AUTOPILOT_OFF",
+    "AUTOPILOT_DISENGAGE_TOGGLE",
+    "AUTO_THROTTLE_TO_GA"
+  ];
+  var WAYS = ["Off", "1 Variables", "2 Event", "3 Holds", "4 Managed"];
+  var ENDS = [
+    "Off",
+    "Autopilot did not come on",
+    "Somebody else took it off",
+    "Let go: beyond 25\xB0 or 45\xB0",
+    "Only in the air"
+  ];
+  var PITCHES = [-3, 0, 5, 8];
+  var BANKS = [-20, 0, 20, 30];
+  var signed = (value, digits = 1) => {
+    const text = value.toFixed(digits);
+    return Number(text) === 0 ? text.replace("-", "") : value > 0 ? "+" + text : text.replace("-", "\u2212");
+  };
+  var own = (name, value) => ({ variable: "L:DO328_PROBE_" + name, unit: "number", value });
+  function probeOrder(name, now2) {
+    var _a;
+    const [, what, value] = (_a = /^probe-(\w+)-(-?\d+)$/.exec(name)) != null ? _a : [], number = Number(value), runs = now2("PROBE_WAY") > 0;
+    if (what === "way") return number === 0 || !runs ? own("WAY", number) : void 0;
+    if (what === "turn_pitch" || what === "turn_bank") return own(what.toUpperCase(), number);
+    if (!runs) return void 0;
+    if (what === "pitch" || what === "bank") return own(what.toUpperCase(), number);
+    return what === "trim" ? own("TRIM", now2("PROBE_TRIM") + number) : void 0;
+  }
+  var HEADS = ["Asked", "Is", "Sim\u2019s ref", "There after", "Beyond", "Swing"];
+  function angle(name, now2) {
+    const read = (what) => now2(`PROBE_${name}_${what}`), there = read("REACHED");
+    return [
+      signed(now2("PROBE_" + name)),
+      signed(-now2("SEEN_" + name)),
+      signed(-now2(`SEEN_${name}_REF`)),
+      there < 0 ? `not in ${read("GONE").toFixed(0)} s` : there.toFixed(1) + " s",
+      read("OVER").toFixed(1),
+      read("SWING").toFixed(1)
+    ];
+  }
+  function tried(now2) {
+    var _a, _b;
+    if (Math.max(now2("PROBE_PITCH_GONE"), now2("PROBE_BANK_GONE")) < 1) return void 0;
+    const way2 = now2("PROBE_WAY"), pick = (name) => angle(name, now2).filter((_, i) => i !== 2);
+    return [
+      way2 ? (_a = WAYS[way2]) != null ? _a : "?" : (_b = ENDS[now2("PROBE_END")]) != null ? _b : "?",
+      pick("PITCH").join(" | "),
+      pick("BANK").join(" | "),
+      `${now2("PROBE_SLOWEST").toFixed(0)}/s, \xD7${now2("SEEN_RATE")}`
+    ];
+  }
+  var table = (heads, rows, kind = "") => h(
+    "table",
+    { class: kind },
+    h("tr", {}, heads.map((one) => h("th", {}, one))),
+    rows.map((row2) => h("tr", {}, row2.map((one) => h("td", {}, one))))
+  );
+  function facts(now2) {
+    const yes2 = (name) => now2(name) > 0.5 ? "on" : "off", percent2 = (name) => signed(now2(name), 0) + "%";
+    const heard2 = now2("KEY_HEARD") > 0 ? KEYS.map((key) => [key, now2("KEY_" + key)]).filter(([, times]) => times).map(([key, times]) => `${key} \xD7${times}`).join(", ") || "none yet" : "the tablet cannot listen";
+    return [
+      ["Sim\u2019s autopilot", `${yes2("SEEN_MASTER")}; pitch hold ${yes2("SEEN_PITCH_HOLD")}, bank hold ${yes2("SEEN_BANK_HOLD")}, wing leveler ${yes2("SEEN_LEVELER")}`],
+      ["Switched by others", now2("PROBE_OTHERS").toFixed(0) + " times"],
+      ["Keys heard", heard2],
+      ["Trim", `${signed(now2("SEEN_TRIM"), 2)}\xB0, away from ours by ${signed(now2("PROBE_TRIM_AWAY"), 2)}\xB0`],
+      ["Yoke", `pitch ${percent2("SEEN_YOKE_Y")}, roll ${percent2("SEEN_YOKE_X")}`],
+      ["Surfaces", `elevator ${percent2("SEEN_ELEVATOR")}, aileron ${percent2("SEEN_AILERON")}`],
+      ["Pictures a second", `${now2("PROBE_PICTURES").toFixed(0)}, slowest ${now2("PROBE_SLOWEST").toFixed(0)}; time ${"\xD7" + now2("SEEN_RATE")}`],
+      ["Flight", `${now2("SEEN_SPEED").toFixed(0)} kt, ${now2("SEEN_HEIGHT").toFixed(0)} ft`]
+    ];
+  }
+  function probe(now2, tries) {
+    var _a, _b;
+    const way2 = now2("PROBE_WAY");
+    const button4 = (name, text, chosen = false) => {
+      const may = probeOrder(name, now2) !== void 0;
+      return h("div", {
+        class: "do" + (may ? "" : " off") + (chosen ? " now" : ""),
+        role: "button",
+        "aria-disabled": String(!may),
+        "data-press": may && name
+      }, text);
+    };
+    const row2 = (name, ...buttons) => h("div", { class: "thing" }, h(
+      "div",
+      { class: "what" },
+      h("strong", {}, name)
+    ), buttons);
+    const targets = (what, values) => values.map((value) => button4(
+      `probe-${what}-${value}`,
+      signed(value, 0) + "\xB0",
+      way2 > 0 && Math.abs(now2("PROBE_" + what.toUpperCase()) - value) < 0.01
+    ));
+    const turn = (what) => {
+      const turned = now2("PROBE_TURN_" + what.toUpperCase()) > 0;
+      return button4(`probe-turn_${what}-${turned ? 0 : 1}`, `${what === "pitch" ? "Pitch" : "Bank"} ${turned ? "turned" : "as is"}`, turned);
+    };
+    return h(
+      "div",
+      { class: "probe" },
+      h(
+        "div",
+        { class: "orders" },
+        row2("Steer", ...[1, 2].map((one) => button4("probe-way-" + one, WAYS[one], one === way2))),
+        row2("", ...[3, 4].map((one) => button4("probe-way-" + one, WAYS[one], one === way2))),
+        row2("", button4("probe-way-0", "Let go")),
+        row2("Pitch", ...targets("pitch", PITCHES)),
+        row2("Bank", ...targets("bank", BANKS)),
+        row2("Trim", button4("probe-trim--1", "\u22121\xB0"), button4("probe-trim-1", "+1\xB0")),
+        row2("Sign", turn("pitch"), turn("bank"))
+      ),
+      h(
+        "div",
+        { class: "measured" },
+        h("h3", {}, way2 > 0 ? "Steers: " + ((_a = WAYS[way2]) != null ? _a : "?") : (_b = ENDS[now2("PROBE_END")]) != null ? _b : "?"),
+        table(["", ...HEADS], [["Pitch", ...angle("PITCH", now2)], ["Bank", ...angle("BANK", now2)]], "angles"),
+        table(["", ""], facts(now2), "facts"),
+        h("h3", {}, "Tries before"),
+        table(["", "Pitch", "Bank", "Pictures"], tries, "tries")
+      )
+    );
+  }
+
+  // src/keys.ts
+  var heard = {};
+  function listen() {
+    if (typeof RegisterViewListener === "undefined" || typeof Coherent === "undefined") return;
+    RegisterViewListener("JS_LISTENER_KEYEVENT", () => {
+      Coherent.on("keyIntercepted", (key) => {
+        var _a;
+        heard["KEY_" + key] = ((_a = heard["KEY_" + key]) != null ? _a : 0) + 1;
+      });
+      for (const key of KEYS) Coherent.call("INTERCEPT_KEY_EVENT", key, 0);
+      heard.KEY_HEARD = 1;
+    });
+  }
+
   // src/pages/electrics/breakers.json
   var breakers_default = {
     about: "Written by tools/make_tablet_breakers.py. Bus, place, name, amperes, variable.",
@@ -229,7 +448,7 @@
   var psi = (value) => plain(value) + " psi";
   var fine = (value) => plain(value, 1) + " psi";
   var feet = (value) => plain(value) + " ft";
-  var angle = (value) => plain(value) + "\xB0";
+  var angle2 = (value) => plain(value) + "\xB0";
   var yes = (value) => on(value) ? "Yes" : "No";
 
   // src/kit/breakers.ts
@@ -297,69 +516,9 @@
   }, 0) / 1e3 * size2;
   var fitting = (text, size2, room2) => Math.min(size2, Math.floor(size2 * room2 / long(text, size2)));
 
-  // src/kit/tree.ts
-  function flat(children, into = []) {
-    for (const child of children) {
-      if (Array.isArray(child)) flat(child, into);
-      else if (child || child === "") into.push(child);
-    }
-    return into;
-  }
-  function h(tag, attributes = {}, ...children) {
-    const kept = {};
-    for (const [name, value] of Object.entries(attributes)) {
-      if (value !== void 0 && value !== false) kept[name] = String(value);
-    }
-    return { tag, attributes: kept, children: flat(children) };
-  }
-  var SVG = "http://www.w3.org/2000/svg";
-  function make(node, inside) {
-    if (typeof node === "string") return document.createTextNode(node);
-    const drawn = node.tag === "svg" || inside.namespaceURI === SVG;
-    const made = drawn ? document.createElementNS(SVG, node.tag) : document.createElement(node.tag);
-    for (const [name, value] of Object.entries(node.attributes)) made.setAttribute(name, value);
-    for (const child of node.children) made.appendChild(make(child, made));
-    return made;
-  }
-  function change(parent, element, old, next) {
-    if (typeof old === "string" || typeof next === "string" || old.tag !== next.tag) {
-      if (old === next) return;
-      if (typeof old === "string" && typeof next === "string") element.nodeValue = next;
-      else parent.replaceChild(make(next, parent), element);
-      return;
-    }
-    const target = element;
-    for (const name of Object.keys(old.attributes)) if (!(name in next.attributes)) target.removeAttribute(name);
-    for (const [name, value] of Object.entries(next.attributes)) {
-      if (old.attributes[name] !== value) target.setAttribute(name, value);
-    }
-    const shared = Math.min(old.children.length, next.children.length);
-    while (target.childNodes.length > next.children.length) target.removeChild(target.lastChild);
-    for (let i = 0; i < shared; i++) change(target, target.childNodes[i], old.children[i], next.children[i]);
-    for (const child of next.children.slice(shared)) target.appendChild(make(child, target));
-  }
-  var Shown = class {
-    constructor(place) {
-      this.place = place;
-    }
-    show(next) {
-      if (this.last) change(this.place, this.place.firstChild, this.last, next);
-      else this.place.appendChild(make(next, this.place));
-      this.last = next;
-    }
-  };
-  function pressed(target) {
-    var _a;
-    for (let at = target; at; at = at.parentNode) {
-      const name = (_a = at.getAttribute) == null ? void 0 : _a.call(at, "data-press");
-      if (name) return name;
-    }
-    return void 0;
-  }
-
   // src/kit/draw.ts
   var LONG = 19;
-  var SEEN = 4;
+  var SEEN2 = 4;
   var REACH = 32;
   var NAME = 23;
   var points = (spots) => spots.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
@@ -417,7 +576,7 @@
   }
   function contact(one, corners, power, now2, blind, picked) {
     var _a, _b, _c;
-    const { at: [x, y], long: long2, level } = middle(corners, (_a = one.leg) != null ? _a : 0), HALF = Math.min(LONG, long2 / 2 - SEEN);
+    const { at: [x, y], long: long2, level } = middle(corners, (_a = one.leg) != null ? _a : 0), HALF = Math.min(LONG, long2 / 2 - SEEN2);
     const closed = !blind && one.passes(now2);
     const place = (along, aside) => level ? [x + along, y + aside] : [x + aside, y + along];
     if (blind) {
@@ -1084,7 +1243,7 @@
     ["Charge of the pack", (now2) => percent(now2(`PACK_${key}_CHARGE`))]
   ];
   var FEEDS = ["Nothing", "Main bus 1", "Main bus 2", "TRU"];
-  var WAYS = ["Nothing", "Bus 1", "Essential bus"];
+  var WAYS2 = ["Nothing", "Bus 1", "Essential bus"];
   var parts = [
     generator(0),
     battery(1),
@@ -1153,7 +1312,7 @@
       about: "Controls of the hydraulics.",
       more: [["Fed by", (now2) => {
         var _a;
-        return (_a = WAYS[now2("DC_HYD_SUB_FEED")]) != null ? _a : WAYS[0];
+        return (_a = WAYS2[now2("DC_HYD_SUB_FEED")]) != null ? _a : WAYS2[0];
       }]]
     }),
     bus({
@@ -1573,11 +1732,11 @@
         about: "Six blades that turn in the hub. A governor holds the speed with oil; without oil they go into the wind.",
         read: (now2) => ({
           power: np(now2) > TURNS ? "live" : "dead",
-          values: [on(of("FEATHERED")(now2)) ? "Feathered" : angle(blade(now2))],
+          values: [on(of("FEATHERED")(now2)) ? "Feathered" : angle2(blade(now2))],
           fault: on(of("PROP_LOW")(now2)) ? "Oil low" : void 0
         }),
         rows: [
-          ["Blades at", (now2) => angle(blade(now2))],
+          ["Blades at", (now2) => angle2(blade(now2))],
           ["Feathered", (now2) => yes(of("FEATHERED")(now2))],
           ["Governor's oil", (now2) => psi(governor(now2))],
           ["MAN FEATHER", button2("FEATHER_" + name, "In", "Out")],
@@ -1901,7 +2060,7 @@
     rows,
     read: (now2) => ({ power: live(now2) ? "live" : "dead", values: values(now2), fault: fault(now2) })
   });
-  var flap = (side) => (now2) => angle(now2("HYD_FLAP_" + side));
+  var flap = (side) => (now2) => angle2(now2("HYD_FLAP_" + side));
   var LEGS = [["Nose", "HYD_LEG_NOSE"], ["Left", "HYD_LEG_LH"], ["Right", "HYD_LEG_RH"]];
   function legs(now2) {
     const out = LEGS.map(([, name]) => now2(name));
@@ -2166,7 +2325,8 @@
       name: "Ground",
       icon: ["M3 8 L14 8 L14 17 L3 17 Z", "M14 11 L18 11 L21 14 L21 17 L14 17", "M7 17 L7 20", "M17 17 L17 20"]
     },
-    { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] }
+    { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] },
+    { id: "probe", name: "Probe", icon: ["M3 12 L9 12 L12 4 L15 20 L18 12 L21 12"] }
   ];
 
   // src/frame.ts
@@ -2193,14 +2353,21 @@
       this.dirt = 0;
       this.page = PAGES[0];
       this.called = {};
+      /** The last tries of the probe. */
+      this.tries = [];
     }
     /** Takes a tap on what is called `name`. Gives what the simulator is to be told, if anything. */
     press(name, now2) {
+      var _a;
       const page = PAGES.find((one) => "page-" + one.id === name);
       if (page) [this.page, this.open] = [page, void 0];
       else if (name.startsWith("dirt")) {
         this.dirt = name === "dirt1" ? 1 : 0;
         return { variable: "L:" + DIRT, unit: "number", value: this.dirt };
+      } else if (name.startsWith("probe-")) {
+        const given = probeOrder(name, now2), last = given && tried(now2);
+        if (last && last.join() !== ((_a = this.tries[0]) == null ? void 0 : _a.join())) this.tries = [last, ...this.tries].slice(0, 7);
+        return given;
       } else if (name.startsWith("do-")) {
         const given = order(name, now2);
         if (given) this.called[name.slice(3)] = now2("GROUND_TIME");
@@ -2210,7 +2377,9 @@
     }
     /** The app on a glass of this many pixels. */
     view(wide, high, now2, pulse) {
-      const lying = wide >= high, scale = wide / (lying ? LYING : STANDING), notice = this.page.scheme && NOTICES[pulse];
+      const lying = wide >= high, scale = wide / (lying ? LYING : STANDING);
+      const told = this.page.scheme || this.page.id === "probe";
+      const notice = told ? NOTICES[pulse] : void 0;
       const sheet = { wide: Math.round(wide / scale), high: Math.round(high / scale) };
       const room2 = {
         wide: sheet.wide - (lying ? RAIL : 0),
@@ -2254,6 +2423,7 @@
     }
     inside(room2, now2, blind) {
       const { scheme } = this.page;
+      if (this.page.id === "probe") return [probe(now2, this.tries)];
       if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
@@ -2316,8 +2486,9 @@
   // src/sim.ts
   var KEY = "do328.dirt";
   var now = (name) => {
-    var _a;
-    const [variable, unit] = (_a = GIVEN[name]) != null ? _a : ["L:DO328_" + name, "number"];
+    var _a, _b, _c;
+    if (name.startsWith("KEY_")) return (_a = heard[name]) != null ? _a : 0;
+    const [variable, unit] = (_c = (_b = GIVEN[name]) != null ? _b : SEEN[name]) != null ? _c : ["L:DO328_" + name, "number"];
     return SimVar.GetSimVarValue(variable, unit) || 0;
   };
   var storedDirt = () => GetStoredData(KEY) === "1" ? 1 : 0;
@@ -2413,4 +2584,5 @@
     }
   }
   signIn(TRIES);
+  listen();
 })();

@@ -2,6 +2,7 @@
  * msfssdk, Microsoft's library. The library of the tablet's own app classes comes only with the simulator's samples, so
  * this keeps to what it asks of an app, and brings nothing with it. The contract:
  * https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/efb-api/classes/class-app/ */
+import { listen } from "./keys.ts";
 import { Screen } from "./screen.ts";
 import { give, now, setDirt, storedDirt } from "./sim.ts";
 
@@ -98,3 +99,4 @@ function signIn(tries: number): void {
   }
 }
 signIn(TRIES);
+listen();

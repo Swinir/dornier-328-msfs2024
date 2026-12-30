@@ -12,6 +12,7 @@ mod fuel;
 mod hydraulics;
 mod lines;
 mod places;
+mod probe;
 mod reads;
 mod resets;
 mod supplies;
@@ -37,6 +38,7 @@ struct Running {
     engines: engines::Link,
     fuel: fuel::Link,
     air: air::Link,
+    probe: probe::Probe,
 }
 
 impl Running {
@@ -57,11 +59,13 @@ impl Running {
             engines: engines::Link::new(vars),
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
+            probe: probe::Probe::new(vars),
         }
     }
 
     /// `DO328_SYSTEMS_STEPS` counts the steps since the start: the sign that the module runs.
     fn update(&mut self, vars: &mut impl Vars, seconds: f64) {
+        self.probe.picture(vars, seconds);
         let due = self.clock.due(seconds);
         if due == 0 {
             self.hydraulics.hold(vars, seconds);

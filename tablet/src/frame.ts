@@ -8,6 +8,7 @@ import { h, type Node } from "./kit/tree.ts";
 import { aircraft, DIRT, type Dirt } from "./pages/aircraft.ts";
 import { ground, order, type Order } from "./pages/ground.ts";
 import { type Page, PAGES } from "./pages/index.ts";
+import { probe, probeOrder, tried } from "./pages/probe.ts";
 
 /** The app is drawn on a sheet this wide lying, this wide standing, and then scaled to the glass. */
 const LYING = 1400, STANDING = 980;
@@ -32,6 +33,8 @@ export class Frame {
   private page: Page = PAGES[0];
   private open?: string;
   private readonly called: Record<string, number> = {};
+  /** The last tries of the probe. */
+  private tries: readonly (readonly string[])[] = [];
 
   /** Takes a tap on what is called `name`. Gives what the simulator is to be told, if anything. */
   press(name: string, now: Now): Order | undefined {
@@ -40,6 +43,10 @@ export class Frame {
     else if (name.startsWith("dirt")) {
       this.dirt = name === "dirt1" ? 1 : 0;
       return { variable: "L:" + DIRT, unit: "number", value: this.dirt };
+    } else if (name.startsWith("probe-")) {
+      const given = probeOrder(name, now), last = given && tried(now);
+      if (last && last.join() !== this.tries[0]?.join()) this.tries = [last, ...this.tries].slice(0, 7);
+      return given;
     } else if (name.startsWith("do-")) {
       const given = order(name, now);
       if (given) this.called[name.slice(3)] = now("GROUND_TIME");
@@ -50,7 +57,9 @@ export class Frame {
 
   /** The app on a glass of this many pixels. */
   view(wide: number, high: number, now: Now, pulse: Pulse): Node {
-    const lying = wide >= high, scale = wide / (lying ? LYING : STANDING), notice = this.page.scheme && NOTICES[pulse];
+    const lying = wide >= high, scale = wide / (lying ? LYING : STANDING);
+    const told = this.page.scheme || this.page.id === "probe";
+    const notice = told ? NOTICES[pulse] : undefined;
     const sheet = { wide: Math.round(wide / scale), high: Math.round(high / scale) };
     const room = { wide: sheet.wide - (lying ? RAIL : 0),
       high: sheet.high - BAR - DOCK - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0) };
@@ -70,6 +79,7 @@ export class Frame {
 
   private inside(room: { wide: number; high: number }, now: Now, blind: boolean): readonly (Node | undefined)[] {
     const { scheme } = this.page;
+    if (this.page.id === "probe") return [probe(now, this.tries)];
     if (!scheme) return [this.page.id === "ground" ? ground(room, now, this.called) : aircraft(this.dirt)];
     return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
   }

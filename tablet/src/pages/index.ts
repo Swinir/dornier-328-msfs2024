@@ -30,4 +30,5 @@ export const PAGES: readonly Page[] = [
   { id: "ground", name: "Ground",
     icon: ["M3 8 L14 8 L14 17 L3 17 Z", "M14 11 L18 11 L21 14 L21 17 L14 17", "M7 17 L7 20", "M17 17 L17 20"] },
   { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] },
+  { id: "probe", name: "Probe", icon: ["M3 12 L9 12 L12 4 L15 20 L18 12 L21 12"] },
 ];

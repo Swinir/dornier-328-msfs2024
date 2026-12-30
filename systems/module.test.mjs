@@ -112,3 +112,18 @@ test("the air runs in it: the cabin has its pressure high up, and a dead pitot h
   assert.equal(own.DO328_ICE_PITOT_LH_FAIL, 1);
   assert.ok(events.some(one => one[1] === 26 && one[2] === 0));
 });
+
+test("the probe: the pitch goes out as an event with its sign, and the bank is written in every picture", () => {
+  const { own, given, events, init, update } = load({ "PLANE PITCH DEGREES": 0, "PLANE BANK DEGREES": 0,
+    "AUTOPILOT MASTER": 0, "SIM ON GROUND": 0, "AUTOPILOT PITCH HOLD REF": 0, "AUTOPILOT BANK HOLD REF": 0 });
+  init(1n, 0), own.DO328_PROBE_WAY = 2, update(1n, 0.02);
+  assert.ok(events.some(([name]) => name === "AUTOPILOT_ON"));
+  given["AUTOPILOT MASTER"] = 1, own.DO328_PROBE_PITCH = 5, own.DO328_PROBE_BANK = -20;
+  for (let i = 0; i < 500; i++) {
+    given["AUTOPILOT BANK HOLD REF"] = 99, update(1n, 0.02);
+    assert.notEqual(given["AUTOPILOT BANK HOLD REF"], 99);
+  }
+  // nose up is negative for the simulator, left bank positive
+  assert.deepEqual(events.filter(([name]) => name === "AP_PITCH_REF_SET").at(-1), ["AP_PITCH_REF_SET", -4096]);
+  assert.equal(given["AUTOPILOT BANK HOLD REF"], 20);
+});

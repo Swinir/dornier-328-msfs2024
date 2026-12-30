@@ -27,7 +27,7 @@ fn stand(sim: &Fake, place: usize) {
     }
 }
 
-fn bleeds(sim: &Fake) -> Vec<Vec<u32>> {
+fn bleeds(sim: &Fake) -> Vec<Vec<i32>> {
     sim.events
         .iter()
         .filter(|(name, _)| name == "ENGINE_BLEED_AIR_SOURCE_SET")

@@ -1,8 +1,10 @@
 /** What the app reads from the simulator and writes to it: our variables L:DO328_..., those of its own that the page
  * for the ground names, orders, and the settings that the simulator stores for apps. */
+import { heard } from "./keys.ts";
 import type { Now } from "./kit/scheme.ts";
 import { DIRT, type Dirt } from "./pages/aircraft.ts";
 import { GIVEN, type Order } from "./pages/ground.ts";
+import { SEEN } from "./pages/probe.ts";
 
 declare const SimVar: {
   GetSimVarValue(name: string, unit: string): number | null;
@@ -15,7 +17,8 @@ declare function SetStoredData(key: string, value: string): unknown;
 const KEY = "do328.dirt";
 
 export const now: Now = name => {
-  const [variable, unit] = GIVEN[name] ?? ["L:DO328_" + name, "number"];
+  if (name.startsWith("KEY_")) return heard[name] ?? 0;
+  const [variable, unit] = GIVEN[name] ?? SEEN[name] ?? ["L:DO328_" + name, "number"];
   return SimVar.GetSimVarValue(variable, unit) || 0;
 };
 

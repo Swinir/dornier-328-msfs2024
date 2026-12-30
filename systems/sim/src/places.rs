@@ -73,8 +73,8 @@ impl Places {
             vars.set_own(own, places[place]);
         }
         let parked = place == 0;
-        for side in 1..=SIDES.len() as u32 {
-            vars.event("ENGINE_BLEED_AIR_SOURCE_SET", &[side, u32::from(!parked)]);
+        for side in 1..=SIDES.len() as i32 {
+            vars.event("ENGINE_BLEED_AIR_SOURCE_SET", &[side, i32::from(!parked)]);
         }
         // the standby horizon; there is only an event that turns it over
         if self.caged.is_some_and(|caged| (vars.given_value(caged) > 0.5) != parked) {

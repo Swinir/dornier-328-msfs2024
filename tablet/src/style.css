@@ -151,3 +151,22 @@
 .do328 .thing .do { flex-shrink: 0; width: 132px; height: 56px; line-height: 56px; text-align: center; font-size: 23px;
   color: #ffffff; background: #34456a; }
 .do328 .thing .do.off { color: #7f8ba1; background: #18243a; }
+
+/* the probe, issue 16, task 1 */
+.do328 .orders { float: left; width: 500px; padding: 8px 0 0 20px; }
+.do328 .probe .thing .do { width: 86px; margin-left: 8px; }
+.do328 .orders .thing:nth-child(-n+3) .do { width: 180px; }
+.do328 .orders .thing:nth-child(7) .do { width: 180px; }
+.do328 .probe .thing .do.now { color: #0d1526; background: #ffffff; }
+.do328 .measured { margin-left: 550px; padding: 8px 20px 0 0; }
+.do328 .measured h3 { height: 40px; line-height: 40px; }
+.do328 .measured table { width: 100%; border-collapse: collapse; font-size: 20px; line-height: 27px; }
+.do328 .measured th { text-align: left; font-weight: normal; color: #b3bfd2; }
+.do328 .measured td { border-top: 1px solid #34456a; padding: 2px 6px 2px 0; }
+.do328 .measured .angles td { font-size: 24px; line-height: 38px; }
+.do328 .measured .facts td:first-child { width: 190px; color: #b3bfd2; }
+.do328 .measured .tries td { font-size: 17px; line-height: 24px; }
+.do328.standing .tab { width: 122px; }
+.do328.standing .orders { float: none; width: auto; padding-right: 20px; }
+.do328.standing .orders .thing { height: 62px; }
+.do328.standing .measured { margin-left: 20px; }
