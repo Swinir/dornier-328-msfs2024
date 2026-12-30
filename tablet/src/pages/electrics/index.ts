@@ -6,4 +6,5 @@ import * as direct from "./direct.ts";
 
 export const electrics: Scheme = {
   columns: 5, rows: 6, parts: [...direct.parts, ...alternating.parts], wires: [...direct.wires, ...alternating.wires],
+  words: ["Live", "Ready", "No power"],
 };

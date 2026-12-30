@@ -4,7 +4,7 @@ use do328_core::hydraulics::{Hydraulics, flaps, levels, pumps::Reason};
 /// Every result with its name behind `DO328_`, always in the same order.
 pub fn results(now: &Hydraulics) -> Vec<(&'static str, f64)> {
     let is = |state: bool| f64::from(u8::from(state));
-    let (notes, share) = (&now.notes, |litres: f64, i: usize| litres / levels::FULL[i] * 100.0);
+    let (notes, share) = (&now.notes, |litres: f64, i: usize| (litres / levels::FULL[i] * 100.0).min(100.0));
     vec![
         ("HYD_PSI", now.gauges[0]),
         ("HYD_BRAKE_PSI", now.gauges[1]),
@@ -48,5 +48,15 @@ pub fn results(now: &Hydraulics) -> Vec<(&'static str, f64)> {
         ("NWS_FAIL", is(now.gear.steering_failed)),
         ("FLAP_CTRL_FAIL", is(now.flaps.failed)),
         ("FLAP_ASYM", is(now.flaps.apart)),
+        // for the tablet: the pressures as they are, also when the gauges have no power, and what the oil moves
+        ("HYD_LINE_PSI", now.line.psi()),
+        ("HYD_GEAR_PSI", now.main.psi()),
+        ("HYD_NORMAL_PSI", now.brakes.normal.psi()),
+        ("HYD_FLAP_LH", now.flaps.at[0]),
+        ("HYD_FLAP_RH", now.flaps.at[1]),
+        ("HYD_LEG_NOSE", now.gear.at[0] * 100.0),
+        ("HYD_LEG_LH", now.gear.at[1] * 100.0),
+        ("HYD_LEG_RH", now.gear.at[2] * 100.0),
+        ("HYD_STEERING", now.gear.steering * 100.0),
     ]
 }

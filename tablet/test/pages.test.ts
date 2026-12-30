@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Frame } from "../src/frame.ts";
 import { box, middle, way } from "../src/kit/geometry.ts";
+import { fitting, long } from "../src/kit/letters.ts";
 import { subjects } from "../src/kit/scheme.ts";
 import { all, type Node, words } from "../src/kit/tree.ts";
 import { PAGES } from "../src/pages/index.ts";
@@ -49,6 +50,44 @@ test("no part covers another or a contact, lying and standing", () => {
   }
 });
 
+test("names stay large enough to read and values inside their parts, also on a standing tablet", () => {
+  for (const { scheme } of PAGES) for (const sheet of [{ wide: 1268, high: 700 }, { wide: 980, high: 1200 }]) {
+    for (const one of scheme?.parts ?? []) {
+      const { wide } = box(scheme!, sheet, one);
+      assert.ok(fitting(one.name, 23, wide - 44) >= 19, `${one.name} at ${sheet.wide}`);
+      for (const [name, values] of Object.entries(scenes)) {
+        const seen = one.read(key => values[key] ?? 0), said = seen.fault ? [seen.fault] : seen.values;
+        const needs = said.reduce((sum, value) => sum + long(value, 24), 0) + 4 * (said.length - 1);
+        assert.ok(needs <= wide - 22, `${one.name} in ${name} at ${sheet.wide}: ${said.join(" ")}`);
+      }
+    }
+  }
+});
+
+test("each system's own trouble shows on its page, and only there where it is", () => {
+  const amber = (id: string) => PAGES.find(one => one.id === id)!.scheme!.parts.map(one =>
+    [one.id, one.read(key => scenes[id][key] ?? 0).fault]).filter(([, fault]) => fault);
+  assert.deepEqual(amber("fuel"),
+    [["feeder0", "Low, 27 kg"], ["electric1", "No pressure"], ["engine1", "Filter blocked"]]);
+  assert.deepEqual(amber("hydraulics"), [["main", "Low, 40 %"], ["flaps", "Failed"], ["steering", "Failed"]]);
+  assert.deepEqual(amber("air"), [["duct0", "Leak"], ["pack1", "Too hot"], ["pressure", "Automatic control failed"]]);
+  assert.deepEqual(amber("engines"), [["control1", "Failed"]]);
+});
+
+test("a valve stops what flows, and lets it through when it is open", () => {
+  const valve = (scene: string, id: string) =>
+    pressable(view(scene, ["page-fuel"]), id).attributes.class.split(" ").slice(2, 4).join(" ");
+  assert.equal(valve("cruise", "crossfeed"), "stops");
+  assert.equal(valve("fuel", "crossfeed"), "passes live");
+  assert.equal(valve("cold", "shutOff0"), "stops");
+});
+
+test("nothing is broken on a cold aircraft: what has no power is off", () => {
+  for (const { id, scheme } of PAGES) for (const one of scheme?.parts ?? []) {
+    assert.equal(one.read(key => scenes.cold[key] ?? 0).fault, undefined, id + ": " + one.name);
+  }
+});
+
 test("cold and dark: the batteries are ready and no bus is live", () => {
   assert.deepEqual(part("cold", "bat1"), ["ready", scenes.cold.DC_HOT_1_VOLTS.toFixed(1) + " V"]);
   for (const bus of ["main1", "bus1", "essential", "ac1", "invBus1"]) assert.equal(part("cold", bus)[0], "dead", bus);
@@ -58,13 +97,13 @@ test("on the batteries the main buses hang together and the non-essential ones a
   const live = ["main1", "main2", "bus1", "bus2", "essential", "emergency", "hydraulic", "backup"];
   for (const bus of live) assert.equal(part("batteries", bus)[0], "live", bus);
   assert.equal(part("batteries", "extra1")[0], "dead");
-  assert.match(pressable(view("batteries"), "tie").attributes.class, /closed live/);
+  assert.match(pressable(view("batteries"), "tie").attributes.class, /passes live/);
 });
 
 test("on both generators everything is live but the tie, the rectifier and the ground units", () => {
   const dead = subjects(PAGES[0].scheme!).map(one => one.id).filter(id => part("generators", id)[0] === "dead");
   assert.deepEqual(dead, ["extDc", "tru", "extAc", "acTie"]);
-  assert.match(pressable(view("generators"), "tie").attributes.class, /open/);
+  assert.match(pressable(view("generators"), "tie").attributes.class, /stops/);
 });
 
 test("a fault is told in words, and pulled breakers are counted and named", () => {
@@ -86,8 +125,9 @@ test("a tap opens the details on the other side, and the next tap or the cross c
 });
 
 test("everything that can be tapped has details", () => {
-  for (const one of subjects(PAGES[0].scheme!)) assert.ok(words(view("generators", [one.id])).includes(one.about),
-    one.id);
+  for (const { id, scheme } of PAGES) for (const one of scheme ? subjects(scheme) : []) {
+    assert.ok(words(view("generators", ["page-" + id, one.id])).includes(one.about), one.id);
+  }
 });
 
 test("it says so when the systems do not run, and when they stand still", () => {
@@ -95,12 +135,6 @@ test("it says so when the systems do not run, and when they stand still", () => 
   assert.ok(words(dead).includes("The aircraft's systems do not run"));
   assert.equal(words(dead).filter(word => / (V|A|Hz)$/.test(word)).length, 0);
   assert.ok(words(view("generators", [], "still")).includes("The values stand still"));
-});
-
-test("the pages without a system say that they are not connected yet", () => {
-  for (const { id, name, waiting } of PAGES) {
-    if (waiting) assert.ok(words(view("generators", ["page-" + id])).includes(name + " is not connected yet"));
-  }
 });
 
 test("clean or dirty: the present one is marked, and a tap changes it", () => {

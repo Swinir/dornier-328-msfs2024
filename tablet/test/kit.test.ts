@@ -11,9 +11,10 @@ const part = (id: string, row: number) => ({ id, name: id, kind: "bus" as const,
   rows: [],
   read: (now: (name: string) => number) => ({ power: on(now(id)) ? "live" as const : "dead" as const,
     values: [volts(now(id))] }) });
-const scheme: Scheme = { columns: 1, rows: 2, parts: [part("up", 0), part("down", 1)], wires: [{ from: "up", to: "down",
+const scheme: Scheme = { columns: 1, rows: 2, words: ["", "", ""],
+  parts: [part("up", 0), part("down", 1)], wires: [{ from: "up", to: "down",
   way: [[0, 0], [0, 1]], contact: { id: "relay", name: "", about: "", rows: [], kind: "relay",
-    closed: now => on(now("relay")) } }] };
+    passes: now => on(now("relay")) } }] };
 const draw = (values: Record<string, number>, blind = false) =>
   picture(scheme, { wide: 200, high: 400 }, name => values[name] ?? 0, blind);
 const wires = (node: Node) =>

@@ -333,6 +333,9 @@ fn a_leak_empties_the_main_reservoir_and_the_priority_valve_saves_the_roll_spoil
     assert_eq!(scene.now.pumps.standby, Reason::Level);
     assert_eq!(scene.now.spoilers, [68.0, 0.0]);
     assert!(scene.now.levels.standby > 1.0 && scene.now.notes.quantity_low[0]);
+    // what comes back is more than the standby reservoir holds: the rest runs over into the main one
+    let [main, standby] = [scene.now.levels.main, scene.now.levels.standby];
+    assert!(standby < levels::FULL[1] + 0.1 && main > 1.0, "{main} {standby}");
     // ALL gives everybody the pressure again, and the leak the rest of the oil
     let all = scene.with(|i| i.valve = Priority::All).run(600.0);
     assert!(!all.now.roll_only && all.psi() < 500.0);

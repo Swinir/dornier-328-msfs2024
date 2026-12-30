@@ -52,6 +52,7 @@ fn air(now: &Found, all: &mut Vec<(String, f64)>) {
             (format!("PACK_{side}_FLOW"), pack.flow),
             (format!("PACK_{side}_OVHT"), sign(pack.overheat)),
             (format!("PACK_{side}_FAN_FAIL"), sign(pack.fan_failed)),
+            (format!("PACK_{side}_HEAT"), pack.compressor),
         ]);
     }
     all.extend([
@@ -60,12 +61,20 @@ fn air(now: &Found, all: &mut Vec<(String, f64)>) {
         // the words in the buttons of the fans
         ("AIR_EFIS_FAN_FAIL".into(), sign(packs.cooling_failed[0])),
         ("AIR_AVIONIC_FAN_FAIL".into(), sign(packs.cooling_failed[1])),
+        // for the tablet: the APU's air is in the ducts, the recirculation fans that run, the air from the packs
+        ("BLEED_APU".into(), sign(bleed.apu)),
+        ("FAN_REAR_RUNS".into(), sign(packs.mixing[0])),
+        ("FAN_FRONT_RUNS".into(), sign(packs.mixing[1])),
+        ("CABIN_SUPPLY_TEMP".into(), now.air.rooms.supply[0]),
+        ("COCKPIT_SUPPLY_TEMP".into(), now.air.rooms.supply[1]),
         ("CABIN_TEMP".into(), now.air.rooms.heat[0]),
         ("COCKPIT_TEMP".into(), now.air.rooms.heat[1]),
         // a dead controller leaves the backup sensor to tell the altitude: estimate
         ("CABIN_ALT".into(), if control.works { cabin.altitude() } else { backup.told[0] }),
         ("CABIN_RATE".into(), if control.works { cabin.rate } else { backup.told[1] }),
         ("CABIN_PSI".into(), cabin.difference),
+        // for the tablet: the true height, where the one above is what a sensor without power says
+        ("CABIN_HEIGHT".into(), cabin.altitude()),
         ("OUTFLOW_REAR".into(), cabin.valves[0] * 100.0),
         ("OUTFLOW_FRONT".into(), cabin.valves[1] * 100.0),
         ("CPCS_AUTO_FAIL".into(), sign(!control.works)),

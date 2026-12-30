@@ -64,6 +64,12 @@ pub fn results(now: &Fuel, inputs: &Inputs) -> Vec<(String, f64)> {
             (format!("FEED_{side}_TEMP"), now.feed_heat[i]),
             (format!("REFUEL_{side}_OPEN"), is(now.refuel.valves[i].passes())),
             (format!("REFUEL_{side}_HIGH"), is(now.refuel.full[i])),
+            // for the tablet: what is in each tank and what the engine burns, whatever the gauges say
+            (format!("TANK_{side}_INNER_KG"), inputs.tanks[i][0] / POUNDS),
+            (format!("TANK_{side}_OUTER_KG"), inputs.tanks[i][1] / POUNDS),
+            (format!("TANK_{side}_FEEDER_KG"), inputs.tanks[i][2] / POUNDS),
+            (format!("PIPE_{side}_PSI"), now.pipes[i]),
+            (format!("BURN_{side}_KGH"), inputs.flow[i] / POUNDS),
         ]);
     }
     all.extend([

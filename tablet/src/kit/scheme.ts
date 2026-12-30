@@ -8,7 +8,7 @@
 export type Now = (name: string) => number;
 export type Place = readonly [column: number, row: number];
 
-/** Live: it has power and is in use. Ready: it has power that nothing takes. Dead: no power. */
+/** Live: it has power, or something flows, and is in use. Ready: it is there and nothing takes it. Dead: nothing. */
 export type Power = "live" | "ready" | "dead";
 
 export interface Reading {
@@ -19,13 +19,16 @@ export interface Reading {
   readonly values: readonly string[];
 }
 
+/** A line of the details. */
+export type Row = readonly [label: string, value: (now: Now) => string];
+
 /** What can be tapped, and what is then told about it. */
 export interface Subject {
   readonly id: string;
   readonly name: string;
   /** What it is for, in a sentence or two. */
   readonly about: string;
-  readonly rows: readonly (readonly [label: string, value: (now: Now) => string])[];
+  readonly rows: readonly Row[];
   /** The bus whose circuit breakers are listed, as breakers.json calls it. */
   readonly breakers?: string;
 }
@@ -41,8 +44,11 @@ export interface Part extends Subject {
 }
 
 export interface Contact extends Subject {
-  readonly kind: "relay" | "breaker" | "fuse";
-  readonly closed: (now: Now) => boolean;
+  readonly kind: "relay" | "breaker" | "fuse" | "valve";
+  /** Whether it lets through what comes: a relay when it is closed, a valve when it is open. */
+  readonly passes: (now: Now) => boolean;
+  /** A valve that does not do as it was told. */
+  readonly fault?: (now: Now) => boolean;
   /** Where it sits: the leg of the wire, from 0, in whose middle it is. */
   readonly leg?: number;
 }
@@ -60,6 +66,11 @@ export interface Scheme {
   readonly rows: number;
   readonly parts: readonly Part[];
   readonly wires: readonly Wire[];
+  /** Fuel, oil and air: a wire is live only when something moves from one end to the other. Without this it is a wire
+   * under voltage, live as soon as one end is. */
+  readonly flows?: boolean;
+  /** What live, ready and dead are called on this page. */
+  readonly words: readonly [live: string, ready: string, dead: string];
 }
 
 export function subjects(scheme: Scheme): readonly Subject[] {
@@ -76,3 +87,10 @@ export const amps = (value: number): string => plain(value) + " A";
 export const percent = (value: number): string => plain(value) + " %";
 export const degrees = (value: number): string => plain(value) + " \u00b0C";
 export const hertz = (value: number): string => plain(value) + " Hz";
+export const kilos = (value: number): string => plain(value) + " kg";
+export const hourly = (value: number): string => plain(value) + " kg/h";
+export const psi = (value: number): string => plain(value) + " psi";
+export const fine = (value: number): string => plain(value, 1) + " psi";
+export const feet = (value: number): string => plain(value) + " ft";
+export const angle = (value: number): string => plain(value) + "\u00b0";
+export const yes = (value: number): string => on(value) ? "Yes" : "No";

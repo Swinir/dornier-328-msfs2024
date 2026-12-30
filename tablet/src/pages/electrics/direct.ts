@@ -1,16 +1,15 @@
 /** Direct current: generators, batteries, ground power, and the buses down to the small ones. How they hang together
  * and why is in systems/core/src/electrics.rs; the values come from systems/sim/src/writes.rs and tablet.rs. */
-import { amps, type Contact, degrees, type Now, on, type Part, percent, type Reading, volts, type Wire }
+import { amperes, isOut } from "../../kit/breakers.ts";
+import { amps, type Contact, degrees, type Now, on, type Part, percent, type Reading, volts, type Wire, yes }
   from "../../kit/scheme.ts";
-import LIST from "./breakers.json" with { type: "json" };
+import { type Side, SIDES } from "../../kit/sides.ts";
 
-const SIDES = ["LH", "RH"] as const;
 /** A battery's current, which runs both ways. */
 const flow = (one: number): string => amps(Math.abs(one)) + (one > 0.5 ? " out" : one < -0.5 ? " in" : "");
 const short = (one: number): string => one < -0.5 ? flow(one) : amps(one);
-const yes = (value: number): string => on(value) ? "Yes" : "No";
 
-function generator(side: 0 | 1): Part {
+function generator(side: Side): Part {
   const name = SIDES[side], main = side + 1;
   return {
     id: "gen" + main, name: "GEN " + name, kind: "source", at: [side * 4, 0],
@@ -104,23 +103,22 @@ export const parts: readonly Part[] = [
 ];
 
 const relay = (id: string, name: string, about: string, variable: string, more: Contact["rows"] = []): Contact => ({
-  id, name, about, kind: "relay", closed: now => on(now(variable)),
+  id, name, about, kind: "relay", passes: now => on(now(variable)),
   rows: [["Position", now => on(now(variable)) ? "Closed" : "Open"], ...more],
 });
 const fuse = (id: string, key: string, name: string): Contact => ({
-  id, name, kind: "fuse", about: "150 A. Only a mechanic replaces it.", closed: now => !on(now(`DC_${key}_FUSE_BLOWN`)),
+  id, name, kind: "fuse", about: "150 A. Only a mechanic replaces it.", passes: now => !on(now(`DC_${key}_FUSE_BLOWN`)),
   rows: [["State", now => on(now(`DC_${key}_FUSE_BLOWN`)) ? "Blown" : "Good"],
     ["Current", now => amps(now(`DC_${key}_FEED_AMPS`))]],
 });
 export function breaker(id: string, place: string, name: string, leg = 0): Contact {
-  const [, , , size, variable] = LIST.breakers.find(one => one[1] === place)!;
-  return { id, name, leg, kind: "breaker", about: `Circuit breaker ${place}, ${size} A.`,
-    closed: now => !on(now(variable)),
-    rows: [["Position", now => on(now(variable)) ? "Pulled" : "In"]] };
+  const out = isOut(place);
+  return { id, name, leg, kind: "breaker", about: `Circuit breaker ${place}, ${amperes(place)} A.`,
+    passes: now => !out(now), rows: [["Position", now => out(now) ? "Pulled" : "In"]] };
 }
 /** A relay that stands on one of several ways. */
 const choice = (id: string, name: string, about: string, variable: string, way: number, leg = 0): Contact => ({
-  id, name, about, leg, kind: "relay", closed: now => Math.round(now(variable)) === way,
+  id, name, about, leg, kind: "relay", passes: now => Math.round(now(variable)) === way,
   rows: [["Position", now => Math.round(now(variable)) === way ? "Closed" : "Open"]],
 });
 const LINE = "Joins the generator to its bus once it gives the right voltage.";

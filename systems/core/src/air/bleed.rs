@@ -72,6 +72,8 @@ pub struct Bleed {
     pub overpressure: [bool; SIDES],
     /// The loop beside the duct feels hot air.
     pub leak: [bool; SIDES],
+    /// The auxiliary power unit's air is in the ducts.
+    pub apu: bool,
     /// Kilograms a second taken from each engine for the cabin. For engine control.
     pub taken: [f64; SIDES],
     felt: [f64; SIDES],
@@ -87,6 +89,7 @@ impl Bleed {
         if apu {
             own[0] = Air { pressure: APU.1, heat: APU.2 };
         }
+        self.apu = apu;
         let fed = power.fed("E16") || power.bus(Bus::Bus2);
         self.cross.step(inputs.cross, inputs.cross, faults.has(Fault::BleedCross) || !fed, seconds);
         let joined = self.cross.open();

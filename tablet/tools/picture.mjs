@@ -10,7 +10,9 @@ import { preview } from "./preview.mjs";
 const SET = ["electrics_cold=cold", "electrics_batteries=batteries", "electrics_generators=generators",
   "electrics_trouble=trouble", "electrics_ground=ground", "electrics_details=trouble:bus1",
   "electrics_not_running=none", "electrics_standing=generators@900x1400", "details_standing=trouble:bat1@900x1400",
-  "aircraft=generators:page-aircraft:dirt1", "fuel=generators:page-fuel"];
+  "aircraft=generators:page-aircraft:dirt1", ...["fuel", "hydraulics", "air", "engines"].flatMap(page =>
+    [`${page}_cold=cold:page-${page}`, `${page}_cruise=cruise:page-${page}`, `${page}_trouble=${page}:page-${page}`,
+      `${page}_standing=${page}:page-${page}@900x1400`]), "engines_start=start:page-engines"];
 const browser = [process.env.BROWSER, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium",
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find(one => one && existsSync(one));

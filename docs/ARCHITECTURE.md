@@ -128,7 +128,7 @@ What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is igno
 | `python` | Every `tests/*_test.py`, with `python -m unittest`. |
 | `avionics` | Every `avionics/test/*.test.ts`, with Node's own test runner. Needs Node 24 or newer and nothing from npm; without Node it is left out and `ci.sh` says so, except on GitHub, where that is an error. |
 | `tablet` | Every `tablet/test/*.test.ts`, in the same way. |
-| `module` | `systems/module.test.mjs`: loads the built module with a made-up sim and runs it, and checks that it has every variable the tablet asks for. Needs Node, as above. |
+| `module` | `systems/module.test.mjs` loads the built module with a made-up sim (`systems/sim.mjs`) and runs it; `systems/scenes.test.mjs` checks that it has every variable the tablet asks for. Needs Node, as above. |
 | `systems` | `systems/test.sh`: the form of the Rust sources, clippy's warnings, every Rust test. Needs Rust; without it it is left out in the same way. |
 
 When all suites pass, `ci.sh` stamps the files it tested (`.claude/hooks/guard.py stamp`). The commit hook
@@ -154,7 +154,8 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
 | `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics. |
-| `systems/module.test.mjs` | Runs the built module without the sim. |
+| `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
+| `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
 
 The sim finds the module through `[WASM_SYSTEM.0]` in `systems.cfg`. To change the systems, with Rust and the sim's
@@ -360,17 +361,20 @@ state and number is a variable that `systems/sim/` writes.
 |---|---|
 | `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
 | `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
-| `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
-| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/` is a schematic, `aircraft.ts` the choice between clean and dirty. |
+| `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `letters.ts` (what fits into a box), `breakers.ts` (the breakers, and what has power), `sides.ts` (left and right as in a mirror), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `aircraft.ts` is the choice between clean and dirty. |
 | `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
-| `tablet/test/` | The tests. `scenes.json` has made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/module.test.mjs`. |
+| `tablet/test/` | The tests. `scenes.json` has made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
 
 **A new page** is a schematic as data: parts with their place on a grid, wires with their corners, and for each the
-variables that tell its state. Write it as `tablet/src/pages/electrics/` does and give it to its page in
-`tablet/src/pages/index.ts` as `scheme` in place of `waiting`. The tests then check it for wires without an end and
-boxes that cover each other. Add its variables to the names in `systems/module.test.mjs`.
+variables that tell its state. Write it as `tablet/src/pages/fuel.ts` does and give it to its page in
+`tablet/src/pages/index.ts` as `scheme`. The tests then check it for wires without an end, boxes that cover each other,
+words that do not fit, and variables that the module does not write. What the page needs and the module does not write
+yet goes into that system's `results.rs` in `systems/sim/src/`: the app must not work it out.
 
-**States** have a colour, a sign and a word each: live, ready, no power, fault. The app also says when the module does
+**States** have a colour, a sign and a word each: live, ready, dead, fault. Each page has its own words for the first
+three (`words`). In fuel, oil and air (`flows`) a line is live only when something moves through it. What has no
+electric power is off, not broken, whatever the lit words in the cockpit say. The app also says when the module does
 not run (`L:DO328_SYSTEMS_STEPS` is 0) or stands still.
 
 **Clean or dirty** is `L:DO328_DIRT`, 0 or 1. The app writes it, and stores the choice in the sim under `do328.dirt`. It
