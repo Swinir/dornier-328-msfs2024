@@ -1,0 +1,187 @@
+{
+  "about": "What tools/check_performance.py compares. A target is a name in data/do328-110.json, where its value and source are. A tolerance is in percent.",
+  "figures": [
+    {
+      "name": "stall_speed_clean", "says": "Stall speed, clean", "unit": "kt",
+      "target": "performance.stall_speed_clean_mtow", "tolerance": 5, "at": "max take-off weight, sea level",
+      "note": "The lift table of flight_model.cfg is made from this target, so it agrees as long as nobody changes the lift."
+    },
+    {
+      "name": "stall_speed_landing", "says": "Stall speed, flaps 32", "unit": "kt",
+      "target": "performance.stall_speed_flaps_32_mtow", "tolerance": 5, "at": "max take-off weight, sea level",
+      "note": "As above: the flaps' lift is made from this target."
+    },
+    {
+      "name": "stall_speed_takeoff", "says": "Stall speed, flaps 12", "unit": "kt", "target": null,
+      "tolerance": null, "at": "max take-off weight, sea level",
+      "note": "No stall speed was found for flaps 12. V2 at this weight is 133 kt."
+    },
+    {
+      "name": "max_cruise_speed", "says": "Max cruise speed, true", "unit": "kt",
+      "target": "performance.max_cruise_speed", "tolerance": 5,
+      "at": "20,000 ft, 95 % of max take-off weight, 1,050 rpm, all the torque the file gives there up to 100 %"
+    },
+    {
+      "name": "cruise_speed_at_flown_torque", "says": "Cruise speed at 85.5 % torque, true", "unit": "kt",
+      "target": "performance.cruise_20000ft_tas", "tolerance": 5, "at": "20,000 ft, 11 t, 1,050 rpm",
+      "note": "Does not depend on how the engine weakens with height, so it shows the drag, for the propeller assumed under blades_best."
+    },
+    {
+      "name": "fuel_flow_20000ft", "says": "Fuel flow at 20,000 ft, each engine", "unit": "kg/h",
+      "target": "engine.fuel_flow_cruise_20000ft", "tolerance": 10, "at": "20,000 ft, 11 t, 237 kt indicated"
+    },
+    {
+      "name": "fuel_flow_31000ft", "says": "Fuel flow at 31,000 ft, each engine", "unit": "kg/h",
+      "target": "engine.fuel_flow_cruise_31000ft", "tolerance": 10, "at": "31,000 ft, 11 t, 190 kt indicated"
+    },
+    {
+      "name": "climb_sea_level", "says": "Rate of climb at sea level", "unit": "ft/min",
+      "target": "performance.rate_of_climb_sea_level_mtow", "tolerance": 10,
+      "at": "sea level, max take-off weight, 155 kt, 1,100 rpm, 100 % torque",
+      "note": "The source gives no speed: taken as the published performance climb speed."
+    },
+    {
+      "name": "climb_one_engine", "says": "Rate of climb, one engine", "unit": "ft/min", "target": null,
+      "tolerance": null, "at": "sea level, max take-off weight, clean, 137 kt, max continuous power",
+      "note": "Too high by the drag of the feathered propeller and of the rudder, which no file gives. No published rate was found."
+    },
+    {
+      "name": "climb_15000ft", "says": "Rate of climb at 15,000 ft", "unit": "ft/min",
+      "target": "performance.rate_of_climb_15000ft", "tolerance": 10,
+      "at": "normal climb after a take-off at 11.7 t"
+    },
+    {
+      "name": "climb_22000ft", "says": "Rate of climb at 22,000 ft", "unit": "ft/min",
+      "target": "performance.rate_of_climb_22000ft", "tolerance": 10, "at": "the same climb"
+    },
+    {
+      "name": "climb_31000ft", "says": "Rate of climb near 31,000 ft", "unit": "ft/min",
+      "target": "performance.rate_of_climb_31000ft", "tolerance": 10, "at": "the same climb",
+      "note": "The source says more than 1,000 ft/min."
+    },
+    {
+      "name": "time_to_31000ft", "says": "Time to 31,000 ft", "unit": "min", "target": "performance.time_to_31000ft",
+      "tolerance": 10, "at": "the same climb",
+      "note": "The real time runs from the take-off, with its turns and levelling off; ours is the climb alone, so it is always shorter."
+    },
+    {
+      "name": "service_ceiling", "says": "Service ceiling", "unit": "ft", "target": "performance.service_ceiling",
+      "tolerance": 10, "at": "max take-off weight, best speed, 100 ft/min left",
+      "note": "The published figure is the certified limit, not where the climb ends, so the real ceiling at this weight may be higher."
+    },
+    {
+      "name": "take_off_distance", "says": "Take-off distance", "unit": "m",
+      "target": "performance.takeoff_distance_mtow", "tolerance": 10,
+      "at": "max take-off weight, flaps 12, to 35 ft: the longer of 115 % with both engines and one failing at V1",
+      "note": "V1 and VR are taken as far below V2 as in the flight test. The distance to stop is not worked out."
+    },
+    {
+      "name": "take_off_distance_test_flight", "says": "Take-off distance, light", "unit": "m",
+      "target": "performance.takeoff_distance_test_flight", "tolerance": 10, "at": "11.7 t, by the same rule",
+      "note": "The source does not say by which rule its distance was made."
+    },
+    {
+      "name": "flight_range", "says": "Range", "unit": "km", "target": "performance.range", "tolerance": 10,
+      "at": "31,000 ft at 190 kt indicated, max take-off weight, 30 passengers, 100 nm diversion and 45 min hold left"
+    }
+  ],
+  "known_off": {
+    "max_cruise_speed": {
+      "issue": 8, "reason": "Too little drag: drag_coef_zero_lift is 0.024 and 0.0305 fits both cruise speeds."
+    },
+    "cruise_speed_at_flown_torque": {
+      "issue": 8, "reason": "Too little drag, as for the max cruise speed."
+    },
+    "fuel_flow_20000ft": {
+      "issue": 8, "reason": "Too little drag, so too little power is needed."
+    },
+    "fuel_flow_31000ft": {
+      "issue": 8, "reason": "Too little drag, so too little power is needed."
+    },
+    "climb_15000ft": {
+      "issue": 9,
+      "reason": "The engine keeps too much power with height: engines.cfg has no density_on_torque_table, and the SDK's default still gives 92 % torque at 25,000 ft, where the flight test had 66 %."
+    },
+    "climb_22000ft": {
+      "issue": 9, "reason": "The engine keeps too much power with height, as at 15,000 ft."
+    },
+    "climb_31000ft": {
+      "issue": 9, "reason": "The engine keeps too much power with height, as at 15,000 ft."
+    },
+    "time_to_31000ft": {
+      "issue": 9,
+      "reason": "The engine keeps too much power with height. Part of the difference stays: the real time runs from the take-off."
+    },
+    "service_ceiling": {
+      "issue": 9,
+      "reason": "The engine keeps too much power with height. Part of the difference may stay: 31,000 ft is the certified limit, not where the climb ends."
+    },
+    "take_off_distance": {
+      "issue": 9,
+      "reason": "Not understood yet. The simulator's propeller pulls weakly at low speed, the drag of flaps 12 is a guess, and the source does not say by which rule its distance was made."
+    },
+    "take_off_distance_test_flight": {
+      "issue": 9, "reason": "As the take-off distance at the max take-off weight."
+    },
+    "flight_range": {
+      "issue": 8, "reason": "Too little drag, so too little fuel is burnt."
+    }
+  },
+  "assumptions": {
+    "blades_static": {
+      "value": 0.406, "unit": "ratio",
+      "how": "What the propeller makes of its power standing still, against the ideal one. From the static run seen in the simulator (sim.static_thrust), not from a source for the real propeller."
+    },
+    "blades_best": {
+      "value": 0.86, "unit": "ratio",
+      "how": "The same in climb and cruise. The top of the efficiency table that the SDK's page gives as its default for a turning propeller; with it the cruise efficiency is the 85 % that flight_model.cfg's drag was worked out with."
+    },
+    "blades_best_from": {
+      "value": 0.8, "unit": "ratio",
+      "how": "Speed over (turns a second x diameter) from which the propeller is at its best. Where the SDK's default efficiency table has its top at 20 deg of blade."
+    },
+    "psfc": {
+      "value": 0.4625, "unit": "lb/hp/h",
+      "how": "Fuel for each hp and hour, at every height and power. The SDK does not say how the simulator works out fuel flow when use_old_fuelflow_simvar is not set, so this is the one point seen there: 897 lb/h at 89 % torque and 100 % NP."
+    },
+    "max_cruise_mass": {
+      "value": 0.95, "unit": "ratio",
+      "how": "Of the max take-off weight: the weight of performance.max_cruise_speed, from its note."
+    },
+    "cruise_mass": {
+      "value": 11000, "unit": "kg",
+      "how": "The weight of the cruise figures of the 1995 flight test, from their notes: about 11 t."
+    },
+    "rolling_friction": {
+      "value": 0.02, "unit": "ratio", "how": "The usual value for tyres on a dry hard runway."
+    },
+    "rotation_time": {
+      "value": 2.0, "unit": "s", "how": "From VR to lift-off: a common value."
+    },
+    "range_passengers": {
+      "value": 30, "unit": "count", "how": "The source of the range names no load. 30 seats is the usual cabin."
+    },
+    "passenger_mass": {
+      "value": 91, "unit": "kg", "how": "200 lb with baggage, a common figure of the time."
+    },
+    "diversion": {
+      "value": 100, "unit": "nm", "how": "The reserve of performance.range, from its note."
+    },
+    "hold": {
+      "value": 45, "unit": "min", "how": "The reserve of performance.range, from its note."
+    }
+  },
+  "sim": {
+    "seen": "2026-12-30, version 1.9.37.0, near sea level, about 24,000 lb",
+    "figures": [
+      {"name": "static_thrust", "says": "Thrust of an engine, standing", "unit": "lb", "value": 4606, "at": "89 % torque, 100 % NP: blades_static is set by it"},
+      {"name": "static_torque", "says": "Torque, power lever fully forward, standing", "unit": "%", "value": 89, "at": "sea level; the SDK's formula gives the full table"},
+      {"name": "static_fuel_flow", "says": "Fuel flow of an engine, standing", "unit": "lb/h", "value": 897, "at": "89 % torque: psfc is set by it"},
+      {"name": "lift_slope", "says": "Lift slope", "unit": "per rad", "value": 5.24, "at": "the simulator's own estimate"},
+      {"name": "stall_angle", "says": "Stall angle", "unit": "deg", "value": 16.4, "at": "the simulator's own estimate"},
+      {"name": "zero_lift_angle", "says": "Zero lift angle", "unit": "deg", "value": -2.74, "at": "the simulator's own estimate"},
+      {"name": "least_drag_speed", "says": "Minimum drag speed", "unit": "kt", "value": 151, "at": "the simulator's own estimate; at which weight it holds is not known, ours is at 24,000 lb"},
+      {"name": "climb_flaps_12", "says": "Rate of climb, flaps 12, 140 kt", "unit": "ft/min", "value": [1600, 2500], "at": "24,000 lb, about 100 % torque, 130 to 150 kt; coarse: flown by a rough script, the speed not held"}
+    ]
+  }
+}
