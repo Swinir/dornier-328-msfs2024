@@ -405,6 +405,21 @@ fn a_propeller_that_does_not_feather() {
     assert!(!scene.now.orders()[0].feather && scene.now.each[0].propeller.solenoid);
 }
 
+/// Quick reference handbook, PDF page 34: where the lever does not feather it, the button is to.
+#[test]
+fn a_dead_condition_lever_leaves_the_button() {
+    let lever = |inputs: &mut Inputs| inputs.each[0].condition = 19.9;
+    let scene = Scene::cruise().fail(Fault::FeatherLever1).with(lever).run(5.0);
+    assert!(!scene.now.orders()[0].feather);
+    assert!(scene.with(|inputs| inputs.each[0].feather = true).run(1.0).now.orders()[0].feather);
+}
+
+#[test]
+fn a_propeller_may_feather_by_itself() {
+    let scene = Scene::cruise().fail(Fault::SelfFeather1).run(1.0);
+    assert_eq!(scene.now.orders().map(|orders| orders.feather), [true, false]);
+}
+
 #[test]
 fn the_overspeed_governor_and_its_test() {
     let mut scene = Scene::cruise();
@@ -441,7 +456,7 @@ fn the_propellers_fall_into_step_below_max() {
 
 #[test]
 fn every_engine_failure_is_felt() {
-    for &fault in &Fault::ALL[Fault::FlameOut1 as usize..=Fault::Feathering2 as usize] {
+    for &fault in &Fault::ALL[Fault::FlameOut1 as usize..=Fault::SelfFeather2 as usize] {
         let play = |scene: Scene| {
             let scene =
                 scene.run(1.0).with(|inputs| inputs.each.iter_mut().for_each(|one| one.condition = 19.9)).run(5.0);

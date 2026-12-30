@@ -154,7 +154,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place, a bus or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -169,7 +169,8 @@ python tools/build_systems.py              # or with the kit's folder as its arg
 
 The systems read the switches and the sim's engines, and write variables of ours: `L:DO328_DC_ESS_VOLTS` and the like for
 the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting `L:DO328_FAIL_<NAME>` to 1, with a name
-from `faults.rs`, makes that part fail. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
+from `faults.rs`, makes that part fail for good. At 2 it fails until the crew does the reset of the quick reference
+handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
 for what it must know itself: its lights, its starters and its electric fuel pumps.
 
 Each of the 182 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Those of the
@@ -327,7 +328,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |

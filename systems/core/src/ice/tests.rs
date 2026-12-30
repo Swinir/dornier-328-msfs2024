@@ -230,6 +230,12 @@ fn the_detector_speaks_in_icing_cloud() {
     assert!(test.now.detector.ice && test.now.detector.failed);
     let dead = Scene::flight().pull(&["E19"]).with(|inputs| inputs.cloud = true).run(60.0);
     assert!(!dead.now.detector.ice && dead.now.detector.failed);
+    let mut cold = Scene::flight();
+    cold.electrics.ac.buses = [115.0, 0.0];
+    let mut cold = cold.run(1.0);
+    assert!(!cold.now.detector.failed);
+    cold.electrics.ac.buses = [0.0; 2];
+    assert!(cold.run(1.0).now.detector.failed, "both alternators are lost: QRH, PDF page 89");
 }
 
 #[test]

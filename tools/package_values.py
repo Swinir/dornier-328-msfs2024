@@ -153,7 +153,7 @@ VALUES = {
     "belly_y": (lambda g: (ground(g) + BELLY) * M, HEIGHT),
     "nose_tip_z": (lambda g: -nose(g) * M, None),
     "tail_z": (lambda g: -tail_end(g) * M, None),
-    "tail_y": (lambda g: (ground(g) + math.tan(math.radians(g("limits.touchdown_pitch_max")))
+    "tail_y": (lambda g: (ground(g) + math.tan(math.radians(g("limits.tail_strike_pitch")))
                           * (tail_end(g) - main_wheels(g))) * M, "tail's end put where it meets the ground at "
                "the pitch of a tail strike"),
     "main_radius": (lambda g: g("gear.main_tyre_diameter") / 2 * M, None),

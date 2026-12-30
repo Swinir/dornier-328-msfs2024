@@ -23,8 +23,8 @@ const CRUISE: Whole = {
   ...SILENT_ONE,
   key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 50, acknowledged: 0,
   ground: 0, speed: 215, height: 9000, altitude: 20000, outside: -24, cabinAltitude: 2000, cabinRate: 0,
-  cabinPressure: 6.6, cabinKnob: 50, aileronTrim: 0, rudderTrim: 8, elevatorTrim: 2.5, flapLeft: 0, flapRight: 0,
-  flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, antiSkid: 1, ice: 0, standbyPitot: 1,
+  cabinPressure: 6.6, cabinKnob: 50, aileronTrim: 0, rudderTrim: 8, elevatorTrim: 17, flapLeft: 0, flapRight: 0,
+  flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, skidOff: 0, ice: 0, standbyPitot: 1,
   essentialVolts: 28, autofeather: 0, autofeatherButton: 1, autopilot: 1, yawDamper: 1,
   director: 1, apu: 0, apuSpeed: 0, apuGenerator: 0, apuGenerating: 0,
   door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, rudderFree: 0, testConfig: 0, crossFeed: 0,
@@ -34,7 +34,7 @@ const CRUISE: Whole = {
 };
 const GROUND: Partial<Whole> = {
   ground: 1, speed: 0, height: 0, altitude: 350, outside: 18, cabinAltitude: 350, cabinPressure: 0, rudderTrim: 0,
-  elevatorTrim: 3.8, gearLeft: 100, gearNose: 100, gearRight: 100, autopilot: 0, yawDamper: 0, director: 0,
+  elevatorTrim: 25, gearLeft: 100, gearNose: 100, gearRight: 100, autopilot: 0, yawDamper: 0, director: 0,
 };
 
 export const SAMPLES: Readonly<Record<string, Seen>> = {
@@ -45,7 +45,7 @@ export const SAMPLES: Readonly<Record<string, Seen>> = {
   /** Lined up for take-off, with T/O pressed on the menu. */
   takeoff: {
     ...both({ ...RUNNING, tq: 99.2, np: 99.9, itt: 742, nh: 98.6, flow: 1180, power: 95, condition: 100, sync: 0 }),
-    ...CRUISE, ...GROUND, key1: 1, speed: 40, flapLeft: 12, flapRight: 12, flapLever: 1, elevatorTrim: 7.2,
+    ...CRUISE, ...GROUND, key1: 1, speed: 40, flapLeft: 12, flapRight: 12, flapLever: 1, elevatorTrim: 48,
     autofeather: 1,
   },
   /** The right engine has lost its oil and much else is wrong. */
@@ -55,9 +55,9 @@ export const SAMPLES: Readonly<Record<string, Seen>> = {
       condition: 76.7, blade: 60, valve: 1, propHeat: 0, intake: 1, pitot: 0,
     }), ...CRUISE,
     altitude: 9000, height: 7000, speed: 188, outside: -12, cabinAltitude: 5400, cabinRate: 450, ice: 4, iceCycle: 0,
-    aileronTrim: -30, rudderTrim: 45, elevatorTrim: 5, flapLeft: 9, flapRight: 9, flapLever: 1, crossFeed: 1,
+    aileronTrim: -30, rudderTrim: 45, elevatorTrim: 33, flapLeft: 9, flapRight: 9, flapLever: 1, crossFeed: 1,
     hydStandby: 2, hydValve: 2, steeringOff: 1, oxygenOff: 1, sourceSg: 0, cabinManual: 1, autopilot: 0,
-    rudderFree: 1, antiSkid: 0,
+    rudderFree: 1, skidOff: 1,
   },
   /** The main hydraulic system has lost its oil. */
   leak: {

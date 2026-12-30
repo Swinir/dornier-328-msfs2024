@@ -1,0 +1,87 @@
+//! Where the switches stand when a flight begins. The simulator loads the aircraft cold and only a moment later starts
+//! the engines of a flight that begins on the runway or in the air, so the cockpit cannot know by itself. A parked
+//! aircraft stands as the last crew has left it, one that is ready as its crew has set it before the take-off.
+//! AOM volume 1, PDF pages 145 to 147, 160, 164, 178, 179, 183 and 184.
+use crate::reads::SIDES;
+use crate::vars::{Given, Own, Vars};
+
+/// Our switches, `L:DO328_<NAME>`: parked, ready on the runway, in the air. The cockpit leaves them to us: `placed` in
+/// `data/cockpit-controls.json`.
+pub const PLACES: [(&str, [f64; 3]); 15] = [
+    ("NWS", [1.0, 0.0, 0.0]),
+    ("ANTI_SKID", [1.0, 0.0, 0.0]),
+    ("AIR_PACK_LH", [1.0, 0.0, 0.0]),
+    ("AIR_PACK_RH", [1.0, 0.0, 0.0]),
+    // the right one stays on for the APU, which has its fuel from there
+    ("FUEL_ELPMP_AUTO_LH", [1.0, 0.0, 0.0]),
+    ("FUEL_ELPMP_AUTO_RH", [0.0, 0.0, 0.0]),
+    ("HYD_STBY_PUMP", [0.0, 1.0, 1.0]),
+    ("EMERGENCY_LIGHTS", [0.0, 1.0, 1.0]),
+    ("GUST_LOCK", [1.0, 0.0, 0.0]),
+    ("BRAKE", [2.0, 0.0, 0.0]),
+    // the standby trims, which lock the normal ones out while their button is lit
+    ("AILERON_TRIM_RESET", [0.0; 3]),
+    ("ELEVATOR_TRIM_RESET", [0.0; 3]),
+    // on for take-off and approach, off in the climb
+    ("FEATHER_AUTO", [1.0, 1.0, 0.0]),
+    // a lever left at MAX by the flight before would keep the engines' link from finding running engines
+    ("CONDITION_L", [0.0, 100.0, 100.0]),
+    ("CONDITION_R", [0.0, 100.0, 100.0]),
+];
+
+/// The link.
+pub struct Places {
+    ours: Vec<Own>,
+    burns: [Option<Given>; 2],
+    ground: Option<Given>,
+    caged: Option<Given>,
+    begun: bool,
+    ready: bool,
+}
+
+impl Places {
+    /// Finds the variables.
+    pub fn new(vars: &mut impl Vars) -> Self {
+        Places {
+            ours: PLACES.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
+            burns: [1, 2].map(|n| vars.given("GENERAL ENG COMBUSTION", "bool", Some(n))),
+            ground: vars.given("SIM ON GROUND", "bool", None),
+            caged: vars.given("ATTITUDE CAGE", "bool", None),
+            begun: false,
+            ready: false,
+        }
+    }
+
+    /// At the first step an aircraft that stands with cold engines is parked. Once in a flight, when its engines are
+    /// `found` running, it is made ready.
+    pub fn step(&mut self, vars: &mut impl Vars, found: bool) {
+        let on = |vars: &_, given: Option<Given>| given.is_some_and(|given| Vars::given_value(vars, given) > 0.5);
+        let first = !std::mem::replace(&mut self.begun, true);
+        let burns = self.burns.iter().any(|&one| on(vars, one));
+        let stands = on(vars, self.ground);
+        if !self.ready && (found || (first && burns)) {
+            self.ready = true;
+            self.put(vars, if stands { 1 } else { 2 });
+        } else if first && stands {
+            self.put(vars, 0);
+        }
+    }
+
+    /// Puts all of them to the place with this number, the simulator's own switches with them.
+    fn put(&self, vars: &mut impl Vars, place: usize) {
+        for (&own, (_, places)) in self.ours.iter().zip(PLACES) {
+            vars.set_own(own, places[place]);
+        }
+        let parked = place == 0;
+        for side in 1..=SIDES.len() as u32 {
+            vars.event("ENGINE_BLEED_AIR_SOURCE_SET", &[side, u32::from(!parked)]);
+        }
+        // the standby horizon; there is only an event that turns it over
+        if self.caged.is_some_and(|caged| (vars.given_value(caged) > 0.5) != parked) {
+            vars.event("ATTITUDE_CAGE_BUTTON", &[]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -191,7 +191,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | nh 100 percent | 33300 rpm | estimate | estimate: HP spool limit 34,200 rpm / 102.7 % |  |
 | nl 100 percent | 27680 rpm | estimate | estimate: LP spool limit 28,900 rpm / 104.4 % |  |
 | gearbox ratio | 15.38 ratio | manufacturer | `pwc-training` | Page 4.2, for the PW118 and PW119: two stages, 4.01 and 3.85 to 1. So the power turbine turns at 20,000 rpm at 100 % NP. |
-| sfc takeoff | 0.303 kg/kWh | secondary | `wikipedia-pw100` | One source only: 0.498 lb/shp/h at sea level for the PW118 class. No figure for the PW119B was found. |
+| sfc takeoff | 0.332 kg/kWh | manufacturer | `aom-1` | 1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C. |
 | torque ground idle | 5 percent | secondary | `flight-1995` | After start. |
 | np ground idle | 66 percent | secondary | `flight-1995` | After start. |
 | itt ground idle | 465 degC | secondary | `flight-1995` | After start. |
@@ -274,12 +274,13 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | all weather | Approaches down to Category II. | type certificate | `easa-tcds` |  |
 | steep approach | Certified for steep approaches. | type certificate | `easa-tcds` | Shown on a 6 deg approach in the flight test. |
 | runway surface | The manufacturer advertises operation from grass and gravel; no certified limit was found. | manufacturer | `deutsche-aircraft` |  |
-| touchdown pitch max | 9 deg | secondary | `flight-1995` | The tail strikes at this attitude. |
-| takeoff landing altitude max | 2438.4 m (8000 ft) | secondary | `jet-cards` | 8,000 ft pressure altitude. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| gear flap altitude max | 5486.4 m (18000 ft) | secondary | `jet-cards` | 18,000 ft, for gear operation and flaps extended. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| tailwind max | 10 kt | secondary | `jet-cards` | Take-off and landing. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| crosswind demonstrated | 24 kt | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| runway slope max | 2 percent | secondary | `jet-cards` | Up or down. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
+| touchdown pitch max | 8 deg | manufacturer | `aom-1` | The most that the crew may use, or the tail may touch. PDF page 175. |
+| tail strike pitch | 9 deg | secondary | `flight-1995` | The tail strikes at this attitude. |
+| takeoff landing altitude max | 3657.6 m (12000 ft) | manufacturer | `aom-1` | 12,000 ft pressure altitude; the lowest is -1,000 ft. The page says it of the take-off. PDF page 68. |
+| gear flap altitude max | 5486.4 m (18000 ft) | manufacturer | `aom-1` | 18,000 ft, for gear operation and flaps extended. PDF pages 67 and 82. |
+| tailwind max | 10 kt | manufacturer | `aom-1` | Take-off and landing. PDF page 66. |
+| crosswind demonstrated | 21 kt | manufacturer | `aom-1` | Dry and wet runway. PDF page 66. |
+| runway slope max | 2 percent | manufacturer | `aom-1` | Up or down. PDF page 66. |
 | load factor max flaps up | 2.7 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
 | load factor min flaps up | -1 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
 | load factor max flaps extended | 2 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
@@ -291,7 +292,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 |---|---|---|---|---|
 | max cruise speed | 335 kt | secondary | `flight-1995` | True airspeed at 20,000 ft and 95 % of max take-off weight, Dornier's figure for production aircraft. The model uses this; Jane's 620 km/h is the same. 334.8 kt according to `janes`. 331 kt according to `airport-technology`. 348 kt according to `dlr`. |
 | max cruise speed altitude | 6096 m (20000 ft) | secondary | `flight-1995` | 20,000 ft. |
-| typical cruise speed | 310 kt | secondary | `skybrary` | True airspeed. One source only. |
+| typical cruise speed | 300 kt | manufacturer | `aom-1` | True airspeed: the normal flight of the planning tables at FL170 to FL310, propellers at 80.8 %. Worked out from PDF page 330. |
 | typical cruise mach | 0.54 mach | secondary | `skybrary` | One source only. |
 | cruise 20000ft ias | 237 kt | secondary | `flight-1995` | Measured at about 11 t and 85.5 % torque. |
 | cruise 20000ft mach | 0.52 mach | secondary | `flight-1995` |  |
@@ -378,7 +379,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | min height non precision one attitude | 60.96 m (200 ft) | manufacturer | `qrh` | 200 ft above the field. Volume 1 has 50 ft below the minimum descent altitude: the higher one counts. |
 | min height other one attitude | 304.8 m (1000 ft) | manufacturer | `qrh` | 1,000 ft above the field. Volume 1 has 200 ft, which would be lower than the normal 500 ft. |
 | min height attitude compare | 152.4 m (500 ft) | manufacturer | `qrh` | 500 ft in every case, with a compare warning of the attitudes on the PFD or a reversion chosen. PDF pages 249 to 252 and 265. |
-| min height one engine | 152.4 m (500 ft) | manufacturer | `aom-1` | With one engine the autopilot is off by 500 ft. PDF pages 74, 75 and 80. |
+| min height one engine | 152.4 m (500 ft) | manufacturer | `qrh` | With one engine the autopilot is off by 500 ft. Quick reference handbook, PDF page 26. |
 | trim max | 25 percent | manufacturer | `aom-1` | Aileron and rudder trim at most, with the autopilot on. PDF pages 74, 75 and 80. |
 | bank max | 35 deg | manufacturer | `aom-2` | PDF page 160. A steeper bank is brought back to this. |
 | bank heading | 27 deg | manufacturer | `aom-2` | PDF page 160. With the BANK button: see the next one. |
@@ -425,6 +426,8 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | aileron down | 25 deg | type certificate | `faa-tcds` |  |
 | elevator up | 30 deg | type certificate | `faa-tcds` |  |
 | elevator down | 25 deg | type certificate | `faa-tcds` |  |
+| elevator trim up | 15 deg | manufacturer | `aom-2` | Of the tabs on both elevators. PDF page 644. |
+| elevator trim down | 5 deg | manufacturer | `aom-2` | PDF page 644. |
 | rudder right | 24 deg | type certificate | `faa-tcds` | Mod 10 and 20. Mod 00: 18 deg. |
 | rudder left | 20 deg | type certificate | `faa-tcds` | Mod 10 and 20. Mod 00: 16 deg. |
 | stabiliser | Fixed, on top of the fin; pitch trim is on the elevator. | type certificate | `faa-tcds` |  |

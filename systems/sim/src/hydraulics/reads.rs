@@ -3,6 +3,9 @@ use do328_core::hydraulics::{Inputs, Priority, Standby};
 
 use crate::vars::{Given, Own, Vars};
 
+/// Where HIGH TAXI is on the condition levers' way, with some play: `CTL_CONDITION_L` in `data/cockpit-controls.json`.
+const HIGH_TAXI: f64 = 77.5;
+
 /// What of the simulator's the hydraulics read and correct.
 pub struct Outside {
     /// Nose, left, right, then the left and the right flap: 0 to 1.
@@ -11,7 +14,6 @@ pub struct Outside {
     pub flaps: Option<Given>,
     pub pedals: [Option<Given>; 2],
     pub parked: Option<Given>,
-    pub skid: Option<Given>,
     pub steer: Option<Given>,
     pub ailerons: [Option<Given>; 2],
     pub emergency: Option<Given>,
@@ -27,6 +29,8 @@ pub struct Switches {
     pub valve: Own,
     pub brake: Own,
     pub steering_off: Own,
+    pub skid_off: Own,
+    pub condition: [Own; 2],
     pub cover: Own,
     pub charge: Own,
     pub hand: Own,
@@ -57,7 +61,6 @@ impl Reads {
             flaps: vars.given("FLAPS HANDLE INDEX", "number", None),
             pedals: ["BRAKE LEFT POSITION", "BRAKE RIGHT POSITION"].map(|name| part(vars, name)),
             parked: vars.given("BRAKE PARKING POSITION", "bool", None),
-            skid: vars.given("ANTISKID BRAKES ACTIVE", "bool", None),
             steer: vars.given("NOSEWHEEL MAX STEERING ANGLE", "radians", None),
             ailerons: ["AILERON LEFT DEFLECTION PCT", "AILERON RIGHT DEFLECTION PCT"]
                 .map(|name| vars.given(name, "percent", None)),
@@ -73,6 +76,8 @@ impl Reads {
             valve: own("HYD_VALVE"),
             brake: own("BRAKE"),
             steering_off: own("NWS"),
+            skid_off: own("ANTI_SKID"),
+            condition: ["CONDITION_L", "CONDITION_R"].map(&mut own),
             cover: own("HANDPUMP_COVER"),
             charge: own("HANDPUMP_SELECTOR"),
             hand: own("HANDPUMP_LEVER"),
@@ -106,8 +111,9 @@ impl Reads {
             flaps: value(self.outside.flaps).clamp(0.0, 3.0).round() as usize,
             pedals: if pressing { [0.0; 2] } else { self.outside.pedals.map(value) },
             brake: if value(self.outside.parked) > 0.5 { 2 } else { lever.clamp(0.0, 2.0) as u8 },
-            skid: value(self.outside.skid) > 0.5,
+            skid: own(self.switches.skid_off) < 0.5,
             steering: own(self.switches.steering_off) < 0.5,
+            above_taxi: self.switches.condition.iter().any(|&lever| own(lever) > HIGH_TAXI),
             // the left aileron is up when negative, the right one when positive: data/model-behaviours.json
             ailerons: [-value(self.outside.ailerons[0]), value(self.outside.ailerons[1])],
             cover: by_key || own(self.switches.cover) > 0.5,

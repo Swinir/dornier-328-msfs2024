@@ -277,6 +277,17 @@ fn a_hot_battery_shows_within_minutes() {
     scene = scene.run(1200.0);
     assert!(scene.now.batteries[0].heat > 71.0, "{}", scene.now.batteries[0].heat);
     assert!(scene.now.batteries[1].heat < 30.0);
+    let warm = scene.now.batteries[0].heat;
+    let off = scene.with(|inputs| inputs.battery[0] = false).run(120.0);
+    assert!(off.now.batteries[0].heat < warm - 0.5, "OFF lets it cool down");
+}
+
+#[test]
+fn a_cut_feeder_of_the_essential_bus_leaves_it_to_the_rectifier() {
+    let cut = Scene::cruise().fail(Fault::EssentialFeed);
+    assert!(!cut.now.live(Bus::Essential) && cut.now.live(Bus::Main1) && !cut.now.control.blown[4]);
+    let back = cut.with(|inputs| inputs.rectifier = ac::Rectifier::Left).run(2.0);
+    assert!(back.now.live(Bus::Essential));
 }
 
 #[test]
@@ -298,6 +309,12 @@ fn every_failure_is_felt() {
         for scene in [&mut healthy, &mut broken] {
             scene.inputs.rectifier = ac::Rectifier::Left;
             scene.inputs.tie = true;
+        }
+        if fault == Fault::EssentialFeed {
+            // the rectifier would take its place
+            for scene in [&mut healthy, &mut broken] {
+                scene.inputs.rectifier = ac::Rectifier::Normal;
+            }
         }
         let (healthy, broken) = (healthy.run(10.0), broken.fail(fault).run(9.0));
         assert_ne!(format!("{:?}", healthy.now), format!("{:?}", broken.now), "{}", fault.name());

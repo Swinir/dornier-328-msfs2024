@@ -81,6 +81,10 @@ pub struct Around {
     pub tests: bool,
     /// The blades do not go into the wind.
     pub stuck: bool,
+    /// The condition lever does not feather it.
+    pub lever_dead: bool,
+    /// It feathers though nobody asks for it.
+    pub by_itself: bool,
     /// Psi of the engine's oil.
     pub oil: f64,
     /// The aircraft stands on its wheels.
@@ -100,6 +104,7 @@ impl Propeller {
 
     /// One step.
     pub fn step(&mut self, one: &One, around: Around, seconds: f64) {
+        let lever = one.condition < levers::FEATHER && !around.lever_dead;
         let pressed = one.feather || around.automatic || one.fire;
         let ask = pressed || one.pump_test;
         if ask && !self.asked {
@@ -108,7 +113,7 @@ impl Propeller {
         self.asked = ask;
         self.pumping = around.powered && self.pumps > 0.0;
         self.pumps = (self.pumps - seconds).max(0.0);
-        self.solenoid = around.powered && !around.barred && (pressed || one.condition < levers::FEATHER);
+        self.solenoid = around.powered && !around.barred && (pressed || lever);
 
         let own = if around.oil > DRAWS { PUMP.0 * (one.np / PUMP.1).clamp(0.0, 1.0) } else { 0.0 };
         let goal = if self.pumping { own.max(AUXILIARY) } else { own };
@@ -116,7 +121,7 @@ impl Propeller {
         self.low = self.pressure < LOW.0 && one.np >= LOW.1;
 
         let moves = self.pressure > MOVES;
-        let wants = self.solenoid || one.condition < levers::FEATHER;
+        let wants = self.solenoid || lever || around.by_itself;
         if moves && (!wants || !around.stuck) {
             self.feathered = wants;
         }

@@ -26,7 +26,8 @@ pub struct Detector {
 impl Detector {
     /// One step.
     pub fn step(&mut self, inputs: &Inputs, power: Power, faults: Faults, seconds: f64) {
-        let fed = power.fed("E19");
+        // lost with both alternators: QRH, PDF page 89. Which of the two buses heats the probe is not said
+        let fed = power.fed("E19") && (power.heat(0) || power.heat(1));
         // the airframe's ice, which the simulator grows, tells of freezing rain outside of clouds
         let more = inputs.ice > self.last + 1e-6;
         self.last = inputs.ice;

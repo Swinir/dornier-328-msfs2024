@@ -43,6 +43,8 @@ pub struct Inputs {
     pub skid: bool,
     /// The NWS button is in.
     pub steering: bool,
+    /// A condition lever stands above HIGH TAXI: the tiller is dead, the pedals still steer.
+    pub above_taxi: bool,
     /// Percent of the way up of the left and the right aileron.
     pub ailerons: [f64; 2],
     /// The cover of the hand pump is open.
