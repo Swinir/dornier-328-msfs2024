@@ -12,8 +12,7 @@ type Ways = &'static [(Bus, &'static [&'static str])];
 /// The dimmer, for what lights up panels and instruments.
 const DIMMER: Ways = &[(Bus::Bus2, &["V5"]), (Bus::Bus1, &["D3"])];
 
-/// The number of the line and the circuit at its end. Places in row V are on the wall behind the seats, where nobody
-/// can pull them.
+/// The number of the line and the circuit at its end.
 const LIGHTS: [(u32, &str, Ways); 13] = [
     (9, "LightNav", &[(Bus::Bus1, &["C7"])]),
     (10, "LightBeacon", &[(Bus::Bus2, &["V1"])]),
@@ -64,15 +63,15 @@ impl Lines {
 mod tests {
     use super::*;
     use crate::vars::Fake;
-    use do328_core::electrics::breakers::ALL;
+    use do328_core::electrics::breakers::{ALL, Line};
 
     #[test]
     fn each_breaker_hangs_on_the_bus_it_is_said_to() {
         for (_, name, ways) in LIGHTS {
             for (bus, places) in ways {
-                for place in places.iter().filter(|place| !place.starts_with('V')) {
+                for place in *places {
                     let breaker = ALL.iter().find(|breaker| breaker.place == *place).expect(place);
-                    assert_eq!(breaker.bus, *bus, "{name}: {place}");
+                    assert_eq!(breaker.line, Line::Direct(*bus), "{name}: {place}");
                 }
             }
         }
@@ -99,6 +98,7 @@ mod tests {
         assert_eq!(closed(&mut sim, &mut lines, &[Bus::Bus1], &[]), [9, 12, 19, 20, 21]);
         assert_eq!(closed(&mut sim, &mut lines, &[Bus::Bus1], &["D1", "D3"]), [9]);
         assert_eq!(closed(&mut sim, &mut lines, &[Bus::Extra1], &["K2", "K6"]), [17]);
+        assert_eq!(closed(&mut sim, &mut lines, &[Bus::Bus2], &["V1", "V3", "V5"]), [11, 13, 18], "one breaker each");
     }
 
     #[test]

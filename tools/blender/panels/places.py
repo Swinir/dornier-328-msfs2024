@@ -80,6 +80,10 @@ BREAKERS_LENGTH = 0.205
 SIDE_RIGHT = Frame((1.030, -2.750, -0.300), (0, -1, 0), (0.035, 0, 1))
 SIDE_LEFT = Frame((-1.030, -2.750, -0.300), (0, 1, 0), (-0.035, 0, 1))
 SIDE_SIZE = (0.380, 0.420)
+# The breaker panel on the front of the right avionics rack, beside the doorway: AOM volume 1, PDF page 53, shows it
+# there at the height of the head. Its exact place is an estimate; the rack's front is at y -3.040.
+REAR = Frame((0.475, -3.028, 0.145), (-1, 0, 0), (0, 0, 1))
+REAR_SIZE, REAR_THICK = (0.216, 0.352), 0.0125
 EYE = (0.455, -2.480, 0.300)            # both pilots' heads in photo 032
 YOKE = (0.464, -2.086, -0.100)          # middle of the hub's pad, controls neutral or a little forward
 YOKE_HORN = (0.600, -1.994, 0.018)      # top of the outer horn
@@ -154,6 +158,8 @@ def write_layout(path):
                                                                                -SIDE_SIZE[1] / 2, SIDE_SIZE[1] / 2)},
                           "left": {**describe(SIDE_LEFT), "corners": corners(SIDE_LEFT, SIDE_SIZE[0] / 2,
                                                                              -SIDE_SIZE[1] / 2, SIDE_SIZE[1] / 2)}},
+        "breakers_rear": {**describe(REAR), "corners": corners(REAR, REAR_SIZE[0] / 2, -REAR_SIZE[1] / 2,
+                                                               REAR_SIZE[1] / 2)},
         "eye_points": pair(EYE), "yoke_hub_pad": pair(YOKE), "yoke_outer_horn_top": pair(YOKE_HORN),
         "yoke_column": "straight and upright at the hub's x, y about -2.08, down to the floor",
         "seat_reference_points": pair(SEAT), "floor_z": FLOOR, "standby_compass": COMPASS,

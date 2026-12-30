@@ -2,6 +2,7 @@
  * waypoints and the flight are invented. */
 import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
+import { SIGNALLED } from "../kit/trim.ts";
 import type { Now } from "./sources.ts";
 
 /** Both of a pair, for the values that are alike. */
@@ -47,7 +48,7 @@ const POWER = {
 };
 const SYSTEMS = {
   ...SILENT, ...SILENT_ONE, ...SILENT_PAIRS,
-  elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 15,
+  elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 15, ...SIGNALLED,
   ...twice("flap", 0), lever: 0, rudderFree: 0,
   ...twice("brake", 40, 42), parking: 0, skidOff: 0, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
   ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,

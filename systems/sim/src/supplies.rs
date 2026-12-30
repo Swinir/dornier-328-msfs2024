@@ -8,8 +8,7 @@ use crate::vars::{Own, Vars};
 /// Volts under which nothing shines, as for the screens: an estimate.
 pub const LEAST: f64 = 12.0;
 
-/// What is fed, and from which buses, each with its breaker. V5 is on the wall behind the seats, which the 3D model has
-/// as one piece, so nobody can pull it.
+/// What is fed, and from which buses, each with its breaker.
 const FEEDS: [(&str, &[(Bus, &str)]); 3] = [
     ("WARN_PANEL", &[(Bus::Bus1, "C8"), (Bus::Essential, "C9")]),
     ("DIMMER", &[(Bus::Bus2, "V5"), (Bus::Bus1, "D3")]),

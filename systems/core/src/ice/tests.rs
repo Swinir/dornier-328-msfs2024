@@ -196,6 +196,8 @@ fn the_heaters_fail_with_their_bus() {
     assert_eq!((heaters.horn_failed, heaters.propeller_failed), ([true, false], [true, false]));
     // one button warms the front of its own side and the side window across
     assert_eq!((heaters.front_failed, heaters.side_failed), ([true, false], [false, true]));
+    let heaters = Scene::flight().with(on).pull(&["W5", "W8"]).run(1.0).now.heaters;
+    assert_eq!((heaters.front_failed, heaters.horn_failed), ([false, true], [false, true]), "behind the seat");
 }
 
 #[test]
@@ -210,6 +212,7 @@ fn the_probes_have_their_buses_and_breakers() {
     let mut dead = Scene::flight();
     dead.electrics.volts[Bus::Bus2 as usize] = 0.0;
     assert_eq!(failed(dead), ([false, false, true], [false; 2], false));
+    assert_eq!(failed(Scene::flight().pull(&["W6"])), ([false, false, true], [false; 2], false));
     let off = Scene::flight().with(|inputs| inputs.probes = [false; 3]).pull(&["E13"]);
     assert_eq!(failed(off), ([false; 3], [false; 2], false));
 }

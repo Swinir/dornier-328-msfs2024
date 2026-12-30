@@ -59,7 +59,11 @@ impl Electrics {
             tie_open: !relays.tie && bars,
             alternator_fail: [0, 1].map(|i| inputs.alternator[i] && !ac.alternators[i] && !ac.external),
             alternator_off: inputs.alternator.map(|button| !button),
-            external_ac_ready: inputs.plugged_ac && inputs.on_ground && !ac.external && self.live(Bus::Bus2),
+            external_ac_ready: inputs.plugged_ac
+                && inputs.on_ground
+                && !ac.external
+                && self.live(Bus::Bus2)
+                && !inputs.pulled.has(breakers::EXTERNAL_AC),
             external_ac_on: ac.external,
             tie_ac_closed: ac.tie,
             tie_ac_open: !ac.tie,

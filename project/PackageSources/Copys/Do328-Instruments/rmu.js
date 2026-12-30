@@ -211,9 +211,21 @@
     if (!running(ask2)) return ask2(OTHERWISE, "bool") > 0.5 ? 1 : 0;
     return supply.split(" ").some((feed2) => {
       const [bus2, breaker] = feed2.split(":");
-      return ask2(`L:DO328_DC_${bus2}_VOLTS`, "number") >= LEAST && !(breaker && ask2(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);
+      return ask2(`L:DO328_${bus2.startsWith("INV_") ? bus2 : "DC_" + bus2}_VOLTS`, "number") >= LEAST && !(breaker && ask2(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);
     }) ? 1 : 0;
   }
+
+  // src/kit/trim.ts
+  var TAB = { down: 5, up: 15 };
+  var tab = (percent) => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
+  var signal = (inverter, place) => [`INV_BUS_${inverter}_LOW:REAR_${place}`, "supply"];
+  var SIGNALS = {
+    aileronSignal: signal(1, "S2"),
+    rudderSignal: signal(2, "T2"),
+    elevatorSignal1: signal(1, "S1"),
+    elevatorSignal2: signal(2, "T1")
+  };
+  var SIGNALLED = { aileronSignal: 1, rudderSignal: 1, elevatorSignal1: 1, elevatorSignal2: 1 };
 
   // src/kit/fuel.ts
   var HAND = ["LH", "RH"];
@@ -295,7 +307,7 @@
     propOilLow: lit("ENG_PROP_LOW")
   }, AIR_EACH);
   var own3 = (name) => [`L:DO328_${name}`, "number"];
-  var ONE = __spreadProps(__spreadValues(__spreadProps(__spreadValues({
+  var ONE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
     key0: own3("EICAS_KEY_0"),
     key1: own3("EICAS_KEY_1"),
     key2: own3("EICAS_KEY_2"),
@@ -314,8 +326,8 @@
     cabinKnob: own3("AIR_TEMP_CABIN"),
     aileronTrim: ["AILERON TRIM PCT", "percent"],
     rudderTrim: ["RUDDER TRIM PCT", "percent"],
-    elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],
-    // of each way: kit/trim.ts
+    elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"]
+  }), SIGNALS), {
     flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
     flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
     flapLever: ["FLAPS HANDLE INDEX", "number"],
@@ -726,10 +738,6 @@
     { words: "ELT ACTIV", held: "", page: 673, when: (plane) => on(plane.beacon) }
   ];
 
-  // src/kit/trim.ts
-  var TAB = { down: 5, up: 15 };
-  var tab = (percent) => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
-
   // src/eicas/scales.ts
   var TORQUE = [[0, 0], [100, 270], [120, 297]];
   var PROPELLER = [[0, 0], [26.9, 27], [46.2, 45], [102.5, 270], [110, 285]];
@@ -883,6 +891,7 @@
   };
   function flight(plane, heat3, takeoff2, takeoffFlaps) {
     const cabin3 = cabinOf(plane), rate = clamp(nearest(cabin3.rate, 50), -9950, 9950);
+    const told3 = (signal2, value2) => on(signal2) ? value2 : void 0;
     const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
     const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
     const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
@@ -896,10 +905,11 @@
         heat: heat3.toFixed(0)
       },
       trims: {
-        aileron: clamp(plane.aileronTrim / 100, -1, 1),
-        rudder: clamp(plane.rudderTrim / 100, -1, 1),
-        elevator,
+        aileron: told3(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
+        rudder: told3(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
+        elevator: told3(plane.elevatorSignal1, elevator),
         band: band3,
+        // the left tab's
         colour: band3 && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white"
       },
       flaps: {
@@ -1448,7 +1458,7 @@
   var UP = { x: 652, wide: 11, top: 512, foot: 660 };
   function trims(pen, { aileron, rudder, elevator, band: band3, colour }) {
     const thin = { width: 2.5 }, { x, y, far, near, half: half2 } = ARC;
-    const spoke = (at2, more) => pen.line([polar(x, y, at2, near - more), polar(x, y, at2, far + more)], thin);
+    const spoke = (at, more) => pen.line([polar(x, y, at, near - more), polar(x, y, at, far + more)], thin);
     pen.arc(x, y, far, -half2, half2, thin);
     pen.arc(x, y, near, -half2, half2, thin);
     for (let part = -4; part <= 4; part++) {
@@ -1457,14 +1467,18 @@
       const across = x + part * FLAT.half / 4, more = long2 ? 5 : 0;
       pen.line([[across, FLAT.y - FLAT.high - more], [across, FLAT.y + more]], thin);
     }
-    const at = aileron * half2;
-    pen.shape(
-      [polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
-      { fill: "white", width: 1 }
-    );
+    if (aileron !== void 0) {
+      const at = aileron * half2;
+      pen.shape(
+        [polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
+        { fill: "white", width: 1 }
+      );
+    }
     for (const row2 of [FLAT.y, FLAT.y - FLAT.high]) pen.line([[x - FLAT.half, row2], [x + FLAT.half, row2]], thin);
-    const under2 = x + rudder * FLAT.half;
-    pen.shape([[under2, FLAT.y + 3], [under2 - 10, FLAT.y + 20], [under2 + 10, FLAT.y + 20]], { fill: "white", width: 1 });
+    if (rudder !== void 0) {
+      const under2 = x + rudder * FLAT.half;
+      pen.shape([[under2, FLAT.y + 3], [under2 - 10, FLAT.y + 20], [under2 + 10, FLAT.y + 20]], { fill: "white", width: 1 });
+    }
     const height3 = (value2) => UP.foot - (value2 - PITCH.low) / (PITCH.high - PITCH.low) * (UP.foot - UP.top);
     if (band3) {
       pen.box(UP.x, height3(PITCH.to), UP.wide, height3(PITCH.from) - height3(PITCH.to), { fill: "green", bare: true });
@@ -1475,8 +1489,10 @@
       pen.line([[UP.x - more, height3(mark2)], [UP.x + UP.wide + more, height3(mark2)]], thin);
     }
     for (const end of [UP.top, UP.foot]) pen.line([[UP.x - 5, end], [UP.x + UP.wide + 5, end]], thin);
-    const here = height3(elevator);
-    pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
+    if (elevator !== void 0) {
+      const here = height3(elevator);
+      pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
+    }
     pen.text("NU", 697, UP.top + 8, { size: 17 });
     pen.text("ND", 697, UP.foot - 8, { size: 17 });
   }
@@ -1854,7 +1870,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pitot: 0,
     condition: 0
   };
-  var CRUISE = __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
+  var CRUISE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
     brake1: 20,
     brake2: 20
   }), SILENT_ONE), {
@@ -1874,7 +1890,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     cabinAltitude: 2e3,
     cabinRate: 0,
     cabinPressure: 6.6,
-    cabinKnob: 50,
+    cabinKnob: 50
+  }), SIGNALLED), {
     aileronTrim: 0,
     rudderTrim: 8,
     elevatorTrim: 17,
@@ -2286,7 +2303,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     tru: ["L:DO328_TRU_ONLINE", "number"]
     // 0 LH, 1 NORM, 2 RH
   });
-  var SURFACES = {
+  var SURFACES = __spreadValues({
     elevator: ["ELEVATOR DEFLECTION PCT", "percent"],
     aileron1: ["AILERON LEFT DEFLECTION PCT", "percent"],
     aileron2: ["AILERON RIGHT DEFLECTION PCT", "percent"],
@@ -2298,7 +2315,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
     lever: ["FLAPS HANDLE INDEX", "number"],
     rudderFree: ["L:DO328_RUDDER_LIMIT", "number"]
-  };
+  }, SIGNALS);
   var PRESSURE = __spreadProps(__spreadValues({}, HYDRAULICS), {
     brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
     brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
@@ -3492,14 +3509,14 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     truSwitch: 1,
     tru: 0
   });
-  var SYSTEMS = __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues({}, SILENT), SILENT_ONE), SILENT_PAIRS), {
+  var SYSTEMS = __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues({}, SILENT), SILENT_ONE), SILENT_PAIRS), {
     elevator: 8
   }), twice3("aileron", 12, 12)), {
     rudder: -4,
     aileronTrim: 5,
     rudderTrim: -10,
     elevatorTrim: 15
-  }), twice3("flap", 0)), {
+  }), SIGNALLED), twice3("flap", 0)), {
     lever: 0,
     rudderFree: 0
   }), twice3("brake", 40, 42)), {
@@ -4126,19 +4143,19 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       words("TRIM", 118, 386),
       shape([...curve(102), ...curve(92).reverse()], { width: 2 }),
       [-40, -20, 0, 20, 40].map((angle2) => line([polar(x, y, angle2, 92), polar(x, y, angle2, 102)], { width: 2 })),
-      [polar(x, y, roll, 90)].map(([tx, ty]) => tip(tx, ty, 0)),
+      on2(now.aileronSignal) && [polar(x, y, roll, 90)].map(([tx, ty]) => tip(tx, ty, 0)),
       words("AIL", x, 420),
       box2(160, 458, 148, 9, { width: 2 }),
       [-1, 0, 1].map((tick) => line([[x + tick * 37, 458], [x + tick * 37, 467]], { width: 2 })),
-      tip(x + turn2, 470, 0),
+      on2(now.rudderSignal) && tip(x + turn2, 470, 0),
       words("RUD", x, 500),
       box2(363, 372, 9, 136, { width: 2 }),
       box2(364, 412, 7, 40, { colour: "green", fill: "green", width: 1 }),
       [..."ELEV"].map((letter, i) => words(letter, 332, 404 + i * 26)),
       words("NU", 408, 382),
       words("ND", 408, 500),
-      tip(361, nose, 90),
-      tip(374, nose, 270)
+      on2(now.elevatorSignal1) && tip(361, nose, 90),
+      on2(now.elevatorSignal2) && tip(374, nose, 270)
     ];
   }
   function flaps2(now) {
@@ -7509,7 +7526,7 @@ LBL`, x, y, left3),
       height: 80,
       rate: 5,
       sources: sources5,
-      power: ["BUS_1:D05 BUS_2", "supply"],
+      power: ["BUS_1:D05 BUS_2:REAR_X6", "supply"],
       samples: { unset: idle, set: __spreadProps(__spreadValues({}, idle), { set: 2 }), manual: __spreadProps(__spreadValues({}, idle), { manual: 1 }) },
       start: () => ({ feet: void 0, held: 0, rest: 0, ready: false }),
       step(now, memory, seconds) {
@@ -8202,7 +8219,7 @@ LBL`, x, y, left3),
       rate: 15,
       sources: sourcesOf(side2),
       samples: SAMPLES4,
-      power: [side2 === 2 ? "BUS_2 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
+      power: [side2 === 2 ? "BUS_2:REAR_U1 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
       start: () => new Memory2(side2 === 2 ? 2 : 1),
       step(now, memory, seconds) {
         const send = hands(now, memory, seconds);

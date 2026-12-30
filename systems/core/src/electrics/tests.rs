@@ -182,6 +182,8 @@ fn breakers_stop_an_inverter_and_a_generator_and_darken_the_bars() {
     assert!(scene.now.lights(&scene.inputs).inverter_fail[0]);
     let scene = scene.pull(&["A6"]);
     assert_eq!(scene.now.generators.each_ref().map(|generator| generator.online), [true, false]);
+    let other = Scene::cruise().pull(&["Z2"]);
+    assert_eq!(other.now.generators.each_ref().map(|generator| generator.online), [false, true]);
     let scene = Scene::cruise().pull(&["A20", "F7"]);
     let lights = scene.now.lights(&scene.inputs);
     assert!(!lights.tie_open && !lights.tie_closed);
@@ -191,7 +193,7 @@ fn breakers_stop_an_inverter_and_a_generator_and_darken_the_bars() {
 #[test]
 fn each_breaker_stands_once_in_the_table() {
     let places: std::collections::BTreeSet<_> = breakers::ALL.iter().map(|breaker| breaker.place).collect();
-    assert_eq!((places.len(), breakers::ALL.len()), (182, 182));
+    assert_eq!((places.len(), breakers::ALL.len()), (224, 224));
     assert!(MARKED.iter().all(|place| places.contains(place)));
 }
 
@@ -211,6 +213,27 @@ fn ground_power_takes_over_and_joins_both_sides() {
     assert!(scene.now.control.external);
 }
 
+/// Rows S and T hang behind the inverters: an inverter takes less with them out, and one that runs alone has both.
+#[test]
+fn what_hangs_behind_an_inverter_loads_it() {
+    let amps = |scene: &Scene| scene.now.flows.inverters;
+    let both = amps(&Scene::cruise());
+    let less = amps(&Scene::cruise().pull(&["S1", "S2", "S5", "S7"]));
+    assert!(less[0] < both[0] - 3.0 && less[1] == both[1], "{less:?} {both:?}");
+    let alone = amps(&Scene::cruise().pull(&["A22"]));
+    assert!(alone[0] == 0.0 && alone[1] > both[1] + 3.0 && alone[1] < 15.0, "{alone:?}");
+}
+
+/// Its row takes nothing while the auxiliary power unit is off.
+#[test]
+fn the_auxiliary_power_unit_loads_bus_2_while_it_is_on() {
+    let amps = |scene: &Scene| scene.now.flows.loads[Bus2 as usize];
+    let off = Scene::cruise();
+    let on = Scene::cruise().with(|inputs| inputs.unit = true);
+    assert!(amps(&on) > amps(&off) + 5.0);
+    assert!((amps(&on.pull(&["Y1", "Y2", "Y3", "Y4", "Y5", "Y6"])) - amps(&off)).abs() < 0.1);
+}
+
 /// The ground unit's protection hangs on bus 2, and only takes over while the other unit feeds the direct current:
 /// training manual, chapter 24, pages 24-49 and 24-50.
 #[test]
@@ -222,7 +245,9 @@ fn alternating_ground_power_needs_the_direct_one() {
     let scene = scene.with(|inputs| inputs.external = true);
     assert!(!scene.now.lights(&scene.inputs).external_ac_ready && scene.now.ac.external);
     assert_eq!(scene.now.ac.buses, [115.0; 2]);
-    let scene = scene.with(|inputs| inputs.external = false);
+    let scene = scene.pull(&["Z1"]);
+    assert!(!scene.now.ac.external && !scene.now.lights(&scene.inputs).external_ac_ready, "its own breaker");
+    let scene = scene.with(|inputs| (inputs.pulled, inputs.external) = (Default::default(), false));
     assert_eq!((scene.now.ac.external, scene.now.ac.buses), (false, [0.0; 2]));
 }
 

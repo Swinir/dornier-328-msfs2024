@@ -31,19 +31,22 @@ pub(super) struct Places {
     pub tie: Option<usize>,
     pub fuses: [Option<usize>; 5],
     pub packs: [Option<usize>; 2],
+    /// The amperes at 28 V of each inverter.
+    pub inverters: [f64; 2],
 }
 
-/// The amperes at 28 V of an inverter: all buses hang on it, or half of them while the other runs too.
-pub(super) fn inverter(ac: &Alternating, i: usize) -> f64 {
-    match ac.inverters {
-        [true, true] => loads::INVERTER / 2.0,
-        runs => f64::from(u8::from(runs[i])) * loads::INVERTER,
-    }
+/// The amperes at 28 V of each inverter: `behind` is what hangs on their buses, and one that runs alone has both.
+pub(super) fn inverters(ac: &Alternating, behind: [f64; 2]) -> [f64; 2] {
+    let runs = ac.inverters;
+    [0, 1].map(|i| {
+        let other = if runs[1 - i] { 0.0 } else { behind[1 - i] };
+        if runs[i] { loads::INVERTER + behind[i] + other } else { 0.0 }
+    })
 }
 
 impl Flows {
     /// Reads them from the solution.
-    pub(super) fn read(now: &Solved<BUSES>, places: &Places, ac: &Alternating) -> Self {
+    pub(super) fn read(now: &Solved<BUSES>, places: &Places) -> Self {
         let source = |place: Option<usize>| place.map_or(0.0, |number| now.sources[number]);
         let link = |place: Option<usize>| place.map_or(0.0, |number| now.links[number]);
         Flows {
@@ -52,7 +55,7 @@ impl Flows {
             tie: link(places.tie),
             fuses: places.fuses.map(link),
             loads: now.loads,
-            inverters: [0, 1].map(|i| inverter(ac, i) / loads::AT * now.volts[INVERTERS[i] as usize]),
+            inverters: [0, 1].map(|i| places.inverters[i] / loads::AT * now.volts[INVERTERS[i] as usize]),
             packs: places.packs.map(source),
         }
     }

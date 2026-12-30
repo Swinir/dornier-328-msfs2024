@@ -4,6 +4,7 @@ import { AIR_EACH, AIR_ONE } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { ours } from "../kit/supply.ts";
+import { SIGNALS } from "../kit/trim.ts";
 import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 
 type Two = 1 | 2;
@@ -82,6 +83,7 @@ export const ONE = {
   aileronTrim: ["AILERON TRIM PCT", "percent"],
   rudderTrim: ["RUDDER TRIM PCT", "percent"],
   elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],            // of each way: kit/trim.ts
+  ...SIGNALS,
   flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
   flapLever: ["FLAPS HANDLE INDEX", "number"],

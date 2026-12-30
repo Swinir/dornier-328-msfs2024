@@ -4,7 +4,6 @@ use super::bleed::Bleed;
 use super::sky::PSI;
 use super::valve::Valve;
 use super::{Inputs, SIDES};
-use crate::electrics::Bus;
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
@@ -71,11 +70,10 @@ impl Packs {
     /// One step. `cabin` is the pressure inside in pascal.
     pub fn step(&mut self, inputs: &Inputs, power: Power, faults: Faults, bleed: &Bleed, cabin: f64, seconds: f64) {
         // without power, or without air in the right duct, both valves go to the high flow
-        let economy = !inputs.high && (power.fed("E3") || power.bus(Bus::Extra2)) && bleed.ducts[1].pressure > SERVO;
+        let economy = !inputs.high && (power.fed("E3") || power.fed("X2")) && bleed.ducts[1].pressure > SERVO;
         let rated = FLOW[usize::from(!economy)];
         for (i, pack) in self.packs.iter_mut().enumerate() {
-            // the right one's breaker is behind the seats
-            let fed = if i == 0 { power.fed("E2") } else { power.bus(Bus::Bus2) };
+            let fed = power.fed(["E2", "X1"][i]);
             let duct = bleed.ducts[i];
             if !inputs.pack[i] && pack.compressor < AGAIN {
                 pack.overheat = false;

@@ -37,7 +37,7 @@ function steps(memory: Memory, way: number, seconds: number): number {
 
 export function landing(_side: number) {
   return display({
-    width: 390, height: 80, rate: 5, sources, power: ["BUS_1:D05 BUS_2", "supply"],
+    width: 390, height: 80, rate: 5, sources, power: ["BUS_1:D05 BUS_2:REAR_X6", "supply"],
     samples: { unset: idle, set: { ...idle, set: 2 }, manual: { ...idle, manual: 1 } },
     start: (): Memory => ({ feet: undefined, held: 0, rest: 0, ready: false }),
     step(now, memory, seconds) {

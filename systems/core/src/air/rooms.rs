@@ -41,7 +41,7 @@ pub struct Rooms {
 impl Rooms {
     /// One step.
     pub fn step(&mut self, inputs: &Inputs, power: Power, packs: &Packs, seconds: f64) {
-        let fed = [power.fed("E4"), power.bus(Bus::Extra2)];
+        let fed = [power.fed("E4"), power.fed("X4")];
         for room in [CABIN, COCKPIT] {
             let pack = &packs.packs[room];
             let limits = [pack.coldest.min(HOTTEST), HOTTEST];

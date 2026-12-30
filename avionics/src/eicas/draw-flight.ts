@@ -34,12 +34,16 @@ function trims(pen: Pen, { aileron, rudder, elevator, band, colour }: Flight["tr
     const across = x + part * FLAT.half / 4, more = long ? 5 : 0;
     pen.line([[across, FLAT.y - FLAT.high - more], [across, FLAT.y + more]], thin);
   }
-  const at = aileron * half;
-  pen.shape([polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
-    { fill: "white", width: 1 });
+  if (aileron !== undefined) {
+    const at = aileron * half;
+    pen.shape([polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
+      { fill: "white", width: 1 });
+  }
   for (const row of [FLAT.y, FLAT.y - FLAT.high]) pen.line([[x - FLAT.half, row], [x + FLAT.half, row]], thin);
-  const under = x + rudder * FLAT.half;
-  pen.shape([[under, FLAT.y + 3], [under - 10, FLAT.y + 20], [under + 10, FLAT.y + 20]], { fill: "white", width: 1 });
+  if (rudder !== undefined) {
+    const under = x + rudder * FLAT.half;
+    pen.shape([[under, FLAT.y + 3], [under - 10, FLAT.y + 20], [under + 10, FLAT.y + 20]], { fill: "white", width: 1 });
+  }
 
   const height = (value: number) => UP.foot - (value - PITCH.low) / (PITCH.high - PITCH.low) * (UP.foot - UP.top);
   if (band) {
@@ -51,8 +55,10 @@ function trims(pen: Pen, { aileron, rudder, elevator, band, colour }: Flight["tr
     pen.line([[UP.x - more, height(mark)], [UP.x + UP.wide + more, height(mark)]], thin);
   }
   for (const end of [UP.top, UP.foot]) pen.line([[UP.x - 5, end], [UP.x + UP.wide + 5, end]], thin);
-  const here = height(elevator);
-  pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
+  if (elevator !== undefined) {
+    const here = height(elevator);
+    pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
+  }
   pen.text("NU", 697, UP.top + 8, { size: 17 });
   pen.text("ND", 697, UP.foot - 8, { size: 17 });
 }

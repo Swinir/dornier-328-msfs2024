@@ -6,6 +6,7 @@ import type { Source, Values } from "../kit/display.ts";
 import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { ours } from "../kit/supply.ts";
+import { SIGNALS } from "../kit/trim.ts";
 
 /** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -112,7 +113,7 @@ const SURFACES = {
   aileronTrim: ["AILERON TRIM PCT", "percent"], rudderTrim: ["RUDDER TRIM PCT", "percent"],
   elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"], lever: ["FLAPS HANDLE INDEX", "number"],
-  rudderFree: ["L:DO328_RUDDER_LIMIT", "number"],
+  rudderFree: ["L:DO328_RUDDER_LIMIT", "number"], ...SIGNALS,
 } as const;
 
 const PRESSURE = {
