@@ -1,0 +1,24 @@
+/** The app in a normal browser, with the made-up flights of scenes.json in place of the simulator. The address says
+ * what to show and how large: preview.html?<wide>x<high>#<scene>:<what is tapped>:<what is tapped next>... */
+import type { Now } from "../src/kit/scheme.ts";
+import { Screen } from "../src/screen.ts";
+import SCENES from "./scenes.json" with { type: "json" };
+
+const [asked, ...taps] = decodeURI(location.hash.slice(1)).split(":");
+const scenes: Readonly<Record<string, Readonly<Record<string, number>>>> = SCENES;
+let scene = asked in scenes ? asked : "generators", steps = 1;
+const now: Now = name => scene === "none" ? 0 : name === "SYSTEMS_STEPS" ? steps : scenes[scene][name] ?? 0;
+const glass = document.getElementById("glass")!, [wide, high] = location.search.slice(1).split("x");
+if (high) [glass.style.width, glass.style.height] = [wide + "px", high + "px"];
+const screen = new Screen(glass, now, () => undefined);
+for (const tap of taps) screen.frame.press(tap);
+
+const choice = document.querySelector("select")!;
+for (const name of Object.keys(scenes)) choice.add(new Option(name, name, name === scene, name === scene));
+choice.onchange = () => { scene = choice.value; };
+const draw = (time: number): void => {
+  if (scene !== "still") steps++;
+  screen.tick(time);
+  requestAnimationFrame(draw);
+};
+draw(performance.now());

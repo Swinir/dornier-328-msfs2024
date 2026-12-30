@@ -1,0 +1,13 @@
+{
+  "name": "do328-tablet",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tsc --pretty false && node tools/build.mjs",
+    "test": "node --test \"test/*.test.ts\"",
+    "preview": "node tools/preview.mjs",
+    "picture": "node tools/picture.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "typescript": "7.1.2" }
+}

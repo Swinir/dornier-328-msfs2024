@@ -28,6 +28,14 @@
 			<AssetDir>PackageSources\Copys\Do328-Instruments\</AssetDir>
 			<OutputDir>html_ui\Pages\VCockpit\Instruments\Do328\</OutputDir>
 		</AssetGroup>
+		<AssetGroup Name="Do328-Tablet">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\Copys\Do328Systems\</AssetDir>
+			<OutputDir>html_ui\efb_ui\efb_apps\Do328Systems\</OutputDir>
+		</AssetGroup>
 	</AssetGroups>
 	<AssetGroup Name="ContentInfo">
 		<Type Version="0">ContentInfo</Type>

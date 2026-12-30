@@ -331,3 +331,42 @@ fn the_buttons_tell_the_state() {
     assert_eq!((now.battery_off, now.battery_fail), ([false, true], [false; 2]));
     assert!(now.external_ready && !now.external_on && now.tie_closed);
 }
+
+/// What goes into each bus comes out of it: the amperes shown between the parts are those of the circuit.
+#[test]
+fn the_flows_add_up() {
+    let near = |one: f64, other: f64| assert!((one - other).abs() < 0.1, "{one} A is not {other} A");
+    let load = |scene: &Scene, bus: Bus| scene.now.flows.loads[bus as usize];
+    let scene = Scene::cruise();
+    let flows = &scene.now.flows;
+    near(flows.fuses[1], load(&scene, Bus2));
+    near(flows.fuses[3], load(&scene, Extra2));
+    near(scene.now.generators[1].amps + scene.now.amps[1], flows.fuses[1] + flows.fuses[3]);
+    assert!(flows.inverters[0] > 4.0 && flows.inverters[0] < load(&scene, Essential));
+    assert_eq!((flows.external, flows.rectifier, flows.tie), (0.0, 0.0, 0.0));
+    let scene = scene.fail(Fault::Generator1).with(|inputs| inputs.tie = true);
+    assert!(scene.now.flows.tie < -50.0, "the right side feeds the left: {} A", scene.now.flows.tie);
+    let scene = scene.with(|inputs| inputs.rectifier = ac::Rectifier::Right);
+    assert!(scene.now.flows.rectifier > 50.0);
+    assert_eq!(scene.now.flows.fuses[4], 0.0);
+}
+
+#[test]
+fn the_ground_unit_and_the_packs_show_what_they_give() {
+    let scene =
+        Scene::cold().with(|inputs| (inputs.plugged, inputs.external, inputs.battery) = (true, true, [true; 2]));
+    assert!(scene.now.flows.external > 100.0);
+    let scene = Scene::cruise().pull(&["A5"]);
+    assert!(scene.now.flows.packs[0] > 0.5, "the pack has the emergency bus: {} A", scene.now.flows.packs[0]);
+    assert!(scene.now.flows.packs[1] <= 0.0);
+}
+
+#[test]
+fn the_hydraulic_sub_bus_tells_where_it_hangs() {
+    let scene = Scene::cruise();
+    let from = |scene: &Scene| breakers::hydraulic(&scene.inputs.pulled, |bus| scene.now.live(bus));
+    assert_eq!(from(&scene), Some(Essential));
+    let scene = scene.pull(&["D10"]);
+    assert_eq!(from(&scene), Some(Bus1));
+    assert_eq!(from(&scene.pull(&["D8"])), None);
+}

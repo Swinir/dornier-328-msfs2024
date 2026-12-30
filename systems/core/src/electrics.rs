@@ -10,6 +10,7 @@ pub mod ac;
 pub mod battery;
 pub mod breakers;
 mod control;
+pub mod flows;
 pub mod generator;
 pub mod lights;
 pub mod loads;
@@ -17,6 +18,7 @@ mod parts;
 use battery::Battery;
 use control::Control;
 pub use control::Feed;
+use flows::{Flows, Places};
 use generator::Generator;
 pub use parts::{BUSES, Bus, Inputs};
 
@@ -38,7 +40,10 @@ pub struct Electrics {
     pub control: Control,
     /// Alternating current.
     pub ac: ac::Alternating,
-    packs: [Battery; 2],
+    /// The emergency power packs of the emergency and the backup bus.
+    pub packs: [Battery; 2],
+    /// The amperes between the parts.
+    pub flows: Flows,
 }
 
 impl Default for Electrics {
@@ -54,6 +59,7 @@ impl Default for Electrics {
             control: Control::default(),
             ac: Default::default(),
             packs: [pack.clone(), pack],
+            flows: Flows::default(),
         }
     }
 }
@@ -89,19 +95,20 @@ impl Electrics {
             generator.decide(orders[i], self.volts[MAIN[i] as usize], seconds);
         }
         self.control.decide(inputs, faults, &self.generators, self.ac.emergency, &self.volts, seconds);
-
         let mut net = Network::<BUSES>::default();
-        self.loads(&mut net, faults, inputs);
-        let fuses = self.wires(&mut net, inputs);
+        let mut places = Places::default();
+        self.loads(&mut net, faults, inputs, &mut places);
+        self.wires(&mut net, inputs, &mut places);
         let batteries = [Bus::Hot1, Bus::Hot2].map(|bus| net.source(self.batteries[bus as usize].source(bus as usize)));
         // the packs are armed by the battery buttons: estimate, or they would empty in a parked aircraft
         let armed = inputs.battery[0] || inputs.battery[1];
-        let packs = [Bus::Emergency, Bus::Backup].map(|bus| bus as usize).map(|bus| (bus, armed));
-        let packs = [0, 1].map(|i| packs[i].1.then(|| net.source(self.packs[i].source(packs[i].0))));
+        let packs = [Bus::Emergency, Bus::Backup].map(|bus| bus as usize);
+        places.packs = [0, 1].map(|i| armed.then(|| net.source(self.packs[i].source(packs[i]))));
         let generators =
             [0, 1].map(|i| self.generators[i].source(MAIN[i] as usize, orders[i]).map(|source| net.source(source)));
         let now = net.solve();
         self.volts = now.volts;
+        self.flows = Flows::read(&now, &places, &self.ac);
         self.amps = batteries.map(|number| now.sources[number]);
         let burning =
             [Fault::BatteryHeat1, Fault::BatteryHeat2].map(|fault| if faults.has(fault) { 4000.0 } else { 0.0 });
@@ -109,12 +116,12 @@ impl Electrics {
             battery.step(self.amps[i], burning[i], inputs.outside, seconds);
         }
         for (i, pack) in self.packs.iter_mut().enumerate() {
-            pack.step(packs[i].map_or(0.0, |number| now.sources[number]), 0.0, inputs.outside, seconds);
+            pack.step(self.flows.packs[i], 0.0, inputs.outside, seconds);
         }
         for (i, generator) in self.generators.iter_mut().enumerate() {
             generator.amps = generators[i].map_or(0.0, |number| now.sources[number]);
         }
-        self.control.fuses(fuses.map(|link| link.map_or(0.0, |number| now.links[number].abs())), seconds);
+        self.control.fuses(self.flows.fuses.map(f64::abs), seconds);
     }
 
     fn orders(&self, inputs: &Inputs, faults: Faults) -> [generator::Orders; 2] {
@@ -132,16 +139,13 @@ impl Electrics {
         })
     }
 
-    fn loads(&self, net: &mut Network<BUSES>, faults: Faults, inputs: &Inputs) {
+    fn loads(&self, net: &mut Network<BUSES>, faults: Faults, inputs: &Inputs, places: &mut Places) {
         for (bus, amps) in loads::LOADS {
             net.load(bus as usize, amps, loads::AT);
         }
         breakers::load(net, &inputs.pulled);
-        let both = self.ac.inverters[0] && self.ac.inverters[1];
         for (i, bus) in INVERTERS.into_iter().enumerate() {
-            if self.ac.inverters[i] {
-                net.load(bus as usize, loads::INVERTER * if both { 0.5 } else { 1.0 }, loads::AT);
-            }
+            net.load(bus as usize, flows::inverter(&self.ac, i), loads::AT);
         }
         let shorts = [(Bus::Main1, Some(Fault::ShortMain1)), (Bus::Main2, Some(Fault::ShortMain2))];
         for (bus, fault) in shorts.into_iter().chain(FUSED) {
@@ -150,21 +154,18 @@ impl Electrics {
             }
         }
         if self.control.external {
-            let (give, ohms) = loads::GROUND;
-            let source =
-                Source { at: MAIN[0] as usize, give, take: f64::INFINITY, conductance: 1.0 / ohms, most: 1600.0 };
             debug_assert!(inputs.plugged);
-            net.source(source);
+            let (give, ohms) = loads::GROUND;
+            places.external = Some(net.source(Source::giving(MAIN[0] as usize, give, ohms, 1600.0)));
         }
         if self.ac.rectifier {
             let (give, ohms, most) = loads::RECTIFIER;
-            let at = Bus::Essential as usize;
-            net.source(Source { at, give, take: f64::INFINITY, conductance: 1.0 / ohms, most });
+            places.rectifier = Some(net.source(Source::giving(Bus::Essential as usize, give, ohms, most)));
         }
     }
 
-    /// Joins the buses as the relays stand, and returns the links that go through the fuses.
-    fn wires(&self, net: &mut Network<BUSES>, inputs: &Inputs) -> [Option<usize>; 5] {
+    /// Joins the buses as the relays stand.
+    fn wires(&self, net: &mut Network<BUSES>, inputs: &Inputs, places: &mut Places) {
         let relays = &self.control;
         for (i, main) in MAIN.into_iter().enumerate() {
             if relays.battery[i] {
@@ -172,7 +173,7 @@ impl Electrics {
             }
         }
         if relays.tie {
-            net.link(MAIN[0] as usize, MAIN[1] as usize, loads::RELAY);
+            places.tie = Some(net.link(MAIN[0] as usize, MAIN[1] as usize, loads::RELAY));
         }
         let essential = match relays.essential {
             Feed::Main1 => Some(MAIN[0]),
@@ -187,10 +188,10 @@ impl Electrics {
             essential,
         ];
         breakers::small_buses(net, &inputs.pulled, |bus| self.live(bus));
-        [0, 1, 2, 3, 4].map(|i| {
+        places.fuses = [0, 1, 2, 3, 4].map(|i| {
             let main = from[i].filter(|_| !relays.blown[i])?;
             Some(net.link(main as usize, FUSED[i].0 as usize, loads::FUSE_OHMS))
-        })
+        });
     }
 }
 

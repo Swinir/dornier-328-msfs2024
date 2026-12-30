@@ -39,6 +39,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
+| `tablet/` | The app for the sim's tablet, in TypeScript. See [The tablet](#the-tablet). |
+| `tools/make_tablet_breakers.py` | Writes the app's list of circuit breakers, `tablet/src/pages/electrics/breakers.json`, from the systems and the 3D panels. |
+| `project/PackageSources/Copys/Do328Systems/` | The built app. Written by `npm run build` in `tablet/`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/` | The model's textures, each with its `.png.xml` side file. Written by `tools/make_model.py`; never edited by hand. |
 | `systems/` | The aircraft's systems, in Rust. See [The systems](#the-systems). |
@@ -115,14 +118,14 @@ What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is igno
 
 ## Tests
 
-`tests/ci.sh` runs suites; each suite is a name and a command in its `RUNS` table. Today there are two:
+`tests/ci.sh` runs suites; each suite is a name and a command in its `RUNS` table:
 
 | Suite | What it runs |
 |---|---|
 | `python` | Every `tests/*_test.py`, with `python -m unittest`. |
 | `avionics` | Every `avionics/test/*.test.ts`, with Node's own test runner. Needs Node 24 or newer and nothing from npm; without Node it is left out and `ci.sh` says so, except on GitHub, where that is an error. |
-
-| `module` | `systems/module.test.mjs`: loads the built module with a made-up sim and runs it. Needs Node, as above. |
+| `tablet` | Every `tablet/test/*.test.ts`, in the same way. |
+| `module` | `systems/module.test.mjs`: loads the built module with a made-up sim and runs it, and checks that it has every variable the tablet asks for. Needs Node, as above. |
 | `systems` | `systems/test.sh`: the form of the Rust sources, clippy's warnings, every Rust test. Needs Rust; without it it is left out in the same way. |
 
 When all suites pass, `ci.sh` stamps the files it tested (`.claude/hooks/guard.py stamp`). The commit hook
@@ -139,7 +142,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. |
 | `systems/module.test.mjs` | Runs the built module without the sim. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
 
@@ -207,6 +210,65 @@ The built pages are in git, so the aircraft builds without Node. `tests/avionics
 `sources.txt` with today's sources and fails when they are out of date. All fourteen screens draw in the sim on
 our own power, seen on 2026-12-30. The sim takes a new picture of a page only when a style or an element of it changes:
 paint on a canvas does not count, so `kit/sim.ts` changes a style after each picture.
+
+## The tablet
+
+The app "Do 328 systems" shows on the sim's own tablet (EFB) what the systems do. It works nothing out itself: every
+state and number is a variable that `systems/sim/` writes.
+
+| Path | What it holds |
+|---|---|
+| `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
+| `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
+| `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/` is a schematic, `aircraft.ts` the choice between clean and dirty. |
+| `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
+| `tablet/test/` | The tests. `scenes.json` has made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/module.test.mjs`. |
+
+**A new page** is a schematic as data: parts with their place on a grid, wires with their corners, and for each the
+variables that tell its state. Write it as `tablet/src/pages/electrics/` does and give it to its page in
+`tablet/src/pages/index.ts` as `scheme` in place of `waiting`. The tests then check it for wires without an end and
+boxes that cover each other. Add its variables to the names in `systems/module.test.mjs`.
+
+**States** have a colour, a sign and a word each: live, ready, no power, fault. The app also says when the module does
+not run (`L:DO328_SYSTEMS_STEPS` is 0) or stands still.
+
+**Clean or dirty** is `L:DO328_DIRT`, 0 or 1. The app writes it, and stores the choice in the sim under `do328.dirt`. It
+sets it when the tablet starts, not only when somebody opens the app.
+
+To change the app, with Node 24 or newer, in `tablet/`:
+
+```
+npm ci                                     # once
+npm run picture -- pictures                # one picture a state
+npm run preview                            # pictures/preview.html, for a normal browser
+npm test
+npm run build                              # checks the types and writes the app; commit it too
+```
+
+The tablet looks for apps in `html_ui/efb_ui/efb_apps/`. Folder, script and the app's internal name have to be the same,
+`Do328Systems`, or it leaves the app out. It is shown for aircraft with our `atc_model` only (`compatibleAircraftModels`).
+The app keeps to the
+[public contract](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/electronic-flight-bag-api/) of
+the tablet's app class and uses the two globals that the tablet has; it brings no library along.
+
+**The tablet in the cockpit** is not there yet; until then the app is in the tablet's window. By the
+[documentation](https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/cockpit/adding-an-efb/)
+it takes a support and a node in the 3D model, and the sim's own tablet attached to the node:
+
+1. A support and a node `ATTACH_POINT_EFB` in a new file in `tools/blender/cockpit/`, listed in its `build.py`. A free
+   place, by the places of the other parts and not yet looked at in a picture: the captain's window belt between the lamp
+   box (y -2.025) and the headset hook (y -2.462), with the middle of the glass near (-0.80, -2.28, 0.07) in the axes of
+   `places.py`, turned towards the eye at (-0.455, -2.480, 0.300). That is some 0.46 m from the eye. The glass of 10.9
+   inches is about 0.25 m by 0.18 m with its frame (estimate). The hatch below it (its upper edge is at z -0.056) and the
+   wheel at full deflection have to stay free.
+2. A section more in `attached()` of `tools/model/modular.py`:
+   `attachment = "SimAttachments\Instruments\Asobo_Tablet_Generic\model\TABLET_Generic_10_9.xml"`,
+   `attach_to_node = "ATTACH_POINT_EFB"`, `attach_to_model = "interior"`, `attach_to_model_minsize = 1`, and an `alias`.
+   There is a smaller `TABLET_Generic_8_3.xml`.
+3. The behaviour templates `ASOBO_IT_EFB_Visibility_Template` for the support and `..._Toggle_Template` for a place to
+   click that shows and hides it, through `data/model-behaviours.json`.
+4. A row in `CAMERAS` of `tools/package_cameras.py`, of the kind `PANEL`. The sim has no view of its own for the tablet.
 
 ## Numbers of the real aircraft
 

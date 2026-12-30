@@ -37,3 +37,4 @@ Thumbs.db
 # The screens: tools fetched by npm, pictures drawn for a look
 node_modules/
 /avionics/pictures/
+/tablet/pictures/
