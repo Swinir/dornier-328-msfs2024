@@ -60,7 +60,7 @@ def pod(start, along, up, out, stations, closed=True):
             faces.append(tuple(dict.fromkeys(corners)))
     if closed:
         faces += [tuple(ring) for ring in (rings[0][::-1], rings[-1]) if len(ring) > 1]
-    if up.cross(out).dot(along) > 0:
+    if up.cross(out).dot(along) < 0:
         faces = [face[::-1] for face in faces]
     return points, faces
 
