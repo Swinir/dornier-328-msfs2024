@@ -367,6 +367,56 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | brake overheat warning | 135 degC | secondary | `flight-1995` | The EICAS warns above this. The source says 135 deg without the scale; Celsius is assumed. |
 | parking brake | The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled. | secondary | `bfu-dctob` |  |
 
+## Autopilot
+
+| What | Value | Confidence | Source | Notes |
+|---|---|---|---|---|
+| min height ils | 24.384 m (80 ft) | manufacturer | `aom-1` | PDF page 74: 80 ft above ground on a coupled ILS. A rule for the crew, as all of these heights: nothing says that the autopilot goes off by itself there. 30.48 m according to `jet-cards`. |
+| depth below mda max | 15.24 m (50 ft) | manufacturer | `aom-1` | PDF page 74: on a non-precision approach and a back course, the autopilot may go 50 ft below the minimum descent altitude. The jet's cards have a height of 200 ft instead. |
+| min height other | 152.4 m (500 ft) | manufacturer | `aom-1` | PDF page 74: 500 ft above ground in climb, cruise and descent. 152.4 m according to `jet-cards`. |
+| min height ils one attitude | 30.48 m (100 ft) | manufacturer | `qrh` | 100 ft above the field with one attitude source left. PDF pages 250, 262, 263 and 278, as the next two. |
+| min height non precision one attitude | 60.96 m (200 ft) | manufacturer | `qrh` | 200 ft above the field. Volume 1 has 50 ft below the minimum descent altitude: the higher one counts. |
+| min height other one attitude | 304.8 m (1000 ft) | manufacturer | `qrh` | 1,000 ft above the field. Volume 1 has 200 ft, which would be lower than the normal 500 ft. |
+| min height attitude compare | 152.4 m (500 ft) | manufacturer | `qrh` | 500 ft in every case, with a compare warning of the attitudes on the PFD or a reversion chosen. PDF pages 249 to 252 and 265. |
+| min height one engine | 152.4 m (500 ft) | manufacturer | `aom-1` | With one engine the autopilot is off by 500 ft. PDF pages 74, 75 and 80. |
+| trim max | 25 percent | manufacturer | `aom-1` | Aileron and rudder trim at most, with the autopilot on. PDF pages 74, 75 and 80. |
+| bank max | 35 deg | manufacturer | `aom-2` | PDF page 160. A steeper bank is brought back to this. |
+| bank heading | 27 deg | manufacturer | `aom-2` | PDF page 160. With the BANK button: see the next one. |
+| bank heading low | 17 deg | manufacturer | `aom-2` | PDF page 160. In heading mode only. |
+| roll hold bank min | 6 deg | manufacturer | `aom-2` | PDF page 159. Below it, without a lateral mode, the wings are levelled. |
+| heading hold bank | 3 deg | manufacturer | `aom-2` | PDF page 159. Under this bank for autopilot.heading_hold_time the heading is held. |
+| heading hold time | 10 s | manufacturer | `aom-2` | PDF page 159. |
+| takeoff pitch | 8 deg | manufacturer | `aom-2` | PDF pages 539 and 540, of the flight director's bars. |
+| go around pitch | 8 deg | manufacturer | `aom-1` | PDF pages 438 and 440, and the handbook's page 27. Volume 2 says 10 on page 171: open. 10 deg according to `aom-2`. |
+| altitude capture error | 7.62 m (25 ft) | manufacturer | `aom-2` | PDF page 169: 25 ft. Under it, and under the next one, the capture becomes altitude hold. |
+| altitude capture rate | 1.524 m/s (300 ft/min) | manufacturer | `aom-2` | PDF page 169: 5 ft/s. |
+| altitude late capture | 76.2 m (250 ft) | manufacturer | `aom-2` | PDF page 169: 250 ft. An altitude passed by no more than this is captured at once. |
+| self test ground | 60 s | manufacturer | `aom-2` | PDF page 159, about. |
+| self test flight | 20 s | manufacturer | `aom-2` | PDF page 159, about. |
+| reset after trim failure | 20 s | manufacturer | `qrh` | PDF pages 238 and 241, about. |
+| height loss failure | 37.4904 m (123 ft) | manufacturer | `aom-1` | PDF pages 74, 75 and 80: 123 ft, what a failure in cruise cost in the certification flights. |
+| compare pitch | 5 deg | manufacturer | `aom-2` | PDF page 548: the comparator of the PFDs trips at this difference, as at the next four. |
+| compare roll | 6 deg | manufacturer | `aom-2` | PDF page 548. |
+| compare heading | 10 deg | manufacturer | `aom-2` | PDF page 548. |
+| compare altitude | 60.96 m (200 ft) | manufacturer | `aom-2` | PDF page 548: 200 ft. |
+| compare airspeed | 20 kt | manufacturer | `aom-2` | PDF page 548. |
+| bank vor capture | 24 deg | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 49. |
+| bank vor track | 14 deg | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 49. Over the station too. |
+| bank vor approach capture | 30 deg | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 49. |
+| roll rate max | 7.5 deg/s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 21. |
+| roll rate heading | 4 deg/s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 43. In a VOR mode too, page 49. |
+| roll rate heading low | 2 deg/s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 43. |
+| roll rate localizer capture | 7 deg/s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 33. In a VOR approach's capture too, page 49. |
+| roll rate localizer track | 5.5 deg/s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 33. |
+| pitch max | 20 deg | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 25. |
+| pitch max tcs | 30 deg | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 25. With the TCS button held. |
+| pitch rate hold | 3 deg/s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 25. In pitch hold. |
+| pitch rate | 0.644 deg/s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 25. In every other vertical mode. |
+| pitch wheel load max | 0.3 g | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Page 25. |
+| yaw damper bank max | 45 deg | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Pages 27 to 29. |
+| yaw damper fade | 3 s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Pages 27 to 29. |
+| capture armed min | 3 s | secondary | `training-22-jet` | Jet only: a first guess for the turboprop. Pages 33 and 34. No beam is captured sooner after its mode was armed. |
+
 ## Controls
 
 | What | Value | Confidence | Source | Notes |
@@ -475,9 +525,6 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | propeller sync cue | The Np bugs are white, blue when synchronisation is armed and green when both propellers are inside the climb or cruise range. | secondary | `flight-1995` |  |
 | guidance panel | In the centre of the glareshield, with plain push-buttons, between the two pilots' display controllers. The go-around buttons are on the power levers. | secondary | `flight-1995` | The names of the mode buttons were not found. Lateral and vertical navigation modes and an altitude preselect knob are confirmed by the Swiss report. |
 | autopilot | Digital autopilot and flight director with yaw damper, inside the avionics computers. | secondary | `flight-1995` |  |
-| autopilot min height ils | 30.48 m (100 ft) | secondary | `jet-cards` | 100 ft above ground on a coupled ILS. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| autopilot min height non precision | 60.96 m (200 ft) | secondary | `jet-cards` | 200 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| autopilot min height other | 152.4 m (500 ft) | secondary | `jet-cards` | 500 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
 | standby instruments | A standby attitude indicator above a combined airspeed indicator and altimeter, left of the EICAS and above the left RMU. | secondary | `flight-1995` |  |
 | rmu reversion | The left RMU can show a navigation display and the right one the engine indications with a few caution captions, for use after the loss of all main displays. | secondary | `flight-1995` |  |
 | overhead panel | A compact systems panel with the engine start switches; the main circuit breaker panel is behind it. | secondary | `flight-1995` | Its sections were not found: take them from photos. |
@@ -607,6 +654,9 @@ Links only: nothing is copied from them.
 - `jet-cards`: [Dornier 328JET pilot study flashcards, flashcardmachine.com (read 2026-12-29)](https://www.flashcardmachine.com/dornier-328j-studyflashcards.html)
 - `scribd-ata06`: [Dornier 328-300 training manual, ATA 06 Dimensions and areas: public abstract on Scribd only, the pages need a login and were not read](https://www.scribd.com/document/53486525/06)
 - `aom-2`: [Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)](https://www.scribd.com/document/629194030)
+- `aom-1`: Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)
+- `qrh`: Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)
+- `training-22-jet`: Dornier 328-300 training manual, ATA chapter 22, autoflight, August 1999: the jet, not the turboprop
 - `hartzell-159`: [Hartzell propeller application guide 159, entry of the HD-E6C-3B on the Dornier 328-110 (read 2026-12-29)](https://hartzellprop.com/MANUALS/159-0000-A.pdf)
 - `ch-aviation`: [ch-aviation, Scotland's Loganair ends Do328 operations (2019)](https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations)
 - `airlinegeeks`: [AirlineGeeks, Dornier Disappearing: The Remaining J328 Operators, 12 December 2019](https://airlinegeeks.com/2019/12/12/dornier-disappearing-the-remaining-j328-operators/)
