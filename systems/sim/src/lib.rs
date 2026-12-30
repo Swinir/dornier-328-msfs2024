@@ -12,6 +12,7 @@ mod hydraulics;
 mod lines;
 mod reads;
 mod supplies;
+mod tablet;
 pub mod vars;
 mod writes;
 use vars::Vars;
@@ -23,6 +24,7 @@ struct Running {
     steps: f64,
     reads: reads::Reads,
     writes: writes::Writes,
+    tablet: tablet::Tablet,
     supplies: supplies::Supplies,
     lines: lines::Lines,
     electrics: Electrics,
@@ -39,6 +41,7 @@ impl Running {
             steps: 0.0,
             reads: reads::Reads::new(vars),
             writes: writes::Writes::new(vars),
+            tablet: tablet::Tablet::new(vars),
             supplies: supplies::Supplies::new(vars),
             lines: lines::Lines::new(vars),
             electrics: Electrics::default(),
@@ -65,6 +68,7 @@ impl Running {
         self.engines.send(vars, due);
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.writes.send(vars, &self.electrics, &inputs);
+        self.tablet.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
         self.steps += f64::from(due);
@@ -74,7 +78,7 @@ impl Running {
 
 thread_local! {
     /// By the context the simulator gives each aircraft.
-    // clippy asks for the `const` that stands there: a false report of its version 0.1.99 on Windows
+    // It is const. Clippy does not see that where Rust uses Windows' GNU tools, which write the macro out differently.
     #[allow(clippy::missing_const_for_thread_local)]
     static AIRCRAFT: RefCell<BTreeMap<u64, Running>> = const { RefCell::new(BTreeMap::new()) };
 }

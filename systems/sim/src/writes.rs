@@ -5,7 +5,8 @@ use do328_core::electrics::{Bus, Electrics, Inputs, lights::Lights};
 use crate::reads::SIDES;
 use crate::vars::{Own, Vars};
 
-const BUSES: [(Bus, &str); 12] = [
+/// The direct current buses, as the names of variables call them.
+pub const BUSES: [(Bus, &str); 12] = [
     (Bus::Hot1, "HOT_1"),
     (Bus::Hot2, "HOT_2"),
     (Bus::Main1, "MAIN_1"),

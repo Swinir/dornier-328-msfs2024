@@ -1,0 +1,122 @@
+/* Written by tablet/tools/build.mjs. Do not edit by hand. */
+/* The tablet's simulator browser is old: no grid, no gaps between flex children, no variables here.
+ * Colours have one meaning each: mint is live, blue is ready, grey is without power, amber is a fault. White is text.
+ * The ground is the deep blue of the aircraft's panels, dark enough for a cockpit at night. */
+.do328-glass { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #0d1624; }
+.do328 { position: absolute; left: 0; top: 0; transform-origin: 0 0; color: #e8edf5; background: #0d1624;
+  font-size: 24px; line-height: 1.35; user-select: none; -webkit-user-select: none; }
+.do328 h1, .do328 h2, .do328 h3, .do328 p { margin: 0; padding: 0; font-weight: normal; color: #e8edf5; }
+.do328 h1 { font-size: 34px; line-height: 66px; }
+.do328 h2 { font-size: 30px; }
+.do328 h3 { font-size: 25px; }
+.do328 [data-press] { cursor: pointer; }
+
+/* The buttons of the pages: at the left on a lying tablet, at the top on a standing one. */
+.do328 .nav { position: absolute; left: 0; top: 0; background: #162238; }
+.do328.lying .nav { width: 132px; height: 100%; padding-top: 54px; box-sizing: border-box; }
+.do328.standing .nav { width: 100%; height: 158px; padding-top: 54px; box-sizing: border-box; }
+.do328 .tab { position: relative; box-sizing: border-box; height: 104px; padding-top: 16px; text-align: center;
+  font-size: 22px; line-height: 30px; color: #b3bfd2; }
+.do328.standing .tab { float: left; width: 16.66%; }
+.do328 .tab svg { display: block; margin: 0 auto 4px; fill: none; stroke: #b3bfd2; stroke-width: 1.8;
+  stroke-linejoin: round; stroke-linecap: round; }
+.do328 .tab.here { color: #ffffff; background: #0d1624; }
+.do328 .tab.here svg { stroke: #ffffff; }
+.do328.lying .tab.here { border-left: 6px solid #e8edf5; padding-right: 6px; }
+.do328.standing .tab.here { border-top: 6px solid #e8edf5; padding-top: 10px; }
+
+.do328 .main { position: absolute; }
+.do328.lying .main { left: 132px; right: 0; top: 54px; }
+.do328.standing .main { left: 0; right: 0; top: 158px; }
+.do328 .title { height: 66px; padding: 0 20px; }
+.do328 .title h1 { float: left; }
+.do328 .legend { float: right; line-height: 66px; font-size: 22px; color: #b3bfd2; }
+.do328 .legend span { margin-left: 22px; }
+.do328 .legend svg { vertical-align: middle; margin: -4px 6px 0 0; }
+.do328 .page { position: relative; }
+
+.do328 .notice { box-sizing: border-box; height: 70px; margin: 0 20px 6px; padding: 5px 16px; background: #1d2b45;
+  border-left: 8px solid #8fb8ff; }
+.do328 .notice.never { border-left-color: #ffb347; }
+.do328 .notice svg { float: left; margin: 8px 16px 0 0; }
+.do328 .notice strong { display: block; font-size: 25px; line-height: 31px; font-weight: normal; }
+.do328 .notice span { display: block; font-size: 22px; line-height: 28px; color: #b3bfd2; }
+
+/* Signs of the states. */
+.do328 svg .live { fill: #7fe0a8; }
+.do328 svg .ready { fill: none; stroke: #8fb8ff; stroke-width: 3.5; }
+.do328 svg .dead { fill: #66728a; }
+.do328 svg .fault { fill: #ffb347; }
+.do328 svg .cut { fill: #0d1624; }
+
+/* The schematic. */
+.do328 .scheme { display: block; }
+.do328 .scheme .wire { fill: none; stroke-width: 3; stroke: #46526a; }
+.do328 .scheme .wire.live { stroke-width: 6; stroke: #7fe0a8; }
+.do328 .scheme .wire.ready { stroke-width: 4; stroke: #8fb8ff; }
+.do328 .scheme .part { stroke: none; fill: #e8edf5; }
+.do328 .scheme .part .body { fill: #18243a; stroke: #46526a; stroke-width: 2; }
+.do328 .scheme .part.live .body { stroke: #7fe0a8; fill: #1a2f3b; }
+.do328 .scheme .part.ready .body { stroke: #8fb8ff; stroke-width: 2; fill: #1b2a48; }
+.do328 .scheme .part.fault .body { stroke: #ffb347; stroke-width: 3; fill: #33291f; }
+.do328 .scheme .part .bar { fill: #46526a; }
+.do328 .scheme .part.live .bar { fill: #7fe0a8; }
+.do328 .scheme .part.fault .bar { fill: #ffb347; }
+.do328 .scheme .part.picked .body, .do328 .scheme .picked .reach { stroke: #ffffff; stroke-width: 4; }
+.do328 .scheme text { font-size: 24px; fill: #e8edf5; stroke: none; }
+.do328 .scheme .name { font-size: 23px; fill: #c5cfdf; }
+.do328 .scheme .right { text-anchor: end; }
+.do328 .scheme .dead .value { fill: #97a3b8; }
+.do328 .scheme .fault .value { fill: #ffb347; }
+.do328 .scheme .pulled rect { fill: #ffffff; }
+.do328 .scheme .pulled text { font-size: 22px; }
+
+.do328 .scheme .contact .reach { fill: none; pointer-events: all; }
+.do328 .scheme .contact .gap { stroke: #0d1624; stroke-width: 12; fill: none; }
+.do328 .scheme .contact .blade { stroke: #97a3b8; stroke-width: 5; fill: none; stroke-linecap: round; }
+.do328 .scheme .contact .post { fill: #97a3b8; }
+.do328 .scheme .contact .gone { fill: #46526a; }
+.do328 .scheme .contact .knob { fill: #0d1624; stroke: #c5cfdf; stroke-width: 3; }
+.do328 .scheme .contact .body { fill: #0d1624; stroke: #97a3b8; stroke-width: 2; }
+.do328 .scheme .contact.live .blade { stroke: #7fe0a8; stroke-width: 6; }
+.do328 .scheme .contact.live .post { fill: #7fe0a8; }
+.do328 .scheme .contact.live .body { stroke: #7fe0a8; }
+.do328 .scheme .contact.fault .blade, .do328 .scheme .contact.fault .body { stroke: #ffb347; }
+
+/* What a tap opens. */
+.do328 .details { position: absolute; top: 0; bottom: 0; width: 430px; box-sizing: border-box; padding: 14px 22px;
+  background: #1f2d49; overflow: hidden; }
+.do328 .details.left { left: 0; border-right: 3px solid #e8edf5; }
+.do328 .details.right { right: 0; border-left: 3px solid #e8edf5; }
+.do328 .details .head { position: relative; min-height: 64px; padding-right: 76px; }
+.do328 .details .head h2 { line-height: 38px; padding-top: 10px; }
+.do328 .details .close { position: absolute; right: -8px; top: -2px; width: 64px; height: 64px; background: #34456a; }
+.do328 .details .close svg { display: block; margin: 17px; fill: none; stroke: #ffffff; stroke-width: 2.5; }
+.do328 .details p { color: #c5cfdf; margin: 4px 0 12px; }
+.do328 .details .row { display: flex; border-top: 1px solid #46587d; padding: 8px 0; }
+.do328 .details .row span { flex-shrink: 0; }
+.do328 .details .row .grow { flex: 1 1 0; color: #c5cfdf; padding-right: 12px; }
+.do328 .details .row .number { max-width: 230px; flex-shrink: 1; text-align: right; }
+.do328 .details .row .place { width: 58px; }
+.do328 .details .breakers { margin-top: 22px; }
+
+.do328 .waiting { padding: 90px 20px 0; max-width: 900px; }
+.do328 .waiting p, .do328 .choices > p { color: #c5cfdf; font-size: 26px; margin-top: 10px; }
+
+/* Clean or dirty. */
+.do328 .choices { padding: 0 20px; }
+.do328 .pair { margin: 26px -12px 0; }
+.do328 .choice { float: left; box-sizing: border-box; width: 46%; margin: 0 12px; padding: 20px; background: #18243a;
+  border: 4px solid #34456a; }
+.do328 .choice.chosen { border-color: #ffffff; background: #1f2d49; }
+.do328 .choice .line { margin-top: 16px; height: 44px; }
+.do328 .choice h2 { float: left; line-height: 44px; }
+.do328 .choice .tick { float: right; line-height: 44px; }
+.do328 .choice .tick svg { vertical-align: middle; margin: -4px 8px 0 0; fill: none; stroke: #ffffff; stroke-width: 3; }
+.do328 .choice p { color: #c5cfdf; }
+.do328 .skin { display: block; width: 100%; height: auto; }
+.do328 .skin .paint { fill: #d9dee4; }
+.do328 .skin .seam { fill: none; stroke: #8b939d; stroke-width: 2; }
+.do328 .skin .rivet { fill: #a4abb4; }
+.do328 .skin .dust { fill: #8a7d6a; fill-opacity: 0.45; }
+.do328 .skin .streak { fill: #4a4038; }
