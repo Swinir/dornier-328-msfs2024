@@ -47,7 +47,7 @@ impl Running {
             self.electrics.step(&inputs, faults, STEP);
         }
         self.writes.send(vars, &self.electrics, &inputs);
-        self.supplies.send(vars, &self.electrics);
+        self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }
@@ -168,5 +168,27 @@ mod tests {
         assert_eq!(after(&mut sim, &[("BREAKER_C08", 1.0), ("BREAKER_A03", 1.0)]), [1.0, 1.0, 0.0]);
         assert_eq!(after(&mut sim, &[("BREAKER_C09", 1.0), ("BREAKER_D03", 1.0)]), [0.0, 1.0, 0.0]);
         assert_eq!(after(&mut sim, &[("FAIL_SHORT_BUS_2", 1.0)]), [0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn the_breakers_of_the_cockpit_are_those_of_the_table() {
+        let cockpit = include_str!("../../../data/cockpit-controls.json");
+        for breaker in do328_core::electrics::breakers::ALL.iter() {
+            let clip = format!("\"CTL_{}\"", reads::breaker(breaker.place));
+            assert!(cockpit.contains(&clip), "{clip} is no breaker of the cockpit");
+        }
+        assert_eq!(cockpit.matches("\"CTL_BREAKER_").count(), do328_core::electrics::breakers::ALL.len());
+    }
+
+    #[test]
+    fn a_breaker_pulled_in_the_cockpit_stops_its_part() {
+        let mut sim = cruise();
+        let mut running = Running::new(&mut sim);
+        for name in ["BREAKER_A22", "BREAKER_WALL_R_M7"] {
+            sim.own.insert(format!("DO328_{name}"), 1.0);
+        }
+        (0..100).for_each(|_| running.update(&mut sim, 0.05));
+        assert_eq!((sim.own["DO328_INV_1_ONLINE"], sim.own["DO328_INV_2_ONLINE"]), (0.0, 1.0));
+        assert_eq!((sim.own["DO328_ELEC_NON_ESS_1_BAR"], sim.own["DO328_ELEC_NON_ESS_2_BAR"]), (1.0, 0.0));
     }
 }

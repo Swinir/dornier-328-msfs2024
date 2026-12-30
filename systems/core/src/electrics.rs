@@ -8,6 +8,7 @@ use crate::network::{Network, Source};
 
 pub mod ac;
 pub mod battery;
+pub mod breakers;
 mod control;
 pub mod generator;
 pub mod lights;
@@ -81,7 +82,8 @@ impl Electrics {
 
     /// One step. The relays follow the voltages of the step before, as real ones do after a moment.
     pub fn step(&mut self, inputs: &Inputs, faults: Faults, seconds: f64) {
-        self.ac.step(inputs, faults, INVERTERS.map(|bus| self.at(bus)), self.control.external);
+        let supply = [0, 1].map(|i| if inputs.pulled.has(breakers::INVERTER[i]) { 0.0 } else { self.at(INVERTERS[i]) });
+        self.ac.step(inputs, faults, supply, self.control.external);
         let orders = self.orders(inputs, faults);
         for (i, generator) in self.generators.iter_mut().enumerate() {
             generator.decide(orders[i], self.volts[MAIN[i] as usize], seconds);
@@ -90,7 +92,7 @@ impl Electrics {
 
         let mut net = Network::<BUSES>::default();
         self.loads(&mut net, faults, inputs);
-        let fuses = self.wires(&mut net);
+        let fuses = self.wires(&mut net, inputs);
         let batteries = [Bus::Hot1, Bus::Hot2].map(|bus| net.source(self.batteries[bus as usize].source(bus as usize)));
         // the packs are armed by the battery buttons: estimate, or they would empty in a parked aircraft
         let armed = inputs.battery[0] || inputs.battery[1];
@@ -121,7 +123,7 @@ impl Electrics {
             [Fault::Regulator1, Fault::Regulator2].map(|fault| faults.has(fault)),
         );
         [0, 1].map(|i| generator::Orders {
-            wanted: inputs.generator[i],
+            wanted: inputs.generator[i] && !(i == 1 && inputs.pulled.has(breakers::REGULATOR_2)),
             start: inputs.start[i],
             speed: inputs.speed[i],
             dead: faults.has(dead[i]) || inputs.fire[i],
@@ -134,6 +136,7 @@ impl Electrics {
         for (bus, amps) in loads::LOADS {
             net.load(bus as usize, amps, loads::AT);
         }
+        breakers::load(net, &inputs.pulled);
         let both = self.ac.inverters[0] && self.ac.inverters[1];
         for (i, bus) in INVERTERS.into_iter().enumerate() {
             if self.ac.inverters[i] {
@@ -161,7 +164,7 @@ impl Electrics {
     }
 
     /// Joins the buses as the relays stand, and returns the links that go through the fuses.
-    fn wires(&self, net: &mut Network<BUSES>) -> [Option<usize>; 5] {
+    fn wires(&self, net: &mut Network<BUSES>, inputs: &Inputs) -> [Option<usize>; 5] {
         let relays = &self.control;
         for (i, main) in MAIN.into_iter().enumerate() {
             if relays.battery[i] {
@@ -183,11 +186,7 @@ impl Electrics {
             relays.extra[1].then_some(MAIN[1]),
             essential,
         ];
-        let ess = Bus::Essential as usize;
-        net.diode(Bus::Bus1 as usize, Bus::Emergency as usize, loads::WIRE);
-        net.diode(ess, Bus::Backup as usize, loads::WIRE);
-        let feeds = if self.live(Bus::Essential) { ess } else { Bus::Bus1 as usize };
-        net.diode(feeds, Bus::Hydraulic as usize, loads::WIRE);
+        breakers::small_buses(net, &inputs.pulled, |bus| self.live(bus));
         [0, 1, 2, 3, 4].map(|i| {
             let main = from[i].filter(|_| !relays.blown[i])?;
             Some(net.link(main as usize, FUSED[i].0 as usize, loads::FUSE_OHMS))

@@ -1,6 +1,6 @@
 //! What the electrics read: the simulator's variables, and ours, `L:DO328_...`, which are the switches of
 //! `data/cockpit-controls.json` and the failures.
-use do328_core::electrics::{Inputs, ac::Rectifier};
+use do328_core::electrics::{Inputs, ac::Rectifier, breakers};
 use do328_core::faults::{Fault, Faults};
 
 use crate::vars::{Given, Own, Vars};
@@ -29,6 +29,17 @@ pub struct Reads {
     tie_ac: Own,
     rectifier: Own,
     faults: Vec<(Fault, Own)>,
+    breakers: Vec<(&'static str, Own)>,
+}
+
+/// The variable of the breaker at a place: "A5" is `BREAKER_A05` on the ceiling and "F1" `BREAKER_WALL_L_F1`.
+pub fn breaker(place: &str) -> String {
+    let (row, number) = place.split_at(1);
+    match row {
+        "A" | "B" | "C" | "D" | "E" => format!("BREAKER_{row}{number:0>2}"),
+        "F" | "G" | "I" | "K" | "L" => format!("BREAKER_WALL_L_{place}"),
+        _ => format!("BREAKER_WALL_R_{place}"),
+    }
 }
 
 impl Reads {
@@ -56,6 +67,10 @@ impl Reads {
             faults: Fault::ALL
                 .iter()
                 .map(|&fault| (fault, vars.own(&format!("DO328_FAIL_{}", fault.name()))))
+                .collect(),
+            breakers: breakers::ALL
+                .iter()
+                .map(|one| (one.place, vars.own(&format!("DO328_{}", breaker(one.place)))))
                 .collect(),
             battery,
             generator,
@@ -99,6 +114,7 @@ impl Reads {
             speed: self.speed.map(value),
             propeller: self.propeller.map(value),
             outside: value(self.outside),
+            pulled: self.breakers.iter().filter(|&&(_, own)| lit(own)).map(|&(place, _)| place).collect(),
         }
     }
 

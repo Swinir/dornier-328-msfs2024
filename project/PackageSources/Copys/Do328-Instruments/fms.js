@@ -5717,7 +5717,7 @@ LBL`, x, y, left3),
       height: 220,
       rate: 5,
       sources: sources7,
-      power: [side2 === 2 ? "NON_ESS_2" : "EMERG:A04", "supply"],
+      power: [side2 === 2 ? "NON_ESS_2:WALL_R_N1" : "EMERG:A04", "supply"],
       samples: { day: sample4 },
       start: () => ({ watch: false, runs: false, gone: 0, mode: new Press(), go: new Press(), reset: new Press() }),
       step(now, memory, seconds) {

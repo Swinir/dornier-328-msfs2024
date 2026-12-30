@@ -133,7 +133,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 |---|---|
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
-| `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the lit words of the buttons. Each number has its source, or is called an estimate. |
+| `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
 | `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights. |
@@ -151,7 +151,14 @@ python tools/build_systems.py              # or with the kit's folder as its arg
 The systems read the switches and the sim's engines, and write variables of ours: `L:DO328_DC_ESS_VOLTS` and the like for
 the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting `L:DO328_FAIL_<NAME>` to 1, with a name
 from `faults.rs`, makes that part fail. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
-for what it must know itself: its lights and its starters. A dead bus or a pulled circuit breaker of ours darkens the
+for what it must know itself: its lights and its starters.
+
+Each of the 182 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Those of the
+inverters, of the second generator's control unit, of the small buses and of the bars in the DC TIE and NON ESS buttons
+also stop their part; the others wait for the system that they feed. A new system asks `inputs.pulled.has("C10")`.
+`tests/breakers_test.py` compares the table with the 3D panels and the screens.
+
+A dead bus or a pulled circuit breaker of ours darkens the
 screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the panels (`systems/sim/src/supplies.rs`),
 but not yet the lights that shine on something. While the module does not run, the sim's circuit feeds them all.
 
