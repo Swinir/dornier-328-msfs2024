@@ -153,6 +153,21 @@ fn ground_power_takes_over_and_joins_both_sides() {
     assert!(scene.now.control.external);
 }
 
+/// The ground unit's protection hangs on bus 2, and only takes over while the other unit feeds the direct current:
+/// training manual, chapter 24, pages 24-49 and 24-50.
+#[test]
+fn alternating_ground_power_needs_the_direct_one() {
+    let scene = Scene::cold().with(|inputs| (inputs.plugged, inputs.plugged_ac) = (true, true));
+    assert!(!scene.now.lights(&scene.inputs).external_ac_ready);
+    let scene = scene.with(|inputs| (inputs.battery, inputs.external_ac) = ([true; 2], true));
+    assert!(scene.now.lights(&scene.inputs).external_ac_ready && !scene.now.ac.external);
+    let scene = scene.with(|inputs| inputs.external = true);
+    assert!(!scene.now.lights(&scene.inputs).external_ac_ready && scene.now.ac.external);
+    assert_eq!(scene.now.ac.buses, [115.0; 2]);
+    let scene = scene.with(|inputs| inputs.external = false);
+    assert_eq!((scene.now.ac.external, scene.now.ac.buses), (false, [0.0; 2]));
+}
+
 #[test]
 fn a_start_on_the_batteries_dips_but_holds() {
     let mut scene = Scene::cold().with(|inputs| inputs.battery = [true; 2]);

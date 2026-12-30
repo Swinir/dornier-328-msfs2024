@@ -27,6 +27,7 @@ const named = (name: string, knob: number): string => knob < 0.5 ? name + 1 : kn
 export function pfd(side: number) {
   return display({
     width: 730, height: 895, rate: 20, sources: sources(side), samples: SAMPLES,
+    power: [side === 2 ? "BUS_2:A27 DISPLAY:A27" : "ESS:A11 DISPLAY:A11", "supply"],
     dimmer: side === 2 ? "L:DO328_DIM_EFIS2_INNER" : "L:DO328_DIM_EFIS1_INNER",
     start: () => ({
       panel: new Panel(side), guidance: new Guidance(), attitude: new Attitude(), speed: new Speed(),

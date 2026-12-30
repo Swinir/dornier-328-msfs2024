@@ -70,6 +70,7 @@ function choose(action: Action, memory: Memory): Orders {
 export function fms(_side: number) {
   return display({
     width: 800, height: 528, rate: 10, sources: fmsSources(), samples: SAMPLES, dimmer: "L:DO328_FMS1_BRT",
+    power: ["BUS_1:B04", "supply"],
     start: () => new Memory(),
     step(now, memory, seconds) {
       const { pad } = memory, send: Orders[number][] = [];

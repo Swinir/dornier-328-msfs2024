@@ -7,6 +7,7 @@ use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
 mod reads;
+mod supplies;
 pub mod vars;
 mod writes;
 use vars::Vars;
@@ -18,6 +19,7 @@ struct Running {
     steps: f64,
     reads: reads::Reads,
     writes: writes::Writes,
+    supplies: supplies::Supplies,
     electrics: Electrics,
 }
 
@@ -29,6 +31,7 @@ impl Running {
             steps: 0.0,
             reads: reads::Reads::new(vars),
             writes: writes::Writes::new(vars),
+            supplies: supplies::Supplies::new(vars),
             electrics: Electrics::default(),
         }
     }
@@ -44,6 +47,7 @@ impl Running {
             self.electrics.step(&inputs, faults, STEP);
         }
         self.writes.send(vars, &self.electrics, &inputs);
+        self.supplies.send(vars, &self.electrics);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }
@@ -134,5 +138,35 @@ mod tests {
         run(&mut sim);
         assert_eq!((sim.own["DO328_ELEC_INV_2_OFF"], sim.own["DO328_INV_2_ONLINE"]), (1.0, 0.0));
         assert_eq!(sim.own["DO328_INV_BUS_2_VOLTS"], 115.0);
+    }
+
+    #[test]
+    fn the_displays_live_on_battery_2_while_ground_power_starts_an_engine() {
+        let mut sim = cruise();
+        let mut running = Running::new(&mut sim);
+        let mut after = |sim: &mut vars::Fake, changes: &[(&str, f64)]| {
+            sim.given.extend(changes.iter().map(|&(name, value)| (name.into(), value)));
+            (0..20).for_each(|_| running.update(sim, 0.05));
+            sim.own["DO328_DC_DISPLAY_VOLTS"]
+        };
+        let ground = [("SIM ON GROUND", 1.0), ("TURB ENG N1:1", 0.0), ("TURB ENG N1:2", 0.0)];
+        assert_eq!(after(&mut sim, &ground), 0.0);
+        assert_eq!(after(&mut sim, &[("EXTERNAL POWER AVAILABLE:1", 1.0), ("EXTERNAL POWER ON:1", 1.0)]), 0.0);
+        assert!(after(&mut sim, &[("GENERAL ENG STARTER:1", 1.0)]) > 22.0);
+    }
+
+    #[test]
+    fn lit_words_and_lettering_live_on_their_buses_and_breakers() {
+        let mut sim = cruise();
+        let mut running = Running::new(&mut sim);
+        let mut after = |sim: &mut vars::Fake, changes: &[(&str, f64)]| {
+            sim.own.extend(changes.iter().map(|&(name, value)| (format!("DO328_{name}"), value)));
+            (0..100).for_each(|_| running.update(sim, 0.05));
+            ["WARN_PANEL", "DIMMER", "STBY_LETTERS"].map(|name| sim.own[&format!("DO328_POWER_{name}")])
+        };
+        assert_eq!(after(&mut sim, &[]), [1.0, 1.0, 1.0]);
+        assert_eq!(after(&mut sim, &[("BREAKER_C08", 1.0), ("BREAKER_A03", 1.0)]), [1.0, 1.0, 0.0]);
+        assert_eq!(after(&mut sim, &[("BREAKER_C09", 1.0), ("BREAKER_D03", 1.0)]), [0.0, 1.0, 0.0]);
+        assert_eq!(after(&mut sim, &[("FAIL_SHORT_BUS_2", 1.0)]), [0.0, 0.0, 0.0]);
     }
 }

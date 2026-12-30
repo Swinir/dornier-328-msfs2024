@@ -10,7 +10,7 @@ const sources = {
   pitch: ["PLANE PITCH DEGREES", "degrees"],
   bank: ["PLANE BANK DEGREES", "degrees"],
   caged: ["ATTITUDE CAGE", "bool"],
-  power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+  power: ["EMERG:A01", "supply"],
 } as const;
 const level: Values<typeof sources> = { pitch: 0, bank: 0, caged: 0, power: 1 };
 
@@ -20,8 +20,7 @@ const RUN_DOWN = 180, RUN_UP = 20, FALLEN = { up: -12, turn: 38 };
 export function standby(_side: number) {
   return display({
     width: 480, height: 480, rate: 20, sources, dimmer: "L:DO328_DIM_STBY",
-    // A painted ball is seen without power too. This value is 2 at all times.
-    power: ["NUMBER OF ENGINES", "number"],
+    // no `power` of its own: a painted ball is seen without it too
     samples: {
       level, banked: { ...level, pitch: -8, bank: -25 }, descent: { ...level, pitch: 12, bank: 10 },
       caged: { ...level, pitch: -5, bank: 15, caged: 1 },

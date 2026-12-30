@@ -20,6 +20,7 @@ const CAUTION = "MASTER CAUTION ACTIVE", ANSWERED = "MASTER CAUTION ACKNOWLEDGED
 export function eicas(_side: number) {
   return display({
     width: 730, height: 895, rate: 12, sources: SOURCES, dimmer: "L:DO328_DIM_EICAS", samples: SAMPLES,
+    power: ["ESS:A13 DISPLAY:A13", "supply"],
     start: () => ({
       bugs: {} as Record<string, number>,
       clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), alerts: new Alerts(), menus: new Menus(),

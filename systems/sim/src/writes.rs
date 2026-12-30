@@ -43,6 +43,9 @@ fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
     let mut all: Vec<(String, f64)> =
         BUSES.iter().map(|&(bus, name)| (format!("DC_{name}_VOLTS"), now.at(bus))).collect();
     let is = |state: bool| f64::from(u8::from(state));
+    // AOM volume 2, PDF page 286: it feeds the big screens while an engine starts on ground power
+    let display = now.control.external && inputs.start.contains(&true);
+    all.push(("DC_DISPLAY_VOLTS".into(), if display { now.at(Bus::Hot2) } else { 0.0 }));
     let Lights {
         generator_fail,
         generator_off,

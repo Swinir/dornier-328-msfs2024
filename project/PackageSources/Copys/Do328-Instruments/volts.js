@@ -1663,6 +1663,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       sources: SOURCES,
       dimmer: "L:DO328_DIM_EICAS",
       samples: SAMPLES,
+      power: ["ESS:A13 DISPLAY:A13", "supply"],
       start: () => ({
         bugs: {},
         clock: 0,
@@ -3419,8 +3420,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     return [
       words("DC-POWER", 342, 44),
       ["NON-ESS1", "1", "2", "NON-ESS2"].map((name, i) => {
-        const x = [88, 206, 478, 596][i], fed = [extra[0], bus12[0], bus12[1], extra[1]][i];
-        return [words(name, x, 62), bus(x, 78, i % 3 ? 62 : 92, good(fed, DC)), line([[x, 86], [x, 158]])];
+        const x = [88, 206, 478, 596][i], fed2 = [extra[0], bus12[0], bus12[1], extra[1]][i];
+        return [words(name, x, 62), bus(x, 78, i % 3 ? 62 : 92, good(fed2, DC)), line([[x, 86], [x, 158]])];
       }),
       words("ESSENTIAL", 342, 94),
       bus(342, 110, 96, good(now.essential, DC)),
@@ -4063,6 +4064,7 @@ LBL`, x, y, left3),
       rate: 12,
       sources: sources(side2),
       samples: SAMPLES2,
+      power: [side2 === 2 ? "BUS_2:A28 DISPLAY:A28" : "ESS:A12 DISPLAY:A12", "supply"],
       dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
       start: () => ({ controls: new Controls(side2, page), panel: new Chosen(side2), clock: 0 }),
       step(now, memory, seconds) {
@@ -5478,6 +5480,7 @@ LBL`, x, y, left3),
       rate: 20,
       sources: sources2(side2),
       samples: SAMPLES3,
+      power: [side2 === 2 ? "BUS_2:A27 DISPLAY:A27" : "ESS:A11 DISPLAY:A11", "supply"],
       dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2_INNER" : "L:DO328_DIM_EFIS1_INNER",
       start: () => ({
         panel: new Panel(side2),
@@ -5647,7 +5650,7 @@ LBL`, x, y, left3),
       height: 240,
       rate: 10,
       sources: sources3,
-      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      power: ["ESS:B19", "supply"],
       samples: { day: sample, audio: __spreadProps(__spreadValues({}, sample), { audio: 1, squelch: 1, com: 127.25, emergency: 1 }) },
       start: () => ({
         nav: false,
@@ -5714,7 +5717,7 @@ LBL`, x, y, left3),
       height: 220,
       rate: 5,
       sources: sources7,
-      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      power: [side2 === 2 ? "NON_ESS_2" : "EMERG:A04", "supply"],
       samples: { day: sample4 },
       start: () => ({ watch: false, runs: false, gone: 0, mode: new Press(), go: new Press(), reset: new Press() }),
       step(now, memory, seconds) {
@@ -6568,6 +6571,7 @@ LBL`, x, y, left3),
       sources: fmsSources(),
       samples: SAMPLES5,
       dimmer: "L:DO328_FMS1_BRT",
+      power: ["BUS_1:B04", "supply"],
       start: () => new Memory(),
       step(now, memory, seconds) {
         const { pad } = memory, send = [];
@@ -6632,7 +6636,7 @@ LBL`, x, y, left3),
       height: 80,
       rate: 5,
       sources: sources4,
-      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      power: ["BUS_1:D05 BUS_2", "supply"],
       samples: { unset: idle, set: __spreadProps(__spreadValues({}, idle), { set: 2 }), manual: __spreadProps(__spreadValues({}, idle), { manual: 1 }) },
       start: () => ({ feet: void 0, held: 0, rest: 0, ready: false }),
       step(now, memory, seconds) {
@@ -7312,6 +7316,7 @@ LBL`, x, y, left3),
       rate: 15,
       sources: sourcesOf(side2),
       samples: SAMPLES4,
+      power: [side2 === 2 ? "BUS_2 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
       start: () => new Memory2(side2 === 2 ? 2 : 1),
       step(now, memory, seconds) {
         const send = hands(now, memory, seconds);
@@ -7383,7 +7388,7 @@ LBL`, x, y, left3),
     pitch: ["PLANE PITCH DEGREES", "degrees"],
     bank: ["PLANE BANK DEGREES", "degrees"],
     caged: ["ATTITUDE CAGE", "bool"],
-    power: ["CIRCUIT GENERAL PANEL ON", "bool"]
+    power: ["EMERG:A01", "supply"]
   };
   var level = { pitch: 0, bank: 0, caged: 0, power: 1 };
   var RUN_DOWN = 180;
@@ -7396,8 +7401,7 @@ LBL`, x, y, left3),
       rate: 20,
       sources: sources5,
       dimmer: "L:DO328_DIM_STBY",
-      // A painted ball is seen without power too. This value is 2 at all times.
-      power: ["NUMBER OF ENGINES", "number"],
+      // no `power` of its own: a painted ball is seen without it too
       samples: {
         level,
         banked: __spreadProps(__spreadValues({}, level), { pitch: -8, bank: -25 }),
@@ -7433,7 +7437,7 @@ LBL`, x, y, left3),
       height: 140,
       rate: 2,
       sources: sources6,
-      power: ["CIRCUIT GENERAL PANEL ON", "bool"],
+      power: ["MAIN_1 MAIN_2", "supply"],
       samples: { flight: { first: 28.02, second: 27.96 }, battery: { first: 24.4, second: 24.4 } },
       start: () => ({}),
       step: (now) => ({ windows: [now.first, now.second].map((one) => clamp(one, 0, 99.9).toFixed(1).padStart(4)) }),
@@ -7496,15 +7500,26 @@ LBL`, x, y, left3),
     }
   };
 
+  // src/kit/supply.ts
+  var LEAST = 12;
+  var RUNNING2 = "L:DO328_SYSTEMS_STEPS";
+  var OTHERWISE = "CIRCUIT GENERAL PANEL ON";
+  function fed(supply, ask2) {
+    if (!(ask2(RUNNING2, "number") > 0)) return ask2(OTHERWISE, "bool") > 0.5 ? 1 : 0;
+    return supply.split(" ").some((feed2) => {
+      const [bus2, breaker] = feed2.split(":");
+      return ask2(`L:DO328_DC_${bus2}_VOLTS`, "number") >= LEAST && !(breaker && ask2(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);
+    }) ? 1 : 0;
+  }
+
   // src/kit/sim.ts
-  var SUPPLY = ["CIRCUIT AVIONICS ON", "bool"];
   var LONGEST2 = 1;
   function clean(value2, unit2) {
     if (unit2 === "string") return typeof value2 === "string" ? value2 : "";
     const number3 = Number(value2);
     return Number.isFinite(number3) ? number3 : 0;
   }
-  var ask = ([name, unit2]) => clean(SimVar.GetSimVarValue(name, unit2), unit2);
+  var ask = ([name, unit2]) => unit2 === "supply" ? fed(name, (...one) => Number(ask(one))) : clean(SimVar.GetSimVarValue(name, unit2), unit2);
   var brightness = (dimmer) => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
   function paint2(canvas, shown, picture, light = 1) {
     const on5 = canvas.getContext("2d");
@@ -7528,7 +7543,7 @@ LBL`, x, y, left3),
         return "DO328_" + name.toUpperCase();
       }
       Update() {
-        var _a, _b, _c, _d;
+        var _a, _b, _c;
         super.Update();
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (!canvas) return;
@@ -7536,12 +7551,12 @@ LBL`, x, y, left3),
         const shown = this.shown, gone2 = now - this.last;
         if (gone2 >= 0 && gone2 < 1 / shown.rate) return;
         this.last = now;
-        if (!ask((_c = shown.power) != null ? _c : SUPPLY)) {
+        if (shown.power && !ask(shown.power)) {
           this.memory = void 0;
           paint2(canvas, shown, void 0, 0);
           return;
         }
-        (_d = this.memory) != null ? _d : this.memory = shown.start();
+        (_c = this.memory) != null ? _c : this.memory = shown.start();
         const seconds = gone2 > 0 && gone2 < LONGEST2 ? gone2 : 0;
         const values = {};
         for (const key of Object.keys(shown.sources)) {
