@@ -33,7 +33,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `data/model-behaviours.json` | What drives each animation and lamp of the model in the sim, when each light on the panels shines, and which knob dims which lettering. |
 | `data/cockpit-controls.json` | The cockpit's controls, and which variable and event of the sim stand behind them. |
 | `tools/blender/build_aircraft.py` | Builds all parts in Blender and exports them. See [From Blender to the sim](#from-blender-to-the-sim). |
-| `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
+| `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py`, `tints.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
@@ -310,6 +310,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
 - **Few materials.** Every material costs the sim time, and the documentation allows 65 for the whole interior. `JOINED`
   and `JOINED_INSIDE` in `looks.py` list those that are painted as another of nearly the same colour. Inside, a material
   that covers little of a part has no baked shade, so that it is one with that of the panels and the cabin.
+- **Few pieces.** Each material on each node is a draw call. `tints.py` makes one white material of all that differ in
+  colour only, such as the plastics, and gives the vertices the colour. From the third level on all paints are one and
+  all metals another, later there is one for both. `model_files.py` counts the pieces of each level.
 - **Behaviour code** is written from the two tables in `data/`. A control that the sim knows nothing of keeps its state
   in a variable `L:DO328_<NAME>`. The `about` texts in the tables explain the fields of a row.
 - **Lights on the panels.** Each word or mark that lights by itself is an object `PANELS_LEGEND_<CONTROL>_<WORD>` with

@@ -2,7 +2,7 @@
 import bpy
 import numpy as np
 
-from blender.export import far, files, levels, looks, scene
+from blender.export import far, files, levels, looks, scene, tints
 from model import document, modular
 
 COLLECTIONS = {  # part -> the collections of the Blender scene that make it
@@ -21,13 +21,19 @@ def folder_of(aircraft, part):
     return aircraft / "attachments" / modular.COMPANY / part / "model"
 
 
-def fewer_materials(plan, inside):
+def fewer_materials(plan, inside, steps):
     """Joins materials that are nearly the same. Inside, one that covers little surface also goes without the baked
-    shade, which would make it a second material beside the one that the panels and the cabin have."""
+    shade, which would make it a second material beside the one that the panels and the cabin have. `steps` are the
+    levels of the plan: they say how many materials stay."""
     joined, area = looks.JOINED_INSIDE if inside else looks.JOINED, {}
     shapes = [one.shape for items in plan for one in items if one.shape is not None and len(one.shape)]
     for shape in shapes:
         shape.material[:] = [joined.get(name, name) for name in shape.material]
+    for number, items in enumerate(plan):
+        for one in items:
+            if one.shape is not None:
+                tints.paint(one.shape, number)
+        levels.fewer_materials(items, steps[number].materials)
     if not inside:
         return
     for shape in [one.shape for one in plan[0] if one.shape is not None and len(one.shape)]:
@@ -48,9 +54,11 @@ def write(part, aircraft, clickable=()):
         thing.hide_viewport = False  # a hidden object has no modifiers applied
     scene.at_rest(things)
     inside = modular.PARTS[part] == "interior"
-    plan = levels.make(things, levels.INSIDE if inside else levels.OUTSIDE, clickable)
-    fewer_materials(plan, inside)
-    plan.append(far.last(plan[-1], part.upper()))
+    steps = levels.INSIDE if inside else levels.OUTSIDE
+    plan = levels.make(things, steps, clickable)
+    last = far.last(plan[-1], part.upper())
+    fewer_materials(plan, inside, steps)
+    plan.append(last)
     folder, rows = folder_of(aircraft, part), []
     for old in folder.glob("Do328_*"):
         old.unlink()
