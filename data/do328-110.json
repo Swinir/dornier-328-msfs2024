@@ -121,6 +121,15 @@
       "title": "Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)",
       "url": "https://www.scribd.com/document/629194030"
     },
+    "aom-1": {
+      "title": "Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)"
+    },
+    "qrh": {
+      "title": "Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)"
+    },
+    "training-22-jet": {
+      "title": "Dornier 328-300 training manual, ATA chapter 22, autoflight, August 1999: the jet, not the turboprop"
+    },
     "hartzell-159": {
       "title": "Hartzell propeller application guide 159, entry of the HD-E6C-3B on the Dornier 328-110 (read 2026-12-29)",
       "url": "https://hartzellprop.com/MANUALS/159-0000-A.pdf"
@@ -1268,6 +1277,189 @@
       "value": "The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled.",
       "unit": "text", "source": "bfu-dctob", "confidence": "secondary"
     },
+    "autopilot.min_height_ils": {
+      "value": 24.384, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "also": [{"value": 30.48, "source": "jet-cards"}],
+      "note": "PDF page 74: 80 ft above ground on a coupled ILS. A rule for the crew, as all of these heights: nothing says that the autopilot goes off by itself there."
+    },
+    "autopilot.depth_below_mda_max": {
+      "value": 15.24, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 74: on a non-precision approach and a back course, the autopilot may go 50 ft below the minimum descent altitude. The jet's cards have a height of 200 ft instead."
+    },
+    "autopilot.min_height_other": {
+      "value": 152.4, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "also": [{"value": 152.4, "source": "jet-cards"}],
+      "note": "PDF page 74: 500 ft above ground in climb, cruise and descent."
+    },
+    "autopilot.min_height_ils_one_attitude": {
+      "value": 30.48, "unit": "m", "source": "qrh", "confidence": "manufacturer",
+      "note": "100 ft above the field with one attitude source left. PDF pages 250, 262, 263 and 278, as the next two."
+    },
+    "autopilot.min_height_non_precision_one_attitude": {
+      "value": 60.96, "unit": "m", "source": "qrh", "confidence": "manufacturer",
+      "note": "200 ft above the field. Volume 1 has 50 ft below the minimum descent altitude: the higher one counts."
+    },
+    "autopilot.min_height_other_one_attitude": {
+      "value": 304.8, "unit": "m", "source": "qrh", "confidence": "manufacturer",
+      "note": "1,000 ft above the field. Volume 1 has 200 ft, which would be lower than the normal 500 ft."
+    },
+    "autopilot.min_height_attitude_compare": {
+      "value": 152.4, "unit": "m", "source": "qrh", "confidence": "manufacturer",
+      "note": "500 ft in every case, with a compare warning of the attitudes on the PFD or a reversion chosen. PDF pages 249 to 252 and 265."
+    },
+    "autopilot.min_height_one_engine": {
+      "value": 152.4, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "With one engine the autopilot is off by 500 ft. PDF pages 74, 75 and 80."
+    },
+    "autopilot.trim_max": {
+      "value": 25, "unit": "percent", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Aileron and rudder trim at most, with the autopilot on. PDF pages 74, 75 and 80."
+    },
+    "autopilot.bank_max": {
+      "value": 35, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 160. A steeper bank is brought back to this."
+    },
+    "autopilot.bank_heading": {
+      "value": 27, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 160. With the BANK button: see the next one."
+    },
+    "autopilot.bank_heading_low": {
+      "value": 17, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 160. In heading mode only."
+    },
+    "autopilot.roll_hold_bank_min": {
+      "value": 6, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 159. Below it, without a lateral mode, the wings are levelled."
+    },
+    "autopilot.heading_hold_bank": {
+      "value": 3, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 159. Under this bank for autopilot.heading_hold_time the heading is held."
+    },
+    "autopilot.heading_hold_time": {
+      "value": 10, "unit": "s", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 159."
+    },
+    "autopilot.takeoff_pitch": {
+      "value": 8, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF pages 539 and 540, of the flight director's bars."
+    },
+    "autopilot.go_around_pitch": {
+      "value": 8, "unit": "deg", "source": "aom-1", "confidence": "manufacturer",
+      "also": [{"value": 10, "source": "aom-2"}],
+      "note": "PDF pages 438 and 440, and the handbook's page 27. Volume 2 says 10 on page 171: open."
+    },
+    "autopilot.altitude_capture_error": {
+      "value": 7.62, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 169: 25 ft. Under it, and under the next one, the capture becomes altitude hold."
+    },
+    "autopilot.altitude_capture_rate": {
+      "value": 1.524, "unit": "m/s", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 169: 5 ft/s."
+    },
+    "autopilot.altitude_late_capture": {
+      "value": 76.2, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 169: 250 ft. An altitude passed by no more than this is captured at once."
+    },
+    "autopilot.self_test_ground": {
+      "value": 60, "unit": "s", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 159, about."
+    },
+    "autopilot.self_test_flight": {
+      "value": 20, "unit": "s", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 159, about."
+    },
+    "autopilot.reset_after_trim_failure": {
+      "value": 20, "unit": "s", "source": "qrh", "confidence": "manufacturer",
+      "note": "PDF pages 238 and 241, about."
+    },
+    "autopilot.height_loss_failure": {
+      "value": 37.4904, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF pages 74, 75 and 80: 123 ft, what a failure in cruise cost in the certification flights."
+    },
+    "autopilot.compare_pitch": {
+      "value": 5, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 548: the comparator of the PFDs trips at this difference, as at the next four."
+    },
+    "autopilot.compare_roll": {
+      "value": 6, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 548."
+    },
+    "autopilot.compare_heading": {
+      "value": 10, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 548."
+    },
+    "autopilot.compare_altitude": {
+      "value": 60.96, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 548: 200 ft."
+    },
+    "autopilot.compare_airspeed": {
+      "value": 20, "unit": "kt", "source": "aom-2", "confidence": "manufacturer",
+      "note": "PDF page 548."
+    },
+    "autopilot.bank_vor_capture": {
+      "value": 24, "unit": "deg", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 49."
+    },
+    "autopilot.bank_vor_track": {
+      "value": 14, "unit": "deg", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 49. Over the station too."
+    },
+    "autopilot.bank_vor_approach_capture": {
+      "value": 30, "unit": "deg", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 49."
+    },
+    "autopilot.roll_rate_max": {
+      "value": 7.5, "unit": "deg/s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 21."
+    },
+    "autopilot.roll_rate_heading": {
+      "value": 4, "unit": "deg/s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 43. In a VOR mode too, page 49."
+    },
+    "autopilot.roll_rate_heading_low": {
+      "value": 2, "unit": "deg/s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 43."
+    },
+    "autopilot.roll_rate_localizer_capture": {
+      "value": 7, "unit": "deg/s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 33. In a VOR approach's capture too, page 49."
+    },
+    "autopilot.roll_rate_localizer_track": {
+      "value": 5.5, "unit": "deg/s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 33."
+    },
+    "autopilot.pitch_max": {
+      "value": 20, "unit": "deg", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 25."
+    },
+    "autopilot.pitch_max_tcs": {
+      "value": 30, "unit": "deg", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 25. With the TCS button held."
+    },
+    "autopilot.pitch_rate_hold": {
+      "value": 3, "unit": "deg/s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 25. In pitch hold."
+    },
+    "autopilot.pitch_rate": {
+      "value": 0.644, "unit": "deg/s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 25. In every other vertical mode."
+    },
+    "autopilot.pitch_wheel_load_max": {
+      "value": 0.3, "unit": "g", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Page 25."
+    },
+    "autopilot.yaw_damper_bank_max": {
+      "value": 45, "unit": "deg", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Pages 27 to 29."
+    },
+    "autopilot.yaw_damper_fade": {
+      "value": 3, "unit": "s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Pages 27 to 29."
+    },
+    "autopilot.capture_armed_min": {
+      "value": 3, "unit": "s", "source": "training-22-jet", "confidence": "secondary",
+      "note": "Jet only: a first guess for the turboprop. Pages 33 and 34. No beam is captured sooner after its mode was armed."
+    },
     "controls.aileron_up": {"value": 30, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
     "controls.aileron_down": {"value": 25, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
     "controls.elevator_up": {"value": 30, "unit": "deg", "source": "faa-tcds", "confidence": "type certificate"},
@@ -1628,18 +1820,6 @@
     "avionics.autopilot": {
       "value": "Digital autopilot and flight director with yaw damper, inside the avionics computers.",
       "unit": "text", "source": "flight-1995", "confidence": "secondary"
-    },
-    "avionics.autopilot_min_height_ils": {
-      "value": 30.48, "unit": "m", "source": "jet-cards", "confidence": "secondary",
-      "note": "100 ft above ground on a coupled ILS. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
-    },
-    "avionics.autopilot_min_height_non_precision": {
-      "value": 60.96, "unit": "m", "source": "jet-cards", "confidence": "secondary",
-      "note": "200 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
-    },
-    "avionics.autopilot_min_height_other": {
-      "value": 152.4, "unit": "m", "source": "jet-cards", "confidence": "secondary",
-      "note": "500 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
     },
     "avionics.standby_instruments": {
       "value": "A standby attitude indicator above a combined airspeed indicator and altimeter, left of the EICAS and above the left RMU.",
