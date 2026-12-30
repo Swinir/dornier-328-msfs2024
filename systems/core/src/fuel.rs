@@ -50,6 +50,8 @@ pub struct Fuel {
     pub electrics: [f64; 2],
     /// psi at the jet pumps' outlets.
     pub jets: [f64; 2],
+    /// psi in the pipes that the pumps push into, before the shut-off valves.
+    pub pipes: [f64; 2],
     /// psi at the engines' inlets.
     pub inlet: [f64; 2],
     /// Seconds that each inlet has been without the pressure that its engine needs.
@@ -178,6 +180,7 @@ impl Fuel {
             let (one, two) = (pumps::meet(left, takes[0]), pumps::meet(right, takes[1]));
             ([one.0, two.0], [one.1, two.1])
         };
+        self.pipes = pipes;
         for i in [0, 1] {
             self.jets[i] = self.pumps[i][0].outlet(pipes[i]);
             self.electrics[i] = self.pumps[i][1].outlet(pipes[i]);

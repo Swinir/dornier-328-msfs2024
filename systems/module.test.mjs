@@ -1,49 +1,7 @@
-// Loads the built module as the simulator does, with made-up simulator functions, and runs it. Node's test runner.
+// Runs the built module in a made-up simulator, sim.mjs. Node's test runner.
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
-import LIST from "../tablet/src/pages/electrics/breakers.json" with { type: "json" };
-import { electrics } from "../tablet/src/pages/electrics/index.ts";
-import { asked } from "../tablet/test/asked.ts";
-
-const PLACE = "../project/PackageSources/SimObjects/Airplanes/Do328-110/common/wasm/do328.wasm";
-const FILE = new WebAssembly.Module(readFileSync(new URL(PLACE, import.meta.url)));
-
-/** The module with a simulator that has the variables in `given`, each called as in NAME:index. */
-function load(given = {}) {
-  const own = {}, names = [], units = [], calls = {}, events = [];
-  const number = (list, name) => (list.includes(name) || list.push(name), list.indexOf(name));
-  const bytes = () => new DataView(module.exports.memory.buffer);
-  const text = at => {
-    const from = new Uint8Array(module.exports.memory.buffer, at);
-    return new TextDecoder().decode(from.slice(0, from.indexOf(0)));
-  };
-  const answer = (at, value) => value === undefined ? 1 : (bytes().setFloat64(at, value, true), 0);
-  const index = extra =>
-    bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
-  const env = {
-    fsVarsGetUnitId: at => number(units, text(at)),
-    fsVarsRegisterLVar(at) { const name = text(at); own[name] ??= 0; return number(names, name); },
-    fsVarsLVarGet: (name, _unit, at) => answer(at, own[names[name]]),
-    fsVarsLVarSet(name, _unit, value) { own[names[name]] = value; return 0; },
-    fsVarsGetAVarId: at => number(names, text(at)) + 1,
-    fsVarsAVarGet: (name, _unit, extra, at) => answer(at, given[names[name - 1] + index(extra)]),
-    fsVarsAVarSet(name, _unit, extra, value) { given[names[name - 1] + index(extra)] = value; return 0; },
-    // "1 3 (>K:2:NAME)": the event's first value stands last
-    execute_calculator_code(at) {
-      const [, stack, event] = text(at).match(/^([\d ]+) \(>K:(?:\d:)?(\w+)\)$/);
-      events.push([event, ...stack.split(" ").map(Number).reverse()]);
-      return 1;
-    },
-  };
-  // the C library's calls: none has anything to do here
-  const system = new Proxy({}, { get: (_, name) => () => { calls[name] = true; return 0; } });
-  const module = new WebAssembly.Instance(FILE, { env, wasi_snapshot_preview1: new Proxy({}, {
-    get: (_, name) => name === "proc_exit" ? () => { throw new Error("the module stopped"); } : system[name] }) });
-  module.exports.__wasm_call_ctors();
-  const { Do328_system_init: init, Do328_system_update: update, Do328_system_kill: kill } = module.exports;
-  return { own, given, calls, events, init, update, kill };
-}
+import { load } from "./sim.mjs";
 
 test("it starts, counts its steps and ends", () => {
   const { own, init, update, kill } = load();
@@ -151,35 +109,4 @@ test("the air runs in it: the cabin has its pressure high up, and a dead pitot h
   assert.ok(own.DO328_CABIN_PSI > 6, String(own.DO328_CABIN_PSI));
   assert.equal(own.DO328_ICE_PITOT_LH_FAIL, 1);
   assert.ok(events.some(one => one[1] === 26 && one[2] === 0));
-});
-
-// The tablet's made-up flights are what the module gives. TABLET_SCENES=1 in the environment writes them anew.
-test("it has every variable that the tablet asks for", () => {
-  const flight = (given, own = {}) => {
-    const one = load({ "SIM ON GROUND": 1, "AMBIENT TEMPERATURE": 15, ...given });
-    one.init(1n, 0), Object.assign(one.own, { DO328_ELEC_TRU: 1 }, own);
-    for (let i = 0; i < 1200; i++) one.update(1n, 0.05);
-    return one.own;
-  };
-  const batteries = { "ELECTRICAL MASTER BATTERY:1": 1, "ELECTRICAL MASTER BATTERY:2": 1 };
-  const running = { ...batteries };
-  for (const n of [1, 2]) {
-    Object.assign(running, { [`ELECTRICAL GENERATOR SWITCH:${n}`]: 1, [`TURB ENG N1:${n}`]: 80,
-      [`PROP MAX RPM PERCENT:${n}`]: 83 });
-  }
-  const ground = { "EXTERNAL POWER AVAILABLE:1": 1, "EXTERNAL POWER ON:1": 1, "EXTERNAL POWER AVAILABLE:2": 1 };
-  const off = { DO328_ELEC_INV_1: 1, DO328_ELEC_INV_2: 1, DO328_ELEC_ALT_LH: 1, DO328_ELEC_ALT_RH: 1 };
-  const trouble = { DO328_FAIL_GEN_LH: 1, DO328_FAIL_BAT_HOT_1: 1, DO328_FAIL_SHORT_BUS_2: 1, DO328_FAIL_INV_2: 1,
-    DO328_BREAKER_A05: 1, DO328_BREAKER_B01: 1, DO328_BREAKER_D02: 1 };
-  const scenes = { cold: flight({}, off), batteries: flight(batteries, off),
-    ground: flight({ ...batteries, ...ground }, off), generators: flight(running),
-    trouble: flight(running, trouble) };
-  const names = [...asked(electrics), ...LIST.breakers.map(one => one[4])];
-  assert.deepEqual(names.filter(name => !(`DO328_${name}` in scenes.cold)), []);
-  const round = value => Math.round(value * 100) / 100;
-  const pick = own => Object.fromEntries([...new Set(names)].map(name => [name, round(own["DO328_" + name])])
-    .filter(([, value]) => value));
-  const file = new URL("../tablet/test/scenes.json", import.meta.url);
-  const text = Object.entries(scenes).map(([name, own]) => `${JSON.stringify(name)}: ${JSON.stringify(pick(own))}`);
-  if (process.env.TABLET_SCENES) writeFileSync(file, `{\n${text.join(",\n")},\n"none": {}\n}\n`);
 });

@@ -1,5 +1,5 @@
 /** What a tap on a part opens: what it is for, its numbers, and the circuit breakers of a bus. */
-import LIST from "../pages/electrics/breakers.json" with { type: "json" };
+import { ofBus } from "./breakers.ts";
 import { size } from "./draw.ts";
 import { type Now, on, type Subject } from "./scheme.ts";
 import { h, type Node } from "./tree.ts";
@@ -8,7 +8,7 @@ import { h, type Node } from "./tree.ts";
 const NAMED = 6;
 
 function breakers(bus: string, now: Now): Node | undefined {
-  const mine = LIST.breakers.filter(one => one[0] === bus), out = mine.filter(one => on(now(one[4])));
+  const mine = ofBus(bus), out = mine.filter(one => on(now(one[4])));
   if (!mine.length) return undefined;
   return h("div", { class: "breakers" }, h("h3", {}, "Circuit breakers"),
     h("p", {}, out.length ? `${out.length} of ${mine.length} pulled:` : `All ${mine.length} are in.`),

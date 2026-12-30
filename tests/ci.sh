@@ -23,7 +23,7 @@ NODE="$(command -v node || true)"
 if [ -n "$NODE" ] && [ "$("$NODE" -p 'process.versions.node.split(".")[0] >= 24')" = true ]; then
 	RUNS[avionics]="$NODE --test avionics/test/*.test.ts"
 	RUNS[tablet]="$NODE --test tablet/test/*.test.ts"
-	RUNS[module]="$NODE --test systems/module.test.mjs"
+	RUNS[module]="$NODE --test systems/module.test.mjs systems/scenes.test.mjs"
 	ORDER+=(avionics tablet module)
 elif [ -n "${GITHUB_ACTIONS:-}" ]; then
 	echo "::error::Node 24 or newer is not installed"

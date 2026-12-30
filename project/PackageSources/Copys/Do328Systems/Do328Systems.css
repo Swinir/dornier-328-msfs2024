@@ -64,7 +64,7 @@
 .do328 .scheme .part.fault .bar { fill: #ffb347; }
 .do328 .scheme .part.picked .body, .do328 .scheme .picked .reach { stroke: #ffffff; stroke-width: 4; }
 .do328 .scheme text { font-size: 24px; fill: #e8edf5; stroke: none; }
-.do328 .scheme .name { font-size: 23px; fill: #c5cfdf; }
+.do328 .scheme .name { fill: #c5cfdf; }
 .do328 .scheme .right { text-anchor: end; }
 .do328 .scheme .dead .value { fill: #97a3b8; }
 .do328 .scheme .fault .value { fill: #ffb347; }
@@ -100,8 +100,7 @@
 .do328 .details .row .place { width: 58px; }
 .do328 .details .breakers { margin-top: 22px; }
 
-.do328 .waiting { padding: 90px 20px 0; max-width: 900px; }
-.do328 .waiting p, .do328 .choices > p { color: #c5cfdf; font-size: 26px; margin-top: 10px; }
+.do328 .choices > p { color: #c5cfdf; font-size: 26px; margin-top: 10px; }
 
 /* Clean or dirty. */
 .do328 .choices { padding: 0 20px; }

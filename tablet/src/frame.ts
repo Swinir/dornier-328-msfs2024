@@ -21,7 +21,7 @@ const NOTICES: Readonly<Record<Pulse, readonly [title: string, text: string] | u
   still: ["The values stand still", "The sim is paused, or the aircraft's systems have stopped."],
   running: undefined,
 };
-const LEGEND = [["live", "Live"], ["ready", "Ready"], ["dead", "No power"], ["fault", "Fault"]] as const;
+const LEGEND = ["live", "ready", "dead", "fault"] as const;
 
 const icon = (paths: readonly string[]): Node =>
   h("svg", { viewBox: "0 0 24 24", style: size(38) }, paths.map(d => h("path", { d })));
@@ -53,17 +53,15 @@ export class Frame {
         icon(one.icon), h("span", {}, one.name)))),
     h("div", { class: "main" },
       h("div", { class: "title" }, h("h1", {}, this.page.name), this.page.scheme && h("div", { class: "legend" },
-        LEGEND.map(([kind, word]) => h("span", {}, h("svg", { viewBox: "-14 -14 28 28", style: size(28) },
-          mark(kind === "fault" ? "live" : kind, kind === "fault", 0, 0)), word)))),
+        LEGEND.map((kind, i) => h("span", {}, h("svg", { viewBox: "-14 -14 28 28", style: size(28) },
+          mark(kind === "fault" ? "live" : kind, kind === "fault", 0, 0)), this.page.scheme!.words[i] ?? "Fault")))),
       notice && h("div", { class: "notice " + pulse }, h("svg", { viewBox: "-16 -16 32 32", style: size(44) },
         mark("ready", pulse === "never", 0, 0)), h("div", {}, h("strong", {}, notice[0]), h("span", {}, notice[1]))),
       h("div", { class: "page", style: `height:${room.high}px` }, this.inside(room, now, pulse === "never"))));
   }
 
   private inside(room: { wide: number; high: number }, now: Now, blind: boolean): readonly (Node | undefined)[] {
-    const { scheme, waiting, name } = this.page;
-    if (waiting) return [h("div", { class: "waiting" }, h("h2", {}, `${name} is not connected yet`),
-      h("p", {}, `This page will show ${waiting}.`))];
+    const { scheme } = this.page;
     if (!scheme) return [aircraft(this.dirt)];
     return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
   }

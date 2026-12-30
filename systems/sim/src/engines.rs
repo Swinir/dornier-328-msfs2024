@@ -73,7 +73,7 @@ impl Link {
     pub fn new(vars: &mut impl Vars) -> Self {
         let speed = ["TURB ENG COMMANDED N1 OVERRIDE ACTIVE", "TURB ENG COMMANDED N1"];
         let blade = ["PROP BETA FORCED ACTIVE", "PROP BETA FORCED POSITION"];
-        let names = results(&Engines::default());
+        let names = results(&Engines::default(), &Inputs::default());
         let mut side = |name: &str| SIDES.map(|side| vars.own(&format!("DO328_{name}_{side}")));
         let idle_test = side("TEST_FI");
         Link {
@@ -188,7 +188,7 @@ impl Link {
             vars.event(SYNC_TOGGLE, &[]);
             self.sync_waits = PATIENCE;
         }
-        for (&own, (_, value)) in self.writes.iter().zip(results(&self.now)) {
+        for (&own, (_, value)) in self.writes.iter().zip(results(&self.now, &self.inputs)) {
             vars.set_own(own, value);
         }
     }
