@@ -33,6 +33,9 @@ fn sim(runs: bool) -> Fake {
             }
         }
     }
+    // the fuel system: half full tanks, crossfeed off
+    sim.given.extend((1..=6).map(|n| (format!("FUELSYSTEM TANK QUANTITY:{n}"), 28.0)));
+    sim.own.insert("DO328_FUEL_XFEED".into(), 1.0);
     sim.given.insert("SIM ON GROUND".into(), f64::from(u8::from(!runs)));
     sim.given.insert("AMBIENT TEMPERATURE".into(), 15.0);
     sim.own.insert("DO328_ELEC_TRU".into(), 1.0);
@@ -119,6 +122,27 @@ fn a_flight_that_begins_in_the_air_is_left_alone() {
     assert_eq!(sim.events, []);
     assert_eq!(sim.given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0.0);
     assert_eq!((sim.own["DO328_ECU_LH_FAIL"], sim.own["DO328_ECU_RH_FAIL"]), (0.0, 0.0));
+}
+
+#[test]
+fn an_engine_without_fuel_pressure_is_cut_and_crossfeed_would_have_kept_it() {
+    let cut = |crossfeed: f64| {
+        let mut sim = sim(true);
+        ["CONDITION_L", "CONDITION_R"].iter().for_each(|name| own(&mut sim, name, 100.0));
+        own(&mut sim, "FUEL_XFEED", crossfeed);
+        let mut running = Running::new(&mut sim);
+        run(&mut running, &mut sim, 5.0);
+        assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 2.0);
+        for fault in ["FAIL_JETPMP_LH", "FAIL_ELPMP_LH"] {
+            own(&mut sim, fault, 1.0);
+        }
+        run(&mut running, &mut sim, 0.5);
+        assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 2.0, "the lines hold some");
+        run(&mut running, &mut sim, 5.0);
+        sim.given["TURB ENG CONDITION LEVER POSITION:1"]
+    };
+    // OFF, and LH: the left engine from the right tanks
+    assert_eq!((cut(1.0), cut(0.0)), (0.0, 2.0));
 }
 
 #[test]

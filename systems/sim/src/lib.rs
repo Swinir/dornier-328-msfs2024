@@ -59,14 +59,14 @@ impl Running {
             return;
         }
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
-        self.engines.read(vars, &inputs);
+        self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
+        self.engines.read(vars, &inputs, self.fuel.feeds());
         for _ in 0..due {
             self.engines.step(&mut inputs, &self.electrics, faults, STEP);
             self.electrics.step(&inputs, faults, STEP);
         }
         self.hydraulics.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.engines.send(vars, due);
-        self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.writes.send(vars, &self.electrics, &inputs);
         self.tablet.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);

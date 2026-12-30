@@ -22,6 +22,8 @@ use valve::Valve;
 pub const ELECTRIC_LEAST: f64 = 15.22;
 /// The same for a jet pump.
 pub const JET_LEAST: f64 = 8.5;
+/// Seconds that an engine lives on what stands in its lines. Estimate.
+const LINES: f64 = 1.0;
 /// psi at an engine's inlet under which FUEL PRSS LOW comes and the engine starves, PDF page 375.
 pub const LOW_INLET: f64 = 5.0;
 /// Percent of NH from which an engine runs, PDF page 87.
@@ -50,6 +52,8 @@ pub struct Fuel {
     pub jets: [f64; 2],
     /// psi at the engines' inlets.
     pub inlet: [f64; 2],
+    /// Seconds that each inlet has been without the pressure that its engine needs.
+    pub starved: [f64; 2],
     /// Pounds an hour drawn from each side's feeder tank.
     pub drawn: [f64; 2],
     /// The shut-off valves.
@@ -84,6 +88,11 @@ impl Fuel {
         self.inlet[side] >= LOW_INLET
     }
 
+    /// Whether this side's engine still has fuel: what stands in its lines lasts a little longer than the pressure.
+    pub fn feeds(&self, side: usize) -> bool {
+        self.starved[side] < LINES
+    }
+
     /// One step.
     pub fn step(&mut self, inputs: &Inputs, supply: &Supply, faults: Faults, seconds: f64) {
         let pair = |one, two| [faults.has(one), faults.has(two)];
@@ -114,6 +123,7 @@ impl Fuel {
             self.pumps[i] = if dry { Default::default() } else { pumps };
         }
         self.share_pressure(inputs);
+        self.starved = [0, 1].map(|i| if self.delivers(i) { 0.0 } else { self.starved[i] + seconds });
         self.watch(inputs, pair(Fault::PumpAuto1, Fault::PumpAuto2), transfer, seconds);
         self.warm(inputs, seconds);
         let pushes = self.electrics.map(|pressure| pressure > ELECTRIC_LEAST);

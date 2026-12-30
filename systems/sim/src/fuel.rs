@@ -77,6 +77,11 @@ impl Link {
         }
     }
 
+    /// Which engines still have fuel.
+    pub fn feeds(&self) -> [bool; 2] {
+        [0, 1].map(|side| self.fuel.feeds(side))
+    }
+
     /// The steps that are due, and what comes of them.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
         let (mut inputs, supply) = (self.reads.inputs(vars, due), Supply::of(now, pulled));

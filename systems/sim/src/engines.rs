@@ -22,7 +22,7 @@ type Pair<T> = [T; 2];
 const PLACES: [f64; 3] = [0.0, 39.5, 100.0];
 
 /// Variables of the simulator's that are read, in the order of [`Link::read`].
-const GIVEN: [(&str, &str); 15] = [
+const GIVEN: [(&str, &str); 14] = [
     ("GENERAL ENG STARTER", "bool"),
     ("TURB ENG IGNITION SWITCH", "bool"),
     ("TURB ENG CONDITION LEVER POSITION", "enum"),
@@ -34,7 +34,6 @@ const GIVEN: [(&str, &str); 15] = [
     ("TURB ENG MAX TORQUE PERCENT", "percent"),
     ("TURB ENG ITT", "celsius"),
     ("PROP BETA", "degrees"),
-    ("GENERAL ENG FUEL VALVE", "bool"),
     ("BLEED AIR ENGINE", "bool"),
     ("PROP SYNC ACTIVE", "bool"),
     ("SIM ON GROUND", "bool"),
@@ -99,8 +98,9 @@ impl Link {
         }
     }
 
-    /// Reads the levers and the simulator's engines. What the electrics have read already is taken from them.
-    pub fn read(&mut self, vars: &mut impl Vars, electric: &electrics::Inputs) {
+    /// Reads the levers and the simulator's engines. What the electrics have read already is taken from them;
+    /// `feeds` says which engines have fuel.
+    pub fn read(&mut self, vars: &mut impl Vars, electric: &electrics::Inputs, feeds: Pair<bool>) {
         (self.inputs.on_ground, self.inputs.outside) = (electric.on_ground, electric.outside);
         self.inputs.cold_cross = vars.own_value(self.cold_cross) > 0.5;
         self.inputs.autofeather = vars.own_value(self.autofeather) > 0.5;
@@ -129,10 +129,9 @@ impl Link {
             one.idle_test = vars.own_value(self.idle_test[i]) > 1.5;
             (one.burns, one.power, one.nh, one.np) = (on(4), value(5), value(6), value(7));
             (one.torque, one.itt, one.blade, one.feathered) = (value(8), value(9), value(10), on(3));
-            // until the fuel system tells: an unknown valve is an open one
-            one.feed = self.given[i][11].is_none() || on(11);
+            one.feed = feeds[i];
             // until the air system tells: the bleed is open and its pack takes the air
-            one.bleed = f64::from(u8::from(on(12) && vars.own_value(self.pack_off[i]) < 0.5));
+            one.bleed = f64::from(u8::from(on(11) && vars.own_value(self.pack_off[i]) < 0.5));
             let moved = self.begun && condition != self.seen[i].condition && !self.tell[i].ours(condition);
             let lever = self.condition[i];
             if moved {
@@ -142,7 +141,7 @@ impl Link {
             one.condition = vars.own_value(lever);
             self.seen[i] = seen;
         }
-        self.synced = self.given[1][13].is_some_and(|given| vars.given_value(given) > 0.5);
+        self.synced = self.given[1][12].is_some_and(|given| vars.given_value(given) > 0.5);
         self.begun = true;
     }
 

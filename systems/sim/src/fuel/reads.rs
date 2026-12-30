@@ -1,4 +1,5 @@
 //! What the fuel system reads: the simulator's tanks and engines, and the switches of `data/cockpit-controls.json`.
+use do328_core::engines::levers::CUT_OFF;
 use do328_core::fuel::refuel::{Order, Panel, Transfer, Trim};
 use do328_core::fuel::{Crossfeed, Inputs};
 
@@ -9,8 +10,6 @@ type Pair<T> = [T; 2];
 
 /// Pounds in a kilogram.
 pub const POUNDS: f64 = 2.204_622_6;
-/// Percent of a condition lever's way from which the engine has fuel: the FEA position is at 20.
-const OPEN: f64 = 10.0;
 /// Steps in which an engine that burns keeps its fuel whatever the lever says: when the aircraft appears in flight the
 /// model may not have put the levers in their places yet.
 const GRACE: u32 = 100;
@@ -99,7 +98,7 @@ impl Reads {
             tanks: self.tanks.map(|side| side.map(|tank| value(tank).max(0.0) * density)),
             speed: self.speed.map(value),
             flow: self.flow.map(value),
-            wanted: [0, 1].map(|i| own(self.lever[i]) >= OPEN || self.age <= GRACE && on(self.burns[i])),
+            wanted: [0, 1].map(|i| own(self.lever[i]) > CUT_OFF || self.age <= GRACE && on(self.burns[i])),
             fire: self.fire.map(lit),
             electric: self.electric.map(lit),
             automatic: self.automatic_off.map(|one| !lit(one)),
