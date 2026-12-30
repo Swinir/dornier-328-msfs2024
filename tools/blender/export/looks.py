@@ -10,8 +10,10 @@ from blender.materials import LENS_ALPHA, MATERIALS
 # What shines in another colour than it has: the panels' white lamps, as photos of the dimmed cockpit show them.
 GLOW = {"LIGHT_WHITE_PANELS": (1.0, 0.70, 0.46)}
 # How bright a thing shines, in candela per square metre: the sim takes emissiveFactor as colour times this. Estimates
-# from the documentation's examples. CHECK: tune them in the sim, readable at noon and not blinding at night.
-LUMINANCE = {"SCREEN": 1000.0, "LETTERING": 1000.0, "LAMP": 1000.0, "PANELS": 1000.0, "BEACON": 1000.0,
+# from the documentation's examples. The screens' dimmers start at half, which leaves about half of this light; at 1000
+# a grey veil lay over the picture by day (seen in the sim, 2026-12-30).
+# CHECK: tune them in the sim, readable at noon and not blinding at night.
+LUMINANCE = {"SCREEN": 3000.0, "LETTERING": 1000.0, "LAMP": 1000.0, "PANELS": 1000.0, "BEACON": 1000.0,
              "STROBE": 1000.0, "TAXI": 90000.0, "LANDING": 200000.0}
 # Word in a lamp's node -> its row above. A lamp's material is LIGHT_<COLOUR>_<ROW>, one for each brightness.
 LAMPS = {"LANDING": "LANDING", "NOSE_LAMP": "TAXI", "TAXI": "TAXI", "BEACON": "BEACON", "STROBE": "STROBE",

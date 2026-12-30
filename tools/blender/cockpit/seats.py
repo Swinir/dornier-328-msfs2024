@@ -6,6 +6,7 @@ estimates. Axes as in cushions.py.
 """
 import math
 
+import numpy as np
 from mathutils import Matrix, Vector
 
 from blender import decals, kit
@@ -14,6 +15,7 @@ from blender.cockpit.cushions import from_back
 from blender.cockpit.details import lay
 from blender.cockpit.names import LINING
 from blender.cockpit.shapes import Solid, frame, place
+from blender.cockpit.soft import smooth_path
 
 UPRIGHT = Matrix(((0, 0, 1), (1, 0, 0), (0, 1, 0))).to_4x4()   # a plate drawn in (y, z), facing right
 
@@ -48,27 +50,46 @@ def rails(solid, out):
             solid.lathe([(0.006, 0.0064), (0, 0.0064)], "BLACK", at @ place((0, -0.48 + 0.05 * i, 0)), 7)
 
 
+def bent(half, front, rear, high, corner):
+    """The section of a sheet bent round the seat's back at a height, as places of the seat."""
+    turns = [math.pi / 2 * i / 7 for i in range(8)]
+    right = [(half, front)] + [(half - corner * (1 - math.cos(turn)), rear + corner * (1 - math.sin(turn)))
+                               for turn in turns]
+    return [from_back(x, out, high) for x, out in right + [(-x, out) for x, out in right[::-1]]]
+
+
+def soft_end(high, rows, size):
+    """How far the sheet has drawn in near its two ends, `size` metres before each: a quarter of a circle."""
+    near = min(high - rows[0][0], rows[-1][0] - high)
+    return size - math.sqrt(max(0.0, size * size - max(0.0, size - near) ** 2))
+
+
 def shell(solid):
     """The metal back behind the cushion, with a row of rivets on each edge and a black pocket on its rear."""
-    def ring(high, half, front, rear, corner=0.012):
-        line = [(half, front), (half, rear + corner), (half - corner, rear), (-half + corner, rear),
-                (-half, rear + corner), (-half, front)]
-        return [from_back(x, out, high) for x, out in line]
     # a little wider than the cushion all the way up, so that cloth and metal meet in the shell's own straight edge
-    rows = [(high, half + 0.007) for high, half, _ in cushions.BACK if high < 0.6] + [(0.618, 0.153)]
-    solid.loft([ring(high, half, -0.034, -0.098) for high, half in rows], LINING)
-    edge = [from_back(way * half, -0.033, high) for way, line in ((-1, rows), (1, rows[::-1])) for high, half in line]
-    solid.tube(edge, [0.0042] * len(edge), "RUBBER", sides=6)
-    pocket = [(0.08, 0.186, -0.104), (0.09, 0.194, -0.130), (0.18, 0.200, -0.142), (0.32, 0.180, -0.140),
-              (0.45, 0.148, -0.132), (0.55, 0.124, -0.122), (0.56, 0.116, -0.104)]
-    solid.loft([ring(high, half, -0.094, rear, 0.018) for high, half, rear in pocket], "GLARESHIELD")
-    dome = [(0.0042, 0), (0.0034, 0.0016), (0, 0.0022)]
+    rows = [(high, half + 0.007, 0.0) for high, half, _ in cushions.BACK if high < 0.6] + [(0.618, 0.153, 0.0)]
+    rows = smooth_path(rows, 7).tolist()
+    ends = [0.618 - 0.016 * share for share in (0.0, 0.03, 0.12, 0.30, 0.55, 1.0)][::-1]
+    highs = [row[0] for row in rows if row[0] < ends[0] - 0.004] + ends
+
+    def half(high):
+        inset = 0.016 - math.sqrt(max(0.0, 0.016 ** 2 - max(0.0, high - 0.602) ** 2))
+        return float(np.interp(high, [row[0] for row in rows], [row[1] for row in rows])) - inset
+    drawn = [half(high) - half(0.602) if high > 0.602 else 0.0 for high in highs]
+    solid.loft([bent(half(high), -0.034, -0.098 - min(0.0, less), high, 0.020) for high, less in zip(highs, drawn)],
+               LINING)
+    edge = [from_back(way * half(high), -0.033, high) for way, line in ((-1, highs), (1, highs[::-1])) for high in line]
+    solid.tube(edge, [0.0042] * len(edge), "RUBBER", sides=12)
+    pocket = smooth_path([(0.08, 0.190, -0.128), (0.18, 0.200, -0.142), (0.32, 0.180, -0.140), (0.45, 0.148, -0.132),
+                          (0.56, 0.120, -0.120)], 9).tolist()
+    solid.loft([bent(wide - soft_end(high, pocket, 0.014), -0.094, rear + soft_end(high, pocket, 0.014), high, 0.024)
+                for high, wide, rear in pocket], "GLARESHIELD")
+    dome = [(0.0042, 0), (0.0036, 0.0014), (0, 0.0024)]
     for i in range(21):
         high = 0.025 + i * 0.0287
-        half = next(a[1] + (b[1] - a[1]) * (high - a[0]) / (b[0] - a[0]) for a, b in zip(rows, rows[1:])
-                    if high <= b[0])
         for side in (-1, 1):
-            solid.lathe(dome, "BARE_METAL", frame(from_back(side * half, -0.064, high), (side, 0, 0)), 8)
+            solid.lathe(dome, "BARE_METAL", frame(from_back(side * half(high), -0.064, high), (side, 0, 0)), 10,
+                        soft=True)
 
 
 def controls(solid, side):
@@ -89,6 +110,16 @@ def controls(solid, side):
     solid.tube([(side * 0.200, 0.31, 0.345), (side * 0.222, 0.312, 0.352)], [0.010, 0.010], "STEEL", sides=10)
 
 
+def rounder(rings, parts=3):
+    """The same loft with smooth curves through its points, along it and round it."""
+    lines = [smooth_path([ring[i] for ring in rings], parts) for i in range(len(rings[0]))]
+    made = []
+    for j in range(len(lines[0])):
+        ring = np.array([line[j] for line in lines])
+        made.append(smooth_path(np.vstack([ring, ring[:1]]), parts)[:-1])
+    return made
+
+
 def arm_rest(name, side, into, seat):
     """An arm rest on its round hinge, padded on top, narrower in front. It rests folded up behind the edge of
     the back, as in photos 033 to 035, and comes down with its clip."""
@@ -101,10 +132,10 @@ def arm_rest(name, side, into, seat):
         rings.append([(x * half, y, mid + z * tall) for x, z in (
             (0.7, -1), (1, -0.7), (1, 0.4), (0.75, 0.9), (0.4, 1), (-0.4, 1), (-0.75, 0.9), (-1, 0.4),
             (-1, -0.7), (-0.7, -1))][::-1])
-    solid.loft(rings, "TRIM_LIGHT", uv=True)       # long pale pads: research photo img/fl_22788258265.jpg
-    solid.box((0.030, 0.330, 0.010), LINING, place((0, 0.190, -0.034), x=3), 0.003, 1)
+    solid.loft(rounder(rings), "TRIM_LIGHT", uv=True)       # long pale pads: research photo img/fl_22788258265.jpg
+    solid.box((0.030, 0.330, 0.010), LINING, place((0, 0.190, -0.034), x=3), 0.004, 3)
     solid.lathe([(0, -0.022), (0.030, -0.022), (0.032, -0.018), (0.032, 0.020), (0.028, 0.024), (0, 0.024)], LINING,
-                place(y=90 * side), 20)
+                place(y=90 * side), 40)
     up = place(x=90 + math.degrees(cushions.LEAN))
     solid.points = [up @ point for point in solid.points]
     made = solid.thing("%s_ARM_%s" % (name, "LEFT" if side < 0 else "RIGHT"), into, seat,

@@ -35,6 +35,7 @@ TEXTURES = {
     "PAINT_WINGS": entry(ALL),
     "PROPELLER": entry(ALL),              # one sheet for blades and spinner: tools/blender/propeller/sheet.py
     "TYRE": entry(ALL),                   # one straight strip: u once round the wheel, v from side wall to side wall
+    "TOUCHED": entry(ALL),                # yokes, levers, buckles: tools/blender/textures/touched.py
     "DECAL_RIVETS": entry(ALL),           # rows of decals.ROWS: repeats along u, never along v
     "DECAL_SEAMS": entry(("ALBD",), None, "DECAL_RIVETS"),  # the same rows: dirt in the gaps, bare metal
     "DECAL_LABELS": entry(("ALBD", "COMP")),
@@ -77,6 +78,7 @@ TEXTURES = {
     "LEVER_GREY": entry((), 0.25, "PLASTIC_BLACK"),
     "PLASTIC_BLACK": entry(RELIEF, 0.25),
     "PLASTIC_GREY": entry((), 0.25, "PLASTIC_BLACK"),
+    "PLASTIC_TEAL": entry((), 0.25, "PLASTIC_BLACK"),
     "PLASTIC_WHITE": entry((), 0.25, "PLASTIC_BLACK"),
     "GLARESHIELD": entry(ALL, 0.25),
     "FABRIC": entry(ALL, 0.25),

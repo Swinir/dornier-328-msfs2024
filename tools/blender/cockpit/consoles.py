@@ -1,6 +1,8 @@
 """The side consoles: the knee walls with their seams and screws, the blue tops, the slanted face with the map lamp
 and the air lever in front, and the lower stowage behind with its lids. Photo 035 for the front half; the rear half
 is an estimate from the plan drawing (stowage from the oxygen mask back to the racks)."""
+import math
+
 from mathutils import Vector
 
 from blender.cockpit import fit
@@ -70,19 +72,24 @@ def on_face(side, across, up):
 def lamp_and_air(solid, side):
     """The swivelling map lamp in its oval collar and the chromed air lever in its slot (photos 033, 035)."""
     at = on_face(side, 0.115, 0.070)
-    collar = [(0.026 * x, 0.036 * y) for x, y in ((1, 0), (0.8, 0.65), (0.35, 0.96), (-0.35, 0.96), (-0.8, 0.65),
-                                                  (-1, 0), (-0.8, -0.65), (-0.35, -0.96), (0.35, -0.96), (0.8, -0.65))]
-    solid.plate(collar, 0.008, "PLASTIC_BLACK", at @ place((0, 0, 0.006)), 0.003)
+    collar = [(0.026 * math.cos(turn), 0.036 * math.sin(turn)) for turn in (math.tau * i / 40 for i in range(40))]
+    solid.plate(collar, 0.008, "PLASTIC_BLACK", at @ place((0, 0, 0.006)), 0.0035, 4)
+    for y in (-0.0290, 0.0290):
+        screw(solid, at @ place((0, y, 0.0058)), 0.0022)
+    solid.lathe([(0.0215, 0.004), (0.0215, 0.0075), (0.0200, 0.0085), (0.0170, 0.0085)], "RUBBER", at, 32)
     barrel = at @ place((0, 0.004, 0.004), x=-38, y=-14 * side)
     solid.lathe([(0.0175, -0.01), (0.0175, 0.024), (0.0150, 0.028), (0.0150, 0.046), (0.0185, 0.050), (0.0185, 0.078),
-                 (0.0165, 0.081), (0.0135, 0.081), (0.0135, 0.074)], "PLASTIC_BLACK", barrel, 20)
+                 (0.0165, 0.081), (0.0135, 0.081), (0.0135, 0.074)], "PLASTIC_BLACK", barrel, 32)
+    for i in range(9):          # cooling ribs behind the bulb
+        solid.lathe([(0.0150, 0.0300 + 0.0017 * i), (0.0163, 0.0303 + 0.0017 * i), (0.0163, 0.0309 + 0.0017 * i),
+                     (0.0150, 0.0312 + 0.0017 * i)], "PLASTIC_BLACK", barrel, 32)
     solid.lathe([(0.0136, 0.074), (0.008, 0.0765), (0, 0.077)], "LAMP_GLASS", barrel, 16)
     solid.box((0.012, 0.006, 0.018), "PLASTIC_BLACK", barrel @ place((0, 0.0185, 0.062)), 0.002, 1)
     slot = on_face(side, 0.036, 0.066)
-    solid.box((0.032, 0.062, 0.003), "CHROME", slot @ place((0, 0, 0.001)), 0.0012, 1)
+    solid.box((0.032, 0.062, 0.003), "STEEL", slot @ place((0, 0, 0.001)), 0.0012, 2)
     solid.box((0.008, 0.052, 0.003), "BLACK", slot @ place((0, 0, 0.002)), 0.0005, 1)
-    solid.box((0.006, 0.046, 0.016), "CHROME", slot @ place((0, 0.004, 0.009), x=6), 0.002, 1)
-    solid.box((0.036, 0.007, 0.014), "CHROME", slot @ place((0, -0.026, 0.012)), 0.002, 1)
+    solid.box((0.006, 0.046, 0.016), "STEEL", slot @ place((0, 0.004, 0.009), x=6), 0.0024, 3)
+    solid.box((0.036, 0.007, 0.014), "STEEL", slot @ place((0, -0.026, 0.012)), 0.0030, 3)
 
 
 def lids(solid, side):
@@ -91,11 +98,11 @@ def lids(solid, side):
         outer = abs(fit.wall_x((y0 + y1) / 2, AFT_TOP, side)) - 0.035
         wide = outer - KNEE - 0.035
         at = place((side * (KNEE + 0.030 + wide / 2), (y0 + y1) / 2, AFT_TOP + 0.005))
-        ring = fit.rounded([(-wide / 2, -0.108), (wide / 2, -0.108), (wide / 2, 0.108), (-wide / 2, 0.108)], 0.016, 3)
-        solid.plate(ring, 0.006, BLUE, at, 0.002, 1)
+        ring = fit.rounded([(-wide / 2, -0.108), (wide / 2, -0.108), (wide / 2, 0.108), (-wide / 2, 0.108)], 0.016, 8)
+        solid.plate(ring, 0.006, BLUE, at, 0.002, 3)
         latch = at @ place((-side * (wide / 2 - 0.030), 0, 0))
-        solid.lathe([(0.017, 0), (0.017, 0.002), (0.013, 0.0025), (0.012, 0.001), (0, 0.001)], "STEEL", latch, 18)
-        solid.box((0.021, 0.005, 0.006), "STEEL", latch @ place((0, 0, 0.003), z=30), 0.001, 1)
+        solid.lathe([(0.017, 0), (0.017, 0.002), (0.013, 0.0025), (0.012, 0.001), (0, 0.001)], "STEEL", latch, 32)
+        solid.box((0.021, 0.005, 0.006), "STEEL", latch @ place((0, 0, 0.003), z=30), 0.0014, 3)
 
 
 def signs(solid, side):

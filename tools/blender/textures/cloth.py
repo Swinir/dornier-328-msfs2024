@@ -27,10 +27,10 @@ def fabric(t, base, rough):
     fuzz = t.cloud("fuzz", 900, 3000, 0.0)
     sat = noise.step(t.cloud("sat", 3, 14, 1.2), 0.0, 2.0)
     rgb = shade(np.where(top[..., None], np.float32(base), np.float32(base) * (1.15, 1.12, 1.06)),
-                (yarn, 0.08), (heather, 0.09), (high - 0.6, 0.35))
+                (yarn, 0.05), (heather, 0.05), (high - 0.6, 0.22))
     rgb = mix(rgb, (0.30, 0.29, 0.27), t.dust(0.05) + 0.03 * np.maximum(fuzz, 0))
     return dict(rgb=rgb, rough=np.clip(rough + 0.02 * fuzz - 0.10 * sat * high, 0, 1), metal=0.0,
-                height=t.relief(high + 0.10 * fuzz, 0.20), occlusion=np.clip(0.50 + 0.55 * high, 0, 1))
+                height=t.relief(high + 0.10 * fuzz, 0.13), occlusion=np.clip(0.68 + 0.35 * high, 0, 1))
 
 
 def strands(grain, turn, steps):
@@ -47,15 +47,15 @@ def strands(grain, turn, steps):
 
 
 def sheepskin(t, base, rough):
-    """Seat covers of short dense fleece: fine wisps that lie together in soft tufts of 5 to 8 mm, light and dark in
+    """Seat covers of short dense fleece: fine wisps that lie together in soft tufts of 3 to 5 mm, light and dark in
     equal shares, nearly even from a metre away."""
     lie = (t.cloud("lie", 60, 500, 0.5) * 1.6).astype(np.float32)
     wisp = np.tanh(strands(t.cloud("wisp", 500, 1900, 0.0), lie, int(0.0014 * t.dense)))
-    tuft = np.tanh(t.cloud("tuft", 110, 380, 1.0) + 0.3 * wisp)
+    tuft = np.tanh(t.cloud("tuft", 200, 700, 0.8) + 0.3 * wisp)
     worn = t.cloud("worn", 8, 40, 1.0)
-    rgb = shade(base, (tuft, 0.090), (wisp, 0.120), (worn, 0.020))
+    rgb = shade(base, (tuft, 0.075), (wisp, 0.100), (worn, 0.035))
     return dict(rgb=rgb, rough=np.clip(rough - 0.02 * wisp, 0.88, 1), metal=0.0,
-                height=t.relief(tuft, 0.13) + t.relief(noise.soften(wisp, 0.00015 * t.dense), 0.15),
+                height=t.relief(tuft, 0.17) + t.relief(noise.soften(wisp, 0.00015 * t.dense), 0.16),
                 occlusion=0.90 + 0.10 * tuft)
 
 
@@ -84,9 +84,9 @@ def belt(t, base, rough):
     rib = 0.5 + 0.5 * np.cos((y * count + side) * (2 * np.pi))
     yarn = t.cloud("yarn", 300, 2200, 0.2)
     rub = noise.step(t.cloud("rub", 4, 40, 1.2), 0.2, 2.4)
-    rgb = mix(shade(base, (rib - 0.5, 0.28), (yarn, 0.06)), (0.13, 0.13, 0.13), rub * rib * 0.12)
+    rgb = mix(shade(base, (rib - 0.5, 0.55), (yarn, 0.08)), (0.13, 0.13, 0.13), rub * rib * 0.22)
     return dict(rgb=rgb, rough=np.clip(rough + 0.03 * yarn - 0.08 * rub, 0, 1), metal=0.0,
-                height=t.relief(rib, 0.14) + t.relief(yarn, 0.04), occlusion=0.80 + 0.20 * rib)
+                height=t.relief(rib, 0.24) + t.relief(yarn, 0.05), occlusion=0.70 + 0.30 * rib)
 
 
 def carpet(t, base, rough):

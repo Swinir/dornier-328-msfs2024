@@ -32,8 +32,9 @@ def build(into):
     base.plate([(-0.075, -0.075), (0.075, -0.075), (0.075, 0.075), (-0.075, 0.075)], 0.003, "PANEL_DARK",
                at @ place((0, 0, 0.0025)), 0.001, 1)
     base.thing("COCKPIT_TILLER_BASE", into)
-    points, faces = soft.skin(grip(), (-0.05, -0.05, 0.015), (0.05, 0.14, 0.16), 0.0056)
-    lever = Solid().add(points, faces, BLUE)
+    shape = grip()
+    points, faces = soft.skin(shape, (-0.05, -0.05, 0.015), (0.05, 0.14, 0.16), 0.0056, shape)
+    lever = Solid().add(points, faces, BLUE, normals=soft.facing(shape, points))
     lever.lathe([(0.0055, 0), (0.0055, 0.0030), (0.0040, 0.0040), (0, 0.0040)], "PLASTIC_BLACK",
                 place((0, 0.1235, 0.1160), x=-101), 14)
     lever.lathe([(0.017, 0.010), (0.017, 0.034)], "STEEL", None, 18)

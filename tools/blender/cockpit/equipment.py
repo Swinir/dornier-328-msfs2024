@@ -24,12 +24,12 @@ def on_rack(x, z, lift=0.006):
 def torch(solid, at):
     """A torch in two spring clips; `at` has z along it and -y towards what it hangs on."""
     solid.lathe([(0, -0.085), (0.014, -0.085), (0.016, -0.080), (0.016, 0.040), (0.0175, 0.045), (0.0235, 0.066),
-                 (0.0240, 0.086), (0.0215, 0.088), (0.0205, 0.082)], "PLASTIC_BLACK", at, 20)
-    solid.lathe([(0.0205, 0.083), (0, 0.084)], "LAMP_GLASS", at, 16)
-    solid.box((0.008, 0.006, 0.022), "RED", at @ place((0, 0.016, 0.015)), 0.002, 1)
+                 (0.0240, 0.086), (0.0215, 0.088), (0.0205, 0.082)], "PLASTIC_BLACK", at, 32)
+    solid.lathe([(0.0205, 0.083), (0, 0.084)], "LAMP_GLASS", at, 32)
+    solid.box((0.008, 0.006, 0.022), "RED", at @ place((0, 0.016, 0.015)), 0.002, 3)
     for z in (-0.060, 0.025):
         solid.lathe([(0.0165, z - 0.006), (0.0178, z - 0.006), (0.0178, z + 0.006), (0.0165, z + 0.006)], "STEEL",
-                    at, 20)
+                    at, 32)
         solid.box((0.020, 0.012, 0.012), "STEEL", at @ place((0, -0.021, z)), 0.002, 1)
 
 

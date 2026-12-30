@@ -70,7 +70,7 @@ def draw_textures(folder):
     """Draws all textures; those of the finished scene last. It also paints the panes' vertex colours, moves the labels'
     texture coordinates to their sheet and gives the shaded parts a second set. Returns the steps that failed
     and why."""
-    from blender.textures import bake, edges, glass, labels, livery, pictures
+    from blender.textures import bake, edges, glass, labels, livery, pictures, touched
     pictures.folder = folder
     everything = [thing for name in PARTS.values() for thing in parts.things_of(name) if thing.type == "MESH"]
     for thing in everything:
@@ -78,7 +78,7 @@ def draw_textures(folder):
     edges.polish(everything)
     panes = [one for one in everything if any(slot.name in PANE_ALPHA for slot in one.material_slots)]
     steps = {"sheets": lambda: draw_sheets(folder), "panes": lambda: glass.shade_panes(panes),
-             "livery": livery.make, "labels": labels.make}
+             "livery": livery.make, "labels": labels.make, "touched": touched.make}
     failed = {}
     for part in SHADED:
         things = [one for one in parts.things_of(part.title()) if one.type == "MESH"]
@@ -125,6 +125,7 @@ def main(args):
     if not asked.no_textures:
         failed |= draw_textures(textures)
     if not asked.no_textures if asked.keep else not asked.parts:
+        SCENE.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(SCENE), compress=True)
     wrong, count = look.problems()
     print("%d triangles in the scene, %d problems%s" % (count, len(wrong), "".join("\n  " + one for one in wrong[:20])))
