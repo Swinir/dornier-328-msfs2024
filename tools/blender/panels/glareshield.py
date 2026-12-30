@@ -6,9 +6,10 @@ photo shows, is an estimate that ends at the windscreen.
 """
 import math
 
+import bpy
 from mathutils import Vector
 
-from blender.panels import guidance, paints, screens
+from blender.panels import guidance, paints, screens, seal
 from blender.panels.board import Board, make
 from blender.panels.kinds import lay_out
 from blender.panels.legends import AMBER, RED, WHITE
@@ -24,6 +25,7 @@ ACROSS = (-0.672, -0.6715, -0.670, -0.6675, -0.664, -0.6595, -0.655, -0.651, -0.
 ROUND = ((0.615, 0.0090), (0.630, 0.0085), (0.637, 0.0070), (0.6425, 0.0045), (0.6465, 0.0010), (0.6495, -0.0040),
          (0.651, -0.0100))
 SOFT_END = 0.040            # over this length the padded edge gets round towards its two ends
+BESIDE = ("COCKPIT_LINING", "COCKPIT_FRAME_FRONT_L", "COCKPIT_FRAME_FRONT_R")      # what the face runs into
 SQUARE = {"wide": 20.0, "painted": False}
 
 
@@ -85,7 +87,14 @@ def build(into):
     for row in ([(x, y - 0.0002, z + 0.0004) for x, y, z in rows[EDGE]],):
         pad = pad + tube(row, 0.0009, paints.KNOB, 5)        # the seam of the cover
     make("PANELS_GLARESHIELD_PAD", pad, into, sharp=60)
-    face(into, top)
+    blue = face(into, top)
+    beside = [bpy.data.objects[name] for name in BESIDE if name in bpy.data.objects]
+    if beside:                                               # not there when the panels are built alone
+        bpy.context.view_layer.update()
+        rubber = Solid()
+        for line in seal.joints(blue, beside, paints.BLUE):
+            rubber = rubber + tube(line, 0.0032, paints.BRUSH, 8)
+        make("PANELS_GLARESHIELD_SEAL", rubber, into, sharp=60)
     guidance.build(into)
     board = Board("PANELS_GLARE_LIGHTS", GLARE, into)
     rows = []
@@ -122,4 +131,4 @@ def face(into, top):
     solid.paints += [paints.BLUE] * 3
     for way in (-1, 1):         # black rubber round the end of the face: img/fl_26707011172.jpg
         solid = solid + tube([(way * p.x, p.y - 0.0008, p.z) for p in ring], 0.0021, paints.BRUSH, 8)
-    make("PANELS_GLARESHIELD_FACE", solid, into, sharp=20)
+    return make("PANELS_GLARESHIELD_FACE", solid, into, sharp=20)

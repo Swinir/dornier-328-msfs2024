@@ -513,6 +513,8 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   pixels.
 - **Smooth from close by.** The lining, the yokes and the cushions take their normals from the shape they were made of
   (`cockpit/smooth.py`), not from their triangles, and are unrolled for an even grain.
+- **A seal where two parts meet.** The glareshield's face runs into the lining. `panels/seal.py` finds the line where
+  they cut each other in the finished scene and lays a rubber bead on it, so the cockpit is built before the panels.
 - **Dust where shoes get to.** `cockpit/dirt.py` lays patches of `DECAL_DIRT` at the foot of the consoles, the racks and
   the door. They are always there: `L:DO328_DIRT` is for the outside.
 - **Paint and dirt are apart.** `livery.py` draws the clean paint in one of the schemes of `design.py`: `blank`, all
