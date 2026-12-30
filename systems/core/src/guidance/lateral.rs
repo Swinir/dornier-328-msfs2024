@@ -1,13 +1,12 @@
 //! The modes in roll. AOM volume 2, PDF pages 159 and 160.
 use super::inputs::Inputs;
+use super::laws::heading;
 use super::limits;
 
 /// Degrees of bank from which a bank set with TCS is held. With less the wings are levelled.
 const HOLDS: f64 = 6.0;
 /// Under this many degrees of bank, for this many seconds, the heading of the moment is held.
 const LEVEL: (f64, f64) = (3.0, 10.0);
-/// Degrees of bank for each degree off the held heading. Estimate, until the law of HDG comes.
-const GAIN: f64 = 1.0;
 
 /// What is flown.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -72,10 +71,11 @@ impl Lateral {
         self.basic = if roll { Basic::Roll(bank.clamp(-limits::BANK, limits::BANK)) } else { Basic::Level(0.0) };
     }
 
-    /// Degrees of bank to fly.
-    pub fn step(&mut self, inputs: &Inputs, seconds: f64) -> f64 {
-        if self.mode != Mode::Basic {
-            return 0.0; // its law comes with task 3 of issue #16
+    /// Degrees of bank to fly. `bug` is the heading bug of the coupled side, `low` the BANK button.
+    pub fn step(&mut self, inputs: &Inputs, bug: f64, low: bool, seconds: f64) -> f64 {
+        let to = |heading, most| heading::bank(inputs.heading, heading, inputs.true_speed, most);
+        if self.mode == Mode::Heading {
+            return to(bug, limits::BANKS_HEADING[usize::from(low)]);
         }
         if let Basic::Level(since) = &mut self.basic {
             *since = if inputs.bank.abs() < LEVEL.0 { *since + seconds } else { 0.0 };
@@ -86,10 +86,7 @@ impl Lateral {
         match self.basic {
             Basic::Level(_) => 0.0,
             Basic::Roll(bank) => bank,
-            Basic::Heading(held) => {
-                let most = limits::BANK_HEADING;
-                (limits::turn(inputs.heading, held) * GAIN).clamp(-most, most)
-            }
+            Basic::Heading(held) => to(held, limits::BANKS_HEADING[0]),
         }
     }
 }

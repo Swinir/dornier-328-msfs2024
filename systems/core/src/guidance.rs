@@ -4,24 +4,26 @@
 //! The rules are those of the operating manual volume 2 of the turboprop, by PDF page, as issue #16 tells them. "Jet"
 //! marks what is known from the training manual ATA 22 of the 328-300 alone: a first guess for the turboprop.
 //!
-//! Signs: nose up and right are positive. So far it has the panel, the basic modes and what takes the autopilot on and
-//! off. HDG, VS, ALT and FLCH can be chosen but have no law yet: they fly wings level and the pitch of the moment.
+//! Signs: nose up and right are positive. So far it has the panel, what takes the autopilot on and off, the basic modes,
+//! HDG, VS, FLCH, ALT and the capture of an altitude (ASEL). The radios' modes, take-off, go-around and the FMS follow.
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
 pub mod engage;
+pub mod feel;
 pub mod inputs;
 pub mod lateral;
+pub mod laws;
 pub mod limits;
+pub mod modes;
 pub mod panel;
 pub mod vertical;
 pub mod words;
 pub use engage::{Autopilot, Warning};
 use engage::{Engage, Servos};
 pub use inputs::{Button, Inputs};
-use lateral::Lateral;
+pub use modes::Modes;
 use panel::Panel;
-use vertical::Vertical;
 
 /// The breakers of the computer (IAC 1), of the panel, and of the servos of autopilot and yaw damper. That the whole
 /// panel hangs on A16 is an estimate: the list, PDF page 291, has it for the left half.
@@ -60,51 +62,6 @@ pub struct Guidance {
     panel: Panel,
 }
 
-/// What the computer forgets without power.
-#[derive(Debug, Default, Clone)]
-pub struct Modes {
-    /// The mode in roll.
-    pub lateral: Lateral,
-    /// The mode in pitch.
-    pub vertical: Vertical,
-    /// The BANK button: 17 degrees in HDG instead of 27. High after power-up: jet, page 43.
-    pub low_bank: bool,
-    /// CPL: the right PFD is followed instead of the left one. The left one after power-up: PDF page 158.
-    pub right: bool,
-    /// The pitch and bank to fly now, on the way to those that the modes want.
-    pub wanted: Attitude,
-}
-
-impl Modes {
-    /// No mode is chosen, in roll or in pitch: STBY is lit.
-    pub fn standby(&self) -> bool {
-        self.lateral.mode == lateral::Mode::Basic && self.vertical.mode == vertical::Mode::Pitch
-    }
-
-    fn drop(&mut self, pitch: f64) {
-        self.lateral.choose(lateral::Mode::Basic);
-        self.vertical.choose(vertical::Mode::Pitch, pitch);
-    }
-
-    /// One press of a button that chooses a mode or a side.
-    fn press(&mut self, button: Button, pitch: f64) {
-        match button {
-            Button::Heading => self.lateral.toggle(lateral::Mode::Heading),
-            Button::LevelChange => self.vertical.toggle(vertical::Mode::LevelChange, pitch),
-            Button::VerticalSpeed => self.vertical.toggle(vertical::Mode::Speed, pitch),
-            Button::Altitude => self.vertical.toggle(vertical::Mode::Altitude, pitch),
-            Button::Bank => self.low_bank = !self.low_bank,
-            Button::Standby => self.drop(pitch),
-            Button::Couple => {
-                self.right = !self.right;
-                self.drop(pitch);
-            }
-            // the radios' modes and those of the FMS are still to come; the rest is not about modes
-            _ => {}
-        }
-    }
-}
-
 impl Guidance {
     /// One step, after the electrics.
     pub fn step(&mut self, inputs: &Inputs, power: Power, faults: Faults, seconds: f64) {
@@ -123,23 +80,7 @@ impl Guidance {
             return;
         }
 
-        for button in Button::ALL {
-            (0..news.pressed(button)).for_each(|_| self.modes.press(button, inputs.pitch));
-        }
-        let steering = inputs.tcs[0] || inputs.tcs[1];
-        let modes = &mut self.modes;
-        // nobody follows it: it stays with the aircraft, so that nothing jumps when somebody begins to
-        let idle = !self.engage.on && modes.standby();
-        if steering || idle {
-            modes.lateral.follow(if steering { inputs.bank } else { 0.0 });
-            modes.vertical.follow(inputs.pitch, if steering { limits::PITCH_TCS } else { limits::PITCH });
-            modes.wanted = Attitude { pitch: inputs.pitch, bank: inputs.bank };
-            return;
-        }
-        modes.vertical.turn(news.clicks);
-        let bank = modes.lateral.step(inputs, seconds);
-        modes.wanted.bank = limits::toward(modes.wanted.bank, bank, limits::roll_rate(modes.wanted.bank) * seconds);
-        modes.wanted.pitch = limits::toward(modes.wanted.pitch, modes.vertical.pitch, limits::PITCH_RATE * seconds);
+        self.modes.step(inputs, &news, self.engage.on, seconds);
     }
 
     /// What the autopilot's light and the PFD show.
@@ -162,6 +103,11 @@ impl Guidance {
             return [""; 2];
         }
         [self.modes.lateral.mode.word(), self.modes.vertical.mode.word()]
+    }
+
+    /// The word of the mode in pitch that is armed.
+    pub fn armed(&self) -> &'static str {
+        if self.modes.vertical.armed { vertical::Mode::Capture.word() } else { "" }
     }
 
     /// The flight director's bars: a mode in roll shows both, one in pitch alone only its own.

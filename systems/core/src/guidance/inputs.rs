@@ -78,4 +78,22 @@ pub struct Inputs {
     pub heading: f64,
     /// The main wheels stand.
     pub on_ground: bool,
+    /// The gear is down, or on its way.
+    pub gear: bool,
+    /// Knots indicated.
+    pub airspeed: f64,
+    /// Knots of true airspeed.
+    pub true_speed: f64,
+    /// Mach number.
+    pub mach: f64,
+    /// Feet, as the altimeter of the coupled side reads.
+    pub altitude: f64,
+    /// Feet a minute.
+    pub climb: f64,
+    /// Degrees of the heading bugs, left and right.
+    pub bugs: [f64; 2],
+    /// Feet, what the ALT knob holds.
+    pub selected: f64,
+    /// Knots, what the IAS knob holds. Only its turns count: FLCH begins with the speed of the moment.
+    pub speed_knob: f64,
 }

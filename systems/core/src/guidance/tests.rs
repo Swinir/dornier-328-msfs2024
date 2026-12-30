@@ -1,9 +1,14 @@
 //! Scenes from the tables of issue #16: what the crew presses or what breaks, and what the autopilot then does.
-use super::lateral::Basic;
+use super::lateral::{Basic, Lateral};
 use super::*;
 use crate::clock::STEP;
 use crate::electrics::Electrics;
 use crate::electrics::breakers::Pulled;
+
+#[path = "tests/aircraft.rs"]
+mod aircraft;
+#[path = "tests/flights.rs"]
+mod flights;
 
 /// An aircraft that takes the attitude it is told, as fast as `FOLLOWS` degrees a second, and turns with its bank.
 struct Scene {
@@ -21,7 +26,15 @@ impl Scene {
     fn flying(pitch: f64, bank: f64) -> Self {
         let mut electrics = Electrics::default();
         electrics.volts = electrics.volts.map(|_| 28.0);
-        let inputs = Inputs { pitch, bank, heading: 350.0, ..Default::default() };
+        let inputs = Inputs {
+            pitch,
+            bank,
+            heading: 350.0,
+            true_speed: 200.0,
+            airspeed: 180.0,
+            selected: 9e3,
+            ..Default::default()
+        };
         let scene =
             Scene { now: Guidance::default(), inputs, electrics, pulled: Pulled::default(), faults: Faults::default() };
         scene.run(1.0)
@@ -118,7 +131,7 @@ fn a_bank_stays_only_if_tcs_has_set_it() {
 fn the_heading_is_held_only_once_the_wings_are_level() {
     let flown = |bank: f64, seconds: f64| {
         let (mut roll, inputs) = (Lateral::default(), Inputs { bank, heading: 90.0, ..Default::default() });
-        (0..(seconds / STEP).round() as u32).for_each(|_| _ = roll.step(&inputs, STEP));
+        (0..(seconds / STEP).round() as u32).for_each(|_| _ = roll.step(&inputs, 0.0, false, STEP));
         roll.basic
     };
     assert!(matches!(flown(3.5, 60.0), Basic::Level(_)));
@@ -319,7 +332,13 @@ fn every_mode_has_its_number_and_every_button_its_place() {
     for mode in [lateral::Mode::Basic, lateral::Mode::Heading] {
         assert!(words::number(&words::LATERAL, mode.word()).is_some());
     }
-    for mode in [vertical::Mode::Pitch, vertical::Mode::Speed, vertical::Mode::LevelChange, vertical::Mode::Altitude] {
+    for mode in [
+        vertical::Mode::Pitch,
+        vertical::Mode::Speed,
+        vertical::Mode::LevelChange,
+        vertical::Mode::Capture,
+        vertical::Mode::Altitude,
+    ] {
         assert!(words::number(&words::VERTICAL, mode.word()).is_some());
     }
     for (place, button) in Button::ALL.into_iter().enumerate() {
