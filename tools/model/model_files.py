@@ -20,6 +20,9 @@ from model.model_keys import unknown  # noqa: E402
 # on each side. Pages models-and-textures/modeling/aircraft/aircraft-modeling-general-principles and airframe/
 # airframe-lods. Vertices are limited for each file by its height on the screen: modular.CURVE.
 CAPS = ((1500000, 65), (700000, 60), (350000, 40), (100000, 20), (50000, 20))
+# The documentation wants few draw calls and names no number: these are ours, a little above what the aircraft has, so
+# that it does not grow unseen. One mesh and material is one.
+MOST_PIECES = (1900, 600, 330, 200, 110)
 MOST_VERTICES = 250000  # of one file: with more it never shows while it is smaller than the screen
 LAST = {"triangles": 100, "vertices": 150, "materials": 1}
 MOST_LEVELS = 7
@@ -32,6 +35,10 @@ GLASS = ("WINDSCREEN", "CABIN_WINDOW", "LAMP_GLASS", "SCREEN_GLASS")
 def triangles_of(model):
     return sum(model["accessors"][primitive["indices"]]["count"] // 3
                for mesh in model.get("meshes", ()) for primitive in mesh["primitives"])
+
+
+def pieces_of(model):
+    return sum(len(mesh["primitives"]) for mesh in model.get("meshes", ()))
 
 
 def numbers(model, data, accessor):
@@ -126,14 +133,18 @@ def textures(models, folder):
 
 
 def over_caps(whole):
-    """Where the parts together have too much. `whole` is {(side, level): (triangles, names of materials)}."""
+    """Where the parts together have too much. `whole` is {(side, level): (triangles, names of
+    materials, pieces)}."""
     found = []
     for number, (triangles, materials) in enumerate(CAPS):
-        count = sum(own for (_, level), (own, _) in whole.items() if level == number)
+        count = sum(own for (_, level), (own, _, _) in whole.items() if level == number)
         if count > triangles:
             found.append("level %d of all parts: %d triangles, wanted %d at most" % (number, count, triangles))
+        pieces = sum(own for (_, level), (_, _, own) in whole.items() if level == number)
+        if pieces > MOST_PIECES[number]:
+            found.append("level %d of all parts: %d pieces, wanted %d at most" % (number, pieces, MOST_PIECES[number]))
         found += ["level %d of the %s: %d materials, wanted %d at most" % (number, side, len(names), materials)
-                  for (side, level), (_, names) in whole.items() if level == number and len(names) > materials]
+                  for (side, level), (_, names, _) in whole.items() if level == number and len(names) > materials]
     return found
 
 
@@ -151,9 +162,10 @@ def problems(aircraft, texture_folder=None):
                               FARTHEST_UV if number < CLOSE else math.inf)
             models.append(model)
             if number < len(rows) - 1:
-                triangles, names = whole.get((side, number), (0, set()))
+                triangles, names, pieces = whole.get((side, number), (0, set(), 0))
                 whole[side, number] = (triangles + triangles_of(model),
-                                       names | {one["name"] for one in model.get("materials", ())})
+                                       names | {one["name"] for one in model.get("materials", ())},
+                                       pieces + pieces_of(model))
         xml = folder / (part + ".xml")
         nearest = rows[0][1]
         found += between_levels(part, side, rows) + behaviours.loose_ends(clips(nearest), modular.lamps_of(nearest))

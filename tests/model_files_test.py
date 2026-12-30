@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 import cfg  # noqa: E402
-from blender.export import looks  # noqa: E402
+from blender.export import looks, textures, tints  # noqa: E402
 from blender.materials import MATERIALS  # noqa: E402
 from gltf_test import EXTENSIONS_SEEN, SEEN_IN_THE_SAMPLE  # noqa: E402
 from model import behaviours, control_list, controls, document, install, model_files, model_keys  # noqa: E402
@@ -175,10 +175,11 @@ class ChecksTest(Aircraft):
             self.says("LOD%02d.gltf: OCCLUDER belongs in the nearest level only" % number)
 
     def test_too_many_triangles_in_all(self):
-        whole = {("exterior", 0): (800000, {"A"}), ("interior", 0): (800000, {"A"}),
-                 ("interior", 1): (10, set(map(str, range(70))))}
+        whole = {("exterior", 0): (800000, {"A"}, 1000), ("interior", 0): (800000, {"A"}, 1000),
+                 ("interior", 1): (10, set(map(str, range(70))), 9)}
         self.assertEqual(model_files.over_caps(whole), [
             "level 0 of all parts: 1600000 triangles, wanted 1500000 at most",
+            "level 0 of all parts: 2000 pieces, wanted 1900 at most",
             "level 1 of the interior: 70 materials, wanted 60 at most"])
 
     def test_a_control_whose_node_is_gone(self):
@@ -308,7 +309,7 @@ class LooksTest(unittest.TestCase):
             self.assertTrue(any(name in one for one in self.files), (name, self.files))
 
     def test_every_material_can_be_written_with_keys_that_are_known(self):
-        for name in [*MATERIALS, *looks.TYRES, looks.COLLISION, looks.OCCLUDER]:
+        for name in [*MATERIALS, *looks.TYRES, *tints.LENDERS, looks.COLLISION, looks.OCCLUDER]:
             with self.subTest(name):
                 self.entry(looks.lamp(name, "NODE") if name.startswith("LIGHT_") else name)
 
@@ -375,6 +376,28 @@ class LooksTest(unittest.TestCase):
         self.assertGreater(max(legend["emissiveFactor"]), 0)
         look = legend["extensions"]["ASOBO_material_geometry_decal"]
         self.assertLess(look["baseColorBlendFactor"], 0.2)
+
+    def test_a_white_material_has_the_relief_of_its_lender_and_no_colour(self):
+        surface = self.entry("TINT_PLASTIC", "DO328_COCKPIT_AO.PNG")["pbrMetallicRoughness"]
+        self.assertEqual(surface["baseColorFactor"], [1.0, 1.0, 1.0, 1.0])
+        self.uses("DO328_PLASTIC_BLACK_NORM", "DO328_COCKPIT_AO")
+        for lender in tints.LENDERS.values():
+            self.assertNotIn("ALBD", textures.pictures(lender))
+
+    def test_only_what_differs_in_colour_alone_becomes_one_material_near_by(self):
+        near = {name: tints.family(name, 0) for name in MATERIALS}
+        self.assertEqual([near[name] for name in ("RED", "PLASTIC_WHITE", "YOKE_BLUE", "PAINT_WHITE")],
+                         ["TINT_PLASTIC", "TINT_PLASTIC", "TINT_PANEL", "TINT_PAINT"])
+        for name in ("STEEL", "CHROME", "PANEL", "PROPELLER", "PAINT_BODY", "TYRE", "DECAL_LABELS", "LIGHT_RED"):
+            self.assertEqual(near[name], name)
+        for name, white in near.items():
+            if white != name:
+                self.assertEqual(textures.pictures(name), textures.pictures(tints.LENDERS[white]))
+
+    def test_far_away_there_is_paint_and_metal_then_paint_alone(self):
+        self.assertEqual([tints.family("STEEL", level) for level in (1, 2, 3)], ["STEEL", "TINT_METAL", "TINT_PAINT"])
+        self.assertEqual([tints.family(name, 4) for name in ("CARPET", "PROPELLER", "PAINT_BODY")],
+                         ["TINT_PAINT", "PROPELLER", "PAINT_BODY"])
 
     def test_joined_materials_are_known_and_nearly_the_same(self):
         for name, other in looks.JOINED.items():

@@ -4,7 +4,7 @@ The sim's own shaders are asked for by extensions. Where the documentation and t
 name, the sample's is written (its list is in tests/gltf_test.py); the names of keys are those the SDK's own exporter
 writes. Every choice that only the sim can confirm has a comment that starts with CHECK. Standard library only.
 """
-from blender.export import textures
+from blender.export import textures, tints
 from blender.materials import LENS_ALPHA, MATERIALS
 
 # What shines in another colour than it has: the panels' white lamps, as photos of the dimmed cockpit show them.
@@ -49,10 +49,11 @@ def lamp(name, node):
 
 
 def base(name):
-    """The material of materials.py behind one that the exporter made: a tyre's, a lamp's, a seam's or a lit word's."""
+    """The material of materials.py behind one that the exporter made: a tyre's, a lamp's, a seam's, a lit word's or
+    one of the white ones."""
     if name.startswith("LIGHT_"):
         return "_".join(name.split("_")[:2])
-    return {"DECAL_SEAMS": "DECAL_RIVETS", "DECAL_LEGEND": "DECAL_COCKPIT", **TYRES}.get(name, name)
+    return {"DECAL_SEAMS": "DECAL_RIVETS", "DECAL_LEGEND": "DECAL_COCKPIT", **TYRES, **tints.LENDERS}.get(name, name)
 
 
 def kind(name):
@@ -91,11 +92,13 @@ def painted(document, entry, name):
 
 def tiled(document, entry, name):
     pictured(document, entry, base(name))
+    if name in tints.LENDERS:
+        entry["pbrMetallicRoughness"]["baseColorFactor"] = [1.0, 1.0, 1.0, 1.0]
     if name in TYRES:
         # The tyre's animation moves UVOffsetU, so the key must be there. CHECK: tread and rim turn the same way.
         entry["extensions"] = {"ASOBO_material_UV_options": dict(ALONG_U, UVOffsetU=0.0)}
-    elif textures.pictures(name):
-        repeats = textures.tile(name) is not None
+    elif textures.pictures(base(name)):
+        repeats = textures.tile(base(name)) is not None
         entry["extensions"] = {"ASOBO_material_UV_options": REPEATING if repeats else NOT_REPEATING}
 
 

@@ -9,7 +9,7 @@ import re
 
 import numpy as np
 
-from blender.export import scene, shapes
+from blender.export import scene, shapes, tints
 
 
 @dataclasses.dataclass(frozen=True)
@@ -60,8 +60,8 @@ def fewer_materials(items, most):
     order = sorted((name for name in area if not name.startswith("TYRE_")), key=area.get, reverse=True)
     lost = set(order[most:])
     for one in items:
-        if one.shape is not None and lost:
-            one.shape.material[np.isin(one.shape.material.astype(str), list(lost))] = order[0]
+        for name in lost & set(one.shape.material if one.shape is not None else ()):
+            tints.repaint(one.shape, name, order[0])
     return items
 
 
@@ -83,5 +83,5 @@ def make(things, plan, clickable=()):
         if number and left > wanted * 1.02:
             thinned = {one.name: wanted / left for one in kept if one.shape is not None and len(one.shape)}
             kept = staying(scene.farther(scene.gather(things, clickable, thinned)), level, whole)
-        made.append(fewer_materials(kept, level.materials))
+        made.append(kept)
     return made
