@@ -176,7 +176,7 @@
       {"nodes": "PANELS_(LETTERS_INSTRUMENTS_INNER$|MFD2_KEY_)", "knob": "INSTRUMENTS_INNER"},
       {"nodes": "PANELS_(LETTERS_INSTRUMENTS_CENTER$|EICAS_KEY_|CLEARANCE_|CRS_|HDG_|DH_MDA_|BARO_|FMT_|BRG_|V_L_|MLS_|FMS_|AP_|YD_|CPL)", "knob": "INSTRUMENTS_CENTER"},
       {"nodes": "PANELS_LETTERS_STBY$", "knob": "STBY", "power": "STBY_LETTERS"},
-      {"nodes": "PANELS_(STATIC$|BREAKER_|LEVER_)|COCKPIT_", "knob": "", "about": "printed only, it never shines"}
+      {"nodes": "PANELS_(STATIC$|BREAKER_|LEVER_|PUMP_)|COCKPIT_", "knob": "", "about": "printed only, it never shines"}
     ]
   },
   "dirt": {

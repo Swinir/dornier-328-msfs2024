@@ -10,7 +10,8 @@ const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta
 const RUNS = { "L:DO328_SYSTEMS_STEPS": 100 };
 const in_ = (world: Record<string, number>) => (name: string) => world[name] ?? 0;
 const fedBy = (supply: string, volts: Record<string, number>, pulled: string[] = []) => fed(supply, in_({ ...RUNS,
-  ...Object.fromEntries(Object.entries(volts).map(([bus, value]) => [`L:DO328_${bus.startsWith("INV_") ? bus : "DC_" + bus}_VOLTS`, value])),
+  ...Object.fromEntries(Object.entries(volts).map(([bus, value]) =>
+    [`L:DO328_${bus.startsWith("INV_") ? bus : "DC_" + bus}_VOLTS`, value])),
   ...Object.fromEntries(pulled.map(one => [`L:DO328_BREAKER_${one}`, 1])) }));
 
 test("a screen lives on its bus and its breaker", () => {
