@@ -80,7 +80,7 @@ project/
 ```
 
 It has no sound or autopilot yet, and carries no passengers or baggage. It has one tank and
-one pump for each engine, manual flaps in place of hydraulic ones, and no reverse. Each has its own issue.
+one pump for each engine, and manual flaps in place of hydraulic ones. Each has its own issue.
 
 ### Where the numbers come from
 
@@ -137,9 +137,10 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
+| `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link. |
 | `systems/module.test.mjs` | Runs the built module without the sim. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
 
@@ -166,6 +167,27 @@ screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the p
 For the lights that shine on something the module opens their line in the sim's own electrics with the event
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
 module does not run, the sim's circuit feeds them all.
+
+The engines are the sim's: thrust, torque, the speeds NH (its N1) and NP, fuel flow. Our module gives them orders, and
+works out what the sim's simple engine cannot show, in `L:DO328_ENG_...`: the temperature until NH is past 72 %, oil
+pressure and temperature, ignition, the propellers' oil. The screens read those and fall back to the sim's values while
+the module does not run (`ours` in `avionics/src/kit/supply.ts`). Each order goes out only when the sim's engine does
+something else, and again after a second if nothing came of it (`systems/sim/src/engines/tell.rs`):
+
+| Order | How |
+|---|---|
+| Starter off (the buttons on the panel start it) | `STARTER1_SET` 0, `SET_STARTER1_HELD` 0 |
+| Ignition | `TURBINE_IGNITION_SWITCH_SET1` |
+| Fuel on, once the engine has lit, and off | `CONDITION_LEVER_1_SET`; the fuel valve is not touched |
+| Feather and back | `TOGGLE_FEATHER_SWITCH_1` |
+| NH, only while it is not what the sim's linear law gives | `TURB ENG COMMANDED N1 OVERRIDE ACTIVE` and `TURB ENG COMMANDED N1` |
+| Blade angle, only for the pitch lock, the overspeed governor and the guard against low pitch in flight | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
+| Both propellers at one speed | `TOGGLE_PROP_SYNC` |
+
+While `L:DO328_SYSTEMS_STEPS` is 0 the condition levers, the feather and fire buttons and the start selectors in
+`data/cockpit-controls.json` send the sim's events themselves, so the engines start without the module too. A condition
+lever that a key or the sim's own start moves takes ours along. Ground idle, full NH and full reverse stand in
+`engines.cfg` and in the module; `tests/systems_test.py` compares them.
 
 The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
 than its sources, or asks for something that the sim does not have.

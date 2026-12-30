@@ -67,26 +67,44 @@
   // src/eicas/message.ts
   var on = (value2) => value2 > 0.5;
 
+  // src/kit/supply.ts
+  var LEAST = 12;
+  var RUNNING = "L:DO328_SYSTEMS_STEPS";
+  var OTHERWISE = "CIRCUIT GENERAL PANEL ON";
+  var ours = (name, otherwise, unit2) => [`L:DO328_${name}|${otherwise}`, unit2];
+  function chosen([name, unit2], ask2) {
+    const [own3, otherwise] = name.split("|");
+    return otherwise === void 0 ? [name, unit2] : ask2(RUNNING, "number") > 0 ? [own3, "number"] : [otherwise, unit2];
+  }
+  function fed(supply, ask2) {
+    if (!(ask2(RUNNING, "number") > 0)) return ask2(OTHERWISE, "bool") > 0.5 ? 1 : 0;
+    return supply.split(" ").some((feed2) => {
+      const [bus2, breaker] = feed2.split(":");
+      return ask2(`L:DO328_DC_${bus2}_VOLTS`, "number") >= LEAST && !(breaker && ask2(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);
+    }) ? 1 : 0;
+  }
+
   // src/eicas/sources.ts
   var HAND = ["LH", "RH"];
   var LETTER = ["L", "R"];
   var lit = (name) => (n) => [`L:DO328_${name}_${HAND[n - 1]}`, "number"];
+  var engine = (name, otherwise, unit2) => (n) => ours(`ENG_${name}_${HAND[n - 1]}`, `${otherwise}:${n}`, unit2);
   var numbered = (name, unit2) => (n) => [`${name}:${n}`, unit2];
   var EACH = {
     tq: numbered("TURB ENG MAX TORQUE PERCENT", "percent"),
     np: numbered("PROP MAX RPM PERCENT", "percent"),
-    itt: numbered("TURB ENG ITT", "celsius"),
+    itt: engine("ITT", "TURB ENG ITT", "celsius"),
     nh: numbered("TURB ENG N1", "percent"),
     // the model's gas generator is this engine's NH
-    oilHeat: numbered("GENERAL ENG OIL TEMPERATURE", "celsius"),
-    oilPress: numbered("GENERAL ENG OIL PRESSURE", "psi"),
+    oilHeat: engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
+    oilPress: engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
     flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
     fuel: numbered("FUELSYSTEM TANK WEIGHT", "pounds"),
     // tank 1 is the left wing's, 2 the right wing's
     feed: numbered("FUELSYSTEM ENGINE PRESSURE", "psi"),
     blade: numbered("PROP BETA", "degrees"),
-    sync: numbered("PROP SYNC ACTIVE", "bool"),
-    igniting: numbered("TURB ENG IS IGNITING", "bool"),
+    sync: (n) => ours("ENG_SYNC", `PROP SYNC ACTIVE:${n}`, "bool"),
+    igniting: engine("IGNITING", "TURB ENG IS IGNITING", "bool"),
     burning: numbered("GENERAL ENG COMBUSTION", "bool"),
     valve: numbered("GENERAL ENG FUEL VALVE", "bool"),
     power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
@@ -111,7 +129,9 @@
     horns: lit("ICE_HORNS"),
     propHeat: lit("ICE_PROP"),
     // 0 BELOW -10, 1 OFF, 2 ABOVE -10
-    ecuManual: lit("ECU")
+    ecuManual: lit("ECU"),
+    ecuFail: (n) => [`L:DO328_ECU_${HAND[n - 1]}_FAIL`, "number"],
+    propOilLow: lit("ENG_PROP_LOW")
   };
   var own = (name) => [`L:DO328_${name}`, "number"];
   var ONE = {
@@ -146,7 +166,9 @@
     antiSkid: ["ANTISKID BRAKES ACTIVE", "bool"],
     ice: ["STRUCTURAL ICE PCT", "percent"],
     standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
-    autofeather: ["PROP AUTO FEATHER ARMED:1", "bool"],
+    autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
+    autofeatherButton: own("FEATHER_AUTO"),
+    // 1 is pressed in
     autopilot: ["AUTOPILOT MASTER", "bool"],
     yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
     director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
@@ -526,14 +548,21 @@
       each: "LR",
       held: "1",
       page: 657,
-      // the button on MAN: estimate
-      when: (plane, one) => on(one.ecuManual) && news(plane, one)
+      // the button on MAN too: estimate
+      when: (plane, one) => (on(one.ecuManual) || on(one.ecuFail)) && news(plane, one)
+    },
+    {
+      words: "# PROP OIL PRSS",
+      each: "LR",
+      held: "2",
+      page: 980,
+      when: (plane, one) => on(one.propOilLow) && news(plane, one)
     },
     {
       words: "AUTOFEATHER BUTTON",
       held: "1",
       page: 980,
-      when: (plane, one, other) => plane.height < 1e3 && !on(plane.autofeather) && turning2(one) && turning2(other)
+      when: (plane, one, other) => plane.height < 1e3 && !on(plane.autofeatherButton) && turning2(one) && turning2(other)
     },
     // take-off configuration, PDF page 682
     {
@@ -1038,7 +1067,7 @@
     pen.box(place(good2), y - 10, place(much) - place(good2), 10);
     under(pen, x + at * LONG2, y, colour);
   }
-  function engine(pen, x, inward, seen2) {
+  function engine2(pen, x, inward, seen2) {
     seen2.gauges.forEach((one, i) => gauge(pen, x, DOWN[i], one));
     const near = MIDDLE - inward * 25;
     if (seen2.beta) framed(pen, "B", near, DOWN[1] + 30, 24, "cyan");
@@ -1054,8 +1083,8 @@
     pen.text(seen2.fuel, box3 + 32, 746.5, { size: 17, align: "right", colour: seen2.fuelColour });
   }
   function drawEngines(pen, { sides: sides3, sync }, rating2) {
-    engine(pen, ACROSS[0], 1, sides3[0]);
-    engine(pen, ACROSS[1], -1, sides3[1]);
+    engine2(pen, ACROSS[0], 1, sides3[0]);
+    engine2(pen, ACROSS[1], -1, sides3[1]);
     ["TQ", "NP", "ITT", "NH"].forEach((word, i) => pen.text(word, MIDDLE, DOWN[i] + (i ? 0 : 6), { size: 18 }));
     if (rating2) framed(pen, rating2, MIDDLE, DOWN[0] - 25, 58, "cyan");
     if (sync) framed(pen, "SYNC", MIDDLE, DOWN[1] - 30, 66, "cyan");
@@ -1199,9 +1228,9 @@
       if (text === "END") pen.text(text, 581, 34 + i * 26, { size: 18 });
       else if (text) pen.text(text, 451, 34 + i * 26, { size: 18, align: "left", colour });
     });
-    const count = (sign, many, x) => many && pen.text(sign + String(many).padStart(2, "0") + sign, x, 401, { size: 18 });
-    count("\u2191", above, 530);
-    count("\u2193", below, 632);
+    const count2 = (sign, many, x) => many && pen.text(sign + String(many).padStart(2, "0") + sign, x, 401, { size: 18 });
+    count2("\u2191", above, 530);
+    count2("\u2193", below, 632);
   }
   var KEYS2 = [55, 165, 260, 360, 455, 550];
   var KNOB = 690;
@@ -1415,7 +1444,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     look(sensed) {
       var _a;
       const { page, refs } = this, knob = this.set ? "SET" : "MSG";
-      const chosen = (key, words3, yes) => ({ key, words: words3, mark: yes ? "box" : void 0 });
+      const chosen2 = (key, words3, yes) => ({ key, words: words3, mark: yes ? "box" : void 0 });
       if (page === "MAIN") {
         const words3 = [{ key: 2, words: "REF\nDATA" }, { key: 3, words: "COPY" }, { key: 4, words: "AHRS" }];
         return { title: page, knob, words: words3 };
@@ -1425,16 +1454,16 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       }
       if (page === "COPY") {
         const { copied } = this;
-        return { title: page, knob, words: [chosen(2, "1\u21922", copied === 1), chosen(4, "2\u21921", copied === 2)] };
+        return { title: page, knob, words: [chosen2(2, "1\u21922", copied === 1), chosen2(4, "2\u21921", copied === 2)] };
       }
       if (page === "AHRS") {
         const [one, two] = this.free;
         const title2 = "AHRS1" + " ".repeat(16) + "AHRS2";
         return { title: title2, knob, words: [
-          chosen(1, "NORM", !one),
-          chosen(2, "DG\nSET", one),
-          chosen(4, "NORM", !two),
-          chosen(5, "DG\nSET", two)
+          chosen2(1, "NORM", !one),
+          chosen2(2, "DG\nSET", one),
+          chosen2(4, "NORM", !two),
+          chosen2(5, "DG\nSET", two)
         ] };
       }
       const words2 = ((_a = VALUES[page]) != null ? _a : []).map((row2, i) => row2 ? {
@@ -1456,7 +1485,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   };
 
   // src/eicas/samples.ts
-  var RUNNING = {
+  var RUNNING2 = {
     tq: 82.3,
     np: 80.8,
     itt: 680,
@@ -1491,7 +1520,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     iceBleedOff: 0,
     horns: 0,
     propHeat: 1,
-    ecuManual: 0
+    ecuManual: 0,
+    ecuFail: 0,
+    propOilLow: 0
   };
   var STOPPED = {
     tq: 0,
@@ -1547,6 +1578,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     standbyPitot: 1,
     essentialVolts: 28,
     autofeather: 0,
+    autofeatherButton: 1,
     autopilot: 1,
     yawDamper: 1,
     director: 1,
@@ -1596,11 +1628,11 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   };
   var SAMPLES = {
     /** High up and without any trouble. */
-    cruise: __spreadValues(__spreadValues({}, both(RUNNING, { itt: 675, nh: 95.4, fuel: 1852 })), CRUISE),
+    cruise: __spreadValues(__spreadValues({}, both(RUNNING2, { itt: 675, nh: 95.4, fuel: 1852 })), CRUISE),
     /** Parked on the batteries. */
-    ground: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadValues(__spreadValues({}, RUNNING), STOPPED))), CRUISE), GROUND), { parkingBrake: 1, standbyPitot: 0 }),
+    ground: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadValues(__spreadValues({}, RUNNING2), STOPPED))), CRUISE), GROUND), { parkingBrake: 1, standbyPitot: 0 }),
     /** Lined up for take-off, with T/O pressed on the menu. */
-    takeoff: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING), { tq: 99.2, np: 99.9, itt: 742, nh: 98.6, flow: 1180, power: 95, condition: 100, sync: 0 }))), CRUISE), GROUND), {
+    takeoff: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING2), { tq: 99.2, np: 99.9, itt: 742, nh: 98.6, flow: 1180, power: 95, condition: 100, sync: 0 }))), CRUISE), GROUND), {
       key1: 1,
       speed: 40,
       flapLeft: 12,
@@ -1610,7 +1642,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       autofeather: 1
     }),
     /** The right engine has lost its oil and much else is wrong. */
-    trouble: __spreadProps(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING), { tq: 104.6, itt: 812, nh: 99.1, fuel: 160, propHeat: 0, sync: 0 }), __spreadProps(__spreadValues({}, STOPPED), {
+    trouble: __spreadProps(__spreadValues(__spreadValues({}, both(__spreadProps(__spreadValues({}, RUNNING2), { tq: 104.6, itt: 812, nh: 99.1, fuel: 160, propHeat: 0, sync: 0 }), __spreadProps(__spreadValues({}, STOPPED), {
       np: 38.5,
       itt: 310,
       nh: 24.8,
@@ -1835,6 +1867,12 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   function sides(key, name, ends = ["_LH", "_RH"]) {
     return { [key + 1]: ["L:DO328_" + name + ends[0], "number"], [key + 2]: ["L:DO328_" + name + ends[1], "number"] };
   }
+  function engine3(key, name, otherwise, unit2) {
+    return {
+      [key + 1]: ours(`ENG_${name}_LH`, otherwise + ":1", unit2),
+      [key + 2]: ours(`ENG_${name}_RH`, otherwise + ":2", unit2)
+    };
+  }
   var FLIGHT = {
     lat: ["PLANE LATITUDE", "degrees"],
     lon: ["PLANE LONGITUDE", "degrees"],
@@ -1877,7 +1915,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     gps: ["GPS DRIVES NAV1", "bool"]
   };
   var RADIOS = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("has", "NAV HAS NAV", "bool")), both2("loc", "NAV HAS LOCALIZER", "bool")), both2("slope", "NAV HAS GLIDE SLOPE", "bool")), both2("cdi", "NAV CDI", "number")), both2("gsi", "NAV GSI", "number")), both2("obs", "NAV OBS", "degrees")), both2("to", "NAV TOFROM", "enum")), both2("hasDme", "NAV HAS DME", "bool")), both2("dme", "NAV DME", "nautical miles")), both2("ident", "NAV IDENT", "string")), both2("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both2("radial", "NAV RADIAL", "degrees")), both2("adf", "ADF RADIAL MAG", "degrees")), both2("adfSignal", "ADF SIGNAL", "number"));
-  var ENGINES = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("tq", "TURB ENG MAX TORQUE PERCENT", "percent")), both2("np", "PROP MAX RPM PERCENT", "percent")), both2("itt", "TURB ENG ITT", "celsius")), both2("nh", "TURB ENG N1", "percent")), both2("oilHeat", "GENERAL ENG OIL TEMPERATURE", "celsius")), both2("oilPress", "GENERAL ENG OIL PRESSURE", "psi")), both2("igniting", "TURB ENG IS IGNITING", "bool")), both2("burning", "GENERAL ENG COMBUSTION", "bool")), both2("blade", "PROP BETA", "degrees")), both2("flow", "ENG FUEL FLOW PPH", "pounds per hour")), both2("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), both2("valve", "GENERAL ENG FUEL VALVE", "bool")), both2("feed", "FUELSYSTEM ENGINE PRESSURE", "psi")), both2("fuel", "FUELSYSTEM TANK WEIGHT", "kilograms")), {
+  var ENGINES = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("tq", "TURB ENG MAX TORQUE PERCENT", "percent")), both2("np", "PROP MAX RPM PERCENT", "percent")), engine3("itt", "ITT", "TURB ENG ITT", "celsius")), both2("nh", "TURB ENG N1", "percent")), engine3("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius")), engine3("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi")), engine3("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool")), both2("burning", "GENERAL ENG COMBUSTION", "bool")), both2("blade", "PROP BETA", "degrees")), both2("flow", "ENG FUEL FLOW PPH", "pounds per hour")), both2("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), both2("valve", "GENERAL ENG FUEL VALVE", "bool")), both2("feed", "FUELSYSTEM ENGINE PRESSURE", "psi")), both2("fuel", "FUELSYSTEM TANK WEIGHT", "kilograms")), {
     pump1: ["FUELSYSTEM PUMP SWITCH:3", "bool"],
     pump2: ["FUELSYSTEM PUMP SWITCH:4", "bool"]
   }), sides("jetOff", "FUEL_JETPMP")), {
@@ -1998,52 +2036,52 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   var flip = (send, name, value2) => {
     send.push(["L:DO328_" + name, "number", on2(value2) ? 0 : 1]);
   };
-  var opens = (words2, menu) => ({ words: words2, press: (_now, chosen) => {
-    chosen.menu = menu;
+  var opens = (words2, menu) => ({ words: words2, press: (_now, chosen2) => {
+    chosen2.menu = menu;
   } });
   var toggle = (words2, key) => ({
     words: words2,
-    press: (_now, chosen) => {
-      chosen[key] = !chosen[key];
+    press: (_now, chosen2) => {
+      chosen2[key] = !chosen2[key];
     },
-    mark: (chosen) => chosen[key] ? "*" : ""
+    mark: (chosen2) => chosen2[key] ? "*" : ""
   });
   var system = (words2, page, more = {}) => __spreadValues({
     words: words2,
     page,
-    press: (_now, chosen) => {
-      chosen.page = page;
+    press: (_now, chosen2) => {
+      chosen2.page = page;
     },
-    mark: (chosen) => chosen.page === page ? "*" : ""
+    mark: (chosen2) => chosen2.page === page ? "*" : ""
   }, more);
   var scroll = (words2, way) => ({
     words: words2,
-    press(now, chosen) {
+    press(now, chosen2) {
       const last = Math.max(0, now.route.length - 1);
-      chosen.scroll = Math.max(0, Math.min(last, chosen.scroll + way));
-      if (chosen.format === "arc") chosen.cursor = { to: chosen.scroll, bearing: 0, distance: 0 };
+      chosen2.scroll = Math.max(0, Math.min(last, chosen2.scroll + way));
+      if (chosen2.format === "arc") chosen2.cursor = { to: chosen2.scroll, bearing: 0, distance: 0 };
     }
   });
-  var test = (words2, at, there) => ({ words: words2, press: nothing, mark: (chosen) => chosen.held === at ? "*" : "", there });
+  var test = (words2, at, there) => ({ words: words2, press: nothing, mark: (chosen2) => chosen2.held === at ? "*" : "", there });
   var counter = (words2, which) => ({
     words: (now) => {
       var _a;
       return words2 + "\n" + ((_a = left(now, which)) != null ? _a : "----");
     },
-    press: (_now, chosen) => {
-      chosen.setting = chosen.setting === which ? 0 : which;
+    press: (_now, chosen2) => {
+      chosen2.setting = chosen2.setting === which ? 0 : which;
     },
-    mark: (chosen, now) => {
+    mark: (chosen2, now) => {
       var _a;
-      return chosen.setting === which ? "*" : String((_a = left(now, which)) != null ? _a : "");
+      return chosen2.setting === which ? "*" : String((_a = left(now, which)) != null ? _a : "");
     },
-    full: (chosen) => chosen.setting === which
+    full: (chosen2) => chosen2.setting === which
   });
-  var cool = (words2, which) => ({ words: words2, press: (_now, chosen) => {
-    chosen.hottest[which] = -Infinity;
+  var cool = (words2, which) => ({ words: words2, press: (_now, chosen2) => {
+    chosen2.hottest[which] = -Infinity;
   } });
   var NEXT2 = (menu) => opens("NEXT", menu);
-  var RADAR_KNOB = (chosen) => chosen.turns;
+  var RADAR_KNOB = (chosen2) => chosen2.turns;
   var MENUS = {
     "MAIN 1/2": {
       back: "MAIN 2/2",
@@ -2053,11 +2091,11 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         opens("RADAR", "RADAR"),
         opens("SYSTEM", "SYSTEM 1/3"),
         // only with the arc and the plan, PDF page 490
-        { words: "FMS", press: (_now, chosen) => {
-          if (chosen.format !== "rose") chosen.menu = "FMS";
+        { words: "FMS", press: (_now, chosen2) => {
+          if (chosen2.format !== "rose") chosen2.menu = "FMS";
         } },
-        { words: "MFD\nFORMAT", press(_now, chosen) {
-          chosen.format = FORMATS[(FORMATS.indexOf(chosen.format) + 1) % FORMATS.length];
+        { words: "MFD\nFORMAT", press(_now, chosen2) {
+          chosen2.format = FORMATS[(FORMATS.indexOf(chosen2.format) + 1) % FORMATS.length];
         } }
       ]
     },
@@ -2067,10 +2105,10 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         opens("TEST", "TEST"),
         {
           words: "EXCEED",
-          press: (_now, chosen) => {
-            chosen.exceed = !chosen.exceed;
+          press: (_now, chosen2) => {
+            chosen2.exceed = !chosen2.exceed;
           },
-          mark: (chosen) => chosen.exceed ? "*" : "",
+          mark: (chosen2) => chosen2.exceed ? "*" : "",
           there: ground
         },
         { words: "GND\nMAINT", press: nothing, there: ground },
@@ -2103,28 +2141,28 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       keys: [
         {
           words: "STBY\nTEST",
-          press: (_now, chosen) => {
-            chosen.mode = chosen.mode === "STBY" ? "TEST" : "STBY";
+          press: (_now, chosen2) => {
+            chosen2.mode = chosen2.mode === "STBY" ? "TEST" : "STBY";
           },
-          mark: (chosen) => chosen.mode
+          mark: (chosen2) => chosen2.mode
         },
         {
           words: "WX\nGMAP",
-          press: (_now, chosen) => {
-            chosen.mode = chosen.mode === "WX" ? "GMAP" : "WX";
+          press: (_now, chosen2) => {
+            chosen2.mode = chosen2.mode === "WX" ? "GMAP" : "WX";
           },
-          mark: (chosen) => chosen.mode
+          mark: (chosen2) => chosen2.mode
         },
-        { words: "GAIN\nPRE VAR", press(_now, chosen) {
-          chosen.fixed = !chosen.fixed;
-          chosen.turns = chosen.fixed ? "RNG" : "GAIN";
-        }, mark: (chosen) => chosen.fixed ? "PRE" : "VAR" },
+        { words: "GAIN\nPRE VAR", press(_now, chosen2) {
+          chosen2.fixed = !chosen2.fixed;
+          chosen2.turns = chosen2.fixed ? "RNG" : "GAIN";
+        }, mark: (chosen2) => chosen2.fixed ? "PRE" : "VAR" },
         {
           words: "TILT",
-          press: (_now, chosen) => {
-            chosen.turns = chosen.turns === "TILT" ? "RNG" : "TILT";
+          press: (_now, chosen2) => {
+            chosen2.turns = chosen2.turns === "TILT" ? "RNG" : "TILT";
           },
-          mark: (chosen) => chosen.turns === "TILT" ? "*" : ""
+          mark: (chosen2) => chosen2.turns === "TILT" ? "*" : ""
         },
         opens("RADAR\nSUB", "RADAR SUB")
       ]
@@ -2145,23 +2183,23 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     },
     CURSOR: {
       back: "FMS",
-      knob: (chosen) => chosen.aims || "RNG",
+      knob: (chosen2) => chosen2.aims || "RNG",
       keys: [
         { words: "XFER", press: nothing },
         {
           words: "CLEAR",
-          press: (_now, chosen) => {
-            Object.assign(chosen, { cursor: void 0, aims: "", scroll: 0 });
+          press: (_now, chosen2) => {
+            Object.assign(chosen2, { cursor: void 0, aims: "", scroll: 0 });
           }
         },
         scroll("SCROLL\nFORE", 1),
         scroll("SCROLL\nBACK", -1),
         {
           words: "CURSOR\nBRG DIS",
-          press: (_now, chosen) => {
-            chosen.aims = chosen.aims === "BRG" ? "DIS" : "BRG";
+          press: (_now, chosen2) => {
+            chosen2.aims = chosen2.aims === "BRG" ? "DIS" : "BRG";
           },
-          mark: (chosen) => chosen.aims
+          mark: (chosen2) => chosen2.aims
         }
       ]
     },
@@ -2172,9 +2210,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         system("FLIGHT\nCONTROL", "FLIGHT CONTROL"),
         system("HYDR", "HYDR"),
         system("ENGINE", "ENGINE"),
-        system("FUEL", "FUEL", { press(_now, chosen) {
-          if (chosen.page === "FUEL") chosen.menu = "FUEL SET";
-          chosen.page = "FUEL";
+        system("FUEL", "FUEL", { press(_now, chosen2) {
+          if (chosen2.page === "FUEL") chosen2.menu = "FUEL SET";
+          chosen2.page = "FUEL";
         } }),
         NEXT2("SYSTEM 2/3")
       ]
@@ -2196,8 +2234,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       keys: [
         system("CPCS/\nOXYGEN", "CPCS OXYGEN"),
         system("DOORS", "DOORS"),
-        system("SYS\nMAINT", "SYS MAINT", { hold: (_now, chosen) => {
-          chosen.menu = "MAX BRAKE TEMP RESET";
+        system("SYS\nMAINT", "SYS MAINT", { hold: (_now, chosen2) => {
+          chosen2.menu = "MAX BRAKE TEMP RESET";
         } }),
         system("SENSOR\nDATA", "SENSOR DATA", { there: ground }),
         NEXT2("SYSTEM 1/3")
@@ -2257,20 +2295,20 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       if (page) this.chosen.menu = menuOf(page);
     }
     update(now, seconds) {
-      const send = [], { chosen } = this, downs = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
+      const send = [], { chosen: chosen2 } = this, downs = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
       downs.forEach((down3, at) => {
         var _a;
         if (!this.keys[at].pressed(down3)) return;
-        chosen.held = at;
-        chosen.heldFor = 0;
+        chosen2.held = at;
+        chosen2.heldFor = 0;
         if (at === 0) this.back();
-        else (_a = this.key(at, now)) == null ? void 0 : _a.press(now, chosen, send);
+        else (_a = this.key(at, now)) == null ? void 0 : _a.press(now, chosen2, send);
       });
       this.hold(downs, now, seconds, send);
       const clicks = this.knob.clicks(now.knob);
       if (clicks) this.turn(clicks, now, send);
       if (this.alert.pressed(now.alert)) {
-        Object.assign(chosen, { page: void 0, menu: "MAIN 1/2", format: "arc", range: 0, tcas: true });
+        Object.assign(chosen2, { page: void 0, menu: "MAIN 1/2", format: "arc", range: 0, tcas: true });
       }
       return send;
     }
@@ -2281,43 +2319,43 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     }
     hold(downs, now, seconds, send) {
       var _a, _b;
-      const { chosen } = this, at = chosen.held;
+      const { chosen: chosen2 } = this, at = chosen2.held;
       if (at === void 0) return;
       if (downs[at] <= 0.5) {
-        chosen.held = void 0;
+        chosen2.held = void 0;
         return;
       }
-      const before = chosen.heldFor;
-      chosen.heldFor += seconds;
-      if (before < HOLD && chosen.heldFor >= HOLD && at) (_b = (_a = this.key(at, now)) == null ? void 0 : _a.hold) == null ? void 0 : _b.call(_a, now, chosen, send);
+      const before = chosen2.heldFor;
+      chosen2.heldFor += seconds;
+      if (before < HOLD && chosen2.heldFor >= HOLD && at) (_b = (_a = this.key(at, now)) == null ? void 0 : _a.hold) == null ? void 0 : _b.call(_a, now, chosen2, send);
     }
     back() {
-      const { chosen } = this, { menu } = chosen;
-      if (menu.startsWith("SYSTEM")) chosen.page = void 0;
-      if (menu === "CURSOR") chosen.aims = "";
-      chosen.setting = 0;
-      chosen.menu = MENUS[menu].back;
+      const { chosen: chosen2 } = this, { menu } = chosen2;
+      if (menu.startsWith("SYSTEM")) chosen2.page = void 0;
+      if (menu === "CURSOR") chosen2.aims = "";
+      chosen2.setting = 0;
+      chosen2.menu = MENUS[menu].back;
     }
     turn(clicks, now, send) {
       var _a;
-      const { chosen } = this;
+      const { chosen: chosen2 } = this;
       switch (this.word()) {
         // one step a turn event, however wide the simulator's click is
         case "RNG":
-          chosen.range = clamp(chosen.range + Math.sign(clicks), 0, RANGES.length - 1);
+          chosen2.range = clamp(chosen2.range + Math.sign(clicks), 0, RANGES.length - 1);
           break;
         case "GAIN":
-          chosen.gain = clamp(chosen.gain + clicks * GAIN, 0, 100);
+          chosen2.gain = clamp(chosen2.gain + clicks * GAIN, 0, 100);
           break;
         case "TILT":
-          chosen.tilt = clamp(chosen.tilt + clicks * TILT, -15, 15);
+          chosen2.tilt = clamp(chosen2.tilt + clicks * TILT, -15, 15);
           break;
         case "BRG":
         case "DIS":
           this.move(clicks, now);
           break;
         case "FUEL": {
-          const which = chosen.setting;
+          const which = chosen2.setting;
           if (!which) break;
           const set = clamp(((_a = left(now, which)) != null ? _a : now[`fuel${which}`]) + clicks * FUEL, 0, MOST);
           send.push([`L:DO328_FUEL_COUNTED_${which === 1 ? "LH" : "RH"}`, "number", set + now[`used${which}`]]);
@@ -2326,15 +2364,15 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     }
     move(clicks, now) {
       var _a;
-      const { chosen } = this, { bearing: bearing3, distance } = (_a = chosen.cursor) != null ? _a : { bearing: Math.round(now.heading), distance: RANGES[chosen.range] / 2 };
-      chosen.cursor = chosen.aims === "BRG" ? { to: void 0, bearing: circle(bearing3 + clicks), distance } : { to: void 0, bearing: bearing3, distance: clamp(distance + clicks * RANGES[chosen.range] / 100, 0, 999) };
+      const { chosen: chosen2 } = this, { bearing: bearing3, distance } = (_a = chosen2.cursor) != null ? _a : { bearing: Math.round(now.heading), distance: RANGES[chosen2.range] / 2 };
+      chosen2.cursor = chosen2.aims === "BRG" ? { to: void 0, bearing: circle(bearing3 + clicks), distance } : { to: void 0, bearing: bearing3, distance: clamp(distance + clicks * RANGES[chosen2.range] / 100, 0, 999) };
     }
     word() {
       const { knob = "RNG" } = MENUS[this.chosen.menu];
       return typeof knob === "string" ? knob : knob(this.chosen);
     }
     picture(now) {
-      const { chosen } = this, { heads = [], keys } = MENUS[chosen.menu];
+      const { chosen: chosen2 } = this, { heads = [], keys } = MENUS[chosen2.menu];
       const labels = [];
       keys.forEach((_, i) => {
         var _a, _b, _c, _d;
@@ -2342,12 +2380,12 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         if (key) labels.push({
           x: KEYS3[i + 1],
           words: typeof key.words === "string" ? key.words : key.words(now),
-          mark: (_b = (_a = key.mark) == null ? void 0 : _a.call(key, chosen, now)) != null ? _b : "",
-          full: (_d = (_c = key.full) == null ? void 0 : _c.call(key, chosen)) != null ? _d : false
+          mark: (_b = (_a = key.mark) == null ? void 0 : _a.call(key, chosen2, now)) != null ? _b : "",
+          full: (_d = (_c = key.full) == null ? void 0 : _c.call(key, chosen2)) != null ? _d : false
         });
       });
       return {
-        title: chosen.menu,
+        title: chosen2.menu,
         knob: this.word(),
         labels,
         heads: heads.map(([words2, first, last]) => ({ words: words2, from: KEYS3[first] - 38, to: KEYS3[last] + 38 }))
@@ -2835,23 +2873,23 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     const first = Math.max(0, at - 1);
     return { fixes: route.slice(first, first + MOST2), active: at - first };
   }
-  function chart(now, chosen, middle2) {
-    const range2 = RANGES[chosen.range];
-    return chosen.format === "plan" ? { middle: middle2, x: PLAN2.x, y: PLAN2.y, up: 0, scale: PLAN2.radius / range2 } : { middle: middle2, x: ARC2.x, y: ARC2.y, up: now.trueHeading, scale: ARC2.full / range2 };
+  function chart(now, chosen2, middle2) {
+    const range2 = RANGES[chosen2.range];
+    return chosen2.format === "plan" ? { middle: middle2, x: PLAN2.x, y: PLAN2.y, up: 0, scale: PLAN2.radius / range2 } : { middle: middle2, x: ARC2.x, y: ARC2.y, up: now.trueHeading, scale: ARC2.full / range2 };
   }
-  function map(now, chosen, lit2) {
-    const here = { lat: now.lat, lon: now.lon }, plan2 = chosen.format === "plan", range2 = RANGES[chosen.range];
+  function map(now, chosen2, lit2) {
+    const here = { lat: now.lat, lon: now.lon }, plan2 = chosen2.format === "plan", range2 = RANGES[chosen2.range];
     const { fixes, active: active2 } = on2(now.failHeading) || on2(now.failNav) ? { fixes: [], active: 0 } : ahead(now);
-    const scrolled = fixes[clamp(active2 + chosen.scroll, 0, Math.max(0, fixes.length - 1))];
-    const drawn = chart(now, chosen, plan2 && scrolled ? scrolled : here), places = fixes.map((fix) => project(drawn, fix));
+    const scrolled = fixes[clamp(active2 + chosen2.scroll, 0, Math.max(0, fixes.length - 1))];
+    const drawn = chart(now, chosen2, plan2 && scrolled ? scrolled : here), places = fixes.map((fix) => project(drawn, fix));
     const [x, y] = project(drawn, here), soon = now.wpTime < SOON && now.groundSpeed > 30;
-    const points = chosen.idents ? fixes.map((fix, i) => ({
+    const points = chosen2.idents ? fixes.map((fix, i) => ({
       x: places[i][0],
       y: places[i][1],
       colour: i === active2 ? "magenta" : "white",
       ident: i === active2 && soon && !lit2 ? "" : fix.ident
     })) : [];
-    const { cursor: cursor2 } = chosen;
+    const { cursor: cursor2 } = chosen2;
     if ((cursor2 == null ? void 0 : cursor2.to) !== void 0 && scrolled) {
       const { bearing: bearing3, distance } = course2(here, scrolled);
       Object.assign(cursor2, { bearing: bearing3 - now.trueHeading + now.heading, distance });
@@ -2866,17 +2904,17 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       cursorText: cursor2 ? `${Math.round((cursor2.bearing % 360 + 360) % 360)}\xB0/${cursor2.distance.toFixed(1)}NM` : "",
       labels: String(plan2 ? range2 : range2 / 2),
       level: !plan2 && level2 < ARC2.full ? level2 : 0,
-      traffic: !plan2 && chosen.tcas && range2 <= NEAR ? RING * drawn.scale : 0
+      traffic: !plan2 && chosen2.tcas && range2 <= NEAR ? RING * drawn.scale : 0
     };
   }
   function levelOff(now) {
     const way = now.selAltitude - now.altitude, minutes2 = way / now.vertical;
     return Math.abs(now.vertical) < 200 || Math.abs(way) < 100 || minutes2 < 0 || on2(now.ground) ? 0 : minutes2 * now.groundSpeed / 60;
   }
-  function profile(now, chosen) {
+  function profile(now, chosen2) {
     const long2 = WALLS[1] - PROFILE.x, scale3 = (FOOT2 - LINE) / 2 / PROFILE.reach;
     const up = (feet) => PROFILE.y - clamp((feet - now.altitude) * scale3, -86, 86);
-    const wide = long2 / RANGES[chosen.range], away = Math.abs(now.selAltitude - now.altitude) <= PROFILE.reach;
+    const wide = long2 / RANGES[chosen2.range], away = Math.abs(now.selAltitude - now.altitude) <= PROFILE.reach;
     const shown = now.wpId !== "" && now.wpAltitude > 0 && now.wpDistance >= 0 && now.wpDistance * wide < long2 - 40 && !on2(now.failNav);
     const per = now.groundSpeed > 60 ? now.vertical / now.groundSpeed * 60 / wide * scale3 : 0;
     const steep2 = clamp(per, -5, 5), far = Math.min(long2, 80 / Math.max(1e-3, Math.abs(steep2)));
@@ -2895,14 +2933,14 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
 
   // src/mfd/nav.ts
   var gone = (text) => ({ text, colour: "amber" });
-  function radar(now, chosen) {
-    if (!chosen.radar) return [];
-    const { mode: mode2, tilt } = chosen, said = [];
+  function radar(now, chosen2) {
+    if (!chosen2.radar) return [];
+    const { mode: mode2, tilt } = chosen2, said = [];
     said.push(mode2 === "STBY" ? { text: on2(now.ground) ? "FSTBY" : "STBY", colour: "cyan" } : gone(mode2 === "TEST" ? "FAIL" : mode2));
     const arrow = tilt > 0 ? "\u2191" : tilt < 0 ? "\u2193" : "";
     said.push({ text: `T ${Math.abs(tilt).toFixed(1)}${arrow}`, colour: "cyan" });
-    if (!chosen.fixed) said.push({ text: `G ${chosen.gain}%`, colour: "cyan" });
-    const more = [chosen.target ? "TGT" : "", chosen.sector ? "SECT" : "", !chosen.react ? "" : "RCT"].filter(Boolean);
+    if (!chosen2.fixed) said.push({ text: `G ${chosen2.gain}%`, colour: "cyan" });
+    const more = [chosen2.target ? "TGT" : "", chosen2.sector ? "SECT" : "", !chosen2.react ? "" : "RCT"].filter(Boolean);
     if (mode2 !== "STBY" && more.length) said.push({ text: more.slice(0, 2).join(" "), colour: "cyan" });
     return said;
   }
@@ -2923,9 +2961,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       })
     };
   }
-  function navigation(now, chosen, panel, lit2) {
-    const { format } = chosen, plan2 = format === "plan", failed2 = on2(now.failHeading);
-    const exceed = chosen.menu === "MAIN 2/2" && chosen.exceed;
+  function navigation(now, chosen2, panel, lit2) {
+    const { format } = chosen2, plan2 = format === "plan", failed2 = on2(now.failHeading);
+    const exceed = chosen2.menu === "MAIN 2/2" && chosen2.exceed;
     const guided = guide2(now, panel.nav), colour = guided.fms ? "magenta" : "green";
     const said = (text, dashes) => text === void 0 ? gone(dashes) : { text, colour };
     const turn2 = between(now.heading, now.selHeading), edge = format === "arc" && Math.abs(turn2) > ARC2.open;
@@ -2952,15 +2990,15 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
         said(minutes2 === void 0 ? void 0 : lasting(minutes2), "---")
       ],
       wind: failed2 || now.wind < 3 || on2(now.ground) ? void 0 : { angle: circle(now.windFrom + 180 - (plan2 ? 0 : now.trueHeading)), text: String(Math.round(now.wind)) },
-      traffic: chosen.tcas && format === "arc" ? chosen.menu === "TEST" && chosen.held === 3 ? "TEST" : "OFF" : "",
-      radar: radar(now, chosen),
+      traffic: chosen2.tcas && format === "arc" ? chosen2.menu === "TEST" && chosen2.held === 3 ? "TEST" : "OFF" : "",
+      radar: radar(now, chosen2),
       air: [
         ["SAT", { text: String(Math.round(now.outside)), colour: "white" }],
         ["TAS", { text: String(Math.round(clamp(now.tas, 0, 999))), colour: "white" }],
         ["GS", { text: String(Math.round(clamp(now.groundSpeed, 0, 999))), colour: "magenta" }]
       ],
-      map: format === "rose" ? void 0 : map(now, chosen, lit2),
-      profile: format === "rose" || exceed ? void 0 : profile(now, chosen),
+      map: format === "rose" ? void 0 : map(now, chosen2, lit2),
+      profile: format === "rose" || exceed ? void 0 : profile(now, chosen2),
       rose: format === "rose" ? rose(now, panel, guided) : void 0,
       note: exceed ? "NO EXCEEDANCE\nRECORDED" : ""
     };
@@ -3521,7 +3559,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       tip(place(at), y + 4, 0, colour, 13)
     ];
   }
-  function engine2(now) {
+  function engine4(now) {
     const nh = pair(now, "nh"), runs = pair(now, "burning"), rate = rating(now);
     const row2 = (name, y, unit2, values, places, limits, last) => [
       words(name, 240, y),
@@ -3938,9 +3976,9 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
   // src/mfd/sys_maint.ts
   var left3 = { align: "left" };
   var ROW3 = 25;
-  function heat2(now, chosen) {
+  function heat2(now, chosen2) {
     brakes(now).forEach((degrees2, i) => {
-      chosen.hottest[i] = Math.max(chosen.hottest[i], degrees2);
+      chosen2.hottest[i] = Math.max(chosen2.hottest[i], degrees2);
     });
   }
   function maintenance(now, { hottest }) {
@@ -4007,7 +4045,7 @@ LBL`, x, y, left3),
   var DRAWN = {
     "FLIGHT CONTROL": flightControl,
     HYDR: hydr,
-    ENGINE: engine2,
+    ENGINE: engine4,
     FUEL: fuel,
     ELECTR: electr,
     ECS: ecs,
@@ -4017,10 +4055,10 @@ LBL`, x, y, left3),
     "SYS MAINT": maintenance,
     "SENSOR DATA": sensors
   };
-  function system2(now, chosen) {
-    heat2(now, chosen);
-    if (chosen.page === "SENSOR DATA" && now.ground < 0.5) chosen.page = void 0;
-    return chosen.page && DRAWN[chosen.page](now, chosen);
+  function system2(now, chosen2) {
+    heat2(now, chosen2);
+    if (chosen2.page === "SENSOR DATA" && now.ground < 0.5) chosen2.page = void 0;
+    return chosen2.page && DRAWN[chosen2.page](now, chosen2);
   }
 
   // src/mfd/self_test.ts
@@ -4068,15 +4106,15 @@ LBL`, x, y, left3),
       dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
       start: () => ({ controls: new Controls(side2, page), panel: new Chosen(side2), clock: 0 }),
       step(now, memory, seconds) {
-        const { controls, panel } = memory, { chosen } = controls;
+        const { controls, panel } = memory, { chosen: chosen2 } = controls;
         memory.clock = (memory.clock + seconds) % 3600;
         const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
-        const parts = system2(now, chosen);
+        const parts = system2(now, chosen2);
         return {
           send,
           menu,
           parts: parts && flat(parts),
-          nav: parts ? void 0 : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock))
+          nav: parts ? void 0 : navigation(tested(now, chosen2), chosen2, chosenThere, blink(memory.clock))
         };
       },
       draw(pen, { menu, parts, nav }) {
@@ -4116,10 +4154,10 @@ LBL`, x, y, left3),
       return this.known ? value2 : void 0;
     }
   };
-  function wheels(value2, turn2, from, count) {
+  function wheels(value2, turn2, from, count2) {
     const found = [];
     let carry = Math.max(0, (value2 % turn2 - from) / (turn2 - from)), rest = Math.floor(value2 / turn2);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count2; i++) {
       const digit = rest % 10;
       found.unshift({ digit, roll: carry });
       if (digit !== 9) carry = 0;
@@ -4164,10 +4202,10 @@ LBL`, x, y, left3),
       const altitude = clamp(now[`altitude${unit2}`], -2e3, 6e4), size = Math.abs(altitude);
       const fail = now.failAltitude > 0.5;
       const up = (feet) => (feet - altitude) * ALTITUDE.foot, seen2 = TAPE.half / ALTITUDE.foot;
-      const chosen = this.setting.read(now.selAltitude, now.ground > 0.5), alert = this.alert(chosen, altitude);
+      const chosen2 = this.setting.read(now.selAltitude, now.ground > 0.5), alert = this.alert(chosen2, altitude);
       const minimum2 = panel.minimum === "MDA" && !fail && !declutter ? panel.set.MDA : void 0;
       if (minimum2 === void 0 || altitude > minimum2 + 50) this.armed = minimum2 !== void 0;
-      const baro = now[`baro${unit2}`], known = !fail && chosen !== void 0;
+      const baro = now[`baro${unit2}`], known = !fail && chosen2 !== void 0;
       return {
         fail,
         wheels: wheels(size, 100, 80, 3),
@@ -4182,12 +4220,12 @@ LBL`, x, y, left3),
         // where it is in 6 seconds
         ground: now.radio < RISING ? TAPE.half * (1 - clamp(now.radio, 0, RISING) / RISING) : 0,
         chosen: declutter ? void 0 : {
-          text: known ? String(Math.round(chosen)) : "-----",
-          hatch: known && chosen < 1e4,
+          text: known ? String(Math.round(chosen2)) : "-----",
+          hatch: known && chosen2 < 1e4,
           colour: !known || alert === "left" ? "amber" : "cyan",
           boxed: known && alert === "near",
           lit: !known || alert !== "left" || blink(this.clock),
-          up: known && !slope3 ? clamp(up(chosen), -TAPE.half, TAPE.half) : void 0
+          up: known && !slope3 ? clamp(up(chosen2), -TAPE.half, TAPE.half) : void 0
         },
         minimum: minimum2 === void 0 || Math.abs(up(minimum2)) > TAPE.half ? void 0 : { up: up(minimum2), colour: this.armed && altitude <= minimum2 ? "amber" : "cyan" },
         below: this.armed && minimum2 !== void 0 && altitude <= minimum2,
@@ -4199,11 +4237,11 @@ LBL`, x, y, left3),
         metres: panel.hecto && !fail ? Math.round(altitude * 0.3048) + "M" : ""
       };
     }
-    alert(chosen, altitude) {
-      if (chosen !== this.chosen) this.reached = false;
-      this.chosen = chosen;
-      if (chosen === void 0) return "";
-      const away = Math.abs(chosen - altitude);
+    alert(chosen2, altitude) {
+      if (chosen2 !== this.chosen) this.reached = false;
+      this.chosen = chosen2;
+      if (chosen2 === void 0) return "";
+      const away = Math.abs(chosen2 - altitude);
       if (away <= HELD) this.reached = true;
       if (away > NEAR2) this.reached = false;
       return away > NEAR2 || away <= HELD ? "" : this.reached ? "left" : "near";
@@ -4581,13 +4619,13 @@ LBL`, x, y, left3),
       ], { colour: tape.minimum.colour });
     }
     if (tape.apart) boxed(pen, "ALT", 652, Y3 - 94, "amber");
-    const chosen = tape.chosen;
-    if (chosen == null ? void 0 : chosen.lit) {
-      pen.text(chosen.text, R3 - 6, 78, { colour: chosen.colour, size: 20, align: "right" });
-      if (chosen.hatch) hatch(pen, R3 - 6 - chosen.text.length * 16.2 - 7, 78, 19, chosen.colour);
-      if (chosen.boxed) pen.box(L2 + 4, 64, R3 - L2 - 2, 28, { colour: chosen.colour, width: 2 });
+    const chosen2 = tape.chosen;
+    if (chosen2 == null ? void 0 : chosen2.lit) {
+      pen.text(chosen2.text, R3 - 6, 78, { colour: chosen2.colour, size: 20, align: "right" });
+      if (chosen2.hatch) hatch(pen, R3 - 6 - chosen2.text.length * 16.2 - 7, 78, 19, chosen2.colour);
+      if (chosen2.boxed) pen.box(L2 + 4, 64, R3 - L2 - 2, 28, { colour: chosen2.colour, width: 2 });
     }
-    if ((chosen == null ? void 0 : chosen.up) !== void 0) drawBug(pen, L2 - 3, chosen.up, -1, chosen.colour);
+    if ((chosen2 == null ? void 0 : chosen2.up) !== void 0) drawBug(pen, L2 - 3, chosen2.up, -1, chosen2.colour);
     pen.text(tape.baro, 650, 503, { colour: "cyan", size: 19 });
     pen.text(tape.metres, 650, 530, { size: 19 });
   }
@@ -5431,7 +5469,7 @@ LBL`, x, y, left3),
       const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;
       const colour = ias >= limit || ias <= low ? "red" : ias + trend > limit + 1 || ias + trend < low - 1 ? "amber" : "white";
       const up = (speed) => (speed - ias) * SPEED.knot, seen2 = TAPE.half / SPEED.knot;
-      const chosen = this.setting.read(now.selSpeed, ground3);
+      const chosen2 = this.setting.read(now.selSpeed, ground3);
       return {
         fail,
         colour,
@@ -5445,9 +5483,9 @@ LBL`, x, y, left3),
         over: limit < ias + seen2 ? Math.max(-TAPE.half, up(limit)) : void 0,
         under: low > Math.max(0, ias - seen2) ? Math.min(TAPE.half, up(low)) : void 0,
         chosen: declutter ? void 0 : {
-          text: fail || chosen === void 0 ? "---" : String(Math.round(chosen)),
-          colour: fail || chosen === void 0 ? "amber" : "cyan",
-          up: fail || chosen === void 0 ? void 0 : clamp(up(chosen), -TAPE.half, TAPE.half)
+          text: fail || chosen2 === void 0 ? "---" : String(Math.round(chosen2)),
+          colour: fail || chosen2 === void 0 ? "amber" : "cyan",
+          up: fail || chosen2 === void 0 ? void 0 : clamp(up(chosen2), -TAPE.half, TAPE.half)
         },
         bugs: declutter || fail ? [] : bugs2(now, ias, up),
         reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : void 0,
@@ -5590,21 +5628,21 @@ LBL`, x, y, left3),
   var COM_NARROW = { low: 118, high: 136, parts: every(5).filter((part) => part % 25 !== 20) };
   var NAV = { low: 108, high: 117, parts: every(50) };
   var ADF = { low: 100, high: 1749.5, outer: 10, inner: 0.5 };
-  var round = (place, count) => (place % count + count) % count;
+  var round = (place, count2) => (place % count2 + count2) % count2;
   function tuned(band3, mhz, outer, inner) {
     const khz = Math.round(mhz * 1e3), whole = Math.floor(khz / 1e3), rest = khz - whole * 1e3;
     let place = 0;
     band3.parts.forEach((part, i) => {
       if (Math.abs(part - rest) < Math.abs(band3.parts[place] - rest)) place = i;
     });
-    const count = band3.high - band3.low + 1;
+    const count2 = band3.high - band3.low + 1;
     const start = Math.min(band3.high, Math.max(band3.low, whole));
-    return band3.low + round(start - band3.low + outer, count) + band3.parts[round(place + inner, band3.parts.length)] / 1e3;
+    return band3.low + round(start - band3.low + outer, count2) + band3.parts[round(place + inner, band3.parts.length)] / 1e3;
   }
   function tunedAdf(khz, outer, inner) {
-    const count = (ADF.high - ADF.low) / ADF.inner + 1, start = Math.min(ADF.high, Math.max(ADF.low, khz));
+    const count2 = (ADF.high - ADF.low) / ADF.inner + 1, start = Math.min(ADF.high, Math.max(ADF.low, khz));
     const place = Math.round((start - ADF.low + outer * ADF.outer) / ADF.inner) + inner;
-    return ADF.low + round(place, count) * ADF.inner;
+    return ADF.low + round(place, count2) * ADF.inner;
   }
   function codeAfter(code2, outer, inner) {
     const pair2 = (value2, clicks) => {
@@ -5750,9 +5788,9 @@ LBL`, x, y, left3),
       this.title = title2;
       this.sheet = sheet;
       this.sheets = sheets;
-      const count = `${sheet}/${sheets}`;
+      const count2 = `${sheet}/${sheets}`;
       this.put(1, Math.max(0, Math.floor((COLUMNS - 4 - title2.length) / 2)), title2);
-      this.put(1, COLUMNS - count.length, count, { small: true });
+      this.put(1, COLUMNS - count2.length, count2, { small: true });
     }
     put(row2, at, words2, { colour = "white", small = false, inverse = false } = {}) {
       this.pieces.push({ row: row2, at, words: words2, colour, small, inverse });
@@ -6001,6 +6039,7 @@ LBL`, x, y, left3),
 
   // src/small/rmu_sources.ts
   var number = (name) => [name, "number"];
+  var engine5 = (name, otherwise, unit2, n) => ours(`ENG_${name}_${n === 1 ? "LH" : "RH"}`, `${otherwise}:${n}`, unit2);
   var EACH2 = {
     com: (n) => [`COM ACTIVE FREQUENCY:${n}`, "MHz"],
     comNext: (n) => [`COM STANDBY FREQUENCY:${n}`, "MHz"],
@@ -6026,14 +6065,14 @@ LBL`, x, y, left3),
     beacon: (n) => [`ADF RADIAL MAG:${n}`, "degrees"],
     tq: (n) => [`TURB ENG MAX TORQUE PERCENT:${n}`, "percent"],
     np: (n) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
-    itt: (n) => [`TURB ENG ITT:${n}`, "celsius"],
+    itt: (n) => engine5("ITT", "TURB ENG ITT", "celsius", n),
     // The gas generator of the model is this engine's NH.
     nh: (n) => [`TURB ENG N1:${n}`, "percent"],
     fuel: (n) => [`FUELSYSTEM TANK WEIGHT:${n}`, "kilograms"],
-    igniting: (n) => [`TURB ENG IS IGNITING:${n}`, "bool"],
+    igniting: (n) => engine5("IGNITING", "TURB ENG IS IGNITING", "bool", n),
     flow: (n) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
-    oilHeat: (n) => [`GENERAL ENG OIL TEMPERATURE:${n}`, "celsius"],
-    oilPress: (n) => [`GENERAL ENG OIL PRESSURE:${n}`, "psi"],
+    oilHeat: (n) => engine5("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius", n),
+    oilPress: (n) => engine5("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi", n),
     batteryFail: (n) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"]
     // systems/sim/src/writes.rs
   };
@@ -7500,18 +7539,6 @@ LBL`, x, y, left3),
     }
   };
 
-  // src/kit/supply.ts
-  var LEAST = 12;
-  var RUNNING2 = "L:DO328_SYSTEMS_STEPS";
-  var OTHERWISE = "CIRCUIT GENERAL PANEL ON";
-  function fed(supply, ask2) {
-    if (!(ask2(RUNNING2, "number") > 0)) return ask2(OTHERWISE, "bool") > 0.5 ? 1 : 0;
-    return supply.split(" ").some((feed2) => {
-      const [bus2, breaker] = feed2.split(":");
-      return ask2(`L:DO328_DC_${bus2}_VOLTS`, "number") >= LEAST && !(breaker && ask2(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);
-    }) ? 1 : 0;
-  }
-
   // src/kit/sim.ts
   var LONGEST2 = 1;
   function clean(value2, unit2) {
@@ -7519,7 +7546,9 @@ LBL`, x, y, left3),
     const number3 = Number(value2);
     return Number.isFinite(number3) ? number3 : 0;
   }
-  var ask = ([name, unit2]) => unit2 === "supply" ? fed(name, (...one) => Number(ask(one))) : clean(SimVar.GetSimVarValue(name, unit2), unit2);
+  var read3 = (name, unit2) => clean(SimVar.GetSimVarValue(name, unit2), unit2);
+  var count = (name, unit2) => Number(read3(name, unit2));
+  var ask = (source) => source[1] === "supply" ? fed(source[0], count) : read3(...chosen(source, count));
   var brightness = (dimmer) => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
   function paint2(canvas, shown, picture, light = 1) {
     const on5 = canvas.getContext("2d");

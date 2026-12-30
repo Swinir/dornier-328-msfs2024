@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
+mod engines;
 mod lines;
 mod reads;
 mod supplies;
@@ -23,6 +24,7 @@ struct Running {
     supplies: supplies::Supplies,
     lines: lines::Lines,
     electrics: Electrics,
+    engines: engines::Link,
 }
 
 impl Running {
@@ -36,6 +38,7 @@ impl Running {
             supplies: supplies::Supplies::new(vars),
             lines: lines::Lines::new(vars),
             electrics: Electrics::default(),
+            engines: engines::Link::new(vars),
         }
     }
 
@@ -45,10 +48,13 @@ impl Running {
         if due == 0 {
             return;
         }
-        let (inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
+        let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
+        self.engines.read(vars, &inputs);
         for _ in 0..due {
+            self.engines.step(&mut inputs, &self.electrics, faults, STEP);
             self.electrics.step(&inputs, faults, STEP);
         }
+        self.engines.send(vars, due);
         self.writes.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
@@ -59,6 +65,8 @@ impl Running {
 
 thread_local! {
     /// By the context the simulator gives each aircraft.
+    // clippy asks for the `const` that stands there: a false report of its version 0.1.99 on Windows
+    #[allow(clippy::missing_const_for_thread_local)]
     static AIRCRAFT: RefCell<BTreeMap<u64, Running>> = const { RefCell::new(BTreeMap::new()) };
 }
 

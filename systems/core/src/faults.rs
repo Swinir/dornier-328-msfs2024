@@ -57,6 +57,30 @@ faults! {
     ShortEssential = "SHORT_ESS",
     /// The relay between the main buses does not close.
     Tie = "DC_TIE",
+    /// The left engine's fire goes out and does not stay lit.
+    FlameOut1 = "ENG_FLAMEOUT_LH",
+    /// The right one's.
+    FlameOut2 = "ENG_FLAMEOUT_RH",
+    /// The left engine gets too much fuel at its start.
+    HotStart1 = "ENG_HOT_START_LH",
+    /// The right one.
+    HotStart2 = "ENG_HOT_START_RH",
+    /// The left engine does not speed up to idle at its start.
+    HungStart1 = "ENG_HUNG_START_LH",
+    /// The right one.
+    HungStart2 = "ENG_HUNG_START_RH",
+    /// The left engine's electronic control fails.
+    EngineControl1 = "ECU_LH",
+    /// The right one's.
+    EngineControl2 = "ECU_RH",
+    /// The left engine loses its oil.
+    OilLoss1 = "ENG_OIL_LH",
+    /// The right one.
+    OilLoss2 = "ENG_OIL_RH",
+    /// The left propeller does not feather.
+    Feathering1 = "PROP_FEATHER_LH",
+    /// The right one.
+    Feathering2 = "PROP_FEATHER_RH",
 }
 
 /// The failures present now.

@@ -291,7 +291,8 @@ fn alternating_current_goes_over_when_the_tie_is_armed() {
 
 #[test]
 fn every_failure_is_felt() {
-    for &fault in Fault::ALL {
+    // those of the electrics come first
+    for &fault in &Fault::ALL[..=Fault::Tie as usize] {
         let mut healthy = Scene::cruise();
         let mut broken = Scene::cruise();
         for scene in [&mut healthy, &mut broken] {

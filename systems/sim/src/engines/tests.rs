@@ -1,0 +1,189 @@
+//! A start and a flight with a simulator of made-up values.
+use super::*;
+use crate::vars::Fake;
+use crate::{Running, vars};
+
+/// The simulator with both engines standing, or running at this NH.
+fn sim(runs: bool) -> Fake {
+    let mut sim = Fake::default();
+    for n in 1..=2 {
+        for (name, _) in GIVEN {
+            sim.given.insert(format!("{name}:{n}"), 0.0);
+        }
+        for name in ["ELECTRICAL MASTER BATTERY", "ELECTRICAL GENERATOR SWITCH", "GENERAL ENG FUEL VALVE"] {
+            sim.given.insert(format!("{name}:{n}"), 1.0);
+        }
+        for name in ["TURB ENG COMMANDED N1", "PROP BETA FORCED POSITION"] {
+            sim.given.insert(format!("{name}:{n}"), 0.0);
+        }
+        for name in ["TURB ENG COMMANDED N1 OVERRIDE ACTIVE", "PROP BETA FORCED ACTIVE"] {
+            sim.given.insert(format!("{name}:{n}"), 0.0);
+        }
+        if runs {
+            for (name, value) in [
+                ("GENERAL ENG COMBUSTION", 1.0),
+                ("TURB ENG CONDITION LEVER POSITION", 2.0),
+                ("TURB ENG N1", 95.0),
+                ("PROP MAX RPM PERCENT", 81.0),
+                ("PROP BETA", 35.0),
+                ("GENERAL ENG THROTTLE LEVER POSITION", 80.0),
+                ("TURB ENG ITT", 700.0),
+            ] {
+                sim.given.insert(format!("{name}:{n}"), value);
+            }
+        }
+    }
+    sim.given.insert("SIM ON GROUND".into(), f64::from(u8::from(!runs)));
+    sim.given.insert("AMBIENT TEMPERATURE".into(), 15.0);
+    sim.own.insert("DO328_ELEC_TRU".into(), 1.0);
+    for name in HELD.into_iter().chain(["TEST_FI_LH", "TEST_FI_RH", "START_SELECTOR_LH", "START_SELECTOR_RH"]) {
+        sim.own.insert(format!("DO328_{name}"), 1.0);
+    }
+    sim
+}
+
+/// Lets it run, with a simulator that obeys the events for its first engine at once.
+fn run(running: &mut Running, sim: &mut Fake, seconds: f64) {
+    for _ in 0..(seconds * 20.0).round() as u32 {
+        running.update(sim, 0.05);
+        for (event, values) in std::mem::take(&mut sim.events) {
+            let mut set = |name: &str, value: f64| sim.given.insert(format!("{name}:1"), value);
+            match event {
+                396 => set("GENERAL ENG STARTER", f64::from(values[0])),
+                1481 => set("TURB ENG IGNITION SWITCH", f64::from(values[0])),
+                1830 => {
+                    set("GENERAL ENG COMBUSTION", f64::from(values[0].min(1)));
+                    set("TURB ENG CONDITION LEVER POSITION", f64::from(values[0]))
+                }
+                1001 => {
+                    let before = sim.given["PROP FEATHER SWITCH:1"];
+                    sim.given.insert("PROP FEATHER SWITCH:1".into(), 1.0 - before)
+                }
+                _ => None,
+            };
+        }
+    }
+}
+
+fn given(sim: &mut Fake, name: &str, value: f64) {
+    sim.given.insert(name.into(), value);
+}
+
+fn own(sim: &mut vars::Fake, name: &str, value: f64) {
+    sim.own.insert(format!("DO328_{name}"), value);
+}
+
+#[test]
+fn a_start_from_the_cockpit() {
+    let mut sim = sim(false);
+    let mut running = Running::new(&mut sim);
+    run(&mut running, &mut sim, 2.0);
+    assert_eq!(sim.given["PROP FEATHER SWITCH:1"], 1.0, "a parked propeller is feathered");
+    // the button does what its row in the table of controls says
+    given(&mut sim, "GENERAL ENG STARTER:1", 1.0);
+    run(&mut running, &mut sim, 0.5);
+    assert_eq!(sim.given["GENERAL ENG STARTER:1"], 0.0, "the selector is on OFF");
+    own(&mut sim, "START_SELECTOR_LH", 0.0);
+    given(&mut sim, "GENERAL ENG STARTER:1", 1.0);
+    given(&mut sim, "TURB ENG N1:1", 15.0);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!((sim.given["GENERAL ENG STARTER:1"], sim.given["TURB ENG IGNITION SWITCH:1"]), (1.0, 1.0));
+    assert_eq!((sim.own["DO328_ENGINE_START_LH_START"], sim.own["DO328_ENGINE_START_LH_IG2"]), (1.0, 1.0));
+    assert!(sim.own["DO328_GEN_LH_AMPS"] < -100.0, "the electrics pull it");
+    own(&mut sim, "CONDITION_L", 19.9);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 0.0, "it is not alight yet");
+    run(&mut running, &mut sim, 3.0);
+    assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 1.0);
+    assert!(sim.own["DO328_ENG_ITT_LH"] > 200.0);
+    given(&mut sim, "TURB ENG N1:1", 46.0);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!((sim.given["GENERAL ENG STARTER:1"], sim.given["TURB ENG IGNITION SWITCH:1"]), (0.0, 0.0));
+    assert_eq!(sim.own["DO328_ENGINE_START_LH_START"], 0.0);
+}
+
+#[test]
+fn a_flight_that_begins_in_the_air_is_left_alone() {
+    let mut sim = sim(true);
+    // nor do the switches stand at OFF yet, or the levers where the engines are
+    HELD.iter().for_each(|name| own(&mut sim, name, 0.0));
+    let mut running = Running::new(&mut sim);
+    for _ in 0..10 {
+        running.update(&mut sim, 0.05);
+    }
+    HELD.iter().for_each(|name| own(&mut sim, name, 1.0));
+    ["CONDITION_L", "CONDITION_R"].iter().for_each(|name| own(&mut sim, name, 100.0));
+    for _ in 0..100 {
+        running.update(&mut sim, 0.05);
+    }
+    assert_eq!(sim.events, []);
+    assert_eq!(sim.given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0.0);
+    assert_eq!((sim.own["DO328_ECU_LH_FAIL"], sim.own["DO328_ECU_RH_FAIL"]), (0.0, 0.0));
+}
+
+#[test]
+fn a_key_that_cuts_the_fuel_moves_our_lever() {
+    let mut sim = sim(true);
+    own(&mut sim, "CONDITION_L", 100.0);
+    own(&mut sim, "CONDITION_R", 100.0);
+    let mut running = Running::new(&mut sim);
+    run(&mut running, &mut sim, 1.0);
+    given(&mut sim, "TURB ENG CONDITION LEVER POSITION:1", 0.0);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!(sim.own["DO328_CONDITION_L"], 0.0);
+    assert_eq!(sim.own["DO328_CONDITION_R"], 100.0);
+    assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 0.0);
+}
+
+#[test]
+fn what_it_takes_over_it_gives_back() {
+    let mut sim = sim(true);
+    own(&mut sim, "CONDITION_L", 50.0);
+    own(&mut sim, "CONDITION_R", 50.0);
+    let mut running = Running::new(&mut sim);
+    run(&mut running, &mut sim, 1.0);
+    own(&mut sim, "ECU_LH", 1.0);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!(sim.given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 1.0);
+    assert_eq!(sim.given["TURB ENG COMMANDED N1:1"], 95.0 - 3.2);
+    assert_eq!(sim.own["DO328_ECU_LH_FAIL"], 1.0);
+    own(&mut sim, "ECU_LH", 0.0);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!(sim.given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0.0);
+    given(&mut sim, "PROP MAX RPM PERCENT:1", 108.0);
+    run(&mut running, &mut sim, 0.5);
+    assert!(sim.given["PROP BETA FORCED ACTIVE:1"] == 1.0 && sim.given["PROP BETA FORCED POSITION:1"] > 35.5);
+}
+
+#[test]
+fn the_feather_button_feathers_and_cold_cross_joins_the_buses() {
+    let mut sim = sim(true);
+    own(&mut sim, "CONDITION_L", 50.0);
+    own(&mut sim, "CONDITION_R", 50.0);
+    let mut running = Running::new(&mut sim);
+    run(&mut running, &mut sim, 1.0);
+    own(&mut sim, "FEATHER_LH", 1.0);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!((sim.given["PROP FEATHER SWITCH:1"], sim.own["DO328_ENG_PROP_PUMP_LH"]), (1.0, 1.0));
+    let mut sim = self::sim(false);
+    let mut running = Running::new(&mut sim);
+    own(&mut sim, "COLD_CROSS", 1.0);
+    own(&mut sim, "START_SELECTOR_LH", 0.0);
+    given(&mut sim, "ELECTRICAL MASTER BATTERY:1", 0.0);
+    run(&mut running, &mut sim, 1.0);
+    given(&mut sim, "ELECTRICAL MASTER BATTERY:1", 1.0);
+    given(&mut sim, "GENERAL ENG STARTER:1", 1.0);
+    run(&mut running, &mut sim, 1.0);
+    assert_eq!((sim.own["DO328_ELEC_DC_TIE_LEVEL"], sim.own["DO328_ELEC_NON_ESS_1_BAR"]), (1.0, 0.0));
+}
+
+#[test]
+fn a_simulator_that_does_not_obey_is_told_once_a_second() {
+    let mut sim = sim(false);
+    let mut running = Running::new(&mut sim);
+    (0..60).for_each(|_| running.update(&mut sim, 0.05));
+    let feathers = sim.events.iter().filter(|(event, _)| *event == FEATHERS[0]).count();
+    assert_eq!(feathers, 3);
+}
+
+const FEATHERS: [u16; 2] = [1001, 1002];

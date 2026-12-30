@@ -1,0 +1,111 @@
+//! What the simulator's engines are told: key events, and variables of theirs that we may take over.
+use do328_core::engines::{Orders, levers::CUT_OFF};
+
+use crate::vars::{Given, Vars};
+
+/// The simulator's key events, for the left engine and the right one: `MSFS_EventsEnum.h` of the SDK.
+const STARTER_SET: [u16; 2] = [396, 402];
+const STARTER_HELD: [u16; 2] = [1471, 1472];
+const IGNITION_SET: [u16; 2] = [1481, 1482];
+const CONDITION_SET: [u16; 2] = [1830, 1837];
+const FEATHER_TOGGLE: [u16; 2] = [1001, 1002];
+/// Turns the holding of both propellers at one speed over.
+pub const SYNC_TOGGLE: u16 = 751;
+/// Steps to wait for the simulator to do what it was told, before it is told again.
+pub const PATIENCE: u32 = 20;
+/// Condition levers in the simulator: cut off, low and high idle. Ours is above the middle from this percent on.
+const HIGH: f64 = 58.0;
+
+/// What one engine of the simulator does now.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Seen {
+    /// Its starter turns it.
+    pub starter: bool,
+    /// Its ignition is on.
+    pub ignition: bool,
+    /// Its condition lever: 0 cut off, 1 low idle, 2 high idle.
+    pub condition: usize,
+    /// Its feather switch is on.
+    pub feather: bool,
+}
+
+/// A value that we may take over from the simulator: whether we have, and its number.
+pub struct Taken {
+    active: Option<Given>,
+    value: Option<Given>,
+}
+
+impl Taken {
+    /// Finds both.
+    pub fn new(vars: &mut impl Vars, names: [&str; 2], unit: &str, index: u32) -> Self {
+        let value = vars.given(names[1], unit, Some(index));
+        Taken { active: vars.given(names[0], "bool", Some(index)), value }
+    }
+
+    /// Takes it over with this value, or gives it back.
+    pub fn send(&self, vars: &mut impl Vars, wanted: Option<f64>) {
+        let (Some(active), Some(value)) = (self.active, self.value) else { return };
+        let taken = vars.given_value(active) > 0.5;
+        if let Some(wanted) = wanted {
+            if !taken {
+                vars.set_given(active, 1.0);
+            }
+            vars.set_given(value, wanted);
+        } else if taken {
+            vars.set_given(active, 0.0);
+        }
+    }
+}
+
+/// The orders to one engine.
+#[derive(Debug, Default)]
+pub struct Tell {
+    i: usize,
+    ordered: Option<usize>,
+    sent: Option<usize>,
+    waits: [u32; 4],
+}
+
+impl Tell {
+    /// For the left engine, 0, or the right one, 1.
+    pub fn new(i: usize) -> Self {
+        Tell { i, ..Default::default() }
+    }
+
+    /// Whether this place of the condition lever is one that we wanted.
+    pub fn ours(&self, condition: usize) -> bool {
+        self.ordered == Some(condition) || self.sent == Some(condition)
+    }
+
+    /// Sends what differs. `lever`: percent of our condition lever.
+    pub fn send(&mut self, vars: &mut impl Vars, seen: Seen, orders: Orders, lever: f64, steps: u32) {
+        let (i, waits) = (self.i, &mut self.waits);
+        waits.iter_mut().for_each(|wait| *wait = wait.saturating_sub(steps));
+        let level = match orders.fuel {
+            false => 0,
+            // a flight that begins in the air, before the cockpit has put the lever to where it belongs
+            true if lever < CUT_OFF => seen.condition.max(1),
+            true if lever < HIGH => 1,
+            true => 2,
+        };
+        self.ordered = Some(level);
+        // the starter is only ever stopped: the button starts it
+        if seen.starter && !orders.starter && waits[0] == 0 {
+            vars.event(STARTER_SET[i], &[0]);
+            vars.event(STARTER_HELD[i], &[0]);
+            waits[0] = PATIENCE;
+        }
+        if seen.ignition != orders.ignition && waits[1] == 0 {
+            vars.event(IGNITION_SET[i], &[u32::from(orders.ignition)]);
+            waits[1] = PATIENCE;
+        }
+        if seen.condition != level && waits[2] == 0 {
+            vars.event(CONDITION_SET[i], &[level as u32]);
+            (waits[2], self.sent) = (PATIENCE, Some(level));
+        }
+        if seen.feather != orders.feather && waits[3] == 0 {
+            vars.event(FEATHER_TOGGLE[i], &[]);
+            waits[3] = PATIENCE;
+        }
+    }
+}

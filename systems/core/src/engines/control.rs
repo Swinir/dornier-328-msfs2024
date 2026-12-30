@@ -1,0 +1,99 @@
+//! The fuel control: the electronic one (EEC, on the panel ECU), and the hydro-mechanical one (HMU) that is left when
+//! the first is off. The simulator's own schedule, a straight line from idle to full power, is the electronic one's;
+//! here is where it must be left, as a speed of the gas generator (NH) to go to.
+//!
+//! Sources: training manual, chapter 73, pages 9 to 18; P&WC training manual, pages 170 to 196; AOM volume 2, PDF
+//! pages 992 to 994 (speed of the propeller held by fuel), 1013 and 1014.
+use super::levers;
+use super::parts::{One, along, towards};
+
+/// Percent NH at ground idle and at full power, as `low_idle_n1` and `high_n1` of `engines.cfg`.
+pub const IDLE: f64 = 75.0;
+/// See [`IDLE`].
+pub const FULL: f64 = 100.0;
+/// The simulator takes a lever in reverse for this much more: its documentation, "Effective Throttle".
+const REVERSE: f64 = 1.5;
+/// Percent NH from which the electronic control works.
+const AWAKE: f64 = 25.0;
+/// Percent NH at which it switches itself off, and in its test.
+const OVERSPEED: f64 = 103.0;
+const OVERSPEED_TEST: f64 = 60.0;
+/// How much of NH each position of the trim switch gives. Estimate: what the manuals say is that there are eight.
+const TRIM: f64 = 0.25;
+/// Percent NH missing at full power on the hydro-mechanical schedule, which is the lower one. Estimate.
+const LOWER: f64 = 4.0;
+/// Percent NP above which the electronic control takes fuel away to hold 105 at the most: NH for each percent.
+const FAST: (f64, f64) = (100.0, 3.0);
+/// Percent NP below which it does not hold the propeller's speed.
+const TURNS: f64 = 33.0;
+/// Percent NH that it may add or take to hold the propeller's speed, and how much of the error in a second. Estimates.
+const HOLDS: f64 = 8.0;
+const GAIN: f64 = 0.05;
+
+/// The control of one engine.
+#[derive(Debug, Default, Clone)]
+pub struct Control {
+    /// The electronic control works.
+    pub on: bool,
+    /// Its lamp, and the message ENG ECU FAIL: it is off though the engine runs.
+    pub fail: bool,
+    /// Percent NH that the simulator's engine is to go to. None leaves it to its own schedule.
+    pub nh: Option<f64>,
+    latched: bool,
+    frozen: Option<f64>,
+    held: f64,
+}
+
+/// Percent NP that the electronic control holds with fuel while the blades cannot: at idle and in reverse.
+fn least_np(one: &One) -> f64 {
+    let fast = along(&[(levers::HIGH_TAXI, 0.0), (levers::MAX, 1.0)], one.condition);
+    let reverse = (one.power / levers::REVERSE).clamp(0.0, 1.0);
+    66.0 + fast * (8.0 + 21.0 * reverse)
+}
+
+impl Control {
+    /// One step. `cancelled`: a feather order takes the propeller's speed out of its hands. `hung`: the engine does not
+    /// get faster than this.
+    #[expect(clippy::too_many_arguments, reason = "each comes from another part")]
+    pub fn step(
+        &mut self,
+        one: &One,
+        burning: bool,
+        powered: bool,
+        broken: bool,
+        cancelled: bool,
+        hung: Option<f64>,
+        seconds: f64,
+    ) {
+        // the button and the breaker clear what it has latched
+        self.latched = !one.manual && powered && (self.latched || self.on && one.nh >= self.limit(one));
+        self.on = powered && !one.manual && !broken && !self.latched && one.nh > AWAKE;
+        self.fail = !self.on && one.nh > AWAKE && burning;
+        // a fault at take-off freezes the fuel as it is, until the power lever is moved back
+        let freezes = broken && powered && !one.manual && levers::take_off(one.power);
+        self.frozen = if freezes { Some(self.frozen.unwrap_or(one.nh)) } else { None };
+
+        let idles = one.power < 5.0 && one.condition >= levers::MIN && one.np > TURNS && one.nh > IDLE - 10.0;
+        let error = if self.on && !cancelled && idles { least_np(one) - one.np } else { 0.0 };
+        self.held =
+            if error == 0.0 { towards(self.held, 0.0, 3.0, seconds) } else { self.held + error * GAIN * seconds };
+        self.held = self.held.clamp(-HOLDS / 2.0, HOLDS);
+
+        let lever = if one.power < 0.0 { -one.power * REVERSE } else { one.power };
+        let schedule = IDLE + (FULL - IDLE) * lever / 100.0;
+        let wanted = if let Some(frozen) = self.frozen {
+            frozen
+        } else if self.on {
+            let fast = if one.np > FAST.0 { (one.np - FAST.0) * FAST.1 } else { 0.0 };
+            schedule + one.trim * TRIM + self.held - fast
+        } else {
+            schedule - LOWER * lever / 100.0
+        };
+        let wanted = wanted.min(hung.unwrap_or(f64::INFINITY));
+        self.nh = (burning && one.nh > AWAKE && (wanted - schedule).abs() > 0.05).then_some(wanted);
+    }
+
+    fn limit(&self, one: &One) -> f64 {
+        if one.speed_test { OVERSPEED_TEST } else { OVERSPEED }
+    }
+}

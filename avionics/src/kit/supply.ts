@@ -15,6 +15,17 @@ const LEAST = 12;
  * load leaves the screens readable. */
 const RUNNING = "L:DO328_SYSTEMS_STEPS", OTHERWISE = "CIRCUIT GENERAL PANEL ON";
 
+/** A value that our systems work out, and what the simulator says instead while they do not run. */
+export const ours = (name: string, otherwise: string, unit: string): readonly [string, string] =>
+  [`L:DO328_${name}|${otherwise}`, unit];
+
+/** The one of the two to ask now. A variable of ours is in the display's unit already. */
+export function chosen([name, unit]: readonly [string, string], ask: (name: string, unit: string) => number):
+  readonly [string, string] {
+  const [own, otherwise] = name.split("|");
+  return otherwise === undefined ? [name, unit] : ask(RUNNING, "number") > 0 ? [own, "number"] : [otherwise, unit];
+}
+
 export function fed(supply: string, ask: (name: string, unit: string) => number): number {
   if (!(ask(RUNNING, "number") > 0)) return ask(OTHERWISE, "bool") > 0.5 ? 1 : 0;
   return supply.split(" ").some(feed => {

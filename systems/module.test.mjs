@@ -16,16 +16,16 @@ function load(given = {}) {
     return new TextDecoder().decode(from.slice(0, from.indexOf(0)));
   };
   const answer = (at, value) => value === undefined ? 1 : (bytes().setFloat64(at, value, true), 0);
+  const index = extra =>
+    bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
   const env = {
     fsVarsGetUnitId: at => number(units, text(at)),
     fsVarsRegisterLVar(at) { const name = text(at); own[name] ??= 0; return number(names, name); },
     fsVarsLVarGet: (name, _unit, at) => answer(at, own[names[name]]),
     fsVarsLVarSet(name, _unit, value) { own[names[name]] = value; return 0; },
     fsVarsGetAVarId: at => number(names, text(at)) + 1,
-    fsVarsAVarGet(name, _unit, extra, at) {
-      const indexed = bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
-      return answer(at, given[names[name - 1] + indexed]);
-    },
+    fsVarsAVarGet: (name, _unit, extra, at) => answer(at, given[names[name - 1] + index(extra)]),
+    fsVarsAVarSet(name, _unit, extra, value) { given[names[name - 1] + index(extra)] = value; return 0; },
     fsEventsTriggerKeyEvent(event, extra) {
       const first = bytes().getUint32(extra + 4, true);
       events.push([event, ...Array.from({ length: bytes().getUint32(extra, true) },
@@ -75,10 +75,29 @@ test("it opens the line of a light whose bus is dead, and closes it again", () =
   const set = 0x10000 + 2082;                                                      // ELECTRICAL_LINE_CONNECTION_SET
   init(1n, 0);
   const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
+  const lines = () => events.filter(([event]) => event === set);
   update(1n, 0.05);
-  assert.deepEqual(events, [[set, 9, 0]]);
+  assert.deepEqual(lines(), [[set, 9, 0]]);
   given["LINE CONNECTION ON:9"] = 0, run();
-  assert.equal(events.length, 1);
+  assert.equal(lines().length, 1);
   given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
-  assert.deepEqual(events[1], [set, 9, 1]);
+  assert.deepEqual(lines()[1], [set, 9, 1]);
+});
+
+test("the engines' control runs in it: it takes the speed over when the electronic one is off, and gives it back", () => {
+  const start = { "GENERAL ENG COMBUSTION": 1, "TURB ENG N1": 95, "PROP MAX RPM PERCENT": 81, "TURB ENG ITT": 650,
+    "GENERAL ENG THROTTLE LEVER POSITION": 80, "TURB ENG CONDITION LEVER POSITION": 2, "PROP BETA": 35,
+    "TURB ENG COMMANDED N1 OVERRIDE ACTIVE": 0, "GENERAL ENG FUEL VALVE": 1 };
+  const { own, given, init, update } = load({ "AMBIENT TEMPERATURE": 15, "PLANE ALTITUDE": 9000, "SIM ON GROUND": 0,
+    ...Object.fromEntries([1, 2].flatMap(n => Object.entries(start).map(([name, value]) => [`${name}:${n}`, value]))) });
+  init(1n, 0), own.DO328_CONDITION_L = own.DO328_CONDITION_R = 100;
+  const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
+  run();
+  assert.equal(given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0);
+  own.DO328_ECU_LH = 1, run();
+  assert.equal(given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 1);
+  assert.ok(given["TURB ENG COMMANDED N1:1"] > 85 && given["TURB ENG COMMANDED N1:1"] < 95);
+  assert.equal(given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:2"], 0);
+  own.DO328_ECU_LH = 0, run();
+  assert.equal(given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0);
 });
