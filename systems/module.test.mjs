@@ -8,7 +8,7 @@ const FILE = new WebAssembly.Module(readFileSync(new URL(PLACE, import.meta.url)
 
 /** The module with a simulator that has the variables in `given`, each called as in NAME:index. */
 function load(given = {}) {
-  const own = {}, names = [], units = [], calls = {};
+  const own = {}, names = [], units = [], calls = {}, events = [];
   const number = (list, name) => (list.includes(name) || list.push(name), list.indexOf(name));
   const bytes = () => new DataView(module.exports.memory.buffer);
   const text = at => {
@@ -26,6 +26,11 @@ function load(given = {}) {
       const indexed = bytes().getUint32(extra, true) ? ":" + bytes().getUint32(bytes().getUint32(extra + 4, true) + 4, true) : "";
       return answer(at, given[names[name - 1] + indexed]);
     },
+    fsEventsTriggerKeyEvent(event, extra) {
+      const first = bytes().getUint32(extra + 4, true);
+      events.push([event, ...Array.from({ length: bytes().getUint32(extra, true) },
+        (_, n) => bytes().getUint32(first + 28 * n + 4, true))]);
+    },
   };
   // the C library's calls: none has anything to do here
   const system = new Proxy({}, { get: (_, name) => () => { calls[name] = true; return 0; } });
@@ -33,7 +38,7 @@ function load(given = {}) {
     get: (_, name) => name === "proc_exit" ? () => { throw new Error("the module stopped"); } : system[name] }) });
   module.exports.__wasm_call_ctors();
   const { Do328_system_init: init, Do328_system_update: update, Do328_system_kill: kill } = module.exports;
-  return { own, given, calls, init, update, kill };
+  return { own, given, calls, events, init, update, kill };
 }
 
 test("it starts, counts its steps and ends", () => {
@@ -62,4 +67,18 @@ test("the electrics run in it: a battery switched on brings the essential bus to
   assert.ok(own.DO328_DC_ESS_VOLTS < 1 && own.DO328_DC_HOT_1_VOLTS > 24);
   given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
   assert.ok(own.DO328_DC_ESS_VOLTS > 23 && own.DO328_ELEC_BAT_1_OFF === 0 && own.DO328_ELEC_BAT_2_OFF === 1);
+});
+
+test("it opens the line of a light whose bus is dead, and closes it again", () => {
+  const { given, events, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 0, "SIM ON GROUND": 1,
+    "AMBIENT TEMPERATURE": 15, "LINE CONNECTION ON:9": 1 });
+  const set = 0x10000 + 2082;                                                      // ELECTRICAL_LINE_CONNECTION_SET
+  init(1n, 0);
+  const run = () => { for (let i = 0; i < 40; i++) update(1n, 0.05); };
+  update(1n, 0.05);
+  assert.deepEqual(events, [[set, 9, 0]]);
+  given["LINE CONNECTION ON:9"] = 0, run();
+  assert.equal(events.length, 1);
+  given["ELECTRICAL MASTER BATTERY:1"] = 1, run();
+  assert.deepEqual(events[1], [set, 9, 1]);
 });

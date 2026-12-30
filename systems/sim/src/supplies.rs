@@ -6,7 +6,7 @@ use do328_core::electrics::{Bus, Electrics, breakers::Pulled};
 use crate::vars::{Own, Vars};
 
 /// Volts under which nothing shines, as for the screens: an estimate.
-const LEAST: f64 = 12.0;
+pub const LEAST: f64 = 12.0;
 
 /// What is fed, and from which buses, each with its breaker. V5 is on the wall behind the seats, which the 3D model has
 /// as one piece, so nobody can pull it.

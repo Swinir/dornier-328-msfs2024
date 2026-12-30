@@ -136,7 +136,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. |
 | `systems/module.test.mjs` | Runs the built module without the sim. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
 
@@ -159,8 +159,10 @@ also stop their part; the others wait for the system that they feed. A new syste
 `tests/breakers_test.py` compares the table with the 3D panels and the screens.
 
 A dead bus or a pulled circuit breaker of ours darkens the
-screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the panels (`systems/sim/src/supplies.rs`),
-but not yet the lights that shine on something. While the module does not run, the sim's circuit feeds them all.
+screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the panels (`systems/sim/src/supplies.rs`).
+For the lights that shine on something the module opens their line in the sim's own electrics with the event
+`ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
+module does not run, the sim's circuit feeds them all.
 
 The kit is needed to build the module only, for its C library. `tests/systems_test.py` fails when the module is older
 than its sources, or asks for something that the sim does not have. Nobody has loaded it in the sim yet: the sign that
