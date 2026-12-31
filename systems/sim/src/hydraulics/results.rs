@@ -5,6 +5,7 @@ use do328_core::hydraulics::{Hydraulics, flaps, levels, pumps::Reason};
 pub fn results(now: &Hydraulics) -> Vec<(&'static str, f64)> {
     let is = |state: bool| f64::from(u8::from(state));
     let (notes, share) = (&now.notes, |litres: f64, i: usize| (litres / levels::FULL[i] * 100.0).min(100.0));
+    let heat = &now.brakes.heat;
     vec![
         ("HYD_PSI", now.gauges[0]),
         ("HYD_BRAKE_PSI", now.gauges[1]),
@@ -42,10 +43,29 @@ pub fn results(now: &Hydraulics) -> Vec<(&'static str, f64)> {
         ("HYD_STBY_OFF", is(notes.standby_off)),
         ("HYD_BRAKES_LOW", is(notes.brakes_low)),
         ("HYD_PROXI_FAILED", notes.switches as f64),
+        ("PROXI_LEV_FAIL", is(notes.proximity[0])),
+        ("PROXI_LOCK_FAIL", is(notes.proximity[1])),
+        ("PROXI_WOW_FAIL", is(notes.proximity[2])),
+        ("PROXI_BYPASS_FAIL", is(notes.proximity[3])),
         ("GEAR_UPLOCK_FAIL", is(notes.uplock)),
         ("ANTI_SKID_FAIL", is(now.brakes.skid_failed)),
         ("ANTI_SKID_INOP", is(now.brakes.skid_off)),
         ("NWS_FAIL", is(now.gear.steering_failed)),
+        ("NWS_BYPASS_FAIL", is(now.gear.bypass_failed)),
+        ("NWS_PWR_UP_FAIL", is(now.gear.start_failed)),
+        // left outer, left inner, right inner, right outer: degrees Celsius, and how many more in a minute
+        ("BRAKE_HEAT_1", heat.probes[0]),
+        ("BRAKE_HEAT_2", heat.probes[1]),
+        ("BRAKE_HEAT_3", heat.probes[2]),
+        ("BRAKE_HEAT_4", heat.probes[3]),
+        ("BRAKE_TREND_1", heat.trend[0]),
+        ("BRAKE_TREND_2", heat.trend[1]),
+        ("BRAKE_TREND_3", heat.trend[2]),
+        ("BRAKE_TREND_4", heat.trend[3]),
+        ("BRAKE_PROBE_FAIL_1", is(heat.dead[0])),
+        ("BRAKE_PROBE_FAIL_2", is(heat.dead[1])),
+        ("BRAKE_PROBE_FAIL_3", is(heat.dead[2])),
+        ("BRAKE_PROBE_FAIL_4", is(heat.dead[3])),
         ("FLAP_CTRL_FAIL", is(now.flaps.failed)),
         ("FLAP_ASYM", is(now.flaps.apart)),
         // for the tablet: the pressures as they are, also when the gauges have no power, and what the oil moves

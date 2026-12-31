@@ -42,6 +42,7 @@ const EACH = {
   batteryFail: (n: number) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],                   // systems/sim/src/writes.rs
   // the vanes that measure the angle of attack: PDF pages 290 and 295
   vaneFed: (n: number) => [n === 1 ? "ESS:A19" : "NON_ESS_2:WALL_R_N5", "supply"],
+  vaneFail: (n: number) => [`L:DO328_FAIL_AOA_${n === 1 ? "LH" : "RH"}`, "number"],
 } satisfies Readonly<Record<string, (n: number) => Source>>;
 
 const UNITS = ["ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "dauA", "dauB", "nav", "navWrong", "dme",
@@ -103,7 +104,7 @@ function sample(changed: Partial<Now> = {}): Values<Read> {
     ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("fuelShown", 0),
     ...both("igniting", 0), ...both("flow", 600, 610),
     ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("batteryFail", 0),
-    ...both("vaneFed", 1), failHeading: 0, ias: 210, ...LIMITING, ...working(...UNITS), ...NORMAL,
+    ...both("vaneFed", 1), ...both("vaneFail", 0), failHeading: 0, ias: 210, ...LIMITING, ...working(...UNITS), ...NORMAL,
     eicasFed: 1, standIn1: 1, standIn2: 1,
     code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0,
     systems: 0, cabinAltitude: 5000, cabinRate: 0, cabinPressure: 5.5, ownAltitude: 0, ownRate: 0, ownPressure: 0,

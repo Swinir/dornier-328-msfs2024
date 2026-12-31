@@ -1,4 +1,5 @@
 /** The cyan messages whose condition the simulator can tell; see cautions.ts. */
+import { CONTROLS_ADVISORIES } from "./messages_controls.ts";
 import { HYDRAULIC_ADVISORIES } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { AIR_ADVISORIES } from "./messages_air.ts";
@@ -17,7 +18,7 @@ export const ADVISORIES: readonly Message[] = [
     when: plane => !on(plane.autopilot) && !on(plane.yawDamper) && on(plane.director) },
   // flight controls
   { words: "RUDDER MAN UNLIMIT", held: "2", page: 330, when: plane => on(plane.rudderFree) },
-  { words: "PUSH DISARM", held: "123", page: 329, when: plane => on(plane.pusherOff) },
+  ...CONTROLS_ADVISORIES,
   { words: "SHAKER-PUSHER ICE", held: "", page: 330, when: (_plane, one, other) => on(one.horns) || on(other.horns) },
   // fuel
   { words: "FUEL BALANCE", held: "23", page: 373,                          // above 210 lb the amber one takes its place

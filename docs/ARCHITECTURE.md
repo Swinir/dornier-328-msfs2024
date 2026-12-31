@@ -219,7 +219,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
-| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes, nose wheel. `notes.rs` has the conditions of the messages with their times. |
+| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes with their heat (`heat.rs`), nose wheel. `notes.rs` has the conditions of the messages with their times. |
 | `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `gauges.rs` has what the gauges show of each engine. `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
 | `systems/core/src/apu.rs` | The auxiliary power unit: its control unit with the start and the automatic shutdowns, its fire, speed, exhaust gas and fuel. Its starter/generator is in `electrics/unit.rs`, its bleed air in `air/bleed.rs`. |
@@ -231,6 +231,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/warnings.rs` and `systems/core/src/warnings/` | The crew warnings: the red words and the MASTER buttons (`master.rs`), the take-off configuration (`configuration.rs`) and phase (`phase.rs`), the gear horn (`gear.rs`), the tests of stick shaker and pusher (`stall.rs`), and the one player for all sounds (`sounds.rs`). |
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
 | `systems/core/src/smoke.rs` | Smoke and fire in the lavatory and the baggage compartment, their detectors, and the air that clears them. |
+| `systems/core/src/controls.rs` | The flight controls that fail: a jam with its disconnect unit, the two speeds and the two tabs of the elevator's trim. |
 | `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries; the button TRIM TEST. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
@@ -254,7 +255,7 @@ from `faults.rs`, makes that part fail for good. At 2 it fails until the crew do
 handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. 3 to 6 are plans, which turn
 into 2 in five minutes, at 90 kt on the take-off run, at 1,000 ft above the ground or at 10,000 ft. By chance come
 `L:DO328_FAIL_RATE` failures in an hour in the air; never both of a pair, no hole in the cabin, no fire in the baggage and no engine that goes
-out or burns, and no propeller that runs away, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
+out or burns, no propeller that runs away and no jammed control, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
 handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
 cure it or make it safe.
 
@@ -362,7 +363,7 @@ the flaps still move. It treats these variables of the sim so:
 |---|---|
 | `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
 | `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
-| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, or the BRAKE selector is at MAX |
+| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, the BRAKE selector is at MAX, or a wheel slides because the anti-skid is off or has failed |
 | `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
@@ -370,10 +371,17 @@ Two failures last longer than their cause, as in the handbook: a tripped flap co
 reset only once the aircraft stands on the ground. `HYD_SENSOR` is a dead pressure sensor: the gauge reads 0, both pumps
 look failed and the flap control unit stops, while the pressure is there.
 
+The sim has no switch for its own anti-skid. So without ours a wheel locks in the module when the pedal goes beyond a
+limit (less above 80 kt than under it), and brakes half until the pedal is let go. The sim's own brake temperatures are
+not used while the module runs: `L:DO328_BRAKE_HEAT_1` to `_4` (left outer, left inner, right inner, right outer) and
+`L:DO328_BRAKE_TREND_1` to `_4`, the change in a minute that the HYDR page draws in magenta. `BRAKE_PROBE_FAIL_1` to
+`_4` say that a probe is dead. The standby pump's motor loads the electrics while it turns.
+
 The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
-`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read
-them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
-model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `NWS_BYPASS_FAIL`, `NWS_PWR_UP_FAIL`,
+`PROXI_LEV_FAIL`, `PROXI_LOCK_FAIL`, `PROXI_WOW_FAIL`, `PROXI_BYPASS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The
+screens read them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the
+switches. The model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
 
 The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
 (1 pulled up: it charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 stowed, 1 left, 2 right; each click is a
@@ -383,6 +391,19 @@ stroke). The cover closes only over a stowed lever and a selector that is pushed
 `L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. The gust lock, `L:DO328_GUST_LOCK`, is in
 `systems/sim/src/gust_lock.rs`: it holds the sim's ailerons in the middle and its elevators down once the crew has
 brought them there, and the throttles at flight idle or below.
+
+`systems/sim/src/controls.rs` stands between the pilot's stick and the sim, but sets nothing while all is well. A jam
+(`JAM_AILERON`, `JAM_ELEVATOR`, `JAM_RUDDER`) holds `AILERON POSITION`, `ELEVATOR POSITION` or `RUDDER POSITION` where it
+stood. As the real aircraft has no handle for it, the disconnect unit of ailerons and elevators opens when the stick is
+held far from there for a second: `L:DO328_AIL_DISCONNECT`, `L:DO328_ELEV_DISCONNECT`. Then the sim's control stands in
+the middle between the free surface and the stuck one, as the sim has one place for both. The model shows both at that
+place too. The unit closes when the failure is gone and the aircraft stands. A roll spoiler that runs out or is stuck
+(`SPOILER_RUN_LH`, `SPOILER_JAM_LH`, `_RH`) moves the ailerons' place by an estimated part of its roll.
+
+The cockpit's trim switches move the sim's trims themselves. `trims.rs` puts one back whose normal motor has failed,
+unless its standby switches have taken over. It halves or doubles a movement of the elevator's trim for `TRIM_SPEED`, and
+halves it for `TRIM_ELEV_ASYM`, whose tabs are `L:DO328_TRIM_TAB_LH` and `_RH`. The messages read `L:DO328_TRIM_ASYM`,
+`TRIM_FAST`, `TRIM_SLOW` and `PUSHER_DISARMED`.
 
 ### The engines and propellers
 

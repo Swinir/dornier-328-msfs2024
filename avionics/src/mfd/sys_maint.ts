@@ -2,17 +2,19 @@
 import type { Choices } from "./choices.ts";
 import type { Colour } from "../kit/colours.ts";
 import { cabinOf } from "../kit/air.ts";
+import { brakes } from "../kit/hydraulics.ts";
 import { split, tanks } from "./fuel.ts";
 import { line, type Parts, words } from "./parts.ts";
 import { type Now, on, type Pair, pair } from "./sources.ts";
-import { brakes } from "./sys_hydr.ts";
 import { truFails } from "./sys_electr.ts";
 
 const left = { align: "left" } as const, ROW = 25;
 
 /** Remembers the highest brake temperatures: outer left, inner left, inner right, outer right. */
 export function heat(now: Now, chosen: Choices): void {
-  brakes(now).forEach((degrees, i) => { chosen.hottest[i] = Math.max(chosen.hottest[i], degrees); });
+  brakes(now).forEach(({ heat: degrees, dead }, i) => {
+    if (!dead) chosen.hottest[i] = Math.max(chosen.hottest[i], degrees);
+  });
 }
 
 type Group = "FUEL" | "FLIGHT CONTROLS" | "ELECTR" | "CPCS" | "OXYGEN" | "ICE PROTECT" | "ENGINE" | "HYDRAULICS";

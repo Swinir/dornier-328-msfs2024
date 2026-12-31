@@ -14,7 +14,9 @@ export interface Flight {
   readonly trims: { readonly aileron?: number; readonly rudder?: number; readonly elevator?: number;
     readonly band: boolean; readonly colour: Colour;
     /** The two channels disagree on the elevator: a ? at its pointer. */
-    readonly doubt: boolean };
+    readonly doubt: boolean;
+    /** The right tab in degrees, once it is two degrees or more from the left one: page 644. */
+    readonly right?: number };
   readonly flaps: { readonly angles: readonly [number?, number?]; readonly colours: readonly [Colour, Colour];
     /** The position asked for, while the flaps are not there. */
     readonly asked?: number };
@@ -50,7 +52,9 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
   if (!plane.acquired.includes(true)) return NOTHING;                                  // either unit has them
   const cabin = cabinOf(plane), rate = clamp(nearest(cabin.rate, 50), -9950, 9950);
   const told = (signal: number, value: number) => on(signal) ? value : undefined;
-  const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
+  const parted = on(plane.tabsApart);
+  const [elevator, right] = [parted ? plane.tab1 : tab(plane.elevatorTrim), plane.tab2]
+    .map(it => clamp(it, PITCH.low, PITCH.high));
   const band = takeoff && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
   const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
   const angles = [plane.flapLeft, plane.flapRight].map(it => clamp(it, 0, 32));
@@ -65,7 +69,8 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
       aileron: told(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
       rudder: told(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
       elevator: told(plane.elevatorSignal1, elevator), band,                             // the left tab's
-      colour: band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white", doubt,
+      right: parted ? told(plane.elevatorSignal2, right) : undefined,
+      colour: parted ? "amber" : band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white", doubt,
     },
     flaps: {
       angles: [angles[0], angles[1]], colours: [colours[0], colours[1]],

@@ -85,6 +85,12 @@ faults! {
     ProxiB = "PROXI_B",
     /// C, in the auxiliary reservoir.
     ProxiC = "PROXI_C",
+    /// A proximity switch of the gear's uplocks and downlocks.
+    ProxiLock = "PROXI_LOCK",
+    /// One of those that tell the weight on the wheels.
+    ProxiWeight = "PROXI_WOW",
+    /// The one at the bypass valve of the steering.
+    ProxiBypass = "PROXI_BYPASS",
     /// The gear's selector valve does not move.
     GearValve = "GEAR_VALVE",
     /// An uplock tells that it is locked while the gear is down.
@@ -97,6 +103,18 @@ faults! {
     AntiSkid = "ANTI_SKID",
     /// The nose wheel steering.
     Steering = "NWS",
+    /// The bypass valve of the steering stays shut: the wheel cannot turn freely.
+    SteeringBypass = "NWS_BYPASS",
+    /// The steering's control unit does not pass its test when it gets power.
+    SteeringStart = "NWS_PWR_UP",
+    /// The probe of the left outer brake.
+    BrakeProbe1 = "BRAKE_PROBE_1",
+    /// Of the left inner one.
+    BrakeProbe2 = "BRAKE_PROBE_2",
+    /// Of the right inner one.
+    BrakeProbe3 = "BRAKE_PROBE_3",
+    /// Of the right outer one.
+    BrakeProbe4 = "BRAKE_PROBE_4",
     /// The accumulator of the emergency and parking brake loses its pressure.
     ParkLeak = "PARK_BRAKE_LEAK",
     /// The left engine's fire goes out and does not stay lit.
@@ -412,6 +430,40 @@ faults! {
     DisplayControl2 = "DISP_CTRL_2",
     /// The reversionary control panel: its knobs do nothing.
     Reversion = "REV_CTRL",
+    /// The ailerons' controls are jammed.
+    JamAileron = "JAM_AILERON",
+    /// The elevators'.
+    JamElevator = "JAM_ELEVATOR",
+    /// The rudder's.
+    JamRudder = "JAM_RUDDER",
+    /// The normal trim of the ailerons does not move; the standby one does.
+    TrimAileron = "TRIM_AILERON",
+    /// That of the elevators.
+    TrimElevator = "TRIM_ELEVATOR",
+    /// The rudder's trim, which has no standby one.
+    TrimRudder = "TRIM_RUDDER",
+    /// The right elevator's trim tab stands still.
+    TrimAsymmetry = "TRIM_ELEV_ASYM",
+    /// The elevator's trim keeps the speed it has: fast under 200 kt, slow above.
+    TrimSpeed = "TRIM_SPEED",
+    /// The left roll spoiler runs out.
+    SpoilerRuns1 = "SPOILER_RUN_LH",
+    /// The right one.
+    SpoilerRuns2 = "SPOILER_RUN_RH",
+    /// The left roll spoiler stands still.
+    SpoilerJam1 = "SPOILER_JAM_LH",
+    /// The right one.
+    SpoilerJam2 = "SPOILER_JAM_RH",
+    /// The left vane for the angle of attack.
+    Vane1 = "AOA_LH",
+    /// The right one.
+    Vane2 = "AOA_RH",
+    /// The captain's stick shaker.
+    Shaker1 = "SHAKER_LH",
+    /// The first officer's.
+    Shaker2 = "SHAKER_RH",
+    /// The stick pusher.
+    Pusher = "PUSHER",
 }
 
 /// The failures present now.

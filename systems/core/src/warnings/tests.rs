@@ -22,7 +22,8 @@ fn still() -> Inputs {
     let configuration =
         Configuration { trim: 7.5, condition: [100.0; 2], parked: false, autofeather: true, test: false };
     let gear = gear::Gear { down: true, ..Default::default() };
-    let stall = stall::Inputs { powered: [true; 2], pusher: true, ..Default::default() };
+    let stall =
+        stall::Inputs { powered: [true; 2], shakers: [true; 2], button: true, pusher: true, ..Default::default() };
     Inputs { flight, panel: true, tones: true, configuration, gear, stall, ..Default::default() }
 }
 

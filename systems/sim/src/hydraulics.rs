@@ -42,6 +42,8 @@ pub struct Link {
     since: f64,
     /// The angle of the nose wheel that the simulator starts with; 0 before it is read.
     angle: f64,
+    /// Percent up of both ailerons when `controls.rs` knows it better than the simulator.
+    pub ailerons: Option<[f64; 2]>,
     /// The module holds the brakes for the lever at MAX, or has let the simulator's parking brake go.
     pressing: bool,
     let_go: bool,
@@ -61,6 +63,7 @@ impl Link {
             stands: false,
             since: 0.0,
             angle: 0.0,
+            ailerons: None,
             pressing: false,
             let_go: false,
         }
@@ -68,7 +71,8 @@ impl Link {
 
     /// Makes the steps, tells the results and corrects the simulator.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, electrics: &Electrics, pulled: &Pulled, faults: Faults) {
-        let inputs = self.reads.inputs(vars, self.pressing, f64::from(due) * STEP);
+        let mut inputs = self.reads.inputs(vars, self.pressing, f64::from(due) * STEP);
+        inputs.ailerons = self.ailerons.unwrap_or(inputs.ailerons);
         let supply = Supply::of(electrics, pulled);
         self.stands = inputs.on_ground;
         self.follow(vars);
@@ -86,6 +90,16 @@ impl Link {
         self.now = Some(now);
         self.since = 0.0;
         self.hold(vars, 0.0);
+    }
+
+    /// How far out both roll spoilers are, percent.
+    pub fn spoilers(&self) -> [f64; 2] {
+        self.now.as_ref().map_or([0.0; 2], |now| now.spoilers.map(|at| at / flaps::SPOILER * 100.0))
+    }
+
+    /// Amperes that the standby pump's motor takes from the electrics.
+    pub fn draws(&self) -> f64 {
+        self.now.as_ref().map_or(0.0, |now| now.pumps.draws(now.line.psi()))
     }
 
     /// Looks where the simulator's gear and flaps are, and lets ours jump with them. A leg that folds on the ground is no
@@ -121,8 +135,9 @@ impl Link {
     /// The simulator brakes by the pedals and by its parking brake. The lever at MAX brakes too, which it does not know.
     fn brakes(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
         let max = inputs.brake == 1;
-        let (press, limit) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limit());
-        for pedal in self.reads.outside.pedals.into_iter().flatten() {
+        let (press, limits) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limits());
+        for (pedal, limit) in self.reads.outside.pedals.into_iter().zip(limits) {
+            let Some(pedal) = pedal else { continue };
             let at = vars.given_value(pedal);
             let want = if max || self.pressing { press } else { at.min(limit) };
             if (at - want).abs() > 0.01 {

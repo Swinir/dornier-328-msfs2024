@@ -1,7 +1,7 @@
 /** The messages of the hydraulics, the gear and the brakes: AOM volume 2, PDF pages 327, 400 to 402, 707 and 708. Our
  * systems work out the conditions with their times (systems/core/src/hydraulics/notes.rs); where they do not run,
  * some are estimated from the switches. */
-import { BURNT, flapsApart, HOT, told } from "../kit/hydraulics.ts";
+import { brakes, BURNT, flapsApart, hot, told } from "../kit/hydraulics.ts";
 import { ALTERNATING } from "./holds.ts";
 import { on, type Message } from "./message.ts";
 import { type Plane, RUNS } from "./plane.ts";
@@ -10,7 +10,6 @@ import type { Side } from "./sources.ts";
 const down = (plane: Plane) => Math.max(plane.gearLeft, plane.gearRight) > 99;
 const powered = (one: Side) => one.np >= RUNS && !on(one.alternatorOff);
 const apart = (plane: Plane) => flapsApart(plane, plane.flapLeft, plane.flapRight);
-const hottest = (plane: Plane) => Math.max(plane.brake1, plane.brake2);
 
 export const HYDRAULIC_CAUTIONS: readonly Message[] = [
   { words: "FLAP ASYM", held: "12", page: 652, when: apart },
@@ -34,15 +33,19 @@ export const HYDRAULIC_CAUTIONS: readonly Message[] = [
   { words: "NORM BRK PRSS LOW", held: "2", page: 402, when: plane => on(plane.hydBrakesLow) },
   { words: "PROXI SYSTEM", held: "123", page: 402, when: plane => plane.hydProxi > 1.5 },
   { words: "ANTI SKID FAIL", held: "12", page: 707, when: plane => on(plane.skidFail) && down(plane) },
-  { words: "BRK MAINT", held: "23", page: 707, when: plane => hottest(plane) > BURNT },
-  { words: "BRK TEMP HIGH", held: "", page: 707, when: plane => hottest(plane) >= HOT },
+  { words: "BRK MAINT", held: "23", page: 707, 
+    when: plane => brakes(plane).some(({ heat, dead }) => !dead && heat > BURNT) },
+  { words: "BRK TEMP HIGH", held: "", page: 707, when: plane => brakes(plane).some(hot) },
   { words: "GEAR UPLOCK FAIL", held: "3", page: 707, when: plane => on(plane.uplockFail) },
+  { words: "NWS BYPASS FAIL", held: "12", page: 707, when: plane => on(plane.bypassFail) },
   { words: "NWS FAIL", held: "12", page: 707, when: plane => on(plane.steeringFail) },
+  { words: "NWS PWR UP FAIL", held: "23", page: 707, when: plane => on(plane.steeringStart) },
 ];
 
 export const HYDRAULIC_ADVISORIES: readonly Message[] = [
   { words: "ANTI SKID INOP", held: "12", page: 707,
     when: plane => (told(plane) ? on(plane.skidInop) : on(plane.skidOff)) && down(plane) },
+  { words: "BRK TEMP INOP", held: "23", page: 707, when: plane => brakes(plane).some(({ dead }) => dead) },
   { words: "NWS INOP", held: "12", page: 707, when: plane => on(plane.steeringOff) },
   { words: "PROXI HYD SINGLE", held: "123", page: 400, when: plane => Math.round(plane.hydProxi) === 1 },
   { words: "HYD MAIN PMP INOP", held: "123", page: 402,

@@ -281,7 +281,7 @@ test("the cautions of the second engine page, and MSG that flashes until it is o
   unit.press("R3");
   const lit = () => new Set(Array.from({ length: 10 }, () => page().message));
   assert.deepEqual([...lit()], [false]);
-  unit.set({ vaneFed1: 0, vaneFed2: 0, rudderFed: 0, ias: 150 });
+  unit.set({ vaneFed1: 0, vaneFail2: 1, rudderFed: 0, ias: 150 });
   assert.deepEqual(page().cautions, ["L AOA FAIL", "R AOA FAIL", "RUDDER LIMITED"]);
   assert.equal(lit().size, 2);
   unit.press("L6");

@@ -61,6 +61,8 @@ pub struct Inputs {
     pub on_ground: bool,
     /// Knots.
     pub airspeed: f64,
+    /// Knots over the ground.
+    pub rolling: f64,
     /// Degrees Celsius outside.
     pub outside: f64,
 }

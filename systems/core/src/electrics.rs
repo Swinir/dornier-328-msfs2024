@@ -163,6 +163,8 @@ impl Electrics {
         for (bus, amps) in loads::LOADS {
             net.load(bus as usize, amps, loads::AT);
         }
+        let motor = MAIN[usize::from(self.volts[MAIN[1] as usize] > self.volts[MAIN[0] as usize])];
+        net.load(motor as usize, inputs.motor, loads::AT);
         breakers::load(net, &inputs.pulled, inputs.unit.on);
         places.inverters = flows::inverters(&self.ac, breakers::inverted(&inputs.pulled));
         for (i, bus) in INVERTERS.into_iter().enumerate() {

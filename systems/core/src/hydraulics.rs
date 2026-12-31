@@ -9,6 +9,7 @@ use crate::faults::{Fault, Faults};
 pub mod brakes;
 pub mod flaps;
 pub mod gear;
+pub mod heat;
 pub mod inputs;
 pub mod levels;
 pub mod notes;
@@ -18,6 +19,7 @@ pub mod supply;
 use brakes::Brakes;
 use flaps::Flaps;
 use gear::Gear;
+use heat::Heat;
 pub use inputs::{Inputs, Priority, Standby};
 use levels::Levels;
 use notes::Notes;
@@ -104,6 +106,7 @@ impl Hydraulics {
         let mut new = Hydraulics { heat: inputs.outside, hand: inputs.hand, ..Default::default() };
         new.gear.at = gear;
         new.flaps.at = flaps;
+        new.brakes.heat = Heat::cold(inputs.outside);
         new.brakes.pulled = f64::from(inputs.brake.min(1));
         new
     }
@@ -133,9 +136,10 @@ impl Hydraulics {
         self.levels.main += self.main.take(gear);
         let line = (&mut self.main, self.sensing);
         self.brakes.step((inputs, supply, faults), line, &mut self.levels, charge, seconds);
+        self.brakes.warm(inputs, [self.gear.at[1], self.gear.at[2]], seconds);
         let normal = [psi, felt].map(|psi| if self.roll_only { 0.0 } else { psi });
         let flaps = self.flaps.step(inputs, supply.flaps, normal, faults, seconds);
-        let spoilers = flaps::spoil(&mut self.spoilers, inputs.ailerons, psi, seconds);
+        let spoilers = flaps::spoil(&mut self.spoilers, inputs.ailerons, psi, faults, seconds);
         self.settle((flaps, spoilers), faults, seconds);
 
         let warmer = match (self.pumps.turning(), psi > CONTROL) {
