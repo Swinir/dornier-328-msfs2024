@@ -21,7 +21,6 @@ pub struct Reads {
     propeller: Pair<Option<Given>>,
     ground: Option<Given>,
     outside: Option<Given>,
-    unit: Option<Given>,
     fire: Pair<Own>,
     extra_off: Pair<Own>,
     alternator_off: Pair<Own>,
@@ -64,7 +63,6 @@ impl Reads {
         Reads {
             ground: vars.given("SIM ON GROUND", "bool", None),
             outside: vars.given("AMBIENT TEMPERATURE", "celsius", None),
-            unit: vars.given("APU SWITCH", "bool", None),
             tie: vars.own("DO328_ELEC_DC_TIE"),
             tie_ac: vars.own("DO328_ELEC_AC_TIE"),
             rectifier: vars.own("DO328_ELEC_TRU"),
@@ -118,7 +116,8 @@ impl Reads {
             speed: self.speed.map(value),
             propeller: self.propeller.map(value),
             outside: value(self.outside),
-            unit: on(self.unit),
+            // apu.rs fills it in
+            unit: Default::default(),
             pulled: self.breakers.iter().filter(|&&(_, own)| lit(own)).map(|&(place, _)| place).collect(),
         }
     }

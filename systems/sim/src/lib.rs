@@ -7,6 +7,7 @@ use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
 mod air;
+mod apu;
 mod cabin;
 mod engines;
 mod fuel;
@@ -41,6 +42,7 @@ struct Running {
     engines: engines::Link,
     fuel: fuel::Link,
     air: air::Link,
+    apu: apu::Link,
     warnings: warnings::Link,
     cabin: cabin::Link,
     trims: trims::Trims,
@@ -65,6 +67,7 @@ impl Running {
             engines: engines::Link::new(vars),
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
+            apu: apu::Link::new(vars),
             warnings: warnings::Link::new(vars),
             cabin: cabin::Link::new(vars),
             trims: trims::Trims::new(vars),
@@ -91,15 +94,20 @@ impl Running {
         self.gust_lock.hold(vars);
         self.resets.step(vars);
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
+        self.fuel.unit = self.apu.flow(&self.electrics);
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         let (feeds, bled) = (self.fuel.feeds(), self.air.bled());
         self.engines.read(vars, &inputs, [0, 1].map(|side| (feeds[side], bled[side])));
+        self.apu.read(vars, &mut inputs, self.fuel.delivers_unit(), self.air.taken_unit());
         for _ in 0..due {
+            self.apu.step(&mut inputs, &self.electrics, faults, STEP);
             self.engines.step(&mut inputs, &self.electrics, faults, STEP);
             self.electrics.step(&inputs, faults, STEP);
         }
         self.hydraulics.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.engines.send(vars, due);
+        self.apu.send(vars, &self.electrics, due);
+        self.air.unit = self.apu.ready();
         self.air.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.writes.send(vars, &self.electrics, &inputs);
         self.tablet.send(vars, &self.electrics, &inputs);

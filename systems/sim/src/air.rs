@@ -29,6 +29,8 @@ const MOST_BLEED: f64 = 0.25;
 
 /// The three systems with their variables.
 pub struct Link {
+    /// The auxiliary power unit has air to give.
+    pub unit: bool,
     now: Found,
     reads: reads::Reads,
     results: Vec<Own>,
@@ -40,6 +42,7 @@ impl Link {
     pub fn new(vars: &mut impl Vars) -> Self {
         let names = results::results(&Found::default());
         Link {
+            unit: false,
             now: Found::default(),
             reads: reads::Reads::new(vars),
             results: names.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
@@ -52,9 +55,15 @@ impl Link {
         self.now.air.bleed.taken.map(|taken| (taken / MOST_BLEED).clamp(0.0, 1.0))
     }
 
+    /// Kilograms a second that are taken from the auxiliary power unit.
+    pub fn taken_unit(&self) -> f64 {
+        self.now.air.bleed.apu_taken
+    }
+
     /// The steps that are due, and what comes of them.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
-        let (air, ice, mut oxygen) = self.reads.inputs(vars);
+        let (mut air, ice, mut oxygen) = self.reads.inputs(vars);
+        air.apu_ready = self.unit;
         let power = Power { electrics: now, pulled };
         for _ in 0..due {
             self.now.air.step(&air, power, faults, STEP);

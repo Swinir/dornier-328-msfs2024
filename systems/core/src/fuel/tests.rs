@@ -165,6 +165,20 @@ fn crossfeed_feeds_both_engines_from_one_side() {
     assert_eq!((scene.now.crossfeed.open, scene.now.runs), (0.0, [false; 2]));
 }
 
+/// AOM volume 1, PDF pages 127 and 178.
+#[test]
+fn the_auxiliary_power_unit_has_its_fuel_from_the_right() {
+    let parked = Scene::parked().run(5.0);
+    assert!(parked.now.delivers_unit(), "AUTO runs the right electric pump");
+    let burns = parked.with(|i| i.unit = 90.0).run(1.0);
+    assert!(burns.now.delivers_unit() && burns.now.unit[0] == 0.0 && (burns.now.unit[1] - 90.0).abs() < 0.1);
+    let off = burns.with(|i| i.automatic[1] = false).run(1.0);
+    assert!(!off.now.delivers_unit() && off.now.unit == [0.0; 2]);
+    // with the crossfeed valve open it comes from the side whose pumps push
+    let across = Scene::cruise().with(|i| (i.crossfeed, i.unit) = (Crossfeed::Right, 90.0)).run(5.0);
+    assert!(across.now.unit[0] > 80.0 && (across.now.unit[0] + across.now.unit[1] - 90.0).abs() < 0.1);
+}
+
 #[test]
 fn a_stuck_or_dead_crossfeed_valve_is_told_after_five_seconds() {
     let mut scene = Scene::cruise();

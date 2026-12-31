@@ -13,16 +13,27 @@ const OHMS: f64 = 0.001;
 /// Amperes it may give for ever; 600 A for two minutes and 800 A for eight seconds are allowed.
 const RATED: f64 = 400.0;
 const MOST: f64 = 800.0;
-/// Percent of the gas generator's speed at which it is connected: 7,380 rpm of 12,000.
-const JOINS: f64 = 61.5;
-/// Percent at which it leaves again. Estimate.
-const LEAVES: f64 = 58.0;
-/// Percent at which the start is over: 5,400 rpm of 12,000, and 45 in the operating manual.
-const STARTED: f64 = 45.0;
-/// As a starter: 1,700 A at 28 V when it stands still, and volts of its own for each percent of speed. The second is an
-/// estimate.
-const STARTER_OHMS: f64 = 28.0 / 1700.0;
-const BACK: f64 = 0.38;
+
+/// What differs between those of the engines and that of the auxiliary power unit.
+#[derive(Debug, Clone, Copy)]
+pub struct Kind {
+    /// Percent of its turbine's speed at which it is connected.
+    pub joins: f64,
+    /// Percent at which it leaves again.
+    pub leaves: f64,
+    /// Percent at which the start is over.
+    pub started: f64,
+    /// Ohms of the starter.
+    pub ohms: f64,
+    /// Volts of its own that a starter has for each percent of speed.
+    pub back: f64,
+    /// The most amperes that it gives.
+    pub most: f64,
+}
+
+/// Connected at 7,380 rpm of 12,000; the start is over at 5,400 rpm, and at 45 percent in the operating manual. The
+/// starter takes 1,700 A at 28 V when it stands still. Where it leaves and its own volts are estimates.
+pub const ENGINE: Kind = Kind { joins: 61.5, leaves: 58.0, started: 45.0, ohms: 28.0 / 1700.0, back: 0.38, most: MOST };
 
 /// One of the two.
 #[derive(Debug, Default, Clone)]
@@ -42,6 +53,8 @@ pub struct Generator {
 /// What it is told, and what has befallen it.
 #[derive(Debug, Clone, Copy)]
 pub struct Orders {
+    /// Which machine it is.
+    pub kind: Kind,
     /// Its button is in and nothing forbids it.
     pub wanted: bool,
     /// The start button's order.
@@ -59,8 +72,9 @@ pub struct Orders {
 impl Generator {
     /// Decides on its relay for the next step.
     pub fn decide(&mut self, orders: Orders, volts: f64, seconds: f64) {
-        self.starting = orders.start && orders.speed < STARTED && !orders.dead;
-        self.fast = orders.speed >= if self.fast { LEAVES } else { JOINS };
+        let kind = orders.kind;
+        self.starting = orders.start && orders.speed < kind.started && !orders.dead;
+        self.fast = orders.speed >= if self.fast { kind.leaves } else { kind.joins };
         if !orders.wanted {
             (self.tripped, self.strain) = (false, 0.0);
         }
@@ -76,10 +90,10 @@ impl Generator {
     pub fn source(&self, at: usize, orders: Orders) -> Option<Source> {
         let nothing = (f64::NEG_INFINITY, f64::INFINITY);
         if self.starting {
-            let take = orders.speed * BACK;
-            return Some(Source { at, give: nothing.0, take, conductance: 1.0 / STARTER_OHMS, most: MOST });
+            let take = orders.speed * orders.kind.back;
+            return Some(Source { at, give: nothing.0, take, conductance: 1.0 / orders.kind.ohms, most: MOST });
         }
         let give = if orders.runaway { RUNAWAY } else { VOLTS };
-        self.online.then_some(Source { at, give, take: nothing.1, conductance: 1.0 / OHMS, most: MOST })
+        self.online.then_some(Source { at, give, take: nothing.1, conductance: 1.0 / OHMS, most: orders.kind.most })
     }
 }

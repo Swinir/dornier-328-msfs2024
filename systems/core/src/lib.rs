@@ -2,6 +2,7 @@
 //!
 //! Nothing here knows the simulator. The same inputs always give the same results.
 pub mod air;
+pub mod apu;
 pub mod cabin_lights;
 pub mod clock;
 pub mod electrics;

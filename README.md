@@ -30,7 +30,7 @@ What is in it:
 - **Screens:** both flight displays, both multi-function displays with eleven system pages, the engine page with its
   messages, the radio units, clocks and standby instruments.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
-  control and crew warnings, worked out part by part in Rust. Parts can fail.
+  control, the APU and crew warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, and how dirty the
   aircraft looks.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
@@ -40,7 +40,6 @@ What does not work yet:
 - **The flight management system.** Its screen shows the sim's flight plan, but nothing can be entered, and the
   autopilot does not follow it. Fly by headings, VORs and the ILS.
 - **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
-- **The APU.** Start from the batteries or from ground power.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **Weather radar and traffic** on the displays.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.

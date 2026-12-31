@@ -230,6 +230,19 @@ class Systems(unittest.TestCase):
         for line, part in named:
             self.assertEqual(config.hashmap("ELECTRICAL", "line." + line)["Connection"], "MainBus," + part)
 
+    def test_the_sim_s_own_unit_can_follow_ours(self):
+        """An auxiliary power unit takes its events only with this section and a circuit of this type."""
+        config = cfg.read(build_systems.MODULE.parents[1] / "config/systems.cfg")
+        code = (ROOT / "systems/sim/src/apu.rs").read_text(encoding="utf-8")
+        line, generator = (re.search(r"const %s: u32 = (\d+);" % name, code).group(1) for name in ("LINE", "GENERATOR"))
+        end = config.hashmap("ELECTRICAL", "line." + line)["Connection"]
+        self.assertEqual(end, config.hashmap("ELECTRICAL", "generator." + generator)["Name"] + ",MainBus")
+        self.assertEqual(config.get("AUXILIARY POWER UNIT", "Available"), "1")
+        starter = config.hashmap("ELECTRICAL", "circuit.33")
+        self.assertEqual(starter["Type"], "CIRCUIT_APU_STARTER")
+        self.assertIn("MainBus," + starter["Name"],
+                      [config.hashmap("ELECTRICAL", "line.%d" % n)["Connection"] for n in range(1, 41)])
+
 
 if __name__ == "__main__":
     unittest.main()

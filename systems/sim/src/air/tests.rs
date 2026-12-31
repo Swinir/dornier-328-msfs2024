@@ -32,8 +32,6 @@ fn cruise() -> Fake {
         ("AMBIENT IN CLOUD", 0.0),
         ("STRUCTURAL ICE PCT", 0.0),
         ("PRESSURIZATION DUMP SWITCH", 0.0),
-        ("BLEED AIR APU", 0.0),
-        ("APU PCT RPM", 0.0),
     ] {
         sim.given.insert(name.into(), value);
     }

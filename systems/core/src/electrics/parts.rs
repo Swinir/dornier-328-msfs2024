@@ -1,6 +1,7 @@
 //! The buses by name, and the switches.
 use super::ac::Rectifier;
 use super::breakers::Pulled;
+use super::unit::Switches;
 
 /// The direct current buses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,8 +55,8 @@ pub struct Inputs {
     pub propeller: [f64; 2],
     /// Degrees Celsius around the batteries.
     pub outside: f64,
-    /// The auxiliary power unit is on.
-    pub unit: bool,
+    /// The auxiliary power unit.
+    pub unit: Switches,
     /// The circuit breakers that are out.
     pub pulled: Pulled,
 }

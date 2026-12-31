@@ -7,7 +7,7 @@ use crate::vars::{Given, Own, Vars};
 
 /// Our switches, `L:DO328_<NAME>`: parked, ready on the runway, in the air. The cockpit leaves them to us: `placed` in
 /// `data/cockpit-controls.json`.
-pub const PLACES: [(&str, [f64; 3]); 17] = [
+pub const PLACES: [(&str, [f64; 3]); 20] = [
     ("NWS", [1.0, 0.0, 0.0]),
     ("ANTI_SKID", [1.0, 0.0, 0.0]),
     ("AIR_PACK_LH", [1.0, 0.0, 0.0]),
@@ -15,6 +15,10 @@ pub const PLACES: [(&str, [f64; 3]); 17] = [
     // the right one stays on for the APU, which has its fuel from there
     ("FUEL_ELPMP_AUTO_LH", [1.0, 0.0, 0.0]),
     ("FUEL_ELPMP_AUTO_RH", [0.0, 0.0, 0.0]),
+    // all of the APU is off, its generator too, until the crew has started it
+    ("APU_MASTER", [0.0; 3]),
+    ("ELEC_GEN_APU", [1.0; 3]),
+    ("AIR_BLEED_APU", [0.0; 3]),
     ("HYD_STBY_PUMP", [0.0, 1.0, 1.0]),
     ("EMERGENCY_LIGHTS", [0.0, 1.0, 1.0]),
     // ON before the start; AUTO in the air is an estimate

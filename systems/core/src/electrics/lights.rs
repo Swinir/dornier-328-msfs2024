@@ -30,6 +30,9 @@ pub struct Lights {
     pub tie_ac_open: bool,
     pub inverter_fail: [bool; 2],
     pub inverter_off: [bool; 2],
+    /// GEN-APU.
+    pub unit_fail: bool,
+    pub unit_off: bool,
 }
 
 impl Electrics {
@@ -41,6 +44,7 @@ impl Electrics {
             let gone = !inputs.on_ground && !self.generators[i].online && !relays.external;
             inputs.generator[i] && (self.generators[i].tripped || gone)
         });
+        let unit_fail = inputs.unit.generator && self.unit.generator.tripped;
         Lights {
             generator_fail,
             // lit until the line relay closes, so on the ground before the start too
@@ -69,6 +73,9 @@ impl Electrics {
             tie_ac_open: !ac.tie,
             inverter_fail: [0, 1].map(|i| inputs.inverter[i] && !ac.inverters[i]),
             inverter_off: inputs.inverter.map(|button| !button),
+            unit_fail,
+            // as those of the engines: estimate
+            unit_off: !self.unit.generator.online && !unit_fail,
         }
     }
 }

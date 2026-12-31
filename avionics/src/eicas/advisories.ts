@@ -2,12 +2,12 @@
 import { HYDRAULIC_ADVISORIES } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { AIR_ADVISORIES } from "./messages_air.ts";
+import { APU_ADVISORIES } from "./messages_apu.ts";
 
 
 export const ADVISORIES: readonly Message[] = [
   { words: "AUTOFEATHER ARM", held: "", page: 679, when: plane => on(plane.autofeather) },
-  { words: "APU START/STOP", held: "", page: 679,                          // while it speeds up or down: estimate
-    when: plane => on(plane.apu) ? plane.apuSpeed < 95 : plane.apuSpeed > 5 },
+  ...APU_ADVISORIES,
   { words: "P-BRK ON", held: "2", page: 708, when: plane => on(plane.parkingBrake) && !on(plane.wrongBrake) },
   // autopilot, PDF page 154
   { words: "AP OFF-YD/FD AVAIL", held: "", page: 154,

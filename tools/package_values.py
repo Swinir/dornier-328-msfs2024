@@ -194,6 +194,7 @@ VALUES = {
     "full_fuel_flow": (lambda g: g("engine.sfc_takeoff") * g("engine.takeoff_power") / 0.45359237,
                        "the data sheet's consumption is a straight line through a table for the PW119C"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),
+    "apu_generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.apu_generator_current") / 1000, None),
 }
 for _name, (_key, _share) in TANKS.items():
     VALUES["%s_gal" % _name] = (lambda g, key=_key: g(key) / g("fuel.density") / 3.785411784, None)

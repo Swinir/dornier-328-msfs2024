@@ -235,6 +235,26 @@ faults! {
     ServoElevator = "AP_SERVO_ELEV",
     /// The yaw damper's servo.
     ServoRudder = "YD_SERVO",
+    /// The auxiliary power unit has no oil pressure.
+    ApuOil = "APU_OIL",
+    /// Its governor lets it run too fast.
+    ApuGovernor = "APU_OVERSPEED",
+    /// It gets too much fuel at its start.
+    ApuHotStart = "APU_HOT_START",
+    /// Its fuel does not catch fire.
+    ApuNoLight = "APU_NO_LIGHT",
+    /// There is a fire round it.
+    ApuFire = "APU_FIRE",
+    /// Its fuel shut-off valve stays where it is.
+    ApuFuelValve = "FUEL_SOV_APU",
+    /// Its generator gives nothing.
+    ApuGenerator = "GEN_APU",
+    /// Its generator runs hot.
+    ApuGeneratorHeat = "GEN_APU_HOT",
+    /// Its bleed valve stays where it is.
+    ApuBleedValve = "BLEED_SOV_APU",
+    /// Its bleed air duct leaks.
+    ApuBleedLeak = "BLEED_LEAK_APU",
 }
 
 /// The failures present now.

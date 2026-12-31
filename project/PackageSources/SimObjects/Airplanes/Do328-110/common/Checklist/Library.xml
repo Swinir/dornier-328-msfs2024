@@ -399,7 +399,7 @@
       <CheckpointDesc SubjectTT="BLEED APU" ExpectationTT="OFF"/>
       <Test>
         <TestValue>
-          <Val Code="(A:BLEED AIR APU, bool) 0 =="/>
+          <Val Code="(L:DO328_AIR_BLEED_APU) 0 =="/>
         </TestValue>
       </Test>
     </Checkpoint>
