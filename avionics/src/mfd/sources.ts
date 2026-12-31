@@ -5,6 +5,7 @@ import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
+import { LIMITER } from "../kit/limiter.ts";
 import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 
@@ -88,6 +89,8 @@ const ENGINES = {
   chosen: ["L:DO328_FUEL_PRESEL_KG", "number"],
   ...sides("jetOff", "FUEL_JETPMP"), crossFeed: ["L:DO328_FUEL_XFEED", "number"],        // 0 LH, 1 OFF, 2 RH
   apu: ["APU SWITCH", "bool"],
+  // what the EICAS menu has chosen: eicas/refs.ts
+  rating: ["L:DO328_REF_RATING", "number"], torqueAsked: ["L:DO328_REF_TORQUE", "number"],
   // ours, sent by the FUEL SET menu and shared by both screens: see menu.ts
   ...sides("usedFrom", "FUEL_USED_FROM"), ...sides("counted", "FUEL_COUNTED"),
   calculated: ["L:DO328_FUEL_CALCULATED", "number"],
@@ -113,7 +116,7 @@ const SURFACES = {
   aileronTrim: ["AILERON TRIM PCT", "percent"], rudderTrim: ["RUDDER TRIM PCT", "percent"],
   elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"], lever: ["FLAPS HANDLE INDEX", "number"],
-  rudderFree: ["L:DO328_RUDDER_LIMIT", "number"], ...SIGNALS,
+  ...LIMITER, ...SIGNALS,
 } as const;
 
 const PRESSURE = {

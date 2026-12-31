@@ -22,6 +22,8 @@ class Memory {
   /** The place we fly to, and when it became so. */
   next = "";
   passed: number | undefined;
+  /** What this unit has tuned: NAV 1 and 2, MHz. */
+  readonly tuned: [number?, number?] = [];
   private readonly keys = new Map<string, Press>();
 
   pressed(now: Now, key: string): boolean {
@@ -35,7 +37,7 @@ function pageOf(now: Now, memory: Memory): Page {
   const { name, sheet, passed, flight } = memory;
   switch (name) {
     case "plan": case "direct": return planPage(now, sheet, name === "direct", passed);
-    case "progress": return progressPage(now, sheet);
+    case "progress": return progressPage(now, sheet, memory.tuned);
     case "perf": case "index": return indexPage(name, sheet);
     case "summary": return summaryPage(flight);
     case "air": return airPage(now);
@@ -97,6 +99,10 @@ export function fms(_side: number) {
         if (!memory.pressed(now, key)) continue;
         const action = pageOf(now, memory).keys[key];
         if (action) send.push(...choose(action, memory));
+      }
+      for (const [name, , hertz] of send) {
+        const radio = /^K:NAV([12])_RADIO_SET_HZ$/.exec(name);
+        if (radio) memory.tuned[Number(radio[1]) - 1] = Number(hertz) / 1e6;
       }
       return { page: pageOf(now, memory), pad: pad.message || pad.entry, alert: pad.message !== "", send };
     },

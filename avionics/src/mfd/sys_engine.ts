@@ -1,6 +1,8 @@
 /** The ENGINE page. AOM volume 2, PDF pages 380 and 591; limits and colours, PDF pages 623 to 636. */
 import type { Colour } from "../kit/colours.ts";
 import { clamp, nearest } from "../kit/numbers.ts";
+import { NL, spool } from "../kit/spool.ts";
+import { ratingOf } from "../eicas/refs.ts";
 import { band, box, line, note, type Parts, tip, value, valve, words } from "./parts.ts";
 import { type Now, on, pair } from "./sources.ts";
 
@@ -9,12 +11,12 @@ export const KILOGRAMS = 0.45359237;                        // in a pound: the c
 export const LOW = 5;
 const XS = [138, 366] as const;
 
-/** The low pressure spool is not simulated: estimate from the high pressure one, which it follows closely. */
-export const spool = (nh: number): number => clamp(nh * 1.35 - 33.3, 0, 110);
-
-/** What the rating allows. Estimate: full torque until the thin or warm air limits it, set so that the manual's own
- * example comes out, 97 % at 13,990 feet and -12 degrees. */
+/** What is chosen on the menu of the EICAS and the torque that belongs to it. While nothing is chosen, an estimate:
+ * full torque until the thin or warm air limits it, set so that the manual's own example comes out, 97 % at 13,990
+ * feet and -12 degrees. */
 export function rating(now: Now): { mode: string; torque: number } {
+  const chosen = ratingOf(now.rating);
+  if (chosen) return { mode: chosen, torque: now.torqueAsked };
   const thin = Math.pow(Math.max(0.1, 1 - clamp(now.altitude, -1000, 40000) * 6.8756e-6), 5.2559);
   const warm = (clamp(now.outside, -80, 60) + 273.15) / 288.15;
   const mode = on(now.ground) || now.lever > 0 && now.vertical > 300 ? "T/O" : now.vertical > 300 ? "CLB" : "CRZ";
@@ -49,7 +51,7 @@ export function engine(now: Now): Parts {
     words("ITT", 240, 142), pair(now, "itt").map((heat, i) => value(heat.toFixed(0), XS[i] - 22, 142, 76, "\u00b0C",
       band(heat, [[800, "white"], [starting[i] ? 950 : 850, "amber"]], "red"))),
     row("NH", 182, "%", nh, 1, [[64, "amber"], [102.7, "white"]], "red"),
-    row("NL", 222, "%", nh.map(spool), 1, [[104, "white"]], "red"),
+    row("NL", 222, "%", nh.map(spool), 1, [[NL.most, "white"]], "red"),
     // the blades are below their finest pitch in flight: estimate for the model's propeller
     pair(now, "blade").map((pitch, i) => runs[i] > 0.5 && pitch < 10 && note("B", XS[i], 262, "white")),
     words("OIL\nTEMP", 240, 306), pair(now, "oilHeat").map((heat, i) => {

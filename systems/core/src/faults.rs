@@ -253,6 +253,12 @@ faults! {
     ServoElevator = "AP_SERVO_ELEV",
     /// The yaw damper's servo.
     ServoRudder = "YD_SERVO",
+    /// The rudder limiter's bolt stops halfway. The screens alone know the limiter: avionics/src/kit/limiter.ts.
+    LimiterDead = "RUDDER_LIMIT",
+    /// Its bolt stays where it is.
+    LimiterStuck = "RUDDER_LIMIT_STUCK",
+    /// A switch that tells whether a door is shut. For the screens alone, too.
+    DoorSwitch = "DOOR_SWITCH",
 }
 
 /// The failures present now.

@@ -58,7 +58,7 @@ function sides(pen: Pen, shown: NavPicture): void {
   pen.text(course.label, LEFT, 545, { ...left, size: 21, colour: course.value.colour });
   say(pen, course.value, LEFT, 573, left);
   pen.text(aside, 176, 573, { ...left, size: 19, colour: "magenta" });
-  if (map) pen.text(map.cursorText, 566, 573, { ...right, size: 19, colour: "cyan" });
+  pen.text(map.cursorText, 566, 573, { ...right, size: 19, colour: "cyan" });
 }
 
 /** The aircraft from its side, its nose to the right, its middle at the origin. */

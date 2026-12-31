@@ -5,7 +5,7 @@ import type { Colour } from "../kit/colours.ts";
 import { clamp, heading } from "../kit/numbers.ts";
 import type { Flight } from "./fms_flight.ts";
 import { Page } from "./fms_page.ts";
-import { clockOf, levelOf, milesOf, type Place, placesOf, spanOf } from "./fms_plan.ts";
+import { activeOf, clockOf, letterOf, levelOf, milesOf, type Place, placesOf, spanOf } from "./fms_plan.ts";
 import type { LineKey, Now } from "./fms_sources.ts";
 
 export const kilos = (value: number): string => String(Math.round(clamp(value, 0, 99999)));
@@ -25,7 +25,7 @@ export function planPage(now: Now, asked: number, direct: boolean, passed: numbe
     if (at === 0) return;
     page.put(row - 1, 1, heading(place.course ?? 0) + "\u00b0", { small: true, colour: "green" });
     page.put(row - 1, 8, `${milesOf(place.miles)} NM`, { small: true, colour: "green" });
-    page.right(row, `---/${levelOf(place.height)}`, { colour: "blue" });
+    page.right(row, `---/${levelOf(place.height)}${letterOf(place.limit)}`, { colour: "blue" });
   });
   if (direct) {
     page.put(2, 8, "DIRECT", { inverse: true }).right(2, "DEST ", { small: true });
@@ -51,8 +51,11 @@ function emptyPlan(page: Page): Page {
   return page.prompt(8, "LINE_L4", "FPL LIST", {}).prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
 }
 
+/** The frequencies that this unit has tuned itself, in MHz. */
+export type Tuned = readonly [number?, number?];
+
 /** The first page: the next place and the last one, what tunes the position, the radios. */
-function progress1(now: Now): Page {
+function progress1(now: Now, tuned: Tuned): Page {
   const page = new Page("PROGRESS", 1, 3), places = placesOf(now), burn = now.flow1 + now.flow2;
   page.put(2, 1, "TO", { small: true }).put(2, 7, "DIST", { small: true }).put(2, 13, "ETE", { small: true })
     .right(2, "FUEL", { small: true }).put(4, 1, "DEST", { small: true });
@@ -66,10 +69,15 @@ function progress1(now: Now): Page {
   line(3, places[1], "magenta");
   line(5, places.length > 2 ? places[places.length - 1] : places[1], "green");
   page.put(6, 1, "GPS", { small: true, colour: "green" }).right(6, "1 LRN USED", { small: true, colour: "green" });
-  const radio = (there: number, ident: string, mhz: number) => there > 0.5 && mhz > 100 && mhz < 1000
-    ? `${ident.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4)} ${mhz.toFixed(2)}`.trim() : "---.--";
-  page.put(7, 0, radio(now.navThere1, now.ident1, now.nav1), { colour: "green" });
-  page.right(7, radio(now.navThere2, now.ident2, now.nav2), { colour: "green" });
+  // the letter says who tunes: M by hand here, R on a radio management unit (issue #41); by itself it tunes none
+  const radio = (there: number, ident: string, mhz: number, mine?: number) => {
+    if (!(there > 0.5 && mhz > 100 && mhz < 1000)) return "---.--";
+    const name = ident.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+    return `${name && name.length < 4 ? name + " " : name}${mhz.toFixed(2)}${mine === undefined
+      || Math.abs(mine - mhz) > 0.005 ? "R" : "M"}`;
+  };
+  page.put(7, 0, radio(now.navThere1, now.ident1, now.nav1, tuned[0]), { colour: "green" });
+  page.right(7, radio(now.navThere2, now.ident2, now.nav2, tuned[1]), { colour: "green" });
   page.put(8, 7, "<-SELECT->", { small: true });
   return page.prompt(8, "LINE_L4", "NAV 1", { go: "tune" }).prompt(8, "LINE_R4", "NAV 2", { go: "tune" });
 }
@@ -96,16 +104,16 @@ function progress2(now: Now): Page {
   return page.prompt(8, "LINE_L4", "AIR DATA", { go: "air" }).prompt(8, "LINE_R4", "FLT SUM", { go: "summary" });
 }
 
-/** The third page: where we are beside the track. Its layout is not in the manual: an estimate. */
+/** The third page: how far we are beside the leg, and the offset that the pilot may enter at the first right key (issue
+ * #41). The simulator's GPS flies no offset, so none is taken. The words are an estimate. */
 function progress3(now: Now): Page {
-  const page = new Page("PROGRESS", 3, 3), aside = clamp(now.aside, -99, 99);
-  page.label(2, "TRACK", "GS").put(3, 0, heading(now.course) + "\u00b0", { colour: "green" });
-  page.right(3, String(Math.round(clamp(now.speed, 0, 999))), { colour: "green" });
-  page.label(4, "CROSS TRACK", "WIND");
-  const side = Math.abs(aside) < 0.05 ? "" : aside > 0 ? "R" : "L";
-  page.put(5, 0, `${side}${Math.abs(aside).toFixed(1)}NM`, { colour: "green" });
-  page.right(5, windOf(now), { colour: "blue" });
-  page.label(6, "POSITION").put(7, 0, placeOf(now), { colour: "green" });
+  const page = new Page("PROGRESS", 3, 3), aside = activeOf(now)?.aside;
+  page.label(2, "CROSS TRACK", "LAT OFFSET");
+  const side = aside === undefined || Math.abs(aside) < 0.05 ? "" : aside > 0 ? "R" : "L";
+  page.put(3, 0, aside === undefined ? "---" : `${side}${Math.abs(clamp(aside, -99, 99)).toFixed(1)}NM`,
+    { colour: "green" });
+  page.right(3, "---", { colour: "green" });
+  page.keys.LINE_R1 = {};
   return page.prompt(8, "LINE_L4", "POS SENSORS", { go: "sensors" })
     .prompt(8, "LINE_R4", "FLT SUM", { go: "summary" });
 }
@@ -123,8 +131,8 @@ export function placeOf(now: Now): string {
   return `${write(now.lat, 2, "NS")} ${write(now.lon, 3, "EW")}`;
 }
 
-export const progressPage = (now: Now, sheet: number): Page =>
-  [progress1, progress2, progress3][clamp(sheet, 1, 3) - 1](now);
+export const progressPage = (now: Now, sheet: number, tuned: Tuned = []): Page =>
+  [progress1, progress2, progress3][clamp(sheet, 1, 3) - 1](now, tuned);
 
 /** What the flight took. The averages are over the time in the air. */
 export function summaryPage(flight: Flight): Page {

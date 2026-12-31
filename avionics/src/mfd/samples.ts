@@ -2,6 +2,7 @@
  * waypoints and the flight are invented. */
 import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
+import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
 import type { Now } from "./sources.ts";
 
@@ -38,6 +39,7 @@ const ENGINES = {
   ...twice("filter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
   ...twice("pumpAcross", 0), ...twice("jetFail", 0), ...twice("jetAcross", 0), ...twice("tankHeat", -10),
   ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0,
+  rating: 0, torqueAsked: 0,
   ...twice("usedFrom", 0), ...twice("counted", 0), calculated: 0,
 };
 const POWER = {
@@ -49,7 +51,7 @@ const POWER = {
 const SYSTEMS = {
   ...SILENT, ...SILENT_ONE, ...SILENT_PAIRS,
   elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 15, ...SIGNALLED,
-  ...twice("flap", 0), lever: 0, rudderFree: 0,
+  ...twice("flap", 0), lever: 0, ...LIMITING,
   ...twice("brake", 40, 42), parking: 0, skidOff: 0, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
   ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,
   cockpitKnob: 45, high: 0, cabinAltitude: 5200, cabinRate: 0, cabinPressure: 6.2, pressureManual: 0, oxygenOff: 0,

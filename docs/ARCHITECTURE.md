@@ -263,7 +263,8 @@ with the 3D panels and the screens.
 
 A dead bus or a pulled circuit breaker of ours darkens the
 screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the panels (`systems/sim/src/supplies.rs`).
-A trim whose signal has no power loses its pointer (`avionics/src/kit/trim.ts`), and a wiper stops
+A trim whose signal has no power loses its pointer (`avionics/src/kit/trim.ts`), a rudder limiter without power stays
+as it is (`avionics/src/kit/limiter.ts`), and a wiper stops
 (`data/model-behaviours.json`).
 For the lights that shine on something the module opens their line in the sim's own electrics with the event
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
@@ -420,7 +421,7 @@ What other systems get and give:
 | `speed` in the inputs of `systems/core/src/air.rs` and `systems/core/src/ice.rs` | Percent of each gas generator's speed. `bleed::ports` makes pressure and heat of both bleed ports from it, until engine control gives them. |
 | `apu_speed` | The sim's auxiliary power unit, until ours is there. |
 | `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
-| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen. |
+| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen, and NO VALID LAND ELEV goes. After a loss of power the window shows them again. |
 
 `systems/sim/src/air/results.rs` lists every variable that they write. The screens read them through
 `avionics/src/kit/air.ts`; while the module does not run, they estimate from the switches as before.
@@ -471,7 +472,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts`, `planned.ts`, `facilities.ts` and `geo.ts` (the flight plan, see below), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
@@ -482,6 +483,47 @@ picture on a canvas. So the first is tested without a sim or a browser. `sim.ts`
 values a screen lists in `sources`, calls `step` and `draw`, sends what `step` asks for, dims the picture by the
 cockpit's knob and leaves the glass dark without supply. A variable that our systems write may name others that are read
 while they do not run.
+
+**The flight plan** comes from the sim, for the maps and the flight management unit. `kit/route.ts` asks every five
+seconds, first for the route of the 2024 sim's flight bag (`GET_EFB_ROUTE` of `JS_LISTENER_PLANNEDROUTE`), and when that
+gives nothing the older `GET_FLIGHTPLAN`. The first one has names only, so `kit/planned.ts` works out the places of its
+procedures, airways and approach from the sim's navigation data (`kit/facilities.ts`). Whatever goes wrong there leaves
+the map without legs, and nothing else. Two variables a screen say which source answered:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_ROUTE_SOURCE_MFD_1`, `_MFD_2`, `_FMS_1` | 1 the flight bag's route, 2 the older call, 0 neither. |
+| `L:DO328_ROUTE_PLACES_MFD_1`, `_MFD_2`, `_FMS_1` | How many places the plan has. |
+
+The page's console has the same in a line, `DO328 MFD_1 flight plan: GET_EFB_ROUTE, 12 places`, when it changes. The
+legs are magenta on the arc, the compass rose and the north-up plan. The manual has none on the rose: that is our wish.
+When the sim's GPS does not fly the route, the maps and the flight management unit take the leg nearest to the aircraft
+as the active one (`nearest` in `kit/route.ts`).
+
+**The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
+say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, so they are
+not in `faults.rs` and the tablet does not list them. Set them to 1 by hand:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_FAIL_RUDDER_LIMIT_STUCK` | The limiter stays as it is: amber words below 155 or above 160 knots. |
+| `L:DO328_FAIL_RUDDER_LIMIT` | It stops halfway: RUDDER LIMIT FAIL. |
+| `L:DO328_FAIL_DOOR_SWITCH` | The switch of a door is broken: DOOR SWITCH FAIL, once airborne. |
+
+**The reference data** chosen on the EICAS menu (`eicas/refs.ts`) goes to the other screens by variables, beside the
+speeds (`L:DO328_V1` and so on). The flight displays colour their speed bugs by them:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_REF_RATING` | The part of the flight: 0 none, 1 take-off, 2 climb, 3 cruise, 4 landing, 5 single engine. |
+| `L:DO328_REF_FLAPS` | The flaps chosen for the take-off or the landing in degrees, else 0. |
+| `L:DO328_REF_TORQUE` | The torque it asks for in percent, 0 for none. |
+
+**The radio management units** both show NAV 1, ADF 1 and heading 1 on their navigation page, as the manual has it. What
+one of them watches on any page stands in `small/rmu_watch.ts`: the engine colours and cautions, and whether the EICAS
+is dark, for then unit 2 shows the engines by itself. How each shows the traffic is for the map of its own side:
+`L:DO328_TCAS_VIEW_1` and `_2` (0 normal, 1 above, 2 below), `L:DO328_TCAS_ABSOLUTE_1` and `_2` (1 for flight levels).
+No map reads them yet.
 
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the

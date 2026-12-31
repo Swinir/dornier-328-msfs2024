@@ -1,6 +1,7 @@
 /** What the primary flight display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
  * L:DO328_... are held by the model's knobs and keys, data/cockpit-controls.json. */
 import type { Values } from "../kit/display.ts";
+import { result, tank } from "../kit/fuel.ts";
 import { GUIDES, guided } from "../kit/supply.ts";
 
 /** One variable for each of the two radios, sides or altimeters: cdi1 and cdi2 for "NAV CDI". */
@@ -13,8 +14,10 @@ function both<const K extends string, const U extends string>(key: K, name: stri
 const SPEEDS = {
   v1: ["L:DO328_V1", "number"], vr: ["L:DO328_VR", "number"], v2: ["L:DO328_V2", "number"],
   vfsc: ["L:DO328_VFSC", "number"], vsec: ["L:DO328_VSEC", "number"], vcl: ["L:DO328_VCL", "number"],
-  vc: ["L:DO328_VC", "number"], vlr: ["L:DO328_VLRNG", "number"], ve: ["L:DO328_VE", "number"],
+  vc: ["L:DO328_VC", "number"], vlr: ["L:DO328_VLRNG", "number"], ve: ["L:DO328_VSTD", "number"],
   vref: ["L:DO328_VREF", "number"], vflo: ["L:DO328_VFLO", "number"],
+  // the part of the flight that is chosen there, and the flaps that belong to it: eicas/refs.ts
+  rating: ["L:DO328_REF_RATING", "number"], flapsWanted: ["L:DO328_REF_FLAPS", "number"],
 } as const;
 
 const GUIDANCE = {
@@ -56,6 +59,10 @@ const FLIGHT = {
   alpha: ["INCIDENCE ALPHA", "degrees"], stall: ["STALL ALPHA", "degrees"],
   flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   marker: ["MARKER BEACON STATE", "enum"],
+  // either radio altimeter: AOM volume 2, PDF page 290, and the places of systems/core/src/electrics/breakers.rs
+  radioFed: ["ESS:B18 NON_ESS_1:WALL_L_G9 NON_ESS_2:WALL_R_P5", "supply"],
+  feeder1: tank("feeder", 1, "pounds"), feeder2: tank("feeder", 2, "pounds"),
+  lowFail1: result("LOW_#_FAIL", 1), lowFail2: result("LOW_#_FAIL", 2),
   failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"], failPitot: ["PARTIAL PANEL PITOT", "enum"],
   failAltitude: ["PARTIAL PANEL ALTIMETER", "enum"], failVertical: ["PARTIAL PANEL VERTICAL VELOCITY", "enum"],
   failAttitude: ["PARTIAL PANEL ATTITUDE", "enum"], failHeading: ["PARTIAL PANEL HEADING", "enum"],

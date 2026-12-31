@@ -1,6 +1,6 @@
 /** Places on the round earth as places on the flat map. */
-import { circle, clamp } from "../kit/numbers.ts";
-import { polar } from "../kit/pen.ts";
+import { circle, clamp } from "./numbers.ts";
+import { polar } from "./pen.ts";
 
 export interface Spot { readonly lat: number; readonly lon: number }
 const TURN = Math.PI / 180;

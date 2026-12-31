@@ -1,7 +1,7 @@
 /** The messages of the hydraulics, the gear and the brakes: AOM volume 2, PDF pages 327, 400 to 402, 707 and 708. Our
  * systems work out the conditions with their times (systems/core/src/hydraulics/notes.rs); where they do not run,
  * some are estimated from the switches. */
-import { BURNT, HOT, told } from "../kit/hydraulics.ts";
+import { BURNT, flapsApart, HOT, told } from "../kit/hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { type Plane, RUNS } from "./plane.ts";
 import type { Side } from "./sources.ts";
@@ -11,12 +11,13 @@ const ALTERNATING = 98;
 const down = (plane: Plane) => Math.max(plane.gearLeft, plane.gearRight) > 99;
 const standing = (plane: Plane) => on(plane.ground) && plane.stopped;
 const powered = (one: Side) => one.np >= RUNS && !on(one.alternatorOff);
+const apart = (plane: Plane) => flapsApart(plane, plane.flapLeft, plane.flapRight);
 const hottest = (plane: Plane) => Math.max(plane.brake1, plane.brake2);
 
 export const HYDRAULIC_CAUTIONS: readonly Message[] = [
-  { words: "FLAP ASYM", held: "12", page: 327,
-    when: plane => on(plane.flapApart) || Math.abs(plane.flapLeft - plane.flapRight) > 3 },
-  { words: "FLAP CTRL FAIL", held: "12", page: 327, when: plane => on(plane.flapFail) && !on(plane.flapApart) },
+  { words: "FLAP ASYM", held: "12", page: 652, when: apart },
+  // it comes with FLAP ASYM too: page 652, and the quick reference handbook, page 121
+  { words: "FLAP CTRL FAIL", held: "12", page: 327, when: plane => on(plane.flapFail) || apart(plane) },
   { words: "E/P-BRK ACCU PRSS", held: "2", page: 400, when: plane => on(plane.hydAccuLow) },
   { words: "HANDPMP COVER OPEN", held: "23", page: 400, when: plane => on(plane.hydCover) },
   { words: "HYD AUX QTY FAIL", held: "123", page: 400, when: plane => on(plane.hydAuxFail) },

@@ -24,11 +24,32 @@ const seen = (text: string, page: Page, more: Partial<Now> = {}, sample: keyof t
 
 test("FLIGHT CONTROL: rudder limiter and flaps", () => {
   assert.equal(seen("RUDDER LIMITED", "FLIGHT CONTROL", { ias: 170 }), "cyan");
-  assert.equal(seen("RUDDER LIMITED", "FLIGHT CONTROL", { ias: 150 }), undefined);
-  assert.equal(seen("RUDDER NOT LIMITED", "FLIGHT CONTROL", { ias: 170, rudderFree: 1 }), "amber");
+  assert.equal(seen("RUDDER NOT LIMITED", "FLIGHT CONTROL", { ias: 150 }), "cyan");
+  assert.equal(seen("RUDDER NOT LIMITED", "FLIGHT CONTROL", { ias: 170, rudderFree: 1 }), undefined);
+  assert.equal(seen("RUDDER MAN UNLIMIT", "FLIGHT CONTROL", { ias: 170, rudderFree: 1 }), "cyan");
+  assert.equal(seen("RUDDER LIMIT FAIL", "FLIGHT CONTROL", { rudderBroken: 1 }), "amber");
   assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 8, flap2: 12 }), "amber");
-  assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 12, flap2: 12 }), undefined);
+  assert.equal(seen("FLAP CTRL FAIL", "FLIGHT CONTROL", { flap1: 8, flap2: 12 }), "amber");
+  assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 8.6, flap2: 12 }), undefined);
   assert.equal(seen("12", "FLIGHT CONTROL", { flap1: 12, flap2: 12, lever: 1 }), "white");
+});
+
+test("FLIGHT CONTROL: the limiter remembers while another page is open", () => {
+  const chosen = choices("FUEL");
+  const look = (more: Partial<Now>) => flat(system({ ...SAMPLES.map, ...more }, chosen) ?? []);
+  look({ ias: 170 });
+  look({ ias: 170, rudderFed: 0 });
+  look({ ias: 140, rudderFed: 0 });
+  chosen.page = "FLIGHT CONTROL";
+  const found = look({ ias: 140, rudderFed: 0 }).find(part => part.kind === "words" && part.words === "RUDDER LIMITED");
+  assert.equal(found?.how.colour, "amber");
+});
+
+test("ENGINE: the mode and the torque are those chosen on the menu of the EICAS", () => {
+  assert.equal(seen("CLB", "ENGINE", { rating: 2, torqueAsked: 85 }), "cyan");
+  assert.equal(seen("85.0", "ENGINE", { rating: 2, torqueAsked: 85 }), "white");
+  assert.equal(seen("104.5", "ENGINE", { nh1: 102.1 }), "red");
+  assert.equal(seen("104.3", "ENGINE", { nh1: 101.9 }), "white");
 });
 
 test("ENGINE: limits colour the figures", () => {
@@ -155,6 +176,8 @@ test("ICE PROTECT: the words of the selectors", () => {
 
 test("CPCS: cabin limits", () => {
   assert.equal(seen("9500", "CPCS OXYGEN", { cabinAltitude: 9510 }), "red");
+  assert.equal(seen("MAX CABIN ALT", "CPCS OXYGEN", { cabinAltitude: 9510 }), "red");
+  assert.equal(seen("MAX CABIN ALT", "CPCS OXYGEN", { cabinAltitude: 9490 }), undefined);
   assert.equal(seen("7.10", "CPCS OXYGEN", { cabinPressure: 7.1 }), "amber");
   assert.equal(seen("7.60", "CPCS OXYGEN", { cabinPressure: 7.6 }), "red");
   assert.equal(seen("1500", "CPCS OXYGEN", { cabinRate: 1500 }), "amber");

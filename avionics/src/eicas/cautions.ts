@@ -1,6 +1,8 @@
 /** The amber messages whose condition the simulator can tell. `held` and `page` are from the message tables of AOM
  * volume 2; the engine-off rules of pages 86 to 88 are part of the conditions. Where the page gives no value or our
  * model has no such part, "estimate" says so. */
+import { TANK_HEAT } from "../kit/fuel.ts";
+import { BOLT, failed } from "../kit/limiter.ts";
 import { LOW_FEED } from "./engine.ts";
 import { HYDRAULIC_CAUTIONS } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
@@ -16,9 +18,11 @@ const news = (plane: Plane, one: Side) => on(plane.ground) || running(one);
 /** Volts under which a bus of direct or of alternating current has failed, PDF pages 239 to 241. */
 const DIRECT = 18, ALTERNATING = 98;
 const flap = (plane: Plane) => Math.max(plane.flapLeft, plane.flapRight);
-/** Degrees Celsius that the fuel may have in the tanks and behind the heaters (pages 373 and 374). */
-const TANK_HEAT = [-38, 55] as const, FEED_HEAT = [3, 58] as const;
-const beyond = (value: number, [low, high]: readonly [number, number]) => value < low || value > high;
+/** Degrees Celsius that the fuel may have behind the heaters (page 373). */
+const FEED_HEAT = { low: 3, high: 58 } as const;
+type Ends = { readonly low: number; readonly high: number };
+const beyond = (value: number, { low, high }: Ends) => value < low || value > high;
+const limiter = ({ limiter: { text, colour } }: Plane, words: string) => colour === "amber" && text === words;
 /** One message for both sides. */
 const either = (test: (one: Side, plane: Plane) => boolean) =>
   (plane: Plane, one: Side, other: Side) => test(one, plane) || test(other, plane);
@@ -43,7 +47,11 @@ export const CAUTIONS: readonly Message[] = [
   // flight controls
   { words: "FLAP OVERSPEED", held: "", page: 328,
     when: plane => plane.speed > (flap(plane) > 21 ? 160 : flap(plane) > 13 ? 180 : flap(plane) > 1 ? 200 : 999) },
-  { words: "RUDDER NOT LIMITED", held: "23", page: 330, when: plane => plane.speed > 160 && on(plane.rudderFree) },
+  { words: "RUDDER LIMITED", held: "", page: 329, when: plane => limiter(plane, "RUDDER LIMITED") },
+  // with the button pressed out too
+  { words: "RUDDER NOT LIMITED", held: "23", page: 330,
+    when: plane => limiter(plane, "RUDDER NOT LIMITED") || on(plane.rudderFree) && plane.speed > BOLT.in },
+  { words: "RUDDER LIMIT FAIL", held: "", page: 652, when: plane => limiter(plane, "RUDDER LIMIT FAIL") },
   // fuel: most of it is judged by our fuel system, its waiting times too (systems/core/src/fuel/signals.rs)
   { words: "# FUEL LEVEL LOW", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.fuelLow) },
   { words: "# FUEL LOW FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.lowFail) },
@@ -88,6 +96,6 @@ export const CAUTIONS: readonly Message[] = [
     when: plane => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95 },
   ...HYDRAULIC_CAUTIONS,
   ...AIR_CAUTIONS,
-  { words: "DOOR SWITCH FAIL", held: "", page: 77,                         // open doors light the red panel instead
-    when: plane => !on(plane.ground) && Math.max(plane.door0, plane.door1, plane.door2) > 1 },
+  // a broken switch; an open door lights DOORS on the red panel, in flight too
+  { words: "DOOR SWITCH FAIL", held: "123", page: 77, when: plane => failed(plane.doorSwitch) },
 ];

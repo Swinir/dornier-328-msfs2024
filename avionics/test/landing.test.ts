@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { landing } from "../src/small/landing.ts";
 
-const HOLD = { set: 1, manual: 0 }, MORE = { set: 2, manual: 0 }, LESS = { set: 0, manual: 0 };
+const HOLD = { set: 1, manual: 0, given: 0, elevation: 0 }, MORE = { ...HOLD, set: 2 }, LESS = { ...HOLD, set: 0 };
 function start() {
   const shown = landing(1), memory = shown.start();
   shown.step(HOLD, memory, 0.1);
@@ -16,8 +16,8 @@ function start() {
 test("five dashes until an elevation is set, nothing in the manual mode", () => {
   const step = start();
   assert.equal(step(HOLD).words, "-----");
-  assert.equal(step({ set: 1, manual: 1 }).words, "");
-  assert.equal(step({ set: 2, manual: 1 }, 1).words, "");
+  assert.equal(step({ ...HOLD, manual: 1 }).words, "");
+  assert.equal(step({ ...MORE, manual: 1 }, 1).words, "");
   assert.equal(step(HOLD).words, "-----");
 });
 
@@ -46,4 +46,10 @@ test("the switch's variable is 0 before the model has set it: that is no push", 
   assert.equal(shown.step(LESS, memory, 0.1).words, "-----");
   shown.step(HOLD, memory, 0.1);
   assert.equal(shown.step(LESS, memory, 0.1).words, " -100");
+});
+
+test("after a loss of power the window shows again what the systems still use", () => {
+  const step = start();
+  assert.equal(step({ ...HOLD, given: 1, elevation: 1400 }).words, " 1400");
+  assert.equal(step({ ...MORE, given: 1, elevation: 1400 }).words, " 1500");
 });

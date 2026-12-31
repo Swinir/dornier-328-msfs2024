@@ -708,7 +708,8 @@
       { name: "Outflow valve stuck", parts: [["Rear", "OUTFLOW_REAR"], ["Front", "OUTFLOW_FRONT"]] },
       one("Hole in the cabin", "HULL"),
       one("Oxygen leaks", "OXYGEN_LEAK"),
-      one("Masks do not fall", "MASK_SWITCH")
+      one("Masks do not fall", "MASK_SWITCH"),
+      one("Door switch broken", "DOOR_SWITCH")
     ] },
     { id: "ice", name: "Ice", rows: [
       one("Wing boots do not fill", "BOOT_WING"),
@@ -733,10 +734,11 @@
       sides("Lever does not feather", "PROP_LEVER"),
       sides("Propeller feathers by itself", "PROP_FEATHERS")
     ] },
-    { id: "autopilot", name: "Autopilot", rows: [
+    { id: "autopilot", name: "Controls", rows: [
       one("Guidance computer dead", "FGC"),
       { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
-      one("Yaw damper servo dead", "YD_SERVO")
+      one("Yaw damper servo dead", "YD_SERVO"),
+      { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] }
     ] }
   ];
   var faultsOf = ({ rows }) => rows.reduce((all, { parts: parts4 }) => [...all, ...parts4.map(([, fault]) => fault)], []);

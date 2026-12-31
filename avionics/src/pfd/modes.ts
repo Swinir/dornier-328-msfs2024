@@ -66,6 +66,8 @@ export class Guidance {
     this.engaged = engaged;
     // both pilots' receivers steer when both hold the same localizer and slope: the arrow points both ways
     const one = radio(now, 1), two = radio(now, 2);
+    // take-off and go-around show the bars although the menu has switched them off: PDF page 518
+    const shows = !on(now.directorOff) || shown.vertical === "T/O" || shown.vertical === "GA";
     const dual = shown.lateral === "LOC" && shown.vertical === "GS" && two.ok && two.loc && one.ident === two.ident;
     return {
       ...shown, lateral: lit[0] ? shown.lateral : "", vertical: lit[1] ? shown.vertical : "",
@@ -73,7 +75,7 @@ export class Guidance {
       // a normal disconnection: red, flashing for 2 seconds; how it was disconnected is not known here
       autopilot: engaged ? "on" as const : this.sinceOff < 2 && this.sinceOff % 0.5 < 0.25 ? "off" as const : undefined,
       arrow: !shown.lateral ? "" : dual ? "\u2190\u2192" : on(now.couple) ? "\u2192" : "\u2190",
-      bars: on(now.fd) && !on(now.directorOff) ? bars(shown) : undefined,
+      bars: on(now.fd) && shows ? bars(shown) : undefined,
       command: { pitch: -now.fdPitch, bank: -now.fdBank },  // the simulator counts both the other way round
       lowBank: now.maxBank > 0 && now.maxBank < 18,         // the reduced limit is 17 degrees
       limiting: false, categoryTwo: false, fail: false,     // it does not tell

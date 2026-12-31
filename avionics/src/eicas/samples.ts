@@ -1,6 +1,7 @@
 /** Made-up values for tests and pictures. */
 import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { SILENT_EACH, SILENT_ONE } from "../kit/air.ts";
+import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
 import { both, type Seen, type Side, type Whole } from "./sources.ts";
 
@@ -29,7 +30,7 @@ const CRUISE: Whole = {
   flapRight: 0, flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, skidOff: 0, ice: 0, standbyPitot: 1,
   essentialVolts: 28, autofeather: 0, autofeatherButton: 1, autopilot: 1, yawDamper: 1,
   director: 1, apu: 0, apuSpeed: 0, apuGenerator: 0, apuGenerating: 0,
-  door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, rudderFree: 0, crossFeed: 0,
+  door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, ...LIMITING, doorSwitch: 0, crossFeed: 0,
   takeoffPhase: 0, wrongFlaps: 0, wrongTrim: 0, wrongProps: 0, wrongBrake: 0, wrongFeather: 0,
   crossFail: 0, connected: 0,
   hydMainOff: 0, hydStandby: 1, hydValve: 1, iceCycle: 1, iceSingle: 0, iceTest: 0, cabinManual: 0,

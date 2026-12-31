@@ -50,10 +50,10 @@ export function fmsSources(): Read {
 }
 export const down = (now: Now, key: string): number => (now as unknown as Record<string, number>)[key];
 
-const ROUTE = [
+const ROUTE: Now["route"] = [
   { ident: "EDMO", lat: 48.08, lon: 11.28 }, { ident: "KPT", lat: 47.75, lon: 10.35 },
-  { ident: "TRA", lat: 47.69, lon: 8.44 }, { ident: "WIL", lat: 47.18, lon: 7.91 },
-  { ident: "FRI", lat: 46.78, lon: 7.22 }, { ident: "SPR", lat: 46.47, lon: 6.45 },
+  { ident: "TRA", lat: 47.69, lon: 8.44 }, { ident: "WIL", lat: 47.18, lon: 7.91, feet: 12000, limit: "above" },
+  { ident: "FRI", lat: 46.78, lon: 7.22 }, { ident: "SPR", lat: 46.47, lon: 6.45, feet: 7000, limit: "at" },
   { ident: "LSGG", lat: 46.24, lon: 6.11 },
 ];
 
@@ -73,6 +73,8 @@ function sample(changed: Partial<Now> = {}): Now {
 /** Page keys held down open their page, and a line key at once with them the page behind its prompt. */
 export const SAMPLES = {
   plan: sample(), empty: sample({ route: [], plan: 0, next: "", previous: "", ground: 1, speed: 0 }),
+  /** The plan is on the flight bag only: the simulator's GPS knows none. */
+  bag: sample({ plan: 0, index: 0, next: "", previous: "", distance: 0, track: 0, height: 0, aside: 0 }),
   progress: sample({ PROG: 1 }), direct: sample({ DIR: 1 }), index: sample({ NAV: 1 }), perf: sample({ PERF: 1 }),
   progress2: sample({ PROG: 1, NEXT: 1, altitude: 9000, climb: 1200 }), progress3: sample({ PROG: 1, PREV: 1 }),
   index2: sample({ NAV: 1, NEXT: 1 }), perf2: sample({ PERF: 1, NEXT: 1 }), tune: sample({ NAV: 1, LINE_R4: 1 }),

@@ -2,7 +2,7 @@
 import { display, Press } from "../kit/display.ts";
 import { blink } from "../kit/numbers.ts";
 import { type Bearing, Source } from "../pfd/panel.ts";
-import type { Page } from "./choices.ts";
+import type { Format, Page } from "./choices.ts";
 import { Controls } from "./controls.ts";
 import { drawMenu } from "./draw_menu.ts";
 import { drawNavigation } from "./draw_nav.ts";
@@ -39,8 +39,17 @@ class Chosen {
   }
 }
 
-/** `page` opens the screen with that system page, for pictures and tests. In the cockpit it starts with the map. */
-export function mfd(side: number, page?: Page) {
+const FORMATS: readonly string[] = ["arc", "rose", "plan"] satisfies Format[];
+/** The keys and menus. They open with a system page or a navigation format, for pictures and tests. */
+function opened(side: number, first?: Page | Format): Controls {
+  if (!first || !FORMATS.includes(first)) return new Controls(side, first as Page | undefined);
+  const controls = new Controls(side);
+  controls.chosen.format = first as Format;
+  return controls;
+}
+
+/** In the cockpit the screen starts with the map: `first` is for pictures and tests. */
+export function mfd(side: number, first?: Page | Format) {
   return display({
     width: 730, height: 895, rate: 12, sources: sources(side), samples: SAMPLES,
     power: [side === 2 ? "BUS_2:A28 DISPLAY:A28" : "ESS:A12 DISPLAY:A12", "supply"],
@@ -48,7 +57,7 @@ export function mfd(side: number, page?: Page) {
     // the knobs of the reversionary controller: quick reference handbook, PDF pages 253 and 254
     stands: { variable: "L:DO328_SOURCE_MFD" + side,
       places: side === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] } },
-    start: () => ({ controls: new Controls(side, page), panel: new Chosen(side), clock: 0 }),
+    start: () => ({ controls: opened(side, first), panel: new Chosen(side), clock: 0 }),
     step(now: Now, memory, seconds) {
       const { controls, panel } = memory, { chosen } = controls;
       memory.clock = (memory.clock + seconds) % 3600;

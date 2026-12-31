@@ -40,7 +40,8 @@ export const GROUPS: readonly Group[] = [
     { name: "Fan dead", parts: [["Screens", "FAN_EFIS"], ["Avionics", "FAN_AVIONIC"]] },
     one("Automatic pressure control", "CPCS_AUTO"),
     { name: "Outflow valve stuck", parts: [["Rear", "OUTFLOW_REAR"], ["Front", "OUTFLOW_FRONT"]] },
-    one("Hole in the cabin", "HULL"), one("Oxygen leaks", "OXYGEN_LEAK"), one("Masks do not fall", "MASK_SWITCH")] },
+    one("Hole in the cabin", "HULL"), one("Oxygen leaks", "OXYGEN_LEAK"), one("Masks do not fall", "MASK_SWITCH"),
+    one("Door switch broken", "DOOR_SWITCH")] },
   { id: "ice", name: "Ice", rows: [
     one("Wing boots do not fill", "BOOT_WING"), sides("Intake boots do not fill", "BOOT_INTAKE"),
     sides("Propeller heat dead", "HEAT_PROP"), sides("Horn heat dead", "HEAT_HORN"),
@@ -53,10 +54,11 @@ export const GROUPS: readonly Group[] = [
     sides("Electronic control dead", "ECU"), sides("Loses its oil", "ENG_OIL"),
     sides("Propeller does not feather", "PROP_FEATHER"), sides("Lever does not feather", "PROP_LEVER"),
     sides("Propeller feathers by itself", "PROP_FEATHERS")] },
-  { id: "autopilot", name: "Autopilot", rows: [
+  { id: "autopilot", name: "Controls", rows: [
     one("Guidance computer dead", "FGC"),
     { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
-    one("Yaw damper servo dead", "YD_SERVO")] },
+    one("Yaw damper servo dead", "YD_SERVO"),
+    { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] }] },
 ];
 /** Those of one group. The tablet's old browser has no flatMap. */
 export const faultsOf = ({ rows }: Group): readonly string[] =>

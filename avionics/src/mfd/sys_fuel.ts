@@ -1,5 +1,6 @@
 /** The FUEL page. AOM volume 2, PDF pages 373 to 379 and 593; places and colours by the photo of the lit page. */
 import type { Colour } from "../kit/colours.ts";
+import { TANK_HEAT } from "../kit/fuel.ts";
 import { clamp } from "../kit/numbers.ts";
 import { quantity, tanks as measured, TANKS, used } from "./fuel.ts";
 import { band, line, note, type Part, type Parts, shape, tip, value, valve, words } from "./parts.ts";
@@ -85,6 +86,7 @@ export function fuel(now: Now): Parts {
     words("PRESEL QTY", 316, 721, { align: "right" }),
     value(now.chosen > 0 ? now.chosen.toFixed(0) : "----", MIDDLE, 721, 74, "KG"),
     words("TANK TEMP.", 316, 752, { align: "right" }),
-    value(heat.toFixed(0), MIDDLE, 752, 74, "\u00b0C", band(heat, [[-38, "amber"], [55, "white"]], "amber")),
+    value(heat.toFixed(0), MIDDLE, 752, 74, "\u00b0C",
+      band(heat, [[TANK_HEAT.low, "amber"], [TANK_HEAT.high, "white"]], "amber")),
   ];
 }

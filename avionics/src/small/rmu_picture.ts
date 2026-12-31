@@ -95,7 +95,7 @@ export function pictureOf(now: Now, memory: Memory) {
   switch (page) {
     case "radios": return radiosOf(now, memory);
     case "navigation": return navigationOf(now, memory);
-    case "engine1": case "engine2": return enginesOf(now, page === "engine1" ? 1 : 2);
+    case "engine1": case "engine2": return enginesOf(now, page === "engine1" ? 1 : 2, memory.watch, memory.clock);
     case "menu": return list(`SYSTEM ${memory.side} PAGE MENU`, MENU);
     case "com": case "nav": {
       const n = memory.radio(page), narrow = of(now, "spacing", n) > 0.5 ? "NARROW" : "WIDE";

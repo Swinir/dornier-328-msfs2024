@@ -21,6 +21,7 @@ const DRAWN: Readonly<Record<Page, (now: Now, chosen: Choices) => Parts>> = {
 /** The chosen page, or nothing for the navigation formats. */
 export function system(now: Now, chosen: Choices): Parts | undefined {
   heat(now, chosen);
+  chosen.limiter.step(now, now.ias);                        // it remembers, so it looks with any page open
   // the sensors' page is for the ground only, PDF page 488
   if (chosen.page === "SENSOR DATA" && now.ground < 0.5) chosen.page = undefined;
   return chosen.page && DRAWN[chosen.page](now, chosen);

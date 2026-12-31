@@ -2,6 +2,7 @@
  * keeps its stored frequencies. */
 import { Press, Turn } from "../kit/display.ts";
 import { type Key, KEYS, type Now, type Two } from "./rmu_sources.ts";
+import { Watch } from "./rmu_watch.ts";
 
 export type Page = "radios" | "menu" | "com" | "nav" | "traffic" | "setup" | "navigation" | "engine1" | "engine2";
 /** Where the cursor can be. "Name" is the line under a preset frequency: the number of its memory. */
@@ -29,10 +30,20 @@ export class Memory {
   manualTraffic = false;
   flightShown = true;
   trafficShown = true;
+  clock = 0;
   /** Seconds since a key or knob was moved, since the altitudes became absolute, and that the test key is held. */
   idle = 0;
   absolute = 0;
   testing = 0;
+  readonly watch = new Watch();
+  /** The engine page is up because the engine screen went dark. */
+  automatic = false;
+  /** The navigation page: the frequencies as last seen, seconds since this unit tuned them, and whether somebody else
+   * has changed them since the page was opened. */
+  readonly tuning = {
+    nav: { last: undefined as number | undefined, own: Infinity, foreign: false },
+    adf: { last: undefined as number | undefined, own: Infinity, foreign: false },
+  };
   /** The last mode of the transponder other than standby. */
   mode = 4;
 
@@ -50,6 +61,7 @@ export class Memory {
   /** What the hands did since the last picture. The page key counts before the line keys. `long` are the keys that have
    * just been held for two seconds. */
   hands(now: Now, seconds: number) {
+    this.clock = (this.clock + seconds) % 3600;
     const order: Key[] = ["PGE", ...KEYS.filter(key => key !== "PGE")];
     const pressed = order.filter(key => this.keys[key].pressed(now[key]));
     const long = KEYS.filter(key => {
