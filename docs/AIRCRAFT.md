@@ -164,6 +164,8 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | normal takeoff power flat rated to | 48 degC | type certificate | `easa-engine-tcds` |  |
 | max continuous power | 1380 kW (1850.6 hp) | type certificate | `easa-engine-tcds` | 1,851 shp. Wikipedia's 1,941 equivalent shp for the PW119B seems to be this rating with the jet thrust added. |
 | max continuous power flat rated to | 48 degC | type certificate | `easa-engine-tcds` |  |
+| max climb power | 1293 kW (1733.9 hp) | manufacturer | `pwc-training` | 1,734 shp: the most for climb and for cruise. PDF page 143. |
+| max climb power flat rated to | 54.8 degC | manufacturer | `pwc-training` | PDF page 143. |
 | length | 2.046 m (6.7 ft) | type certificate | `easa-engine-tcds` |  |
 | width | 0.635 m (2.1 ft) | type certificate | `easa-engine-tcds` |  |
 | dry mass | 411.4 kg (907 lb) | type certificate | `easa-engine-tcds` |  |
@@ -211,7 +213,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | nh 100 percent | 33300 rpm | estimate | estimate: HP spool limit 34,200 rpm / 102.7 % |  |
 | nl 100 percent | 27680 rpm | estimate | estimate: LP spool limit 28,900 rpm / 104.4 % |  |
 | gearbox ratio | 15.38 ratio | manufacturer | `pwc-training` | Page 4.2, for the PW118 and PW119: two stages, 4.01 and 3.85 to 1. So the power turbine turns at 20,000 rpm at 100 % NP. |
-| sfc takeoff | 0.332 kg/kWh | manufacturer | `aom-1` | 1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C. |
+| sfc takeoff | 0.332 kg/kWh | manufacturer | `aom-1` | 1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C. The PW119B's own figure is for the test bed, without the aircraft's bleed: 0.490 lb per equivalent shp and hour at 2,288 eshp, PDF page 143 of the engine maker's training manual. 0.313 kg/kWh according to `pwc-training`. |
 | torque ground idle | 5 percent | secondary | `flight-1995` | After start. |
 | np ground idle | 66 percent | secondary | `flight-1995` | After start. |
 | itt ground idle | 465 degC | secondary | `flight-1995` | After start. |
@@ -256,9 +258,9 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | rpm 100 percent | 1300 rpm | type certificate | `easa-tcds` | The propeller's maximum speed; the flight test's 1,100 rpm as 84.6 % confirms it is 100 % Np. |
 | max power | 1677.8 kW (2250 hp) | type certificate | `easa-tcds` | 2,250 shp, max continuous. |
 | np max feathered | 26.9 percent | type certificate | `easa-tcds` | On the ground. |
-| np avoid band 1 low | 26.9 percent | type certificate | `easa-tcds` | On the ground, no steady running inside the two bands when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind. |
+| np avoid band 1 low | 26.9 percent | type certificate | `easa-tcds` | On the ground. No steady running in this band, whatever the wind: AOM volume 1, PDF page 86. The certificate's wording can be read to tie it to the wind as well. |
 | np avoid band 1 high | 46.2 percent | type certificate | `easa-tcds` |  |
-| np avoid band 2 low | 57.7 percent | type certificate | `easa-tcds` |  |
+| np avoid band 2 low | 57.7 percent | type certificate | `easa-tcds` | On the ground, no steady running in this band when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind. |
 | np avoid band 2 high | 71.2 percent | type certificate | `easa-tcds` |  |
 | np avoid band wind | 25 kt | type certificate | `easa-tcds` |  |
 | np min governing | 80.7 percent | secondary | `flight-1995` | Condition levers at their lowest governing position: 1,050 rpm. The NTSB report says about 80 %. |
@@ -704,12 +706,9 @@ Links only: nothing is copied from them.
 - Fuselage outer width and height: measured from photos, data/airframe-shape.json.
 - Door positions by frame or station: to be taken from photos and the side view.
 - A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.
-- The specific fuel consumption of the PW119B itself: the fuel flow is fitted to the flight test's figures.
-- Tables of take-off torque: volume 1 of the operating manual or the flight manual should have them.
+- Tables of take-off torque for the PW119B: those of volume 1 of the operating manual (PDF pages 280 to 294) are the PW119C's, so upper bounds for ours.
 - The time limits and the duty cycle of the engine start.
 - Long-range cruise speed and fuel flow tables, single-engine rate of climb and ceiling, take-off speeds by weight and landing distance tables: to be worked out from the few measured points.
-- Max tailwind, max demonstrated crosswind and runway slope for the turboprop: the 328JET's figures stand in.
 - The working pressure of the hydraulics between its two amber limits.
 - The order and place of the EICAS gauges, the names of the guidance panel's buttons, the keys of the display controllers and the RMUs and the sections of the overhead panel: to be read off the cockpit photos.
-- Volume 1 of the operating manual and the quick reference handbook, with the checklists.
 - The manufacturer's data sheet of the 328-100 (behind a contact form on the manufacturer's page) and the 1991 Flight International description: the owner can ask the manufacturer for the first.
