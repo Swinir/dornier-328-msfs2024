@@ -86,8 +86,12 @@ impl Engines {
         for i in 0..2 {
             let (one, other) = (&inputs.each[i], self.each[1 - i].propeller.solenoid);
             let engine = &mut self.each[i];
-            let trouble =
-                Trouble { flame_out: faults.has(FLAME_OUT[i]), hot: faults.has(HOT[i]), hung: faults.has(HUNG[i]) };
+            let trouble = Trouble {
+                flame_out: faults.has(FLAME_OUT[i]),
+                hot: faults.has(HOT[i]),
+                hung: faults.has(HUNG[i]),
+                feathers: self.autofeather.chosen == Some(i),
+            };
             let power = [supply.start[i], supply.ignition[i], supply.turning[i]];
             engine.start.step(one, power, trouble, inputs.outside, seconds);
             engine.oil.step(one.nh, faults.has(LEAK[i]), inputs.outside, seconds);

@@ -618,7 +618,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | descent rate | 1500 ft/min | estimate | estimate: A 3 degree path is 1,590 ft/min at 300 kt and 1,330 at 250 kt. |  |
 | descent speed above fl100 | 265 kt | manufacturer | `aom-1` | PDF pages 321 to 330. |
 | descent mach | 0.57 mach | manufacturer | `aom-1` | PDF pages 321 to 330. |
-| trips | {'nm': [150, 300, 600, 1000], 'ft': [17000, 25000, 25000, 31000], 'lb': [890, 1430, 2500, 3630], 'min': [34, 65, 125, 207]} lb | manufacturer | `aom-1` | Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption. |
+| trips | {'nm': [150, 300, 600, 1000], 'ft': [17000, 25000, 25000, 31000], 'lb': [900, 1430, 2500, 3630], 'min': [34, 65, 125, 207]} lb | manufacturer | `aom-1` | Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption. |
 | landing distance flaps 32 | {'kg': [10000, 12000, 13000, 13600], 'sea level': [610, 655, 690, 715], '4000 ft': [645, 710, 755, 780]} m | manufacturer | `aom-1` | From 50 ft, no wind, level, not factored: curves on PDF pages 368 and 369, read to 10 m. |
 
 ## Operators

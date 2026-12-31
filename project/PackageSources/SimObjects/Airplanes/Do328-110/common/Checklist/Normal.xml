@@ -137,7 +137,9 @@
         <Checkpoint ReferenceId="DO328_03_21">
           <ForceCamera name="Centre panel"/>
         </Checkpoint>
-        <Checkpoint ReferenceId="DO328_03_22"/>
+        <Checkpoint ReferenceId="DO328_03_22">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
         <Checkpoint ReferenceId="DO328_03_23" LevelOfDetail="PRO">
           <ForceCamera name="Centre panel"/>
         </Checkpoint>

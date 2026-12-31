@@ -93,7 +93,7 @@ project/
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-It has no autopilot yet, and carries no passengers or baggage. Each has its own issue. The sim itself moves the
+It has no autopilot yet, which has its own issue. The sim itself moves the
 gear and the flaps without hydraulics: our module adds them, see "The systems".
 
 ### The sounds

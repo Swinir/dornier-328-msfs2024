@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <SoundInfo Version="1.0" AutoMerge="1">
     <!-- Plain WAV files beside this one, in the free slots that the sim keeps for them (SDK: Wave Data Sounds).
-         Engines, gear, flaps and wheels are the King Air's, which aircraft.cfg borrows. -->
+         Engines, gear, flaps and wheels are not ours: aircraft.cfg says where they come from. -->
     <SimVarSounds>
         <!-- the module holds each variable at 1 for as long as its alarm is to be heard, one at a time -->
         <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_01" FileName="do328_stick_shaker" LocalVar="DO328_SOUND_STICK_SHAKER" Continuous="true" ViewPoint="Inside">

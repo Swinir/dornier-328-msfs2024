@@ -80,6 +80,12 @@ class Planner(unittest.TestCase):
                 self.assertAlmostEqual(fuel / pounds, 1, delta=0.05)
                 self.assertAlmostEqual(time / minutes, 1, delta=0.05)
 
+    def test_trips_that_no_value_was_made_from_come_within_7_percent(self):
+        # AOM volume 1, PDF page 328, at 28,000 lb: what the descent's fuel was not taken from
+        for miles, feet, pounds in ((300, 17000, 1560), (400, 21000, 1870), (500, 25000, 2140), (800, 29000, 3040)):
+            with self.subTest(miles=miles):
+                self.assertAlmostEqual(trip(miles, feet, 28000)[0] / pounds, 1, delta=0.07)
+
     def test_each_table_has_as_many_values_as_its_headers_ask_for(self):
         tables = [(section.name, entry.key) for section in PARSED.sections for entry in section.entries
                   if "::" in entry.value]

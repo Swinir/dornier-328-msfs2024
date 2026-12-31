@@ -104,15 +104,15 @@ fn near(value: f64, wanted: f64, by: f64) {
     assert!((value - wanted).abs() <= by, "{value} is not {wanted} within {by}");
 }
 
-/// AOM volume 2, PDF page 143: both points of the schedule.
+/// AOM volume 2, PDF page 143, and QRH, PDF page 231.
 #[test]
 fn the_cabin_stands_at_the_altitudes_of_the_manual() {
     let ceiling = Scene::cruise(31_000.0).run(300.0);
     near(ceiling.feet(), 8_000.0, 60.0);
     near(ceiling.now.cabin.difference, 6.75, 0.03);
     let middle = Scene::cruise(25_000.0).run(300.0);
-    near(middle.feet(), 5_325.0, 60.0);
-    near(middle.now.cabin.difference, 6.62, 0.03);
+    near(middle.feet(), 5_300.0, 60.0);
+    near(middle.now.cabin.difference, 6.64, 0.03);
 }
 
 /// The same page: not more than 550 ft a minute, and no pressure left on the ground.
@@ -127,9 +127,11 @@ fn a_whole_flight_stays_within_the_limits() {
         inputs.airspeed = 180.0;
         inputs.landing = Some(2_000.0);
     });
-    let (middle, [fastest, _]) = flying.go(25_000.0, 1_800.0);
+    let (low, [fastest, _]) = flying.go(20_000.0, 1_800.0);
     assert!(fastest < 570.0, "{fastest}");
-    // from here the schedule climbs with nearly half the aircraft's rate
+    // from here the schedule climbs with nearly half the aircraft's rate, which gets less with the height
+    let (middle, [fastest, _]) = low.go(25_000.0, 1_200.0);
+    assert!(fastest < 550.0, "{fastest}");
     let (up, [fastest, _]) = middle.go(31_000.0, 900.0);
     assert!(fastest < 550.0, "{fastest}");
     let up = up.run(300.0);
@@ -266,6 +268,18 @@ fn the_auxiliary_power_unit_gives_air_on_the_ground() {
     let scene = scene.run(30.0);
     near(scene.now.packs.used().iter().sum(), 0.34, 0.01);
     assert_eq!(scene.now.bleed.taken, [0.0; 2]);
+    // it joins the right duct: QRH, PDF page 59
+    let ducts = scene.with(|inputs| inputs.cross = false).run(10.0).now.bleed.ducts.map(|air| air.pressure);
+    assert!(ducts[0] < 1.0 && ducts[1] > 10.0, "{ducts:?}");
+}
+
+/// QRH, PDF page 231.
+#[test]
+fn the_cabin_follows_the_schedule_of_the_handbook() {
+    let rows = [(3_000.0, 0.0), (10_000.0, 1_000.0), (20_000.0, 3_400.0), (25_000.0, 5_300.0), (31_000.0, 8_000.0)];
+    for (outside, inside) in rows {
+        near(super::control::schedule(outside), inside, 0.1);
+    }
 }
 
 /// PDF pages 122 and 971: too hot or too much pressure shuts the main valve, until the button goes out.
@@ -394,7 +408,7 @@ fn the_breakers_behind_the_seat_reach_the_air() {
     assert!(flow(&["X2"]) == flow(&["E3"]) && flow(&["X2", "E3"]) > flow(&["E3"]) * 1.2, "high without any power");
     let apu = |places: &[&'static str]| {
         let on = |inputs: &mut Inputs| (inputs.apu_bleed, inputs.apu_speed) = (true, 100.0);
-        Scene::parked().with(on).pull(places).run(10.0).now.bleed.ducts[0].pressure
+        Scene::parked().with(on).pull(places).run(10.0).now.bleed.ducts[1].pressure
     };
     assert!(apu(&[]) > 10.0 && apu(&["Y5"]) < 1.0);
 }
@@ -416,7 +430,7 @@ fn every_failure_is_felt() {
 fn a_flight_that_begins_in_the_air_has_its_pressure() {
     let mut scene = Scene::parked().with(|inputs| (inputs.on_ground, inputs.speed) = (false, [CLIMB; 2])).at(25_000.0);
     scene = scene.run(STEP);
-    near(scene.feet(), 5_325.0, 20.0);
+    near(scene.feet(), 5_300.0, 20.0);
     near(scene.now.rooms.heat[0], 22.0, 0.1);
     assert!(scene.now.cabin.difference < control::MOST && scene.inputs.pressure / PSI > 5.0);
 }

@@ -162,16 +162,16 @@ fn the_intakes_have_their_own_turn() {
     assert_eq!([0, 1].map(|i| broken.now.intake_failed(i)), [false, true]);
 }
 
-/// The tables on PDF page 457.
+/// PDF pages 456 and 457: the cold setting heats for longer.
 #[test]
 fn the_blades_are_warmed_in_two_halves() {
     let at = |heat: Heat, seconds: f64| {
         let scene = Scene::flight().with(|inputs| (inputs.propeller_heat, inputs.outside) = ([heat, Heat::Off], -20.0));
         scene.run(seconds).now.heaters.blades
     };
-    assert_eq!([3.0, 10.0, 39.0, 50.0, 75.0].map(|s| at(Heat::Cold, s)[0]), [1, 0, 2, 0, 1]);
-    assert_eq!([20.0, 30.0, 60.0, 70.0, 90.0].map(|s| at(Heat::Mild, s)[0]), [1, 0, 2, 0, 1]);
-    assert_eq!(at(Heat::Mild, 20.0)[1], 0);
+    assert_eq!([3.0, 10.0, 39.0, 50.0, 75.0].map(|s| at(Heat::Mild, s)[0]), [1, 0, 2, 0, 1]);
+    assert_eq!([20.0, 30.0, 60.0, 70.0, 90.0].map(|s| at(Heat::Cold, s)[0]), [1, 0, 2, 0, 1]);
+    assert_eq!(at(Heat::Cold, 20.0)[1], 0);
 }
 
 /// PDF page 430: not under 46 % of the propeller's speed, and the cold setting not above 10 degrees.

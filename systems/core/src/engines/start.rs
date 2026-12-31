@@ -19,6 +19,9 @@ pub enum Selector {
 
 /// Percent NH at which the starter and the igniters go off.
 pub const STARTED: f64 = 45.0;
+/// Percent NH under which the igniters come on by themselves for an engine that ran, and under which the relight has
+/// failed: QRH, PDF page 30.
+const AGAIN: (f64, f64) = (60.0, 20.0);
 /// Percent NH at which the fuel pump on the engine opens the control's minimum pressure valve. Estimate: fuel is to be
 /// opened at about 10 %.
 const PUMPS: f64 = 7.0;
@@ -65,6 +68,8 @@ pub struct Trouble {
     pub hot: bool,
     /// The engine does not speed up.
     pub hung: bool,
+    /// The automatic feathering has chosen this engine: no relight then.
+    pub feathers: bool,
 }
 
 /// How far the start is.
@@ -84,6 +89,7 @@ pub struct Start {
     given_up: bool,
     waited: f64,
     unseen: f64,
+    ran: bool,
 }
 
 impl Start {
@@ -102,7 +108,10 @@ impl Start {
 
         let fuel = one.condition > super::levers::CUT_OFF && one.feed && !one.fire && one.nh > PUMPS;
         let alight = one.selector == Selector::Start && one.nh < STARTED && (self.cranking || fuel);
-        self.sparks = alight && ignition && !one.fire;
+        self.ran |= self.burning && one.nh > AGAIN.0;
+        self.ran &= one.condition > super::levers::CUT_OFF && one.nh > AGAIN.1;
+        let again = self.ran && one.nh < AGAIN.0 && fuel && !trouble.feathers;
+        self.sparks = (alight || again) && ignition && !one.fire;
         if self.burning {
             // the simulator may know better: its tanks are empty, or its engine is broken
             self.unseen = if one.burns { 0.0 } else { self.unseen + seconds };

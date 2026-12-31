@@ -2,6 +2,7 @@
 //! AOM volume 2, PDF pages 119 to 126 and 143 to 145.
 use super::sky::{PSI, altitude, pressure};
 use super::{Inputs, SIDES};
+use crate::engines::parts::along;
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
@@ -10,8 +11,16 @@ use crate::power::Power;
 pub const RATE: f64 = 480.0;
 /// Seconds in which it comes to that rate, gently for the ears: estimate.
 const GENTLE: f64 = 15.0;
-/// The schedule, feet outside and inside. The last two rows are on PDF page 143, the first is an estimate.
-const SCHEDULE: [(f64, f64); 3] = [(0.0, 0.0), (25_000.0, 5_325.0), (31_000.0, 8_000.0)];
+/// The schedule, feet outside and inside: QRH, PDF page 231. Volume 2 has 5,325 ft in its fifth row, PDF page 143.
+const SCHEDULE: [(f64, f64); 7] = [
+    (5_000.0, 0.0),
+    (10_000.0, 1_000.0),
+    (15_000.0, 2_100.0),
+    (20_000.0, 3_400.0),
+    (25_000.0, 5_300.0),
+    (30_000.0, 7_600.0),
+    (31_000.0, 8_000.0),
+];
 /// The most that the controller allows between inside and outside, psi: PDF page 143.
 pub const MOST: f64 = 6.75;
 /// Before the take-off the cabin goes so many feet under the field: the manual says that it does, how far is an
@@ -31,9 +40,7 @@ const HAND_ANSWER: f64 = 8e-6;
 
 /// The cabin altitude for an altitude of the aircraft, in feet.
 pub fn schedule(outside: f64) -> f64 {
-    let [low, middle, high] = SCHEDULE;
-    let (from, to) = if outside < middle.0 { (low, middle) } else { (middle, high) };
-    from.1 + (outside - from.0) * (to.1 - from.1) / (to.0 - from.0)
+    along(&SCHEDULE, outside)
 }
 
 /// Both controls.

@@ -2119,7 +2119,7 @@
       "note": "PDF pages 321 to 330."
     },
     "planner.trips": {
-      "value": {"nm": [150, 300, 600, 1000], "ft": [17000, 25000, 25000, 31000], "lb": [890, 1430, 2500, 3630], "min": [34, 65, 125, 207]}, "unit": "lb", "source": "aom-1", "confidence": "manufacturer",
+      "value": {"nm": [150, 300, 600, 1000], "ft": [17000, 25000, 25000, 31000], "lb": [900, 1430, 2500, 3630], "min": [34, 65, 125, 207]}, "unit": "lb", "source": "aom-1", "confidence": "manufacturer",
       "note": "Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption."
     },
     "planner.landing_distance_flaps_32": {

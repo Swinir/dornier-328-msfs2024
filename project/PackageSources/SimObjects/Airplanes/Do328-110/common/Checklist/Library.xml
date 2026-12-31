@@ -320,7 +320,7 @@
       <CheckpointDesc SubjectTT="ANTI SKID" ExpectationTT="OFF"/>
       <Test>
         <TestValue>
-          <Val Code="(A:ANTISKID BRAKES ACTIVE, bool) 0 =="/>
+          <Val Code="(L:DO328_ANTI_SKID) 1 =="/>
         </TestValue>
       </Test>
     </Checkpoint>
@@ -534,7 +534,7 @@
       <CheckpointDesc SubjectTT="NWS, ANTI SKID" ExpectationTT="ON"/>
       <Test>
         <TestValue>
-          <Val Code="(L:DO328_NWS) 0 == (A:ANTISKID BRAKES ACTIVE, bool) 1 == and"/>
+          <Val Code="(L:DO328_NWS) 0 == (L:DO328_ANTI_SKID) 0 == and"/>
         </TestValue>
       </Test>
     </Checkpoint>
@@ -892,7 +892,7 @@
       <CheckpointDesc SubjectTT="Ice protection" ExpectationTT="OFF"/>
       <Test>
         <TestValue>
-          <Val Code="(L:DO328_ICE_PROP_LH) 1 == (L:DO328_ICE_PROP_RH) 1 == and (L:DO328_ICE_WINDSHIELD_LH) 1 == and (L:DO328_ICE_WINDSHIELD_RH) 1 == and"/>
+          <Val Code="(L:DO328_ICE_PROP_LH) 1 == (L:DO328_ICE_PROP_RH) 1 == and (L:DO328_ICE_WINDSHIELD_LH) 1 == and (L:DO328_ICE_WINDSHIELD_RH) 1 == and (L:DO328_ICE_CYCLE) 1 == and (L:DO328_ICE_HORNS_LH) 0 == and (L:DO328_ICE_HORNS_RH) 0 == and (A:ENG ANTI ICE:1, bool) 0 == and (A:ENG ANTI ICE:2, bool) 0 == and (A:PITOT HEAT SWITCH:1, enum) 0 == and (A:PITOT HEAT SWITCH:2, enum) 0 == and (A:PITOT HEAT SWITCH:3, enum) 0 == and"/>
         </TestValue>
       </Test>
     </Checkpoint>
@@ -967,7 +967,7 @@
       <CheckpointDesc SubjectTT="NWS, ANTI SKID, HYD STBY" ExpectationTT="OFF"/>
       <Test>
         <TestValue>
-          <Val Code="(L:DO328_NWS) 1 == (A:ANTISKID BRAKES ACTIVE, bool) 0 == and (L:DO328_HYD_STBY_PUMP) 0 == and"/>
+          <Val Code="(L:DO328_NWS) 1 == (L:DO328_ANTI_SKID) 1 == and (L:DO328_HYD_STBY_PUMP) 0 == and"/>
         </TestValue>
       </Test>
     </Checkpoint>

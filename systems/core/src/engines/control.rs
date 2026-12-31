@@ -36,7 +36,8 @@ const GAIN: f64 = 0.05;
 pub struct Control {
     /// The electronic control works.
     pub on: bool,
-    /// Its lamp, and the message ENG ECU FAIL: it is off though the engine runs.
+    /// Its lamp, and the message ENG ECU FAIL: it is off, as it also is while the engine
+    /// stands. AOM volume 1, PDF pages 129 and 143: the lamp goes out at 25 % NH in the start.
     pub fail: bool,
     /// Percent NH that the simulator's engine is to go to. None leaves it to its own schedule.
     pub nh: Option<f64>,
@@ -69,7 +70,7 @@ impl Control {
         // the button and the breaker clear what it has latched
         self.latched = !one.manual && powered && (self.latched || self.on && one.nh >= self.limit(one));
         self.on = powered && !one.manual && !broken && !self.latched && one.nh > AWAKE;
-        self.fail = !self.on && one.nh > AWAKE && burning;
+        self.fail = !self.on;
         // a fault at take-off freezes the fuel as it is, until the power lever is moved back
         let freezes = broken && powered && !one.manual && levers::take_off(one.power);
         self.frozen = if freezes { Some(self.frozen.unwrap_or(one.nh)) } else { None };
