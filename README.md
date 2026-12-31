@@ -41,7 +41,8 @@ The [issues](https://github.com/Swinir/MSFS-Plane/issues) hold the rest of the l
 
 1. Download `swinir-aircraft-do328-<version>.zip` from the releases.
 2. Unpack it into the sim's `Community2024` folder, so that the file
-   `Community2024/swinir-aircraft-do328/manifest.json` is there. The folder lies in the sim's `Packages` folder, which the sim's General options name.
+   `Community2024/swinir-aircraft-do328/manifest.json` is there. The folder lies in the
+   sim's `Packages` folder, which the sim's General options name.
 3. Start the sim again. The aircraft is under **Dornier 328-110**.
 
 To remove it, delete that folder. The sim's own King Air 350i has to be installed for the engine sounds.
