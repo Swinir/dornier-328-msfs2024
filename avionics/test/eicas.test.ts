@@ -424,7 +424,10 @@ test("the speeds of the chosen part of the flight go to the flight displays, onc
   assert.ok(sent.includes("L:DO328_V1 0"));
   sent.length = 0;
   press(1);
-  assert.deepEqual(sent.filter(one => one.includes("DO328_V")), ["L:DO328_V1 105", "L:DO328_VR 107", "L:DO328_V2 113"]);
+  assert.deepEqual(sent.filter(one => one.includes("DO328_V")), ["L:DO328_V1 105", "L:DO328_VR 107", "L:DO328_V2 113",
+    "L:DO328_VFSC 132"]);
+  assert.deepEqual(sent.filter(one => one.includes("DO328_REF")),
+    ["L:DO328_REF_RATING 1", "L:DO328_REF_FLAPS 12", "L:DO328_REF_TORQUE 100"]);
   sent.length = 0;
   run(1);
   assert.deepEqual(sent.filter(one => one.includes("DO328_V")), []);

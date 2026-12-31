@@ -65,9 +65,13 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   const signals: string[] = Object.values(SIGNALS).map(([feed]) => feed);
   const trims = signals.map(feed => labels[feed.split(":")[1]]);
   assert.deepEqual(trims, ["S2 AIL TRIM IND", "T2 RUDDER TRIM IND", "S1 ELV TRIM IND LH", "T1 ELV TRIM IND RH"]);
+  const radioFed: string = DISPLAYS.pfd(1).sources.radioFed[0];
+  assert.deepEqual(radioFed.split(" ").map(feed => labels[feed.split(":")[1]]),
+    ["B18 RAD ALT 1", "G9 RAD ALT1", "P5 RAD ALT2"]);
   for (const { display, side } of read("../screens.json").screens) {
     const shown = DISPLAYS[display](side), supplies = [shown.power, ...Object.values(shown.sources)]
-      .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0]).filter(one => !signals.includes(one));
+      .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0])
+      .filter(one => !signals.includes(one) && one !== radioFed);
     assert.equal(supplies.length, display === "altimeter" ? 0 : 1, display);           // that one works with air alone
     if (!supplies.length) continue;
     for (const feed of supplies[0].split(" ")) {

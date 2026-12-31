@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { climb, rung } from "../src/pfd/altitude.ts";
-import { steep } from "../src/pfd/attitude.ts";
+import { height, steep } from "../src/pfd/attitude.ts";
 import { wheels } from "../src/pfd/flash.ts";
 import { pfd, unit } from "../src/pfd/pfd.ts";
 import { localizer } from "../src/pfd/radio.ts";
@@ -82,6 +82,47 @@ test("take-off speeds: caution, V1 in the window, bugs that go when passed", () 
   assert.deepEqual(fly("takeoff", [[{ ias: 115.5 }, 1]]).speed.bugs.map(one => one.label), ["2", "FSC"]);
 });
 
+test("the take-off bugs are amber while the flaps are not those of the menu, and until 400 ft or 20 seconds", () => {
+  const tape = (now: Change, seconds = 1) => fly("takeoff", [[now, seconds]]).speed;
+  assert.deepEqual([tape({}).bugColour, tape({ flaps: 0 }).bugColour, tape({ flaps: 20 }).bugColour],
+    ["green", "amber", "amber"]);
+  assert.deepEqual([tape({ flaps: 11.6 }).bugColour, tape({ flaps: 11.4 }).bugColour], ["green", "amber"]);
+  assert.equal(tape({ flaps: 0, ias: 40 }).foot.colour, "amber");
+  const air = { flaps: 0, ground: 0, ias: 125 };
+  assert.deepEqual([390, 410].map(radio => tape({ ...air, radio }).bugColour), ["amber", "green"]);
+  assert.deepEqual([tape({ ...air, radio: 300 }, 19).bugColour, tape({ ...air, radio: 300 }, 21).bugColour],
+    ["amber", "green"]);
+});
+
+test("VREF and its line are amber while the flaps are not those chosen for the landing", () => {
+  const colour = (now: Change) => fly("approach", [[now, 1]]).speed.referenceColour;
+  assert.deepEqual([colour({}), colour({ flaps: 12 }), colour({ flapsWanted: 32 })], ["green", "amber", "amber"]);
+  assert.equal(colour({ flaps: 32, flapsWanted: 32 }), "green");
+});
+
+test("in the first climb only 2 and FSC stay, until CLIMB is chosen and 400 ft are passed", () => {
+  const up: Change = { ground: 0, radio: 100, ias: 112 };
+  const climb: Change = { rating: 2, v1: 0, vr: 0, v2: 0, vfsc: 0, vcl: 130 };
+  const bugs = (...changes: Change[]) => fly("takeoff", changes.map(one => [one, 1])).speed.bugs.map(one => one.label);
+  const all = { v1: 111, vr: 113, v2: 118, vfsc: 132, vsec: 128, rating: 0 };
+  assert.deepEqual(bugs({ ...up, ...all }), ["1", "R", "2", "SEC", "FSC"]);
+  assert.deepEqual(bugs({ ...up, vsec: 128 }), ["2", "FSC"]);
+  assert.deepEqual(bugs(up, { ...climb, radio: 390 }), ["2", "FSC"]);
+  assert.deepEqual(bugs(up, { ...climb, radio: 390 }, { radio: 410 }), ["CL"]);
+  assert.deepEqual(bugs(up, { radio: 900 }), ["2", "FSC"]);   // the rating is still the take-off's
+});
+
+test("the speed limit is lower when a feeder tank is low and its sensor has failed", () => {
+  const colour = (now: Change) => fly("cruise", [[{ ias: 230, mach: 0.4, ...now }, 9]]).speed.colour;
+  for (const one of [{}, { lowFail1: 1 }, { feeder1: 169 }, { lowFail1: 1, feeder2: 169 }]) {
+    assert.equal(colour(one), "white");
+  }
+  assert.deepEqual([colour({ lowFail1: 1, feeder1: 169 }), colour({ lowFail2: 1, feeder2: 169 }),
+    colour({ lowFail1: 1, feeder1: 171 })], ["red", "red", "white"]);
+  assert.equal(highest(150, 0.3, 0, true), 225);
+  close(highest(220, 0.55, 0, true), 196);
+});
+
 test("the Mach number comes above 0.35 and goes below 0.30", () => {
   assert.equal(fly("cruise").speed.foot.text, "0.45");
   assert.equal(fly("cruise", [[{ mach: 0.32 }, 1]]).speed.foot.text, "0.32");
@@ -151,11 +192,28 @@ test("steep attitudes clear the small print", () => {
   assert.deepEqual([speed.chosen, speed.bugs, altitude.chosen, deviations], [undefined, [], undefined, undefined]);
 });
 
+test("the radio height: steps of 5 ft below 200 and of 10 above, and an amber RA without power", () => {
+  assert.deepEqual([197, 203, 204, 206, 1512, 2496].map(height), [195, 200, 200, 210, 1510, 2500]);
+  const { ball } = fly("approach", [[{}, 1], [{ radio: 190, radioFed: 0, gsi1: -90 }, 6]]);
+  assert.deepEqual([ball.radio, ball.alert, ball.glide], [{ text: "RA", colour: "amber" }, "", false]);
+});
+
+test("take-off and go-around show the bars although the menu has switched them off", () => {
+  const bars = (sample: string, now: Change) => fly(sample, [[now, 1]]).ball.bars !== undefined;
+  assert.deepEqual([bars("takeoff", { directorOff: 1 }), bars("approach", { directorOff: 1 }), bars("approach", {})],
+    [true, false, true]);
+  assert.equal(bars("approach", { directorOff: 1, takeoff: 1, gsActive: 0 }), true);
+});
+
 test("BELOW GLIDE, and its cancel key", () => {
   const low: Change = { gsi1: 90, radio: 500 };
   assert.equal(fly("approach", [[low, 6]]).ball.glide, false);                 // needle down: too high, not too low
   assert.equal(fly("approach", [[{ ...low, gsi1: -90 }, 6]]).ball.glide, true);
   assert.equal(fly("approach", [[{ ...low, gsi1: -90, cancelRight: 1 }, 6]]).ball.glide, false);
+  // from 1,000 down to 150 ft at 1.3 dots: AOM volume 2, PDF page 896
+  assert.deepEqual([1010, 990, 160, 140].map(radio => fly("approach", [[{ ...low, radio, gsi1: -90 }, 6]]).ball.glide),
+    [false, true, true, false]);
+  assert.deepEqual([-79, -75].map(gsi1 => fly("approach", [[{ ...low, gsi1 }, 6]]).ball.glide), [true, false]);
 });
 
 test("failed data gives crosses, dashes and red words, not old values", () => {

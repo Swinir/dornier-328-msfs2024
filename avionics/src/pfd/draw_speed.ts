@@ -33,16 +33,17 @@ export function drawBug(pen: Pen, x: number, up: number, way: 1 | -1, colour: Co
 
 /** The speeds of the reference data: a tick, and the name at the right of it. */
 function bugs(pen: Pen, tape: SpeedTape): void {
+  const { bugColour: colour } = tape;
   for (const { up, label, aside } of tape.bugs) {
     const y = Y - up, x = R + 16 + aside * 17;
-    pen.line([[R + 3, y], [x, y]], { colour: "green" });
-    pen.line([[x, y - 6], [x, y + 6]], { colour: "green" });
-    pen.text(label, x + 6, y, { colour: "green", size: 14, align: "left", narrow: 0.9 });
+    pen.line([[R + 3, y], [x, y]], { colour });
+    pen.line([[x, y - 6], [x, y + 6]], { colour });
+    pen.text(label, x + 6, y, { colour, size: 14, align: "left", narrow: 0.9 });
   }
   if (tape.reference === undefined) return;
   const y = Y - tape.reference;
   pen.line([[R + 16, y - 13], [R + 4, y - 13], [R + 4, y - 7], [R + 12, y], [R + 4, y + 7], [R + 4, y + 13],
-    [R + 16, y + 13]], { colour: "green" });
+    [R + 16, y + 13]], { colour: tape.referenceColour });
 }
 
 function inside(pen: Pen, tape: SpeedTape): void {
@@ -53,7 +54,7 @@ function inside(pen: Pen, tape: SpeedTape): void {
   if (tape.over !== undefined) pen.box(R - 9, top, 9, half - tape.over, { fill: "red", bare: true });
   if (tape.under !== undefined) pen.box(R - 9, Y - tape.under, 9, half + tape.under, { fill: "red", bare: true });
   if (tape.reference !== undefined) {
-    pen.line([[L, Y - tape.reference], [R, Y - tape.reference]], { colour: "green", width: 2.5 });
+    pen.line([[L, Y - tape.reference], [R, Y - tape.reference]], { colour: tape.referenceColour, width: 2.5 });
   }
 }
 

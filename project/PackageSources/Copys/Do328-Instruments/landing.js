@@ -1553,6 +1553,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
 
   // src/eicas/refs.ts
   var RATINGS = ["T/O", "CLB", "CRZ", "LDG", "SE"];
+  var ratingNumber = (rating2) => rating2 ? RATINGS.indexOf(rating2) + 1 : 0;
   var TORQUES = { "T/O": 100, CLB: 85, CRZ: 85.5, LDG: 100, SE: 100 };
   var SPEEDS = {
     v1: 105,
@@ -1590,7 +1591,20 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     computed(rating2) {
       return TORQUES[rating2];
     }
-    /** The speeds of the chosen part of the flight for the bugs of the flight displays: [variable, knots], 0 for none. */
+    /** What the other screens need of the chosen part of the flight, as [variable, number], 0 for none: the speeds for
+     * the bugs of the flight displays, the flaps that belong to them, and the torque. FSC, the final segment's climb
+     * speed, has no key of its own: that it is VSEC is an estimate. */
+    told() {
+      var _a;
+      const { rating: rating2 } = this, flaps3 = rating2 === "T/O" ? this.flapsUp : rating2 === "LDG" ? this.flapsDown : 0;
+      return [
+        ...this.bugs(),
+        ["L:DO328_VFSC", rating2 === "T/O" ? this.speeds.vsec : 0],
+        ["L:DO328_REF_RATING", ratingNumber(rating2)],
+        ["L:DO328_REF_FLAPS", flaps3],
+        ["L:DO328_REF_TORQUE", (_a = this.target) != null ? _a : 0]
+      ];
+    }
     bugs() {
       const shown2 = this.rating ? SHOWN[this.rating] : [];
       const all = RATINGS.reduce((some, rating2) => [...some, ...SHOWN[rating2]], []);
@@ -2048,7 +2062,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       samples: SAMPLES,
       power: ["ESS:A13 DISPLAY:A13", "supply"],
       start: () => ({
-        bugs: {},
+        told: {},
         clock: 0,
         begun: false,
         lit: false,
@@ -2077,9 +2091,9 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);
         if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
         memory.lit = amber;
-        for (const [name, knots] of menus.refs.bugs()) {
-          if (memory.bugs[name] !== knots) send.push([name, "number", knots]);
-          memory.bugs[name] = knots;
+        for (const [name, value2] of menus.refs.told()) {
+          if (memory.told[name] !== value2) send.push([name, "number", value2]);
+          memory.told[name] = value2;
         }
         const { rating: rating2, target, flapsUp } = menus.refs, takeoff2 = rating2 === "T/O" && plane.low;
         return {
@@ -4840,7 +4854,7 @@ LBL`, x, y, left3),
     { letter: "I", colour: "white", rate: 6 }
   ];
   var steep = (pitch, bank) => Math.abs(bank) > 65 || pitch > 30 || pitch < -20;
-  var height = (feet) => Math.max(0, nearest(feet, feet < 200 ? 5 : feet < 1500 ? 10 : 50));
+  var height = (feet) => Math.max(0, nearest(feet, feet < 200 ? 5 : 10));
   var Attitude = class {
     constructor() {
       this.glide = new Flash();
@@ -4852,9 +4866,11 @@ LBL`, x, y, left3),
       this.clock += seconds;
       const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
       const fail = now.failAttitude > 0.5, radio4 = height(now.radio), set = panel.set.DH;
-      const decision = panel.minimum === "DH" ? set : void 0, shown2 = now.radio <= 2500 && !declutter;
+      const fed2 = now.radioFed > 0.5, decision = panel.minimum === "DH" && fed2 ? set : void 0;
+      const shown2 = now.radio <= 2500 && !declutter;
       if (decision === void 0 || radio4 > decision + 50) this.armed = decision !== void 0;
       const low = this.armed && decision !== void 0 && radio4 <= decision;
+      const amber = (text2) => ({ text: text2, colour: "amber" });
       const near = this.armed && decision !== void 0 && !low && radio4 <= decision + 50;
       const marker = declutter ? void 0 : MARKERS[Math.round(now.marker) - 1];
       return {
@@ -4870,7 +4886,8 @@ LBL`, x, y, left3),
           roll: mode2.bars === "both",
           right: mode2.bars === "both" ? clamp(between(bank, mode2.command.bank), -30, 30) : 0
         } : void 0,
-        radio: shown2 && !(near && !blink(this.clock)) ? { text: String(radio4), colour: low ? "amber" : "green" } : void 0,
+        // a failed radio altimeter: PDF page 550
+        radio: !fed2 ? declutter ? void 0 : amber("RA") : !shown2 || near && !blink(this.clock) ? void 0 : low ? amber(String(radio4)) : { text: String(radio4), colour: "green" },
         minimum: declutter ? void 0 : minimum(panel, now.radio, low, below),
         alert: low && shown2 ? "DH" : below && !declutter ? "MDA" : "",
         marker: marker && this.clock * marker.rate % 1 < 0.6 ? marker : void 0,
@@ -4885,7 +4902,7 @@ LBL`, x, y, left3),
     return { text: String(value2), label: label2, colour: low || below ? "amber" : "cyan" };
   }
   function sinking(now, primary) {
-    return now.radio < 925 && now.radio > 30 && now.gear > 0.5 && primary.slope !== void 0 && !primary.fms && primary.slope < -1.3 && !(now.cancelLeft > 0.5 || now.cancelRight > 0.5);
+    return now.radioFed > 0.5 && now.radio < 1e3 && now.radio > 150 && now.gear > 0.5 && primary.slope !== void 0 && !primary.fms && primary.slope < -1.3 && !(now.cancelLeft > 0.5 || now.cancelRight > 0.5);
   }
 
   // src/pfd/compass.ts
@@ -5002,11 +5019,12 @@ LBL`, x, y, left3),
     pen.shape([[x, y], [x + 17 * way, y + a], [x + 17 * way, y + b]], { fill: colour, colour, width: 1.5 });
   }
   function bugs(pen, tape2) {
+    const { bugColour: colour } = tape2;
     for (const { up, label: label2, aside } of tape2.bugs) {
       const y2 = Y - up, x = R + 16 + aside * 17;
-      pen.line([[R + 3, y2], [x, y2]], { colour: "green" });
-      pen.line([[x, y2 - 6], [x, y2 + 6]], { colour: "green" });
-      pen.text(label2, x + 6, y2, { colour: "green", size: 14, align: "left", narrow: 0.9 });
+      pen.line([[R + 3, y2], [x, y2]], { colour });
+      pen.line([[x, y2 - 6], [x, y2 + 6]], { colour });
+      pen.text(label2, x + 6, y2, { colour, size: 14, align: "left", narrow: 0.9 });
     }
     if (tape2.reference === void 0) return;
     const y = Y - tape2.reference;
@@ -5018,7 +5036,7 @@ LBL`, x, y, left3),
       [R + 4, y + 7],
       [R + 4, y + 13],
       [R + 16, y + 13]
-    ], { colour: "green" });
+    ], { colour: tape2.referenceColour });
   }
   function inside2(pen, tape2) {
     for (const { up, label: label2 } of tape2.marks) {
@@ -5028,7 +5046,7 @@ LBL`, x, y, left3),
     if (tape2.over !== void 0) pen.box(R - 9, top2, 9, half - tape2.over, { fill: "red", bare: true });
     if (tape2.under !== void 0) pen.box(R - 9, Y - tape2.under, 9, half + tape2.under, { fill: "red", bare: true });
     if (tape2.reference !== void 0) {
-      pen.line([[L, Y - tape2.reference], [R, Y - tape2.reference]], { colour: "green", width: 2.5 });
+      pen.line([[L, Y - tape2.reference], [R, Y - tape2.reference]], { colour: tape2.referenceColour, width: 2.5 });
     }
   }
   function drawSpeed(pen, tape2) {
@@ -5552,6 +5570,7 @@ LBL`, x, y, left3),
       this.sinceOff = this.engaged && !engaged ? 0 : this.sinceOff + seconds;
       this.engaged = engaged;
       const one = radio(now, 1), two = radio(now, 2);
+      const shows = !on5(now.directorOff) || shown2.vertical === "T/O" || shown2.vertical === "GA";
       const dual2 = shown2.lateral === "LOC" && shown2.vertical === "GS" && two.ok && two.loc && one.ident === two.ident;
       return __spreadProps(__spreadValues({}, shown2), {
         lateral: lit2[0] ? shown2.lateral : "",
@@ -5562,7 +5581,7 @@ LBL`, x, y, left3),
         // a normal disconnection: red, flashing for 2 seconds; how it was disconnected is not known here
         autopilot: engaged ? "on" : this.sinceOff < 2 && this.sinceOff % 0.5 < 0.25 ? "off" : void 0,
         arrow: !shown2.lateral ? "" : dual2 ? "\u2190\u2192" : on5(now.couple) ? "\u2192" : "\u2190",
-        bars: on5(now.fd) && !on5(now.directorOff) ? bars(shown2) : void 0,
+        bars: on5(now.fd) && shows ? bars(shown2) : void 0,
         command: { pitch: -now.fdPitch, bank: -now.fdBank },
         // the simulator counts both the other way round
         lowBank: now.maxBank > 0 && now.maxBank < 18,
@@ -5595,6 +5614,11 @@ LBL`, x, y, left3),
     stall: 16,
     flaps: 0,
     marker: 0,
+    radioFed: 1,
+    feeder1: 187,
+    feeder2: 187,
+    lowFail1: 0,
+    lowFail2: 0,
     failSpeed: 0,
     failPitot: 0,
     failAltitude: 0,
@@ -5653,6 +5677,8 @@ LBL`, x, y, left3),
     ve: 0,
     vref: 0,
     vflo: 0,
+    rating: 0,
+    flapsWanted: 0,
     gps: 0,
     wpId: "",
     wpDistance: 0,
@@ -5784,6 +5810,8 @@ LBL`, x, y, left3),
     gsActive: 1,
     vref: 115,
     vflo: 140,
+    rating: 4,
+    flapsWanted: 20,
     minimumPush: 1,
     marker: 1,
     has1: 1,
@@ -5883,8 +5911,11 @@ LBL`, x, y, left3),
     dme1: 1.9,
     ident1: "ALP",
     flaps: 12,
-    cross: 0
+    cross: 0,
+    rating: 1,
+    flapsWanted: 12
   });
+  var flapless = __spreadProps(__spreadValues({}, takeoff), { flaps: 0 });
   var arc = __spreadProps(__spreadValues({}, IDLE2), {
     ground: 0,
     gear: 0,
@@ -6000,6 +6031,7 @@ LBL`, x, y, left3),
     failVertical: 1,
     failAttitude: 1,
     failHeading: 1,
+    radioFed: 0,
     frequency1: 109.5,
     sgSource: 2,
     attSource: 2
@@ -6024,7 +6056,7 @@ LBL`, x, y, left3),
     vsMode: 1,
     ap: 1
   });
-  var SAMPLES3 = { cruise: cruise2, approach, ground: ground2, takeoff, arc, descent, failed, upset, limited, dual };
+  var SAMPLES3 = { cruise: cruise2, approach, ground: ground2, takeoff, flapless, arc, descent, failed, upset, limited, dual };
 
   // src/pfd/self_test.ts
   var RADIO = 1;
@@ -6112,9 +6144,12 @@ LBL`, x, y, left3),
     vcl: ["L:DO328_VCL", "number"],
     vc: ["L:DO328_VC", "number"],
     vlr: ["L:DO328_VLRNG", "number"],
-    ve: ["L:DO328_VE", "number"],
+    ve: ["L:DO328_VSTD", "number"],
     vref: ["L:DO328_VREF", "number"],
-    vflo: ["L:DO328_VFLO", "number"]
+    vflo: ["L:DO328_VFLO", "number"],
+    // the part of the flight that is chosen there, and the flaps that belong to it: eicas/refs.ts
+    rating: ["L:DO328_REF_RATING", "number"],
+    flapsWanted: ["L:DO328_REF_FLAPS", "number"]
   };
   var GUIDANCE = {
     ap: ["AUTOPILOT MASTER", "bool"],
@@ -6176,6 +6211,12 @@ LBL`, x, y, left3),
     stall: ["STALL ALPHA", "degrees"],
     flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
     marker: ["MARKER BEACON STATE", "enum"],
+    // either radio altimeter: AOM volume 2, PDF page 290, and the places of systems/core/src/electrics/breakers.rs
+    radioFed: ["ESS:B18 NON_ESS_1:WALL_L_G9 NON_ESS_2:WALL_R_P5", "supply"],
+    feeder1: tank("feeder", 1, "pounds"),
+    feeder2: tank("feeder", 2, "pounds"),
+    lowFail1: result("LOW_#_FAIL", 1),
+    lowFail2: result("LOW_#_FAIL", 2),
     failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"],
     failPitot: ["PARTIAL PANEL PITOT", "enum"],
     failAltitude: ["PARTIAL PANEL ALTIMETER", "enum"],
@@ -6227,6 +6268,13 @@ LBL`, x, y, left3),
   var VMO = 270;
   var MMO = 0.59;
   var VLG = 200;
+  var LESS = { vmo: 225, mmo: 0.49, feeder: 170 };
+  var CLIMBED2 = 400;
+  var LONG4 = 20;
+  var TAKEOFF = ratingNumber("T/O");
+  var CLIMB2 = ratingNumber("CLB");
+  var LANDING = ratingNumber("LDG");
+  var STAY = ["2", "FSC"];
   var LOWEST = 30;
   var MARGIN = 1.07;
   var BUGS = [
@@ -6241,10 +6289,11 @@ LBL`, x, y, left3),
     ["S", "ve"],
     ["FLO", "vflo"]
   ];
-  function highest(ias, mach, gear) {
-    const byMach = mach > 0.2 ? ias / mach * MMO : VMO;
-    return Math.min(VMO, byMach, gear > 0.5 ? VLG : VMO);
+  function highest(ias, mach, gear, less = false) {
+    const [vmo, mmo] = less ? [LESS.vmo, LESS.mmo] : [VMO, MMO], byMach = mach > 0.2 ? ias / mach * mmo : vmo;
+    return Math.min(vmo, byMach, gear > 0.5 ? VLG : vmo);
   }
+  var starved = (now) => now.lowFail1 > 0.5 && now.feeder1 < LESS.feeder || now.lowFail2 > 0.5 && now.feeder2 < LESS.feeder;
   function shaker(ias, alpha, stall, flaps3) {
     const none = -2.7 - 0.3 * clamp(flaps3, 0, 40);
     return stall > none ? clamp(MARGIN * ias * Math.sqrt(clamp((alpha - none) / (stall - none), 0, 1.5)), 0, 300) : 0;
@@ -6255,6 +6304,8 @@ LBL`, x, y, left3),
       // knots a second
       this.low = 0;
       this.machShown = false;
+      this.air = 0;
+      // of a take-off that has not reached 400 ft
       this.setting = new Setting();
     }
     update(now, seconds, declutter, limiting = false) {
@@ -6267,11 +6318,17 @@ LBL`, x, y, left3),
       this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
       const guess = ground4 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
       this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
-      const limit = highest(ias, now.mach, now.gear), low = this.low;
+      const limit = highest(ias, now.mach, now.gear, starved(now)), low = this.low;
       const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;
       const colour = ias >= limit || ias <= low ? "red" : ias + trend > limit + 1 || ias + trend < low - 1 ? "amber" : "white";
       const up = (speed) => (speed - ias) * SPEED.knot, seen2 = TAPE.half / SPEED.knot;
-      const chosen = this.setting.read(now.selSpeed, ground4);
+      const chosen = this.setting.read(now.selSpeed, ground4), rating2 = Math.round(now.rating);
+      this.air = ground4 ? 0 : this.air + seconds;
+      if (!ground4 && rating2 === TAKEOFF) this.kept = { v2: now.v2, vfsc: now.vfsc };
+      else if (ground4 || now.radio >= CLIMBED2 || rating2 !== CLIMB2) this.kept = void 0;
+      const wrong = Math.abs(now.flaps - now.flapsWanted) > 0.5;
+      const early = ground4 || this.air < LONG4 && now.radio < CLIMBED2;
+      const speeds = rating2 === TAKEOFF && early && wrong ? "amber" : "green";
       return {
         fail,
         colour,
@@ -6289,9 +6346,11 @@ LBL`, x, y, left3),
           colour: fail || chosen === void 0 || limiting ? "amber" : "cyan",
           up: fail || chosen === void 0 ? void 0 : clamp(up(chosen), -TAPE.half, TAPE.half)
         },
-        bugs: declutter || fail ? [] : bugs2(now, ias, up),
+        bugs: declutter || fail ? [] : bugs2(this.kept ? __spreadValues(__spreadProps(__spreadValues({}, now), { vcl: 0 }), this.kept) : now, ias, up).filter((one) => !this.kept || STAY.includes(one.label)),
+        bugColour: speeds,
         reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : void 0,
-        foot: foot(now, ias + seen2, ground4, this.machShown, fail, colour)
+        referenceColour: rating2 === LANDING && wrong ? "amber" : "green",
+        foot: foot(now, ias + seen2, ground4, this.machShown, fail, colour, speeds)
       };
     }
   };
@@ -6302,12 +6361,12 @@ LBL`, x, y, left3),
     }
     return found2;
   }
-  function foot(now, top4, ground4, mach, fail, colour) {
+  function foot(now, top4, ground4, mach, fail, colour, speeds) {
     if (fail) return { text: "-.--", colour: "amber" };
     if (mach) return { text: now.mach.toFixed(2), colour };
     if (!ground4) return { text: "", colour };
     if (!(now.v1 > 0 && now.vr > 0 && now.v2 > 0)) return { text: "VSPD", colour: "amber" };
-    return { text: now.v1 > top4 ? `V1=${Math.round(now.v1)}` : "", colour: "green" };
+    return { text: now.v1 > top4 ? `V1=${Math.round(now.v1)}` : "", colour: speeds };
   }
 
   // src/pfd/pfd.ts
@@ -7400,7 +7459,7 @@ LBL`, x, y, left3),
 
   // src/small/fms_pad.ts
   var DELETE = "*DELETE*";
-  var LONG4 = 22;
+  var LONG5 = 22;
   var WAIT = 0.5;
   var PACE = 0.1;
   var Pad = class {
@@ -7414,7 +7473,7 @@ LBL`, x, y, left3),
       if (this.entry === DELETE) this.entry = "";
       if (letter2 === "-" && this.entry.endsWith("-")) this.entry = this.entry.slice(0, -1) + "+";
       else if (letter2 === "-" && this.entry.endsWith("+")) this.entry = this.entry.slice(0, -1) + "-";
-      else if (this.entry.length < LONG4) this.entry += letter2;
+      else if (this.entry.length < LONG5) this.entry += letter2;
     }
     delete() {
       if (!this.message) this.entry = DELETE;

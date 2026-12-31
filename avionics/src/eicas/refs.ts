@@ -7,6 +7,8 @@ export type Speed = "v1" | "vr" | "v2" | "vcl" | "vc" | "vlrng" | "vstd" | "vflo
 export type Setting = Speed | "flapsUp" | "flapsDown" | "celsius" | "fahrenheit" | "torque";
 
 const RATINGS: readonly Rating[] = ["T/O", "CLB", "CRZ", "LDG", "SE"];
+/** The part of the flight as the other screens read it, L:DO328_REF_RATING: 1 T/O to 5 SE, 0 for none. */
+export const ratingNumber = (rating?: Rating): number => rating ? RATINGS.indexOf(rating) + 1 : 0;
 /** Torques in percent: take-off and the go-around 100; climb and cruise after data/do328-110.json; estimates. */
 const TORQUES: Readonly<Record<Rating, number>> = { "T/O": 100, CLB: 85, CRZ: 85.5, LDG: 100, SE: 100 };
 /** Knots. Those of climb, cruise, landing and one engine are the examples of AOM volume 2, PDF pages 693 and 694; the
@@ -38,8 +40,16 @@ export class Refs {
   computed(rating: Rating): number {
     return TORQUES[rating];
   }
-  /** The speeds of the chosen part of the flight for the bugs of the flight displays: [variable, knots], 0 for none. */
-  bugs(): [string, number][] {
+  /** What the other screens need of the chosen part of the flight, as [variable, number], 0 for none: the speeds for
+   * the bugs of the flight displays, the flaps that belong to them, and the torque. FSC, the final segment's climb
+   * speed, has no key of its own: that it is VSEC is an estimate. */
+  told(): [string, number][] {
+    const { rating } = this, flaps = rating === "T/O" ? this.flapsUp : rating === "LDG" ? this.flapsDown : 0;
+    return [...this.bugs(), ["L:DO328_VFSC", rating === "T/O" ? this.speeds.vsec : 0],
+      ["L:DO328_REF_RATING", ratingNumber(rating)], ["L:DO328_REF_FLAPS", flaps],
+      ["L:DO328_REF_TORQUE", this.target ?? 0]];
+  }
+  private bugs(): [string, number][] {
     const shown = this.rating ? SHOWN[this.rating] : [];
     const all = RATINGS.reduce<readonly Speed[]>((some, rating) => [...some, ...SHOWN[rating]], []);
     return all.map(speed =>

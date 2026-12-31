@@ -8,7 +8,8 @@ const number = <T extends string>(words: readonly T[], word: T): number => words
 /** Everything at rest: no signal, nothing set, no failure. */
 const IDLE: Now = {
   pitch: 0, bank: 0, slip: 0, heading: 0, track: 0, groundSpeed: 0, ias: 0, mach: 0, vertical: 0, radio: 0, ground: 1,
-  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, failSpeed: 0, failPitot: 0, failAltitude: 0, failVertical: 0,
+  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, radioFed: 1, feeder1: 187, feeder2: 187, lowFail1: 0, lowFail2: 0,
+  failSpeed: 0, failPitot: 0, failAltitude: 0, failVertical: 0,
   failAttitude: 0, failHeading: 0, failNav: 0, failAdf: 0,
   ap: 0, fd: 0, fdPitch: 0, fdBank: 0, hdgMode: 0, navMode: 0, appMode: 0, bcMode: 0, takeoff: 0, flchMode: 0,
   vsMode: 0, altMode: 0, altArm: 0, gsArm: 0, gsActive: 0, maxBank: 27, selSpeed: 0, selHeading: 0, selAltitude: 0,
@@ -16,7 +17,7 @@ const IDLE: Now = {
   guided: 0, autopilot: 0, warning: 0, flownLateral: 0, lateralArmed: 0, flownVertical: 0, verticalArmed: 0,
   lateralAge: 99, verticalAge: 99, bars: 0, wantedPitch: 0, wantedBank: 0, lowBank: 0, limiting: 0, categoryTwo: 0,
   directorFail: 0,
-  v1: 0, vr: 0, v2: 0, vfsc: 0, vsec: 0, vcl: 0, vc: 0, vlr: 0, ve: 0, vref: 0, vflo: 0,
+  v1: 0, vr: 0, v2: 0, vfsc: 0, vsec: 0, vcl: 0, vc: 0, vlr: 0, ve: 0, vref: 0, vflo: 0, rating: 0, flapsWanted: 0,
   gps: 0, wpId: "", wpDistance: 0, wpBearing: 0, wpTrack: 0, wpTime: 0, gpsCdi: 0, gpsGsi: 0, gpsApproach: 0, adfTwo: 0,
   altitude1: 0, altitude2: 0, baro1: 1013.25, baro2: 1013.25, has1: 0, has2: 0, loc1: 0, loc2: 0, slope1: 0, slope2: 0,
   flag1: 0, flag2: 0, cdi1: 0, cdi2: 0, gsi1: 0, gsi2: 0, obs1: 0, obs2: 0, radial1: 0, radial2: 0, to1: 0, to2: 0,
@@ -38,7 +39,7 @@ const approach: Now = {
   ...IDLE, ground: 0, radio: 640, ap: 1, fd: 1, pitch: 0.6, bank: -2, fdPitch: 1, fdBank: -1, alpha: 5, flaps: 20,
   heading: 191, track: 194, groundSpeed: 121, ias: 124, mach: 0.19, vertical: -650, altitude1: 1984, altitude2: 1984,
   baro1: 1006, baro2: 1006, selAltitude: 4000, selSpeed: 120, selHeading: 185, navMode: 1, appMode: 1, gsActive: 1,
-  vref: 115, vflo: 140, minimumPush: 1, marker: 1,
+  vref: 115, vflo: 140, rating: 4, flapsWanted: 20, minimumPush: 1, marker: 1,
   has1: 1, loc1: 1, slope1: 1, flag1: 1, frequency1: 109.5, obs1: 194, cdi1: 14, gsi1: -20, hasDme1: 1, dme1: 1.9,
   ident1: "IAL", has2: 1, obs2: 210, radial2: 338, to2: 1, hasDme2: 1, dme2: 14.4, ident2: "BRN", frequency2: 114.7,
   adfSignal1: 1, adf1: 201,
@@ -65,8 +66,11 @@ const ground: Now = {
 const takeoff: Now = {
   ...IDLE, ias: 87, radio: 2, altitude1: 1120, altitude2: 1120, heading: 8, track: 8, groundSpeed: 88, fd: 1,
   takeoff: 1, hdgMode: 1, fdPitch: -8, slip: 15, v1: 111, vr: 113, v2: 118, vfsc: 132, has1: 1, obs1: 120, radial1: 271,
-  to1: 1, cdi1: 90, hasDme1: 1, dme1: 1.9, ident1: "ALP", flaps: 12, cross: 0,
+  to1: 1, cdi1: 90, hasDme1: 1, dme1: 1.9, ident1: "ALP", flaps: 12, cross: 0, rating: 1,
+  flapsWanted: 12,
 };
+/** The same with the flaps left up. */
+const flapless: Now = { ...takeoff, flaps: 0 };
 
 /** The flight management leads, a localizer is previewed, on the short arc. */
 const arc: Now = {
@@ -91,7 +95,8 @@ const descent: Now = {
 
 const failed: Now = {
   ...IDLE, ground: 0, radio: 1430, ias: 160, altitude1: 5000, altitude2: 5000, fd: 1, hdgMode: 1, failSpeed: 1,
-  failAltitude: 1, failVertical: 1, failAttitude: 1, failHeading: 1, frequency1: 109.5, sgSource: 2, attSource: 2,
+  failAltitude: 1, failVertical: 1, failAttitude: 1, failHeading: 1, radioFed: 0,
+  frequency1: 109.5, sgSource: 2, attSource: 2,
 };
 
 /** Nose high and steeply banked: the small print goes. Also the wrong side of three limits. */
@@ -100,4 +105,4 @@ const upset: Now = {
   ias: 98, mach: 0.15, vertical: 4200, altitude1: 9930, altitude2: 9600, alpha: 14, selAltitude: 9000, vsMode: 1, ap: 1,
 };
 
-export const SAMPLES = { cruise, approach, ground, takeoff, arc, descent, failed, upset, limited, dual };
+export const SAMPLES = { cruise, approach, ground, takeoff, flapless, arc, descent, failed, upset, limited, dual };

@@ -25,7 +25,7 @@ export function eicas(_side: number) {
     width: 730, height: 895, rate: 12, sources: SOURCES, dimmer: "L:DO328_DIM_EICAS", samples: SAMPLES,
     power: ["ESS:A13 DISPLAY:A13", "supply"],
     start: () => ({
-      bugs: {} as Record<string, number>,
+      told: {} as Record<string, number>,
       clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), alerts: new Alerts(), menus: new Menus(),
       cabin: new Cabin(), knob: new Turn(CLICK), answer: new Press(), keys: [0, 1, 2, 3, 4, 5].map(() => new Press()),
     }),
@@ -47,9 +47,9 @@ export function eicas(_side: number) {
       if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);
       if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
       memory.lit = amber;
-      for (const [name, knots] of menus.refs.bugs()) {
-        if (memory.bugs[name] !== knots) send.push([name, "number", knots]);
-        memory.bugs[name] = knots;
+      for (const [name, value] of menus.refs.told()) {
+        if (memory.told[name] !== value) send.push([name, "number", value]);
+        memory.told[name] = value;
       }
 
       const { rating, target, flapsUp } = menus.refs, takeoff = rating === "T/O" && plane.low;

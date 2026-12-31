@@ -479,6 +479,15 @@ The page's console has the same in a line, `DO328 MFD_1 flight plan: GET_EFB_ROU
 legs are magenta on the arc, the compass rose and the north-up plan. The manual has none on the rose: that is our wish.
 When the sim's GPS does not fly the route, the map takes the leg nearest to the aircraft as the active one.
 
+**The reference data** chosen on the EICAS menu (`eicas/refs.ts`) goes to the other screens by variables, beside the
+speeds (`L:DO328_V1` and so on). The flight displays colour their speed bugs by them:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_REF_RATING` | The part of the flight: 0 none, 1 take-off, 2 climb, 3 cruise, 4 landing, 5 single engine. |
+| `L:DO328_REF_FLAPS` | The flaps chosen for the take-off or the landing in degrees, else 0. |
+| `L:DO328_REF_TORQUE` | The torque it asks for in percent, 0 for none. |
+
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
 variables `L:DO328_FGC_...` and those of the knobs. `L:DO328_FGC_RUNS` is the switch. As long as it is 0, all of them
