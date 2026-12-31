@@ -347,6 +347,7 @@
   // src/kit/trim.ts
   var TAB = { down: 5, up: 15 };
   var tab = (percent) => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
+  var percentOf = (degrees2) => degrees2 * 100 / (degrees2 > 0 ? TAB.up : TAB.down);
   var signal = (inverter, place) => [`INV_BUS_${inverter}_LOW:REAR_${place}`, "supply"];
   var SIGNALS = {
     aileronSignal: signal(1, "S2"),
@@ -3638,18 +3639,25 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     tru: ["L:DO328_TRU_ONLINE", "number"]
     // 0 LH, 1 NORM, 2 RH
   });
-  var SURFACES = __spreadValues(__spreadValues({
+  var SURFACES = __spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues({
     elevator: ["ELEVATOR DEFLECTION PCT", "percent"],
     aileron1: ["AILERON LEFT DEFLECTION PCT", "percent"],
     aileron2: ["AILERON RIGHT DEFLECTION PCT", "percent"],
     rudder: ["RUDDER DEFLECTION PCT", "percent"],
     aileronTrim: ["AILERON TRIM PCT", "percent"],
     rudderTrim: ["RUDDER TRIM PCT", "percent"],
+    // with an open disconnect unit each surface has its own place: systems/sim/src/controls.rs
+    aileronsParted: ["L:DO328_AIL_DISCONNECT", "number"],
+    elevatorsParted: ["L:DO328_ELEV_DISCONNECT", "number"]
+  }, sides("aileronUp", "AIL_UP")), sides("elevatorUp", "ELEV_UP")), sides("tab", "TRIM_TAB")), {
+    tabsApart: ["L:DO328_TRIM_ASYM", "number"],
+    trimFast: ["L:DO328_TRIM_FAST", "number"],
+    trimSlow: ["L:DO328_TRIM_SLOW", "number"],
     elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],
     flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
     flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
     lever: ["FLAPS HANDLE INDEX", "number"]
-  }, LIMITER), SIGNALS);
+  }), LIMITER), SIGNALS);
   var PRESSURE = __spreadProps(__spreadValues({}, HYDRAULICS), {
     brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
     brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
@@ -5096,14 +5104,21 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     truSwitch: 1,
     tru: 0
   });
-  var SYSTEMS = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues({}, SILENT), SILENT_ONE), SILENT_PAIRS), {
+  var SYSTEMS = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues({}, SILENT), SILENT_ONE), SILENT_PAIRS), {
     elevator: 8
   }), twice3("aileron", 12, 12)), {
     rudder: -4,
     aileronTrim: 5,
     rudderTrim: -10,
     elevatorTrim: 15
-  }), SIGNALLED), twice3("flap", 0)), {
+  }), SIGNALLED), {
+    aileronsParted: 0,
+    elevatorsParted: 0
+  }), twice3("aileronUp", 0)), twice3("elevatorUp", 0)), twice3("tab", 0)), {
+    tabsApart: 0,
+    trimFast: 0,
+    trimSlow: 0
+  }), twice3("flap", 0)), {
     lever: 0
   }), LIMITING), twice3("brake", 40, 42)), {
     parking: 0,
@@ -5290,7 +5305,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       brakeTrend2: -40,
       brakeDead3: 1
     }),
-    faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
+    faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
       failHeading: 1,
       wpId: "",
       route: []
@@ -5317,7 +5332,13 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     }), twice3("screenOff", 0, 1)), {
       iceCycle: 0,
       rudderFree: 1,
-      high: 1
+      high: 1,
+      aileronsParted: 1,
+      elevatorsParted: 1
+    }), twice3("aileronUp", 60, -15)), twice3("elevatorUp", -40, 5)), {
+      tabsApart: 1
+    }), twice3("tab", 9, 3)), {
+      trimFast: 1
     }),
     /** Our systems run, and much is wrong with the air. */
     air: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, cruise), HEALTHY_PAIRS), HEALTHY_ONE), twice3("mainValve", 2, 1)), {
@@ -5818,33 +5839,41 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var SPOILER = 68;
   var block = (x, wide, hinge, up, colour = "cyan") => box(x, Math.min(hinge, hinge - up), wide, Math.abs(up), { colour, fill: colour, width: 1 });
   function surfaces(now) {
-    const lift = clamp(now.elevator, -100, 100) / 100 * FULL2, turn2 = clamp(now.rudder, -100, 100) / 100 * 48;
-    const [left5, right3] = [-now.aileron1, now.aileron2].map((up) => clamp(up, -100, 100) / 100 * FULL2);
-    const stops = (xs, y) => xs.map((x) => [-1, 1].map((way2) => line([[x - 7, y + way2 * (FULL2 + 4)], [x + 7, y + way2 * (FULL2 + 4)]])));
+    const way2 = (up) => clamp(up, -100, 100) / 100 * FULL2, turn2 = clamp(now.rudder, -100, 100) / 100 * 48;
+    const rolls = on2(now.aileronsParted), lifts = on2(now.elevatorsParted);
+    const [left5, right3] = (rolls ? pair2(now, "aileronUp") : [-now.aileron1, now.aileron2]).map(way2);
+    const [lift, other] = (lifts ? pair2(now, "elevatorUp") : [now.elevator, now.elevator]).map(way2);
+    const joined = (parted) => ({ width: 6, colour: parted ? "amber" : "white" });
+    const stops = (xs, y) => xs.map((x) => [-1, 1].map((way3) => line([[x - 7, y + way3 * (FULL2 + 4)], [x + 7, y + way3 * (FULL2 + 4)]])));
     return [
       words("LH", 52, 48),
       words("RH", 678, 48),
       block(222, 92, 103, lift),
-      block(370, 92, 103, lift),
+      block(370, 92, 103, other),
       stops([214, 470], 103),
       line([[196, 103], [488, 103]]),
-      line([[314, 103], [370, 103]], { width: 6 }),
+      line([[314, 103], [370, 103]], joined(lifts)),
       words("ELEVATOR", 188, 103, { align: "right" }),
       box(Math.min(342, 342 + turn2), 168, Math.abs(turn2), 88, { colour: "cyan", fill: "cyan", width: 1 }),
       line([[342, 60], [342, 316]]),
       words("RUDDER", 280, 212, { align: "right" }),
-      [-1, 1].map((way2) => line([[342 + way2 * 52, 256], [342 + way2 * 52, 268]])),
+      [-1, 1].map((way3) => line([[342 + way3 * 52, 256], [342 + way3 * 52, 268]])),
       block(68, 130, 292, left5),
       block(494, 130, 292, right3),
       stops([60, 632], 292),
       line([[52, 292], [640, 292]]),
-      line([[198, 292], [494, 292]], { width: 6 }),
+      line([[198, 292], [494, 292]], joined(rolls)),
       words("AILERON", 130, 240)
     ];
   }
+  function trimSpeed(now) {
+    const wrong2 = on2(now.trimFast) || on2(now.trimSlow), fast = wrong2 ? on2(now.trimFast) : now.ias < 200;
+    return { text: fast ? "TRIM SPEED FAST" : "TRIM SPEED SLOW", colour: wrong2 ? "amber" : "cyan" };
+  }
   function trims2(now) {
     const x = 234, y = 468, [roll, turn2] = [now.aileronTrim * 0.4, now.rudderTrim * 0.74].map((way2, i) => clamp(way2, i ? -74 : -40, i ? 74 : 40));
-    const nose = 440 - clamp(now.elevatorTrim, -100, 100) * 0.68;
+    const apart3 = on2(now.tabsApart), colour = apart3 ? "amber" : "white", tabs = pair2(now, "tab").map(percentOf);
+    const [nose, right3] = (apart3 ? tabs : [now.elevatorTrim, now.elevatorTrim]).map((at) => 440 - clamp(at, -100, 100) * 0.68);
     const curve = (radius) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map((angle2) => polar(x, y, angle2, radius));
     return [
       words("TRIM", 118, 386),
@@ -5861,8 +5890,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       [..."ELEV"].map((letter2, i) => words(letter2, 332, 404 + i * 26)),
       words("NU", 408, 382),
       words("ND", 408, 500),
-      on2(now.elevatorSignal1) && tip(361, nose, 90),
-      on2(now.elevatorSignal2) && tip(374, nose, 270)
+      on2(now.elevatorSignal1) && tip(361, nose, 90, colour),
+      on2(now.elevatorSignal2) && tip(374, right3, 270, colour)
     ];
   }
   function flaps2(now) {
@@ -5896,11 +5925,16 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   }
   function flightControl(now, { limiter: limiter2 }) {
     const [left5, right3] = pair2(now, "flap"), apart3 = flapsApart(now, left5, right3), { told: rudder } = limiter2;
+    const speed = trimSpeed(now);
     return [
       surfaces(now),
       trims2(now),
       flaps2(now),
+      on2(now.elevatorsParted) && note("ELEV DISCONNECT", 560, 146, "amber", 230),
       note(rudder.text, 560, 172, rudder.colour, 230),
+      on2(now.aileronsParted) && note("AIL DISCONNECT", 560, 198, "amber", 230),
+      on2(now.tabsApart) && note("PITCH TRIM ASYM", 347, 346, "amber", 180),
+      note(speed.text, 556, 412, speed.colour, 190),
       // PDF page 587 has a line for each; the second comes with the first: page 652
       notes(347, 546, 180, [[apart3, "FLAP ASYM", "amber"], [apart3 || on2(now.flapFail), "FLAP CTRL FAIL", "amber"]]),
       ring(342, 292, 3, { fill: "white" })

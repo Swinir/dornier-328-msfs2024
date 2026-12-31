@@ -29,6 +29,8 @@ pub struct Controls {
     ground: Option<Given>,
     airspeed: Option<Given>,
     told: [Own; 2],
+    /// Percent of the way up of the left and the right surface, ailerons and elevators, for the FLIGHT CONTROL page.
+    places_told: [[Own; 2]; 2],
     felt: [Felt; 3],
 }
 
@@ -43,6 +45,8 @@ impl Controls {
             ground: vars.given("SIM ON GROUND", "bool", None),
             airspeed: vars.given("AIRSPEED INDICATED", "knots", None),
             told: ["AIL_DISCONNECT", "ELEV_DISCONNECT"].map(|name| vars.own(&format!("DO328_{name}"))),
+            places_told: ["AIL", "ELEV"]
+                .map(|name| ["LH", "RH"].map(|side| vars.own(&format!("DO328_{name}_UP_{side}")))),
             felt: Default::default(),
         }
     }
@@ -68,6 +72,10 @@ impl Controls {
         }
         for (&told, axis) in self.told.iter().zip(&self.axes) {
             vars.set_own(told, f64::from(u8::from(axis.open)));
+        }
+        let up = [ailerons, self.axes[1].surfaces().map(|place| place * 100.0)];
+        for (own, up) in self.places_told.iter().flatten().zip(up.into_iter().flatten()) {
+            vars.set_own(*own, up);
         }
     }
 

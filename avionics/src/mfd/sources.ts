@@ -129,6 +129,11 @@ const SURFACES = {
   elevator: ["ELEVATOR DEFLECTION PCT", "percent"], aileron1: ["AILERON LEFT DEFLECTION PCT", "percent"],
   aileron2: ["AILERON RIGHT DEFLECTION PCT", "percent"], rudder: ["RUDDER DEFLECTION PCT", "percent"],
   aileronTrim: ["AILERON TRIM PCT", "percent"], rudderTrim: ["RUDDER TRIM PCT", "percent"],
+  // with an open disconnect unit each surface has its own place: systems/sim/src/controls.rs
+  aileronsParted: ["L:DO328_AIL_DISCONNECT", "number"], elevatorsParted: ["L:DO328_ELEV_DISCONNECT", "number"],
+  ...sides("aileronUp", "AIL_UP"), ...sides("elevatorUp", "ELEV_UP"), ...sides("tab", "TRIM_TAB"),
+  tabsApart: ["L:DO328_TRIM_ASYM", "number"], trimFast: ["L:DO328_TRIM_FAST", "number"],
+  trimSlow: ["L:DO328_TRIM_SLOW", "number"],
   elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"], lever: ["FLAPS HANDLE INDEX", "number"],
   ...LIMITER, ...SIGNALS,

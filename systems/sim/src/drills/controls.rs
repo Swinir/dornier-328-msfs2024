@@ -39,6 +39,7 @@ fn a_hard_push_frees_one_half_of_a_jammed_control() {
 fn the_free_aileron_takes_its_roll_spoiler_along() {
     let flight = Flight::cruise().breaks("JAM_AILERON").set(AILERON, -1.0).wait(3.0).lit(&["AIL_DISCONNECT"]);
     let flight = flight.above("SPOILER_L", 95.0).below("SPOILER_R", 1.0);
+    let flight = flight.above("AIL_UP_LH", 99.0).below("AIL_UP_RH", 1.0);
     flight.set(AILERON, 1.0).wait(3.0).below("SPOILER_L", 1.0).below("SPOILER_R", 1.0);
 }
 

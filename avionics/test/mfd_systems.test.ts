@@ -35,6 +35,20 @@ test("FLIGHT CONTROL: rudder limiter and flaps", () => {
   assert.equal(seen("12", "FLIGHT CONTROL", { flap1: 12, flap2: 12, lever: 1 }), "white");
 });
 
+test("FLIGHT CONTROL: parted surfaces, the trim's speed and its two tabs", () => {
+  const page = "FLIGHT CONTROL", bars = (more: Partial<Now>) =>
+    parts(page, more).filter(part => part.kind === "line" && part.how.colour === "amber").length;
+  assert.deepEqual([seen("AIL DISCONNECT", page), seen("AIL DISCONNECT", page, { aileronsParted: 1 })],
+    [undefined, "amber"]);
+  assert.deepEqual([seen("ELEV DISCONNECT", page, { elevatorsParted: 1 }), seen("PITCH TRIM ASYM", page, { tabsApart: 1 })],
+    ["amber", "amber"]);
+  assert.ok(bars({ aileronsParted: 1 }) > bars({}), "the bar between them turns amber");
+  // PDF page 330: blue when it is the right one for the speed
+  assert.deepEqual([seen("TRIM SPEED FAST", page, { ias: 180 }), seen("TRIM SPEED SLOW", page, { ias: 220 }),
+    seen("TRIM SPEED FAST", page, { ias: 220, trimFast: 1 }), seen("TRIM SPEED SLOW", page, { ias: 180, trimSlow: 1 })],
+    ["cyan", "cyan", "amber", "amber"]);
+});
+
 test("FLIGHT CONTROL: the limiter remembers while another page is open", () => {
   const chosen = choices("FUEL");
   const look = (more: Partial<Now>) => flat(system({ ...SAMPLES.map, ...more }, chosen) ?? []);

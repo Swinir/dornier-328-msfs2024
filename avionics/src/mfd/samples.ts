@@ -56,6 +56,8 @@ const POWER = {
 const SYSTEMS = {
   ...SILENT, ...SILENT_ONE, ...SILENT_PAIRS,
   elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 15, ...SIGNALLED,
+  aileronsParted: 0, elevatorsParted: 0, ...twice("aileronUp", 0), ...twice("elevatorUp", 0), ...twice("tab", 0),
+  tabsApart: 0, trimFast: 0, trimSlow: 0,
   ...twice("flap", 0), lever: 0, ...LIMITING,
   ...twice("brake", 40, 42), parking: 0, skidOff: 0, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
   ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,
@@ -125,7 +127,8 @@ export const SAMPLES = {
     crossFeed: 0, ...twice("flap", 9, 14),
     lever: 1, mainOff: 1, skidOff: 1, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
     ...twice("bleed", 1, 0), cabinAltitude: 11200, cabinRate: 1400, cabinPressure: 3.1, pressureManual: 1, ice: 6,
-    ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1,
+    ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1, aileronsParted: 1, elevatorsParted: 1, ...twice("aileronUp", 60, -15),
+    ...twice("elevatorUp", -40, 5), tabsApart: 1, ...twice("tab", 9, 3), trimFast: 1,
   },
   /** Our systems run, and much is wrong with the air. */
   air: {

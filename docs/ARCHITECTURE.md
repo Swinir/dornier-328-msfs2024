@@ -397,7 +397,8 @@ brought them there, and the throttles at flight idle or below.
 stood. As the real aircraft has no handle for it, the disconnect unit of ailerons and elevators opens when the stick is
 held far from there for a second: `L:DO328_AIL_DISCONNECT`, `L:DO328_ELEV_DISCONNECT`. Then the sim's control stands in
 the middle between the free surface and the stuck one, as the sim has one place for both. The model shows both at that
-place too. The unit closes when the failure is gone and the aircraft stands. A roll spoiler that runs out or is stuck
+place too; the FLIGHT CONTROL page reads each one, percent of the way up, in `L:DO328_AIL_UP_LH`, `_RH`, `ELEV_UP_LH` and
+`_RH`. The unit closes when the failure is gone and the aircraft stands. A roll spoiler that runs out or is stuck
 (`SPOILER_RUN_LH`, `SPOILER_JAM_LH`, `_RH`) moves the ailerons' place by an estimated part of its roll.
 
 The cockpit's trim switches move the sim's trims themselves. `trims.rs` puts one back whose normal motor has failed,
