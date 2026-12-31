@@ -63,6 +63,10 @@ The source is at https://github.com/Swinir/dornier-328-msfs2024
 
 The cockpit's click sounds are CC0 1.0 recordings: see LICENSE.txt beside them, in the preset's sound folder.
 
+The script of the flight management unit's page (Do328-Instruments/fms.js) holds parts of the Microsoft Flight
+Simulator Avionics Framework. Its licence, MIT with an addendum that allows the use in Microsoft Flight Simulator
+only, stands at the head of that file and in avionics/tools/framework_licence.txt.
+
 The scenery in the simulator screenshots (docs/media/sim_*.jpg) and in the aircraft's thumbnails belongs to
 Microsoft and its partners. The terms under 1 cover only the aircraft in those pictures.
 

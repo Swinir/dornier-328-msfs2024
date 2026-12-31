@@ -38,8 +38,9 @@ What is in it:
 
 What does not work yet:
 
-- **The flight management system.** Its screen shows the sim's flight plan, but nothing can be entered, and the
-  autopilot does not follow it. Fly by headings, VORs and the ILS.
+- **The flight management system.** A route can be entered on its unit, with departure, arrival and approach, or comes
+  from the sim's tablet; both are tested without the sim only. The autopilot does not follow a route that you entered,
+  and there are no holds, no vertical path and no performance. Fly by headings, VORs and the ILS.
 - **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **Weather radar and traffic** on the displays.

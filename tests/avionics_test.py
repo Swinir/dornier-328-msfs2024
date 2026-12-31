@@ -22,7 +22,8 @@ def sources():
     """The same sum as sources() in avionics/tools/shared.mjs."""
     names = [path.relative_to(HOME).as_posix() for path in (HOME / "src").rglob("*") if path.is_file()]
     done = hashlib.sha256()
-    for name in sorted(names + ["package.json", "screens.json", "tools/build.mjs"]):
+    for name in sorted(names + ["package.json", "screens.json", "tools/build.mjs", "tools/framework.mjs",
+                                "tools/framework_licence.txt"]):
         text = (HOME / name).read_bytes().replace(b"\r\n", b"\n")
         done.update(name.encode() + b"\n" + text)
     return done.hexdigest()
@@ -62,7 +63,19 @@ class Avionics(unittest.TestCase):
         self.assertIn("htmlgauge00 = Do328/a.html?Index=2, 0, 0, 10, 20\n", text)
 
     def test_no_dependency_reaches_the_simulator(self):
-        self.assertNotIn("dependencies", json.loads((HOME / "package.json").read_text()))
+        """Everything a page needs is in its script. The one with parts of Microsoft's framework says so and has its
+        licence with it; no other page has any."""
+        package = json.loads((HOME / "package.json").read_text())
+        self.assertNotIn("dependencies", package)
+        for name, version in package["devDependencies"].items():
+            self.assertRegex(version, r"^\d+\.\d+\.\d+$", name + ": the version is not one exact version")
+        licence = (HOME / "tools/framework_licence.txt").read_text().split()
+        for path in PAGES.glob("*.js"):
+            head = [line[2:] for line in path.read_text().splitlines() if line.startswith("//")]
+            words = " ".join(head).split()
+            holds = any(words[i:i + len(licence)] == licence for i in range(len(words)))
+            self.assertEqual((path.stem, holds, "FacilityLoader" in path.read_text()),
+                             (path.stem, path.stem == "fms", path.stem == "fms"))
 
 
 if __name__ == "__main__":

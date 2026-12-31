@@ -18,6 +18,7 @@ export interface Point { readonly x: number; readonly y: number; readonly ident:
 export interface MapPicture {
   readonly points: readonly Point[];
   readonly line: readonly (readonly [number, number])[];
+  readonly gaps: readonly number[];                         // the points to which no line leads: the plan is open there
   readonly aircraft: { readonly x: number; readonly y: number; readonly turn: number };
   readonly cursor: readonly [number, number] | undefined;
   readonly cursorText: string;
@@ -76,7 +77,8 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
   const spot = cursor && beyond(here, cursor.bearing - now.heading + now.trueHeading, cursor.distance);
   const level = levelOff(now) * drawn.scale;
   return {
-    points, line: places, cursor: spot && project(drawn, spot), aircraft: { x, y, turn: plan ? now.trueHeading : 0 },
+    points, line: places, gaps: fixes.map((fix, i) => fix.gap ? i : 0).filter(Boolean),
+    cursor: spot && project(drawn, spot), aircraft: { x, y, turn: plan ? now.trueHeading : 0 },
     cursorText: cursor ? `${Math.round((cursor.bearing % 360 + 360) % 360)}\u00b0/${cursor.distance.toFixed(1)}NM` : "",
     labels: String(arc ? range / 2 : range), level: arc && level < ARC.full ? level : 0,
     traffic: arc && chosen.tcas && range <= NEAR ? RING * drawn.scale : 0,

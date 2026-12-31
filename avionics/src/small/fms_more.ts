@@ -1,6 +1,7 @@
 /** The two index pages (AOM volume 2, PDF pages 811 and 812) and the pages behind them that the simulator has values
  * for. The layout of those is not in the manual: estimates in the unit's own manner. */
 import { clamp } from "../kit/numbers.ts";
+import type { Chooser } from "./fms_choose.ts";
 import { kilos, placeOf, windOf } from "./fms_pages.ts";
 import { Page, type PageName } from "./fms_page.ts";
 import type { Now } from "./fms_sources.ts";
@@ -23,12 +24,14 @@ const INDEX: typeof PERF = [
     [["DATA LOAD"], ["FLT SUM", "summary"]]],
 ];
 
-export function indexPage(kind: "perf" | "index", asked: number): Page {
+export function indexPage(kind: "perf" | "index", asked: number, chooser: Chooser): Page {
   const sheet = clamp(asked, 1, 2), page = new Page(kind === "perf" ? "PERF INDEX" : "NAV INDEX", sheet, 2);
   (kind === "perf" ? PERF : INDEX)[sheet - 1].forEach(([left, right], i) => {
     const row = 2 + i * 2, n = (i + 1) as 1 | 2 | 3 | 4;
-    page.prompt(row, `LINE_L${n}`, left[0], { go: left[1] });
-    if (right[0]) page.prompt(row, `LINE_R${n}`, right[0], { go: right[1] });
+    const action = ([words, go]: Entry) => words === "DEPARTURE" ? chooser.prompt("departure")
+      : words === "ARRIVAL" ? chooser.prompt("arrival") : { go };
+    page.prompt(row, `LINE_L${n}`, left[0], action(left));
+    if (right[0]) page.prompt(row, `LINE_R${n}`, right[0], action(right));
   });
   if (kind === "perf" && sheet === 2) {
     page.put(2, 6, "<-WHAT-IF->", { small: true }).put(4, 5, "<-STORED FPL->", { small: true });

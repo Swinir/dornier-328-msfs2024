@@ -28,6 +28,9 @@ export interface Display<S extends Sources = Sources, M = unknown, P = unknown> 
   readonly rate: number;
   /** Its supply (supply.ts): the screen is dark without. Left out, it is always drawn. */
   readonly power?: readonly [supply: string, unit: "supply"];
+  /** What goes on behind the glass while it is dark: for the flight management unit, whose computer is elsewhere. A
+   * display that has this is where the plan comes from, so it reads the simulator's own (flown.ts). */
+  dark?(values: Values<S>, seconds: number): Orders;
   /** Its dimmer, 0 to 100: a variable of ours. */
   readonly dimmer?: string;
   /** A knob of ours, `variable`, that lets it show another screen's picture: by the knob's value the name of that

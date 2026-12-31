@@ -41,11 +41,11 @@ test("DEL writes *DELETE*, CLR removes it whole", () => {
   assert.equal(unit.press("CLR").pad, "");
 });
 
-test("a line is copied to an empty pad, an entry in the plan is refused and kept", () => {
+test("a line is copied to an empty pad, an entry that is not known yet is refused and kept", () => {
   const unit = start();
   assert.equal(unit.press("LINE_L2").pad, "TRA");
-  const refused = unit.press("LINE_L3");
-  assert.deepEqual([refused.pad, refused.alert, refused.send], ["NOT AVAILABLE", true, []]);
+  const refused = unit.press("PROG", "PREV", "LINE_R1");
+  assert.deepEqual([refused.pad, refused.alert], ["NOT AVAILABLE", true]);
   assert.equal(unit.press("DEL").pad, "NOT AVAILABLE");
   assert.equal(unit.press("CLR").pad, "TRA");
 });
