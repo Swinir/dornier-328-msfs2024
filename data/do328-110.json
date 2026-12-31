@@ -2,16 +2,13 @@
   "aircraft": "Dornier 328-110",
   "sources": {
     "training-24": {
-      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996 (the owner's copy)",
-      "url": "https://www.scribd.com/document/393144225/259981850-24-Electrical-pdf"
+      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996"
     },
     "training-73": {
-      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995 (the owner's copy)",
-      "url": "https://www.scribd.com/document/283141406"
+      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995"
     },
     "pwc-training": {
-      "title": "Pratt & Whitney Canada, small PW100 series training manual, August 2006 (the owner's copy)",
-      "url": "https://www.scribd.com/document/668688583"
+      "title": "Pratt & Whitney Canada, small PW100 series training manual, August 2006"
     },
     "easa-tcds": {
       "title": "EASA Type-Certificate Data Sheet EASA.A.096, Dornier 328 Series, Issue 09, 1 March 2023",
@@ -113,19 +110,17 @@
       "title": "Dornier 328JET pilot study flashcards, flashcardmachine.com (read 2026-12-29)",
       "url": "https://www.flashcardmachine.com/dornier-328j-studyflashcards.html"
     },
-    "scribd-ata06": {
-      "title": "Dornier 328-300 training manual, ATA 06 Dimensions and areas: public abstract on Scribd only, the pages need a login and were not read",
-      "url": "https://www.scribd.com/document/53486525/06"
+    "training-06-300": {
+      "title": "Dornier 328-300 training manual, ATA 06 Dimensions and areas: only a public abstract was seen, the pages were not read"
     },
     "aom-2": {
-      "title": "Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)",
-      "url": "https://www.scribd.com/document/629194030"
+      "title": "Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)"
     },
     "aom-1": {
-      "title": "Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)"
+      "title": "Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (pages are those of the PDF)"
     },
     "qrh": {
-      "title": "Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)"
+      "title": "Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (pages are those of the PDF)"
     },
     "training-22-jet": {
       "title": "Dornier 328-300 training manual, ATA chapter 22, autoflight, August 1999: the jet, not the turboprop"
@@ -196,12 +191,12 @@
       "unit": "text", "source": "flight-1995", "confidence": "secondary"
     },
     "geometry.wing_taper_ratio_outer": {
-      "value": 0.6, "unit": "ratio", "source": "scribd-ata06", "confidence": "secondary",
+      "value": 0.6, "unit": "ratio", "source": "training-06-300", "confidence": "secondary",
       "note": "One source only, and not read first-hand: a search summary of the 328-300 manual lists taper 1.00 and 0.60, read here as a constant-chord inner wing and an outer wing tapering to 0.60. The 328-300 has the same wing."
     },
     "geometry.horizontal_tail_span": {
       "value": 6.7, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
-      "also": [{"value": 6.7, "source": "scribd-ata06"}]
+      "also": [{"value": 6.7, "source": "training-06-300"}]
     },
     "geometry.horizontal_tail_area": {"value": 9.03, "unit": "m2", "source": "aom-2", "confidence": "manufacturer"},
     "geometry.horizontal_tail_root_chord": {"value": 1.81, "unit": "m", "source": "aom-2", "confidence": "manufacturer"},
@@ -2304,10 +2299,6 @@
     {
       "what": "Three-view drawing on the-blueprints.com, second sheet (small preview without an account)",
       "url": "https://the-blueprints.com/blueprints/modernplanes/dornier-modern/49796/view/dornier_328"
-    },
-    {
-      "what": "328-300 training manual, ATA 06 Dimensions and areas: stations, wing and tail dimensions of the same airframe (Scribd, needs a login, not read)",
-      "url": "https://www.scribd.com/document/53486525/06"
     },
     {
       "what": "The manufacturer's page of the turboprop, with photos and a form to ask for its data sheet",

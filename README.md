@@ -46,8 +46,8 @@ What does not work yet:
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - The performance follows the published figures, but not all of it was measured in the sim.
 
-The [issues](https://github.com/Swinir/MSFS-Plane/issues) hold the rest of the list, and
-[issue #33](https://github.com/Swinir/MSFS-Plane/issues/33) says what study level means here.
+The [issues](https://github.com/Swinir/dornier-328-msfs2024/issues) hold the rest of the list, and
+[issue #33](https://github.com/Swinir/dornier-328-msfs2024/issues/33) says what study level means here.
 
 ## Installing it
 
@@ -88,6 +88,15 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraf
 
 Building and flying the package needs Microsoft Flight Simulator 2024 on Windows, with Developer Mode and the
 SDK. The tests cannot do that, so those checks are issues with the `needs sim` label.
+
+## Licence
+
+Two licences, by folder; [LICENSE](LICENSE) has the exact list and terms.
+
+- **The 3D model, its textures and the scripts that make them: all rights reserved.** You may fly the released
+  aircraft, share pictures and videos of it, and make repaints and share them free of charge. Otherwise copying,
+  changing or reusing the model needs written permission.
+- **Everything else: [GPL-3.0](LICENSE-GPL-3.0).**
 
 ## Good to know
 

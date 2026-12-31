@@ -24,8 +24,8 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | datum below fuselage centreline | 2.5 m (8.2 ft) | type certificate | `faa-tcds` | 98.425 in. |
 | airfoil | Do A-5 | secondary | `airfoils` |  |
 | wing planform | High wing, nearly straight, of high aspect ratio; the profile family of the Dornier 228 wing, enlarged. | secondary | `flight-1995` |  |
-| wing taper ratio outer | 0.6 ratio | secondary | `scribd-ata06` | One source only, and not read first-hand: a search summary of the 328-300 manual lists taper 1.00 and 0.60, read here as a constant-chord inner wing and an outer wing tapering to 0.60. The 328-300 has the same wing. |
-| horizontal tail span | 6.7 m (22 ft) | manufacturer | `aom-2` | 6.7 m according to `scribd-ata06`. |
+| wing taper ratio outer | 0.6 ratio | secondary | `training-06-300` | One source only, and not read first-hand: a search summary of the 328-300 manual lists taper 1.00 and 0.60, read here as a constant-chord inner wing and an outer wing tapering to 0.60. The 328-300 has the same wing. |
+| horizontal tail span | 6.7 m (22 ft) | manufacturer | `aom-2` | 6.7 m according to `training-06-300`. |
 | horizontal tail area | 9.03 m2 (97.2 ft2) | manufacturer | `aom-2` |  |
 | horizontal tail root chord | 1.81 m (5.9 ft) | manufacturer | `aom-2` |  |
 | horizontal tail tip chord | 0.905 m (3 ft) | manufacturer | `aom-2` |  |
@@ -666,7 +666,6 @@ Links only: nothing is copied from them.
 - [Photos from all sides, by registration and variant (Wikimedia Commons category)](https://commons.wikimedia.org/wiki/Category:Dornier_328)
 - [Three-view drawing on the-blueprints.com (small preview without an account)](https://the-blueprints.com/blueprints/modernplanes/dornier-modern/73581/view/dornier_328)
 - [Three-view drawing on the-blueprints.com, second sheet (small preview without an account)](https://the-blueprints.com/blueprints/modernplanes/dornier-modern/49796/view/dornier_328)
-- [328-300 training manual, ATA 06 Dimensions and areas: stations, wing and tail dimensions of the same airframe (Scribd, needs a login, not read)](https://www.scribd.com/document/53486525/06)
 - [The manufacturer's page of the turboprop, with photos and a form to ask for its data sheet](https://www.deutscheaircraft.com/products/d328-turboprop)
 - [Cockpit photo of a turboprop in flight, looking forward (Wikimedia Commons)](<https://commons.wikimedia.org/wiki/File:Aerocardal_(9318864545).jpg>)
 - [Cockpit photo of the turboprop CC-ACG (Wikimedia Commons)](<https://commons.wikimedia.org/wiki/File:CC-ACG_Dornier_Do.328_Aerocardal_(8185491122).jpg>)
@@ -674,9 +673,9 @@ Links only: nothing is copied from them.
 
 ## Sources
 
-- `training-24`: [Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996 (the owner's copy)](https://www.scribd.com/document/393144225/259981850-24-Electrical-pdf)
-- `training-73`: [Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995 (the owner's copy)](https://www.scribd.com/document/283141406)
-- `pwc-training`: [Pratt & Whitney Canada, small PW100 series training manual, August 2006 (the owner's copy)](https://www.scribd.com/document/668688583)
+- `training-24`: Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996
+- `training-73`: Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995
+- `pwc-training`: Pratt & Whitney Canada, small PW100 series training manual, August 2006
 - `easa-tcds`: [EASA Type-Certificate Data Sheet EASA.A.096, Dornier 328 Series, Issue 09, 1 March 2023](https://www.easa.europa.eu/en/downloads/7337/en)
 - `faa-tcds`: [FAA Type Certificate Data Sheet A45NM, Dornier 328-100, Revision 9, 10 February 2022 (copy hosted by Deutsche Aircraft)](https://assets.website-files.com/6100188f47c8fa044a609d7a/635144421e83f167ce7dfe85_TCDS%20FAA%20A45NM_Do328-100_Rev%209_2022-02-10.pdf)
 - `easa-engine-tcds`: [EASA Type-Certificate Data Sheet IM.E.041, PW100 series engines, Issue 07, 20 December 2023](https://www.easa.europa.eu/en/downloads/7725/en)
@@ -702,10 +701,10 @@ Links only: nothing is copied from them.
 - `flugzeuginfo`: [flugzeuginfo.net, Dornier 328 data page (read 2026-12-29)](https://www.flugzeuginfo.net/acdata_php/acdata_do328_en.php)
 - `dlr`: [DLR, research aircraft UpLift, Dornier 328-100 D-CUPL (read 2026-12-29)](https://www.dlr.de/en/research-and-transfer/research-infrastructure/research-aircraft-fleet/uplift-dornier-328-100)
 - `jet-cards`: [Dornier 328JET pilot study flashcards, flashcardmachine.com (read 2026-12-29)](https://www.flashcardmachine.com/dornier-328j-studyflashcards.html)
-- `scribd-ata06`: [Dornier 328-300 training manual, ATA 06 Dimensions and areas: public abstract on Scribd only, the pages need a login and were not read](https://www.scribd.com/document/53486525/06)
-- `aom-2`: [Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)](https://www.scribd.com/document/629194030)
-- `aom-1`: Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)
-- `qrh`: Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)
+- `training-06-300`: Dornier 328-300 training manual, ATA 06 Dimensions and areas: only a public abstract was seen, the pages were not read
+- `aom-2`: Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)
+- `aom-1`: Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (pages are those of the PDF)
+- `qrh`: Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (pages are those of the PDF)
 - `training-22-jet`: Dornier 328-300 training manual, ATA chapter 22, autoflight, August 1999: the jet, not the turboprop
 - `hartzell-159`: [Hartzell propeller application guide 159, entry of the HD-E6C-3B on the Dornier 328-110 (read 2026-12-29)](https://hartzellprop.com/MANUALS/159-0000-A.pdf)
 - `ch-aviation`: [ch-aviation, Scotland's Loganair ends Do328 operations (2019)](https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations)

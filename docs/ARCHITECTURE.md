@@ -5,6 +5,8 @@ This describes the files as they are now. When a pull request adds or moves file
 | Path | What it holds |
 |---|---|
 | `README.md` | What the project is and where it stands. |
+| `LICENSE` | Which files are all rights reserved (the 3D model and its scripts) and which are GPL-3.0. |
+| `LICENSE-GPL-3.0` | The GNU General Public License, version 3. |
 | `CONTRIBUTING.md` | How the work is done: issues, claiming, tests, review, working rules. |
 | `CLAUDE.md` | What a Claude session reads first. It points to `CONTRIBUTING.md`. |
 | `docs/` | Pages that describe the files in the repository. |
@@ -165,8 +167,8 @@ What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is igno
 The version stands in one place, `Version` in `project/PackageDefinitions/swinir-aircraft-do328.xml`; the systems'
 `Cargo.toml` has to say the same, which a test checks. After a build in the sim, `python tools/pack_release.py` compares
 every built file with the package's `layout.json` and writes `build/release/swinir-aircraft-do328-<version>.zip`. The
-sim refuses a package whose files do not match that list, so nothing is added to the zip or changed in it: what a reader
-needs to know goes beside it.
+sim refuses a package whose files do not match that list, so nothing is added to the package's folder or changed in it:
+the two licence files go beside it in the zip.
 
 ### The checklists
 
