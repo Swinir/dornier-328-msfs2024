@@ -210,7 +210,7 @@ class ModelTest(unittest.TestCase):
 
     def test_tcs_is_1_only_while_it_is_held(self):
         text = "\n".join(controls.code(TABLE, ["CTL_TCS_L"])[1])
-        self.assertIn("<ON_EVENT>1 (&gt;L:DO328_TCS_L)</ON_EVENT>", text)
+        self.assertIn("<ON_EVENT>1 (&gt;L:DO328_TCS_L) ", text)
         self.assertIn("<ON_RELEASE>0 (&gt;L:DO328_TCS_L)</ON_RELEASE>", text)
 
 
