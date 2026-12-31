@@ -126,6 +126,9 @@ def patch(name, wide, high, place, facing, up, onto, into, material, parent=None
             spot = Vector(place) + side * wide * (i / across - 0.5) + top * high * (j / down - 0.5)
             if tree:
                 near, normal, _, _ = tree.find_nearest(spot)
+                aside = near - spot
+                if (aside - normal * aside.dot(normal)).length > 0.01:
+                    raise ValueError("%s reaches over the end of what it lies on" % name)
                 spot = near + normal * LIFT
             else:
                 spot += out * LIFT

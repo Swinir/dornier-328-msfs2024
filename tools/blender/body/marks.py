@@ -137,7 +137,8 @@ def _registration(side, letter, into):
     place = sheets.at(REGISTRATION["back"], REGISTRATION["up"], side)
     point, out = sheets.spot(place)
     wide, high = REGISTRATION["size"]
-    decals.patch("BODY_REGISTRATION_" + letter, wide, high, point, out, UP, rows.exact(place), into, "DECAL_REGISTRATION")
+    ground = rows.exact(place, reach=wide / 2 + 0.05)
+    decals.patch("BODY_REGISTRATION_" + letter, wide, high, point, out, UP, ground, into, "DECAL_REGISTRATION")
 
 
 def build(into):
