@@ -10,10 +10,13 @@ use crate::vars::{Own, Vars};
 pub const LEAST: f64 = DARK;
 
 /// What is fed, and from which buses, each with its breaker.
-const FEEDS: [(&str, &[(Bus, &str)]); 3] = [
+const FEEDS: [(&str, &[(Bus, &str)]); 5] = [
     ("WARN_PANEL", &[(Bus::Bus1, "C8"), (Bus::Essential, "C9")]),
     ("DIMMER", &[(Bus::Bus2, "V5"), (Bus::Bus1, "D3")]),
     ("STBY_LETTERS", &[(Bus::Emergency, "A3")]),
+    // the two lamps on the nose leg share the simulator's one taxi circuit (lines.rs), so each asks for its own feed
+    ("TAXI_LH", &[(Bus::Extra1, "K2")]),
+    ("TAXI_RH", &[(Bus::Extra2, "Q3")]),
 ];
 
 /// The results, `L:DO328_POWER_<NAME>`, 1 or 0.

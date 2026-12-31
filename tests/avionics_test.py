@@ -10,6 +10,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import cfg  # noqa: E402
+from blender.export import textures  # noqa: E402
 from blender.materials import SCREENS  # noqa: E402
 from model import panel_cfg  # noqa: E402
 
@@ -54,6 +56,15 @@ class Avionics(unittest.TestCase):
         self.assertEqual([group.findtext(tag) for tag in ("Type", "AssetDir", "OutputDir")],
                          ["Copy", "PackageSources\\Copys\\Do328-Instruments\\",
                           "html_ui\\Pages\\VCockpit\\Instruments\\%s\\" % panel_cfg.FOLDER])
+
+    def test_the_simulator_writes_the_registration_on_a_material_of_the_body(self):
+        config = cfg.parse(panel_cfg.registration("written by a tool"))
+        painting = {name: config.get("VPainting01", name) for name in ("size_mm", "texture", "location", "painting00")}
+        self.assertEqual(textures.pictures(painting["texture"]), {"ALBD": "DO328_DECAL_REGISTRATION_ALBD.PNG"})
+        self.assertEqual(painting["location"], "exterior")
+        page, *place = painting["painting00"].split(", ")
+        self.assertTrue(page.startswith("Registration/Registration.html?font_color="))
+        self.assertEqual(place, ["0", "0", *painting["size_mm"].split(", ")])
 
     def test_panel_cfg(self):
         text = panel_cfg.text([{"material": "SCREEN_A", "display": "a", "side": 2, "size": [10, 20], "sharp": 1.5},

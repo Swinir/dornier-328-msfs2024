@@ -49,7 +49,8 @@
     {"node": "LANDING_L", "code": "(A:LIGHT LANDING ON:1, bool)", "about": "the first of the two landing circuits in systems.cfg"},
     {"node": "LANDING_R", "code": "(A:LIGHT LANDING ON:2, bool)"},
     {"node": "TAIL_LAMP", "code": "(A:LIGHT NAV ON, bool)", "about": "the white light at the tail"},
-    {"node": "NOSE_LAMP", "code": "(A:LIGHT TAXI ON, bool) (A:GEAR CENTER POSITION, percent) 99 > *", "about": "the two lamps on the nose leg: off while the gear is up, AOM volume 2, PDF page 751"},
+    {"node": "NOSE_LAMP_L", "code": "(A:LIGHT TAXI ON, bool) (A:GEAR CENTER POSITION, percent) 99 > * (L:DO328_SYSTEMS_STEPS) 0 == (L:DO328_POWER_TAXI_LH) or *", "about": "on the nose leg: off while the gear is up, AOM volume 2, PDF page 751; breaker K2, PDF page 292"},
+    {"node": "NOSE_LAMP_R", "code": "(A:LIGHT TAXI ON, bool) (A:GEAR CENTER POSITION, percent) 99 > * (L:DO328_SYSTEMS_STEPS) 0 == (L:DO328_POWER_TAXI_RH) or *", "about": "breaker Q3, PDF page 293"},
     {"node": "LOGO", "code": "(A:LIGHT LOGO ON, bool)"},
     {"node": "EMERGENCY_LAMPS", "code": "(L:DO328_EMERGENCY_LIGHTS_LIT)", "about": "exit signs, floor, ceiling and outside: systems/core/src/cabin_lights.rs. They only shine; the simulator's lights need its own circuits, and these burn when those are dead", "check": "switch EMG LIGHTS at ON: exit signs and floor lights shine, also with both batteries off"},
     {"node": "CABIN", "code": "(A:LIGHT CABIN ON:1, bool)", "about": "the cabin's ceiling and the baggage hold; the second cabin circuit is the cockpit's ceiling lamp"},
@@ -58,8 +59,8 @@
   "part_lights": {
     "about": "The lights on moving parts, for tools/model/part_lights.py: the keys are those of lightdef.N in systems.cfg, position and rotation count from the node. `when` is code that gives 1 while the light may shine and goes to the potentiometer; 1 to 13 are the knobs of data/cockpit-controls.json.",
     "rows": [
-      {"node": "GEAR_NOSE_LAMP_L", "name": "TaxiLeft", "type": 6, "index": 1, "position": [0, 0, 0], "rotation": [3, 0, 0], "effect": "LIGHT_ASOBO_Taxi", "potentiometer": 14, "when": "(A:GEAR CENTER POSITION, percent) 99 >", "about": "aimed as the lamp of the 3D model"},
-      {"node": "GEAR_NOSE_LAMP_R", "name": "TaxiRight", "type": 6, "index": 1, "position": [0, 0, 0], "rotation": [3, 0, 0], "effect": "LIGHT_ASOBO_Taxi", "potentiometer": 14, "when": "(A:GEAR CENTER POSITION, percent) 99 >", "about": "aimed as the lamp of the 3D model"},
+      {"node": "GEAR_NOSE_LAMP_L", "name": "TaxiLeft", "type": 6, "index": 1, "position": [0, 0, 0], "rotation": [3, 0, 0], "effect": "LIGHT_ASOBO_Taxi", "potentiometer": 14, "when": "(A:GEAR CENTER POSITION, percent) 99 > (L:DO328_SYSTEMS_STEPS) 0 == (L:DO328_POWER_TAXI_LH) or *", "about": "aimed as the lamp of the 3D model"},
+      {"node": "GEAR_NOSE_LAMP_R", "name": "TaxiRight", "type": 6, "index": 1, "position": [0, 0, 0], "rotation": [3, 0, 0], "effect": "LIGHT_ASOBO_Taxi", "potentiometer": 16, "when": "(A:GEAR CENTER POSITION, percent) 99 > (L:DO328_SYSTEMS_STEPS) 0 == (L:DO328_POWER_TAXI_RH) or *", "about": "aimed as the lamp of the 3D model"},
       {"node": "BODY_STAIRS_TREADS", "name": "Stairs", "type": 10, "index": 1, "position": [0, 1.4, 2.4], "rotation": [0, 0, 0], "effect": "LIGHT_ASOBO_CabinBounceSmall", "potentiometer": 15, "when": "(A:INTERACTIVE POINT OPEN EX1:'Entrance'_n, percent) 1 >", "about": "0.35 m over the middle of the steps"}
     ]
   },
@@ -188,7 +189,7 @@
   "dirt": {
     "about": "How much of the dirt over the paint shows, 0 to 1, on every node whose name ends in the word. The tablet sets the variable: 0 clean, 1 dirty. A clean aircraft keeps a trace: photos of aircraft in service. The share is an estimate.",
     "nodes": "_WORN",
-    "code": "(L:DO328_DIRT) 0.9 * 0.1 +"
+    "code": "(L:DO328_DIRT) 0.94 * 0.06 +"
   },
   "propellers": [
     {"engine": 1, "slow": "PROP_L", "fast": "PROP_L_FAST"},

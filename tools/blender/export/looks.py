@@ -36,6 +36,7 @@ LIES_ON = {"decalChan0": True, "decalChan1": False, "decalChan2": True}  # scene
 DECALS = {  # material -> (factors, draw order: higher lies on top)
     "DECAL_RIVETS": (RELIEF_ONLY, 0), "DECAL_SEAMS": (ALL, 1), "DECAL_LABELS": (ALL_BUT_RELIEF, 10),
     "DECAL_COCKPIT": (ALL_BUT_RELIEF, 10), "DECAL_LEGEND": (DARK_UNTIL_LIT, 10), "DECAL_DIRT": (DIRT, 20),
+    "DECAL_REGISTRATION": (ALL_BUT_RELIEF, 11),    # CHECK: the sim writes the aircraft's registration on it
     "DECAL_WORN_BODY": (WORN, 15), "DECAL_WORN_WINGS": (WORN, 15)}
 LACQUER = {"clearcoatRoughnessFactor": 0.08, "clearcoatNormalFactor": 0.3}  # estimate: washed, not new
 PANE_ALPHA = {"WINDSCREEN": 0.01, "CABIN_WINDOW": 0.03}  # the documentation starts at 0.01; cabin panes a little darker

@@ -20,10 +20,11 @@ const LIGHTS: [(u32, &str, Ways); 13] = [
     // a small breaker and the one of the lamps: that the light needs both is an estimate
     (12, "LightLandingLeft", &[(Bus::Bus1, &["D1", "D2"])]),
     (13, "LightLandingRight", &[(Bus::Bus2, &["D27", "D28"])]),
-    // one circuit for both lamps on the nose leg, and one for all of the cabin: they go dark together
+    // one circuit for both lamps on the nose leg: supplies.rs says which of them has power
     (14, "LightTaxi", &[(Bus::Extra1, &["K2"]), (Bus::Extra2, &["Q3"])]),
     (15, "LightWing", &[(Bus::Bus2, &["V3"])]),
     (16, "LightLogo", &[(Bus::Extra2, &["Q4"])]),
+    // one circuit for all of the cabin: it goes dark together
     (17, "LightCabin", &[(Bus::Extra1, &["K6"]), (Bus::Extra1, &["K7"])]),
     (18, "LightDome", &[(Bus::Bus2, &["V4"])]),
     (19, "LightPanel", DIMMER),

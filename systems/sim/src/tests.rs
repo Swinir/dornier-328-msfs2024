@@ -167,6 +167,20 @@ fn lit_words_and_lettering_live_on_their_buses_and_breakers() {
 }
 
 #[test]
+fn each_taxi_lamp_has_a_breaker_of_its_own() {
+    let mut sim = cruise();
+    let mut running = Running::new(&mut sim);
+    let mut after = |sim: &mut vars::Fake, pulled: &[(&str, f64)]| {
+        sim.own.extend(pulled.iter().map(|&(name, value)| (format!("DO328_BREAKER_WALL_{name}"), value)));
+        (0..100).for_each(|_| running.update(sim, 0.05));
+        ["LH", "RH"].map(|side| sim.own[&format!("DO328_POWER_TAXI_{side}")])
+    };
+    assert_eq!(after(&mut sim, &[]), [1.0, 1.0]);
+    assert_eq!(after(&mut sim, &[("L_K2", 1.0)]), [0.0, 1.0]);
+    assert_eq!(after(&mut sim, &[("L_K2", 0.0), ("R_Q3", 1.0)]), [1.0, 0.0]);
+}
+
+#[test]
 fn the_breakers_of_the_cockpit_are_those_of_the_table() {
     let cockpit = include_str!("../../../data/cockpit-controls.json");
     for breaker in do328_core::electrics::breakers::ALL.iter() {

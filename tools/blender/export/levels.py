@@ -24,10 +24,10 @@ class Level:
 
 
 ALL = ("DECAL_RIVETS", "DECAL_SEAMS", "DECAL_LABELS", "DECAL_COCKPIT", "DECAL_LEGEND", "DECAL_DIRT",
-       "DECAL_WORN_BODY", "DECAL_WORN_WINGS")
+       "DECAL_REGISTRATION", "DECAL_WORN_BODY", "DECAL_WORN_WINGS")
 # Tuned until all parts together keep the limits in tools/model/model_files.py.
 OUTSIDE = (Level(1.0, 9, 0.0, ALL, 99), Level(0.35, 2, 0.003, ALL, 40, dirty=2.0),
-           Level(0.20, 1, 0.008, ("DECAL_LABELS", *ALL[-2:]), 20, dirty=9.0), Level(0.07, 1, 0.02, (), 6),
+           Level(0.20, 1, 0.008, ("DECAL_LABELS", *ALL[-3:]), 20, dirty=9.0), Level(0.07, 1, 0.02, (), 6),
            Level(0.02, 1, 0.05, (), 4))
 # Seen from the cockpit there is only the first. The others are what shows through the windows from outside.
 YOKES = "YOKE|DOOR|SUN_VISOR"

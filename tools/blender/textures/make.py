@@ -11,12 +11,21 @@ import pathlib
 import sys
 import time
 
+import numpy as np
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from blender.export.textures import TEXTURES  # noqa: E402
 from blender.textures import dirt, glass, pictures, propeller, rivets, screens, tiles, tyre  # noqa: E402
 
+
+def empty(name):
+    """A picture of nothing: what the simulator has not written yet must not be seen."""
+    return [pictures.colour(name, np.zeros((8, 8, 3), np.float32), np.zeros((8, 8), np.float32))]
+
+
 SHEETS = {"DECAL_RIVETS": rivets.make, "DECAL_SEAMS": rivets.seams, "DECAL_DIRT": dirt.make, "TYRE": tyre.make,
-          "PROPELLER": propeller.make, "WINDSCREEN": glass.windscreen, "CABIN_WINDOW": glass.cabin}
+          "PROPELLER": propeller.make, "WINDSCREEN": glass.windscreen, "CABIN_WINDOW": glass.cabin,
+          "DECAL_REGISTRATION": empty}
 FROM_SCENE = ("PAINT_BODY", "PAINT_WINGS", "DECAL_WORN_BODY", "DECAL_WORN_WINGS", "DECAL_LABELS", "DECAL_COCKPIT",
               "TOUCHED")
 WANTED = [name for name, row in TEXTURES.items() if row["maps"] and name not in FROM_SCENE]

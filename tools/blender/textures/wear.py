@@ -14,7 +14,7 @@ OIL, SOOT = (0.050, 0.034, 0.019), (0.016, 0.015, 0.014)
 PRIMER, ALLOY = (0.30, 0.33, 0.20), (0.50, 0.51, 0.52)
 
 
-COATS = 3    # the dirt of an aircraft that was not washed for long; the sim shows a tenth of it on a clean one
+COATS = 3    # the dirt of an aircraft that was not washed for long; the sim shows a trace of it on a clean one
 
 
 def panels(atlas):
@@ -76,16 +76,18 @@ class Coat:
         spray = low * (np.exp(-(atlas.side / 0.42) ** 2) * noise.step(atlas.back, 2.2, 2.8)
                        + np.exp(-((np.abs(atlas.side) - 1.1) / 0.45) ** 2) * noise.step(atlas.back, 9.4, 10.2))
         torn = noise.step(self.flow + 0.5 * self.cloud, -1.2, 2.6)
-        self.cover(torn * (0.020 + 0.025 * under + 0.015 * rear + 0.10 * low), DUST, 0.46)
-        self.cover(torn * 0.42 * np.clip(spray, 0, 1), GRIME, 0.60)
+        self.cover(torn * (0.045 + 0.055 * under + 0.035 * rear + 0.16 * low), DUST, 0.48)
+        self.cover(torn * 0.62 * np.clip(spray, 0, 1), GRIME, 0.62)
+        # what the air has not torn: seen from afar it is this that tells a dirty belly from a clean one
+        self.cover(0.10 * low + 0.14 * np.clip(spray, 0, 1), GRIME, 0.58)
         self.cover(0.035 * noise.step(self.cloud, 0.5, 3.0), DUST, 0.42)
 
     def gaps(self):
         """Dirt that stays in corners and gaps, and that the air drags out of seams and fasteners."""
         shut = noise.step(1 - self.atlas.shade, 0.25, 0.95)
-        self.cover(shut * (0.30 + 0.12 * self.cloud), GRIME, 0.62)
-        seams = streaks.smeared(self.atlas, sources.seams(), self.along, self.flow)
-        self.cover(0.40 * seams, GRIME, 0.58)
+        self.cover(shut * (0.42 + 0.14 * self.cloud), GRIME, 0.62)
+        seams = streaks.smeared(self.atlas, sources.seams(), self.along, self.flow, 0.20)
+        self.cover(0.58 * seams, GRIME, 0.58)
 
     def runs(self):
         """Rain runs under openings, dirt dragged from drains, grease thrown out of hinges."""
@@ -99,8 +101,8 @@ class Coat:
             streaks.run(grease, self.atlas, place, (0, -1, 0), 0.10 + 0.32 * random.random(), 0.012,
                         0.35 + 0.4 * random.random(), random)
         broken = 0.75 + 0.25 * noise.step(self.fine, -1, 1)
-        self.cover(rain * broken * 0.60, GRIME, 0.50)
-        self.cover(drag * broken * 0.85, GRIME, 0.55)
+        self.cover(rain * broken * 0.85, GRIME, 0.50)
+        self.cover(np.minimum(1.25 * drag, 1) * broken, GRIME, 0.55)
         self.cover(grease * broken, OIL, 0.38)
 
     def engines(self):
@@ -121,7 +123,7 @@ class Coat:
             fade = np.exp(-np.abs(behind) / np.where(behind > 0, 1.9, 0.03))
             soot = np.maximum(soot, np.exp(-np.minimum(np.hypot(atlas.side - x, up - middle) / wide, 9) ** 2.4) * fade)
         self.cover(grey * noise.step(self.flow + self.cloud, -3.0, 1.2), GRIME, 0.50)
-        self.cover(0.5 * soot * noise.step(self.flow + 0.8 * self.cloud, -2.6, 2.0), SOOT, 0.80)
+        self.cover(0.8 * soot * noise.step(self.flow + 0.8 * self.cloud, -2.6, 2.0), SOOT, 0.80)
 
     def feet(self):
         """Mechanics walk on the wing's root and the fairing over the cabin."""
@@ -130,7 +132,7 @@ class Coat:
         middle = level * (1 - noise.step(np.abs(atlas.side), 1.0, 2.4))
         middle = middle * noise.step(atlas.back, 6.8, 7.6) * (1 - noise.step(atlas.back, 10.2, 11.2))
         worn = noise.step(noise.cloud(atlas.size, "feet", 25, 300, 1.5) + 0.5 * self.flow, -1.0, 3.0)
-        self.cover(middle * (0.03 + 0.12 * worn), GRIME, 0.50)
+        self.cover(middle * (0.05 + 0.18 * worn), GRIME, 0.50)
 
     def chipped(self):
         """Paint chipped by hail, sand and stones in front, and by hands and steps at the edges of doors."""

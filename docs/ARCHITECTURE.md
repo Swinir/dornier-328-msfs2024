@@ -50,7 +50,8 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py`, `tints.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
 | `tools/blender/close_ups.py` | Draws the finished cockpit from fixed places close by, by day and at night, to compare two states of the model. It shows Blender's light, not the sim's. |
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
-| `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
+| `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`, and the one that has the sim write the registration on the body. |
+| `tools/model/pack_livery.py` | Packs the pictures of a painted scheme as a livery beside the aircraft. See [A livery](#a-livery). |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
 | `tablet/` | The app for the sim's tablet, in TypeScript. See [The tablet](#the-tablet). |
 | `tools/make_tablet_loading.py` | Writes the figures of the app's load sheet, `tablet/src/pages/loading.json`, from `flight_model.cfg` and the data sheet. |
@@ -72,7 +73,7 @@ This describes the files as they are now. When a pull request adds or moves file
 ## The aircraft package
 
 `project/` is the project the sim's Project Editor opens. It is a native Microsoft Flight Simulator 2024 aircraft in
-the modular layout: the sim merges `common/` with a preset. Nobody has built it in the sim yet: that is issue #7.
+the modular layout: the sim merges `common/` with a preset. The sim builds it, and it has flown there.
 
 ```
 project/
@@ -1066,6 +1067,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   a node `<NODE>_WORN` in the three nearest levels, farther off on large parts only. `L:DO328_DIRT` says how much of
   it shows: 0 clean, 1 dirty (`dirt` in `data/model-behaviours.json`). The pictures have 4096 pixels a side, about
   4 mm each. `livery.py --fine` draws the colour in 8192 for computers with much video memory.
+- **The registration is the sim's.** On each side of the rear body lies an empty piece (`marks.py`) of the material
+  `DECAL_REGISTRATION`, on which the sim writes the registration that its user has chosen. No livery has marks painted
+  in. The exact place and size are an estimate.
 - **Few materials.** Every material costs the sim time, and the documentation allows 65 for the whole interior. `JOINED`
   and `JOINED_INSIDE` in `looks.py` list those that are painted as another of nearly the same colour. Inside, a material
   that covers little of a part has no baked shade, so that it is one with that of the panels and the cabin.
@@ -1088,12 +1092,25 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   place to potentiometers 1 to 13. Lettering glows by our own variable of the knob; the light that it throws hangs on
   the potentiometer. The lamps on the nose leg and in the steps move, so the part brings their `lightdef` in a
   `systems.cfg` of its own, with the node it hangs on: `part_lights` in `data/model-behaviours.json`. Potentiometers 14
-  and 15 put them out while the gear is up or the door is shut.
+  to 16 put them out while the gear is up or the door is shut. The two on the nose leg share the simulator's one taxi
+  circuit, but each asks for its own breaker's feed: `L:DO328_POWER_TAXI_LH` and `_RH`.
 - **Doors inside.** A click on the leaf of the cockpit's or the lavatory's door turns `L:DO328_DOOR_COCKPIT` or
   `L:DO328_DOOR_LAVATORY` over: `click` in the row of the animation.
 - **Checks.** `python tools/model/model_files.py <folder> [texture folder]` lists what does not agree between glTF,
   XML and textures. It knows the documentation, not the sim: `check` in the table and `CHECK` in `looks.py` mark what
   a person has to look at in the sim.
+
+### A livery
+
+1. Add a scheme to `SCHEMES` in `tools/blender/textures/design.py`: a function that gives the colour of each place on
+   the aircraft. A real operator's name or colours need the owner's yes in an issue first.
+2. Draw it on the saved scene:
+   `blender -b FILE.blend -P tools/blender/textures/livery.py -- --scheme house --out FOLDER`
+3. Pack it into the project: `python tools/model/pack_livery.py FOLDER house "House colours"`
+
+The livery stands in `liveries/swinir/<name>/` of the aircraft with its `livery.cfg`, its two colour pictures and three
+thumbnails, which are the aircraft's own until `FOLDER` has some of these names. All other pictures come from
+`common/texture/`. The simulator has not shown one yet.
 
 ## How the real shape is measured
 

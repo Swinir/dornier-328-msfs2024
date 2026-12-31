@@ -45,6 +45,7 @@ TEXTURES = {
     "DECAL_DIRT": entry(("ALBD", "COMP"), 1.0),
     "DECAL_WORN_BODY": entry(("ALBD", "COMP")),    # on the texture coordinates of PAINT_BODY
     "DECAL_WORN_WINGS": entry(("ALBD", "COMP")),
+    "DECAL_REGISTRATION": entry(("ALBD",)),     # nothing to see: the sim puts its own picture there
     "SCREEN_IDLE": entry(DARK),           # a display that is switched off, for all screens
     # panes
     "WINDSCREEN": entry(("COMP", "MASK", "SCRA"), 0.5),
