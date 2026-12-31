@@ -16,7 +16,8 @@
 .do328.standing .nav { width: 100%; height: 158px; padding-top: 54px; box-sizing: border-box; }
 .do328 .tab { position: relative; box-sizing: border-box; height: 104px; padding-top: 16px; text-align: center;
   font-size: 22px; line-height: 30px; color: #b3bfd2; }
-.do328.standing .tab { float: left; width: 14.28%; }
+.do328.lying .tab { height: 94px; padding-top: 12px; }
+.do328.standing .tab { float: left; width: 12.5%; font-size: 20px; }
 .do328 .tab svg { display: block; margin: 0 auto 4px; fill: none; stroke: #b3bfd2; stroke-width: 1.8;
   stroke-linejoin: round; stroke-linecap: round; }
 .do328 .tab.here { color: #ffffff; background: #0d1624; }
@@ -151,3 +152,32 @@
 .do328 .thing .do { flex-shrink: 0; width: 132px; height: 56px; line-height: 56px; text-align: center; font-size: 23px;
   color: #ffffff; background: #34456a; }
 .do328 .thing .do.off { color: #7f8ba1; background: #18243a; }
+
+/* What breaks: the choices above, the parts of one system below, in two halves on a lying tablet. */
+.do328 .failures { padding: 0 20px; }
+.do328 .chips { display: flex; align-items: center; height: 60px; }
+.do328 .chips .says { flex-shrink: 0; width: 170px; color: #b3bfd2; }
+.do328 .chip { position: relative; box-sizing: border-box; height: 50px; margin-right: 10px; padding: 0 18px;
+  line-height: 44px; font-size: 22px; color: #c5cfdf; background: #18243a; border: 3px solid #34456a; }
+.do328 .chip.chosen { color: #ffffff; background: #1f2d49; border-color: #ffffff; }
+.do328 .chip.mend { margin: 0 0 0 auto; color: #ffffff; background: #34456a; }
+.do328 .chip.mend.off { color: #7f8ba1; background: #18243a; }
+.do328 .groups { height: 72px; margin-bottom: 6px; border-top: 1px solid #34456a; }
+.do328 .groups .chip { flex: 1 1 0; padding: 0; text-align: center; }
+.do328 .groups .chip:last-child { margin-right: 0; }
+.do328.standing .groups .chip { font-size: 20px; }
+.do328 .count { display: inline-block; min-width: 28px; height: 28px; margin-left: 8px; line-height: 28px;
+  font-size: 20px; color: #0d1624; background: #ffb347; }
+.do328 .half { float: left; box-sizing: border-box; width: 50%; padding-right: 20px; }
+.do328 .half + .half { padding: 0 0 0 20px; }
+.do328.standing .half { width: 100%; padding: 0; }
+.do328 .failure { display: flex; align-items: center; height: 74px; border-top: 1px solid #34456a; }
+.do328 .failure .what { flex: 1 1 0; font-size: 23px; line-height: 28px; padding-right: 10px; }
+.do328 .part[role] { flex-shrink: 0; box-sizing: border-box; width: 116px; height: 62px; margin-left: 8px;
+  padding-top: 3px; text-align: center; background: #18243a; border: 3px solid #34456a; }
+.do328 .part strong { display: block; font-size: 22px; line-height: 27px; font-weight: normal; }
+.do328 .part span { display: block; font-size: 18px; line-height: 22px; color: #97a3b8; }
+.do328 .part.fault { border-color: #ffb347; background: #33291f; }
+.do328 .part.fault span { color: #ffb347; }
+.do328 .part.waits { border-color: #8fb8ff; background: #1b2a48; }
+.do328 .part.waits span { color: #8fb8ff; }

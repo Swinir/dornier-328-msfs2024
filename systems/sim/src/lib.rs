@@ -9,6 +9,7 @@ use do328_core::electrics::Electrics;
 mod air;
 mod cabin;
 mod engines;
+mod failures;
 mod fuel;
 mod gust_lock;
 mod hydraulics;
@@ -31,6 +32,7 @@ struct Running {
     steps: f64,
     places: places::Places,
     resets: resets::Resets,
+    failures: failures::Failures,
     reads: reads::Reads,
     writes: writes::Writes,
     tablet: tablet::Tablet,
@@ -55,6 +57,7 @@ impl Running {
             steps: 0.0,
             places: places::Places::new(vars),
             resets: resets::Resets::new(vars),
+            failures: failures::Failures::new(vars),
             reads: reads::Reads::new(vars),
             writes: writes::Writes::new(vars),
             tablet: tablet::Tablet::new(vars),
@@ -90,6 +93,7 @@ impl Running {
         self.places.step(vars, found);
         self.gust_lock.hold(vars);
         self.resets.step(vars);
+        self.failures.step(vars, due);
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         let (feeds, bled) = (self.fuel.feeds(), self.air.bled());

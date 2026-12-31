@@ -31,8 +31,8 @@ What is in it:
   messages, the radio units, clocks and standby instruments.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
   control and crew warnings, worked out part by part in Rust. Parts can fail.
-- **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, and how dirty the
-  aircraft looks.
+- **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, more than 100
+  failures to choose (now, at a moment of the flight or by chance), and how dirty the aircraft looks.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
 
 What does not work yet:

@@ -11,7 +11,8 @@ const SET = ["electrics_cold=cold", "electrics_batteries=batteries", "electrics_
   "electrics_trouble=trouble", "electrics_ground=ground", "electrics_details=trouble:bus1",
   "electrics_not_running=none", "electrics_standing=generators@900x1400", "details_standing=trouble:bat1@900x1400",
   "aircraft=generators:page-aircraft:dirt1", "ground=shut:page-ground:do-fuel", "ground_served=served:page-ground",
-  "ground_taxi=taxi:page-ground", "ground_standing=served:page-ground@900x1400", ...["fuel", "hydraulics", "air", "engines"].flatMap(page =>
+  "failures=broken:page-failures", "failures_hydraulics=broken:page-failures:fail-group-hydraulics",
+  "failures_standing=broken:page-failures@900x1400", "ground_taxi=taxi:page-ground", "ground_standing=served:page-ground@900x1400", ...["fuel", "hydraulics", "air", "engines"].flatMap(page =>
     [`${page}_cold=cold:page-${page}`, `${page}_cruise=cruise:page-${page}`, `${page}_trouble=${page}:page-${page}`,
       `${page}_standing=${page}:page-${page}@900x1400`]), "engines_start=start:page-engines"];
 const browser = [process.env.BROWSER, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",

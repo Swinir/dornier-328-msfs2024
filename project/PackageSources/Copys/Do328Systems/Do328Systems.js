@@ -7,7 +7,7 @@
   var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __defNormalProp = (obj, key, value2) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value: value2 }) : obj[key] = value2;
   var __spreadValues = (a, b) => {
     for (var prop in b || (b = {}))
       if (__hasOwnProp.call(b, prop))
@@ -258,33 +258,33 @@
     for (const { contact: contact2 } of scheme.wires) if (contact2) found.push(contact2);
     return found;
   }
-  var on = (value) => value > 0.5;
-  var plain = (value, places = 0) => value.toFixed(places).replace(/^-(0(\.0+)?)$/, "$1");
-  var volts = (value) => plain(value, 1) + " V";
-  var mains = (value) => plain(value) + " V";
-  var amps = (value) => plain(value) + " A";
-  var percent = (value) => plain(value) + " %";
-  var degrees = (value) => plain(value) + " \xB0C";
-  var hertz = (value) => plain(value) + " Hz";
-  var kilos = (value) => plain(value) + " kg";
-  var hourly = (value) => plain(value) + " kg/h";
-  var psi = (value) => plain(value) + " psi";
-  var fine = (value) => plain(value, 1) + " psi";
-  var feet = (value) => plain(value) + " ft";
-  var angle = (value) => plain(value) + "\xB0";
-  var yes = (value) => on(value) ? "Yes" : "No";
+  var on = (value2) => value2 > 0.5;
+  var plain = (value2, places = 0) => value2.toFixed(places).replace(/^-(0(\.0+)?)$/, "$1");
+  var volts = (value2) => plain(value2, 1) + " V";
+  var mains = (value2) => plain(value2) + " V";
+  var amps = (value2) => plain(value2) + " A";
+  var percent = (value2) => plain(value2) + " %";
+  var degrees = (value2) => plain(value2) + " \xB0C";
+  var hertz = (value2) => plain(value2) + " Hz";
+  var kilos = (value2) => plain(value2) + " kg";
+  var hourly = (value2) => plain(value2) + " kg/h";
+  var psi = (value2) => plain(value2) + " psi";
+  var fine = (value2) => plain(value2, 1) + " psi";
+  var feet = (value2) => plain(value2) + " ft";
+  var angle = (value2) => plain(value2) + "\xB0";
+  var yes = (value2) => on(value2) ? "Yes" : "No";
 
   // src/kit/breakers.ts
   var find = (place) => {
-    const one = breakers_default.breakers.find((one2) => one2[1] === place);
-    if (!one) throw new Error("no circuit breaker " + place);
-    return one;
+    const one2 = breakers_default.breakers.find((one3) => one3[1] === place);
+    if (!one2) throw new Error("no circuit breaker " + place);
+    return one2;
   };
   var amperes = (place) => find(place)[3];
   var isOut = (place) => (now2) => on(now2(find(place)[4]));
   var powered = (...places) => (now2) => places.some((place) => !isOut(place)(now2) && on(now2(`DC_${find(place)[0]}_LIVE`)));
   var plugs = (...places) => places.map((place) => ["Breaker " + place, (now2) => isOut(place)(now2) ? "Pulled" : "In"]);
-  var ofBus = (bus2) => breakers_default.breakers.filter((one) => one[0] === bus2);
+  var ofBus = (bus2) => breakers_default.breakers.filter((one2) => one2[0] === bus2);
 
   // src/kit/geometry.ts
   var WIDE = 0.86;
@@ -292,16 +292,16 @@
   var LEAST = 70;
   var MOST = 100;
   var cell = (scheme, sheet) => [sheet.wide / scheme.columns, sheet.high / scheme.rows];
-  function spot(scheme, sheet, [column, row2]) {
+  function spot(scheme, sheet, [column, row3]) {
     const [wide, high] = cell(scheme, sheet);
-    return [(column + 0.5) * wide, (row2 + 0.5) * high];
+    return [(column + 0.5) * wide, (row3 + 0.5) * high];
   }
-  function box(scheme, sheet, part2) {
+  function box(scheme, sheet, part3) {
     var _a;
-    const [wide, high] = cell(scheme, sheet), [column, row2] = part2.at;
-    const [from, to] = (_a = part2.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
+    const [wide, high] = cell(scheme, sheet), [column, row3] = part3.at;
+    const [from, to] = (_a = part3.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
     const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
-    return { x: (from + 0.5) * wide, y: (row2 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
+    return { x: (from + 0.5) * wide, y: (row3 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
   }
   function edge({ x, y, wide, high }, inside, next) {
     if (Math.abs(next[0] - inside[0]) < 1) return [inside[0], next[1] > inside[1] ? y + high : y];
@@ -309,7 +309,7 @@
   }
   function way(scheme, sheet, wire2) {
     const spots = wire2.way.map((place) => spot(scheme, sheet, place));
-    const at = (id) => box(scheme, sheet, scheme.parts.find((part2) => part2.id === id));
+    const at = (id) => box(scheme, sheet, scheme.parts.find((part3) => part3.id === id));
     const last = spots.length - 1, first = edge(at(wire2.from), spots[0], spots[1]);
     const end = edge(at(wire2.to), spots[last], spots[last - 1]);
     return [first, ...spots.slice(1, last), end];
@@ -333,9 +333,9 @@
     710: "GHNOQ%w",
     880: "mMW"
   };
-  var long = (text, size2) => [...text].reduce((sum, one) => {
+  var long = (text, size2) => [...text].reduce((sum, one2) => {
     var _a, _b;
-    return sum + Number((_b = (_a = Object.entries(WIDTHS).find(([, letters]) => letters.includes(one))) == null ? void 0 : _a[0]) != null ? _b : 600);
+    return sum + Number((_b = (_a = Object.entries(WIDTHS).find(([, letters]) => letters.includes(one2))) == null ? void 0 : _a[0]) != null ? _b : 600);
   }, 0) / 1e3 * size2;
   var fitting = (text, size2, room2) => Math.min(size2, Math.floor(size2 * room2 / long(text, size2)));
 
@@ -349,8 +349,8 @@
   }
   function h(tag, attributes = {}, ...children) {
     const kept = {};
-    for (const [name, value] of Object.entries(attributes)) {
-      if (value !== void 0 && value !== false) kept[name] = String(value);
+    for (const [name, value2] of Object.entries(attributes)) {
+      if (value2 !== void 0 && value2 !== false) kept[name] = String(value2);
     }
     return { tag, attributes: kept, children: flat(children) };
   }
@@ -359,7 +359,7 @@
     if (typeof node === "string") return document.createTextNode(node);
     const drawn = node.tag === "svg" || inside.namespaceURI === SVG;
     const made = drawn ? document.createElementNS(SVG, node.tag) : document.createElement(node.tag);
-    for (const [name, value] of Object.entries(node.attributes)) made.setAttribute(name, value);
+    for (const [name, value2] of Object.entries(node.attributes)) made.setAttribute(name, value2);
     for (const child of node.children) made.appendChild(make(child, made));
     return made;
   }
@@ -372,8 +372,8 @@
     }
     const target = element;
     for (const name of Object.keys(old.attributes)) if (!(name in next.attributes)) target.removeAttribute(name);
-    for (const [name, value] of Object.entries(next.attributes)) {
-      if (old.attributes[name] !== value) target.setAttribute(name, value);
+    for (const [name, value2] of Object.entries(next.attributes)) {
+      if (old.attributes[name] !== value2) target.setAttribute(name, value2);
     }
     const shared = Math.min(old.children.length, next.children.length);
     while (target.childNodes.length > next.children.length) target.removeChild(target.lastChild);
@@ -420,34 +420,34 @@
     if (power === "dead") return h("rect", { x: x - 8, y: y - 2, width: 16, height: 4, class: "dead" });
     return h("circle", { cx: x, cy: y, r: power === "live" ? 8 : 6.5, class: power });
   }
-  var sign = (count, x, y) => h(
+  var sign = (count2, x, y) => h(
     "g",
     { class: "pulled" },
     h("rect", { x: x - 32, y: y - 9, width: 12, height: 7 }),
     h("rect", { x: x - 29, y: y - 2, width: 6, height: 9 }),
-    h("text", { x: x - 14, y: y + 7 }, String(count))
+    h("text", { x: x - 14, y: y + 7 }, String(count2))
   );
-  function part(one, { x, y, wide, high }, now2, blind, picked) {
+  function part(one2, { x, y, wide, high }, now2, blind, picked) {
     var _a, _b;
-    const seen = blind ? { power: "dead", values: ["-"] } : one.read(now2);
-    const { power, fault, values } = seen, count = blind ? 0 : (_b = (_a = one.pulled) == null ? void 0 : _a.call(one, now2)) != null ? _b : 0, top = y + high * 0.42, low = y + high * 0.84;
+    const seen = blind ? { power: "dead", values: ["-"] } : one2.read(now2);
+    const { power, fault, values } = seen, count2 = blind ? 0 : (_b = (_a = one2.pulled) == null ? void 0 : _a.call(one2, now2)) != null ? _b : 0, top = y + high * 0.42, low = y + high * 0.84;
     return h(
       "g",
       {
-        "data-press": one.id,
-        class: `part ${one.kind} ${power}${fault ? " fault" : ""}${picked ? " picked" : ""}`
+        "data-press": one2.id,
+        class: `part ${one2.kind} ${power}${fault ? " fault" : ""}${picked ? " picked" : ""}`
       },
-      h("rect", { x, y, width: wide, height: high, rx: one.kind === "source" ? 14 : 3, class: "body" }),
-      one.kind === "bus" && h("rect", { x, y, width: wide, height: 8, class: "bar" }),
+      h("rect", { x, y, width: wide, height: high, rx: one2.kind === "source" ? 14 : 3, class: "body" }),
+      one2.kind === "bus" && h("rect", { x, y, width: wide, height: 8, class: "bar" }),
       h("text", {
         x: x + 12,
         y: top,
         class: "name",
-        style: `font-size:${fitting(one.name, NAME, wide - 44)}px`
-      }, one.name),
+        style: `font-size:${fitting(one2.name, NAME, wide - 44)}px`
+      }, one2.name),
       !blind && mark(power, !!fault, x + wide - 20, top - 8),
-      count > 0 && sign(count, x + wide - 34, top - 8),
-      fault ? h("text", { x: x + 12, y: low, class: "value" }, fault) : values.map((value, i) => h("text", { x: i ? x + wide - 12 : x + 12, y: low, class: i ? "value right" : "value" }, value))
+      count2 > 0 && sign(count2, x + wide - 34, top - 8),
+      fault ? h("text", { x: x + 12, y: low, class: "value" }, fault) : values.map((value2, i) => h("text", { x: i ? x + wide - 12 : x + 12, y: low, class: i ? "value right" : "value" }, value2))
     );
   }
   function valve(place, open2) {
@@ -457,30 +457,30 @@
       open2 ? line(place(-14, 0), place(14, 0), "blade") : line(place(0, -14), place(0, 14), "blade")
     ];
   }
-  function contact(one, corners, power, now2, blind, picked) {
+  function contact(one2, corners, power, now2, blind, picked) {
     var _a, _b, _c;
-    const { at: [x, y], long: long2, level } = middle(corners, (_a = one.leg) != null ? _a : 0), HALF = Math.min(LONG, long2 / 2 - SEEN);
-    const closed = !blind && one.passes(now2);
+    const { at: [x, y], long: long2, level } = middle(corners, (_a = one2.leg) != null ? _a : 0), HALF = Math.min(LONG, long2 / 2 - SEEN);
+    const closed = !blind && one2.passes(now2);
     const place = (along, aside) => level ? [x + along, y + aside] : [x + aside, y + along];
     if (blind) {
       return h(
         "g",
-        { "data-press": one.id, class: "contact" + (picked ? " picked" : "") },
+        { "data-press": one2.id, class: "contact" + (picked ? " picked" : "") },
         h("rect", { x: x - REACH, y: y - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
         [-HALF, HALF].map((along) => h("circle", { cx: place(along, 0)[0], cy: place(along, 0)[1], r: 4, class: "gone" }))
       );
     }
-    const broken = (_c = (_b = one.fault) == null ? void 0 : _b.call(one, now2)) != null ? _c : one.kind === "fuse" && !closed;
-    const state = `${closed ? "passes" : "stops"} ${broken ? "fault" : closed ? power : ""}`.trim();
-    const kind = `contact ${one.kind} ${state}${picked ? " picked" : ""}`;
+    const broken2 = (_c = (_b = one2.fault) == null ? void 0 : _b.call(one2, now2)) != null ? _c : one2.kind === "fuse" && !closed;
+    const state = `${closed ? "passes" : "stops"} ${broken2 ? "fault" : closed ? power : ""}`.trim();
+    const kind = `contact ${one2.kind} ${state}${picked ? " picked" : ""}`;
     const size2 = (long3, thick) => level ? { width: long3, height: thick } : { width: thick, height: long3 };
     const [left, top] = level ? [x - HALF, y - 9] : [x - 9, y - HALF];
     return h(
       "g",
-      { "data-press": one.id, class: kind },
+      { "data-press": one2.id, class: kind },
       h("rect", { x: x - REACH, y: y - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
       line(place(-HALF, 0), place(HALF, 0), "gap"),
-      one.kind === "valve" ? valve(place, closed) : one.kind === "fuse" ? [
+      one2.kind === "valve" ? valve(place, closed) : one2.kind === "fuse" ? [
         h("rect", __spreadProps(__spreadValues({ x: left, y: top }, size2(2 * HALF, 18)), { rx: 4, class: "body" })),
         closed ? line(place(-HALF, 0), place(HALF, 0), "blade") : [line(place(-HALF, 0), place(-7, 0), "blade"), line(place(7, 0), place(HALF, 0), "blade")]
       ] : [
@@ -489,7 +489,7 @@
           "circle",
           { cx: place(along, 0)[0], cy: place(along, 0)[1], r: 5, class: "post" }
         )),
-        one.kind === "breaker" && h(
+        one2.kind === "breaker" && h(
           "circle",
           {
             cx: place(0, closed ? 0 : -10)[0],
@@ -501,7 +501,7 @@
       ]
     );
   }
-  function halves([from, to], one, passes, flows) {
+  function halves([from, to], one2, passes, flows) {
     if (flows) {
       const full = (end) => end === "dead" ? "dead" : "ready";
       if (!passes) return [full(from), full(to)];
@@ -509,25 +509,25 @@
       return [state, state];
     }
     const better = from === "live" || to === "live" ? "live" : "dead";
-    return !one.contact ? [from, from] : passes ? [better, better] : [from, to];
+    return !one2.contact ? [from, from] : passes ? [better, better] : [from, to];
   }
-  function wire(one, scheme, sheet, power, now2, blind, open2) {
+  function wire(one2, scheme, sheet, power, now2, blind, open2) {
     var _a, _b;
-    const corners = way(scheme, sheet, one), ends = [power(one.from), power(one.to)];
-    const closed = one.contact ? !blind && one.contact.passes(now2) : true;
-    const [first, second] = halves(ends, one, closed, scheme.flows);
-    const leg = (_b = (_a = one.contact) == null ? void 0 : _a.leg) != null ? _b : 0, at = middle(corners, leg).at;
+    const corners = way(scheme, sheet, one2), ends = [power(one2.from), power(one2.to)];
+    const closed = one2.contact ? !blind && one2.contact.passes(now2) : true;
+    const [first, second] = halves(ends, one2, closed, scheme.flows);
+    const leg = (_b = (_a = one2.contact) == null ? void 0 : _a.leg) != null ? _b : 0, at = middle(corners, leg).at;
     const half = (spots, state) => h(
       "polyline",
       { points: points(spots), class: "wire " + state }
     );
-    const lines = !one.contact ? [half(corners, first)] : [half([...corners.slice(0, leg + 1), at], first), half([at, ...corners.slice(leg + 1)], second)];
-    return { live: closed && first === "live", lines: h("g", {}, lines), contact: one.contact && contact(one.contact, corners, first, now2, blind, open2 === one.contact.id) };
+    const lines = !one2.contact ? [half(corners, first)] : [half([...corners.slice(0, leg + 1), at], first), half([at, ...corners.slice(leg + 1)], second)];
+    return { live: closed && first === "live", lines: h("g", {}, lines), contact: one2.contact && contact(one2.contact, corners, first, now2, blind, open2 === one2.contact.id) };
   }
   function picture(scheme, sheet, now2, blind, open2) {
-    const power = (id) => blind ? "dead" : scheme.parts.find((one) => one.id === id).read(now2).power;
-    const wires7 = scheme.wires.map((one) => wire(one, scheme, sheet, power, now2, blind, open2));
-    const order2 = [...wires7].sort((one, other) => Number(one.live) - Number(other.live));
+    const power = (id) => blind ? "dead" : scheme.parts.find((one2) => one2.id === id).read(now2).power;
+    const wires7 = scheme.wires.map((one2) => wire(one2, scheme, sheet, power, now2, blind, open2));
+    const order2 = [...wires7].sort((one2, other) => Number(one2.live) - Number(other.live));
     return h(
       "svg",
       {
@@ -536,16 +536,16 @@
         width: sheet.wide,
         height: sheet.high
       },
-      order2.map((one) => one.lines),
-      wires7.map((one) => one.contact),
-      scheme.parts.map((one) => part(one, box(scheme, sheet, one), now2, blind, open2 === one.id))
+      order2.map((one2) => one2.lines),
+      wires7.map((one2) => one2.contact),
+      scheme.parts.map((one2) => part(one2, box(scheme, sheet, one2), now2, blind, open2 === one2.id))
     );
   }
 
   // src/kit/details.ts
   var NAMED = 6;
   function breakers(bus2, now2) {
-    const mine = ofBus(bus2), out = mine.filter((one) => on(now2(one[4])));
+    const mine = ofBus(bus2), out = mine.filter((one2) => on(now2(one2[4])));
     if (!mine.length) return void 0;
     return h(
       "div",
@@ -562,13 +562,13 @@
       out.length > NAMED && h("p", {}, `and ${out.length - NAMED} more`)
     );
   }
-  var details = (one, now2, blind, left) => h(
+  var details = (one2, now2, blind, left) => h(
     "div",
     { class: "details " + (left ? "left" : "right") },
     h(
       "div",
       { class: "head" },
-      h("h2", {}, one.name),
+      h("h2", {}, one2.name),
       h(
         "div",
         { class: "close", role: "button", "aria-label": "Close", "data-press": "close" },
@@ -580,14 +580,14 @@
         )
       )
     ),
-    h("p", {}, one.about),
-    one.rows.map(([label, value]) => h(
+    h("p", {}, one2.about),
+    one2.rows.map(([label, value2]) => h(
       "div",
       { class: "row" },
       h("span", { class: "grow" }, label),
-      h("span", { class: "number" }, blind ? "-" : value(now2))
+      h("span", { class: "number" }, blind ? "-" : value2(now2))
     )),
-    one.breakers && !blind && breakers(one.breakers, now2)
+    one2.breakers && !blind && breakers(one2.breakers, now2)
   );
 
   // src/pages/aircraft.ts
@@ -645,6 +645,180 @@
       ), "Chosen")
     ), h("p", {}, about))))
   );
+
+  // src/pages/failure_list.ts
+  var one = (name, fault, word = "Fail") => ({ name, parts: [[word, fault]] });
+  var sides = (name, fault) => ({ name, parts: [["Left", fault + "_LH"], ["Right", fault + "_RH"]] });
+  var numbers = (name, fault) => ({ name, parts: [["1", fault + "_1"], ["2", fault + "_2"]] });
+  var GROUPS = [
+    { id: "electrics", name: "Electrics", rows: [
+      sides("Generator dead", "GEN"),
+      sides("Generator voltage too high", "GCU"),
+      numbers("Battery cut off", "BAT"),
+      numbers("Battery hot", "BAT_HOT"),
+      sides("Alternator dead", "ALT"),
+      numbers("Inverter dead", "INV"),
+      one("Rectifier (TRU) dead", "TRU"),
+      numbers("Short on DC main bus", "SHORT_MAIN"),
+      numbers("Short on DC bus", "SHORT_BUS"),
+      one("Short on essential bus", "SHORT_ESS"),
+      one("Essential bus cut off", "ESS_FEED"),
+      one("Bus tie stays open", "DC_TIE")
+    ] },
+    { id: "fuel", name: "Fuel", rows: [
+      sides("Jet pump dead", "JETPMP"),
+      sides("Electric pump dead", "ELPMP"),
+      sides("Electric pump, no AUTO", "ELPMP_AUTO"),
+      sides("Transfer pumps dead", "FUEL_TRANSFER"),
+      sides("Quantity gauge dead", "FUEL_QTY"),
+      sides("Quantity sensor broken", "FUEL_SENSOR"),
+      sides("Low level sensors dead", "FUEL_LOW"),
+      sides("Shut-off valve stuck", "FUEL_SOV"),
+      sides("Fuel filter blocked", "FUEL_FILTER"),
+      one("Crossfeed valve stuck", "FUEL_XFEED")
+    ] },
+    { id: "hydraulics", name: "Hydraulics", rows: [
+      { name: "Pump dead", parts: [["Main", "HYD_MAIN_PUMP"], ["Standby", "HYD_STBY_PUMP"]] },
+      one("Pressure too high", "HYD_REGULATOR"),
+      { name: "Oil leak", parts: [["Main", "HYD_LEAK"], ["Auxiliary", "HYD_AUX_LEAK"]] },
+      { name: "Priority valve", parts: [["Stuck", "HYD_PRIO_VALVE"], ["Closes", "HYD_PRIO_CLOSES"]] },
+      { name: "Reservoir switch", parts: [["A", "PROXI_A"], ["B", "PROXI_B"], ["C", "PROXI_C"]] },
+      one("Gear valve stuck", "GEAR_VALVE"),
+      one("Gear uplock signal wrong", "GEAR_UPLOCK"),
+      one("Right flap stuck", "FLAP_JAM"),
+      one("Flap control unit dead", "FLAP_CTRL"),
+      one("Anti-skid dead", "ANTI_SKID"),
+      one("Nose wheel steering dead", "NWS"),
+      one("Parking brake leaks", "PARK_BRAKE_LEAK")
+    ] },
+    { id: "air", name: "Air", rows: [
+      sides("High pressure bleed open", "BLEED_HP"),
+      sides("Bleed valve stuck", "BLEED_SOV"),
+      sides("Bleed pressure too high", "BLEED_REG"),
+      sides("Bleed duct leaks", "BLEED_LEAK"),
+      one("Crossbleed valve stuck", "BLEED_CROSS"),
+      sides("Pack stuck", "PACK"),
+      { name: "Fan dead", parts: [["Screens", "FAN_EFIS"], ["Avionics", "FAN_AVIONIC"]] },
+      one("Automatic pressure control", "CPCS_AUTO"),
+      { name: "Outflow valve stuck", parts: [["Rear", "OUTFLOW_REAR"], ["Front", "OUTFLOW_FRONT"]] },
+      one("Hole in the cabin", "HULL"),
+      one("Oxygen leaks", "OXYGEN_LEAK"),
+      one("Masks do not fall", "MASK_SWITCH")
+    ] },
+    { id: "ice", name: "Ice", rows: [
+      one("Wing boots do not fill", "BOOT_WING"),
+      sides("Intake boots do not fill", "BOOT_INTAKE"),
+      sides("Propeller heat dead", "HEAT_PROP"),
+      sides("Horn heat dead", "HEAT_HORN"),
+      sides("Windshield heat dead", "HEAT_WINDSHIELD"),
+      { name: "Pitot heat dead", parts: [
+        ["Left", "HEAT_PITOT_LH"],
+        ["Right", "HEAT_PITOT_RH"],
+        ["Standby", "HEAT_PITOT_STBY"]
+      ] },
+      one("Ice detector dead", "ICE_DETECTOR")
+    ] },
+    { id: "engines", name: "Engines", rows: [
+      sides("Flames out", "ENG_FLAMEOUT"),
+      sides("Hot start", "ENG_HOT_START"),
+      sides("Hung start", "ENG_HUNG_START"),
+      sides("Electronic control dead", "ECU"),
+      sides("Loses its oil", "ENG_OIL"),
+      sides("Propeller does not feather", "PROP_FEATHER"),
+      sides("Lever does not feather", "PROP_LEVER"),
+      sides("Propeller feathers by itself", "PROP_FEATHERS")
+    ] },
+    { id: "autopilot", name: "Autopilot", rows: [
+      one("Guidance computer dead", "FGC"),
+      { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
+      one("Yaw damper servo dead", "YD_SERVO")
+    ] }
+  ];
+  var faultsOf = ({ rows }) => rows.reduce((all, { parts: parts4 }) => [...all, ...parts4.map(([, fault]) => fault)], []);
+  var FAULTS = GROUPS.reduce((all, group) => [...all, ...faultsOf(group)], []);
+
+  // src/pages/failures.ts
+  var RATE = "DO328_FAIL_RATE";
+  var MOMENTS = [
+    { value: 2, name: "Now", waits: "" },
+    { value: 3, name: "In 5 min", waits: "in 5 min" },
+    { value: 4, name: "Take-off, 90 kt", waits: "at 90 kt" },
+    { value: 5, name: "1,000 ft", waits: "at 1,000 ft" },
+    { value: 6, name: "10,000 ft", waits: "at 10,000 ft" }
+  ];
+  var RATES = [[0, "Off"], [0.1, "1 in 10 h"], [1, "1 an hour"], [5, "5 an hour"]];
+  var FIRST = { group: GROUPS[0].id, moment: 0 };
+  var value = (now2, fault) => Math.round(now2("FAIL_" + fault));
+  var broken = (now2, fault) => [1, 2].includes(value(now2, fault));
+  var set = (fault, to) => ({ variable: "L:DO328_FAIL_" + fault, unit: "number", value: to });
+  function pick(name, now2, choice2) {
+    var _a;
+    const [, kind, what] = (_a = /^fail-(\w+?)-(\w+)$/.exec(name)) != null ? _a : [];
+    if (kind === "group") return [__spreadProps(__spreadValues({}, choice2), { group: what }), []];
+    if (kind === "when") return [__spreadProps(__spreadValues({}, choice2), { moment: Number(what) }), []];
+    if (kind === "rate") return [choice2, [{ variable: "L:" + RATE, unit: "number", value: RATES[Number(what)][0] }]];
+    if (kind === "all") return [choice2, FAULTS.filter((fault) => value(now2, fault)).map((fault) => set(fault, 0))];
+    if (kind === "part") return [choice2, [set(what, value(now2, what) ? 0 : MOMENTS[choice2.moment].value)]];
+    return [choice2, []];
+  }
+  var chip = (name, press, chosen, mark2) => h("div", {
+    class: "chip" + (chosen ? " chosen" : ""),
+    role: "button",
+    "aria-pressed": String(chosen),
+    "data-press": press
+  }, name, mark2);
+  function part2(word, fault, now2) {
+    const is2 = value(now2, fault), fails = broken(now2, fault), plan2 = MOMENTS.find((one2) => one2.waits && one2.value === is2);
+    return h(
+      "div",
+      {
+        class: "part" + (fails ? " fault" : plan2 ? " waits" : ""),
+        role: "button",
+        "aria-pressed": String(is2 > 0),
+        "data-press": "fail-part-" + fault
+      },
+      h("strong", {}, word),
+      h("span", {}, fails ? "failed" : plan2 ? plan2.waits : "works")
+    );
+  }
+  var row = (one2, now2) => h(
+    "div",
+    { class: "failure" },
+    h("div", { class: "what" }, one2.name),
+    one2.parts.map(([word, fault]) => part2(word, fault, now2))
+  );
+  function count(group, now2) {
+    const many = faultsOf(group).filter((fault) => broken(now2, fault)).length;
+    return many > 0 && h("span", { class: "count" }, String(many));
+  }
+  function failures(lying, now2, choice2) {
+    const group = GROUPS.find((one2) => one2.id === choice2.group), any = FAULTS.some((fault) => value(now2, fault) > 0);
+    const half = lying ? Math.ceil(group.rows.length / 2) : group.rows.length, rate = now2("FAIL_RATE");
+    return h(
+      "div",
+      { class: "failures" },
+      h(
+        "div",
+        { class: "chips" },
+        h("span", { class: "says" }, "A tap fails it"),
+        MOMENTS.map((one2, i) => chip(one2.name, "fail-when-" + i, i === choice2.moment))
+      ),
+      h(
+        "div",
+        { class: "chips" },
+        h("span", { class: "says" }, "By chance"),
+        RATES.map(([many, name], i) => chip(name, "fail-rate-" + i, Math.abs(many - rate) < 0.01)),
+        h("div", {
+          class: "chip mend" + (any ? "" : " off"),
+          role: "button",
+          "aria-disabled": String(!any),
+          "data-press": any && "fail-all-parts"
+        }, "Repair all")
+      ),
+      h("div", { class: "chips groups" }, GROUPS.map((one2) => chip(one2.name, "fail-group-" + one2.id, one2 === group, count(one2, now2)))),
+      [group.rows.slice(0, half), group.rows.slice(half)].map((rows) => rows.length > 0 && h("div", { class: "half" }, rows.map((one2) => row(one2, now2))))
+    );
+  }
 
   // src/pages/ground_plan.ts
   var WIDE2 = 250;
@@ -765,20 +939,20 @@
     )
   ];
   var THINGS = [...DOORS2, ...VEHICLES2];
-  function stateOf(one, now2, called) {
-    const state = one.state(now2), gone = now2("GROUND_TIME") - called[one.id];
+  function stateOf(one2, now2, called) {
+    const state = one2.state(now2), gone = now2("GROUND_TIME") - called[one2.id];
     return state.power === "dead" && gone >= 0 && gone < FADES ? { power: "ready", word: "Called" } : state;
   }
-  function allowed(one, now2) {
-    if (one.id === "power" && now2("GROUND_POWER_THERE")) return false;
-    return parked(now2) || ["Close", "Stop"].includes(one.button(now2));
+  function allowed(one2, now2) {
+    if (one2.id === "power" && now2("GROUND_POWER_THERE")) return false;
+    return parked(now2) || ["Close", "Stop"].includes(one2.button(now2));
   }
   function order(name, now2) {
-    const one = THINGS.find(({ id }) => "do-" + id === name);
-    return one && allowed(one, now2) ? one.order(now2) : void 0;
+    const one2 = THINGS.find(({ id }) => "do-" + id === name);
+    return one2 && allowed(one2, now2) ? one2.order(now2) : void 0;
   }
-  function row(one, now2, called) {
-    const { power, word } = stateOf(one, now2, called), may = allowed(one, now2);
+  function row2(one2, now2, called) {
+    const { power, word } = stateOf(one2, now2, called), may = allowed(one2, now2);
     return h(
       "div",
       { class: "thing" },
@@ -787,14 +961,14 @@
         { viewBox: "-14 -14 28 28", style: "width:32px;height:32px" },
         mark(power, false, 0, 0)
       ),
-      h("div", { class: "what" }, h("strong", {}, one.name), h("span", {}, one.about)),
+      h("div", { class: "what" }, h("strong", {}, one2.name), h("span", {}, one2.about)),
       h("div", { class: "word " + power }, word),
       h("div", {
         class: "do" + (may ? "" : " off"),
         role: "button",
         "aria-disabled": String(!may),
-        "data-press": may && "do-" + one.id
-      }, one.button(now2))
+        "data-press": may && "do-" + one2.id
+      }, one2.button(now2))
     );
   }
   function notes(now2) {
@@ -806,7 +980,7 @@
     ];
   }
   function ground(room2, now2, called) {
-    const state = (id) => stateOf(THINGS.find((one) => one.id === id), now2, called);
+    const state = (id) => stateOf(THINGS.find((one2) => one2.id === id), now2, called);
     return h(
       "div",
       { class: "ground" },
@@ -825,9 +999,9 @@
         "div",
         { class: "things" },
         h("h3", {}, "Doors"),
-        DOORS2.map((one) => row(one, now2, called)),
+        DOORS2.map((one2) => row2(one2, now2, called)),
         h("h3", {}, "Vehicles"),
-        VEHICLES2.map((one) => row(one, now2, called))
+        VEHICLES2.map((one2) => row2(one2, now2, called))
       )
     );
   }
@@ -836,7 +1010,7 @@
   var SIDES = ["LH", "RH"];
   var WORDS = ["left", "right"];
   var mirror = (side) => (column) => side ? 4 - column : column;
-  var mirrored = (side, ...places) => places.map(([column, row2]) => [mirror(side)(column), row2]);
+  var mirrored = (side, ...places) => places.map(([column, row3]) => [mirror(side)(column), row3]);
   var spanned = (side, from, to) => side ? [4 - to, 4 - from] : [from, to];
   var both2 = (make3) => [...make3(0), ...make3(1)];
 
@@ -844,8 +1018,8 @@
   var PUSH = 1;
   var FLOWS = 5e-3;
   var FAILED = 2;
-  var is = (value) => Math.round(value);
-  var minute = (value) => (value * 60).toFixed(1) + " kg/min";
+  var is = (value2) => Math.round(value2);
+  var minute = (value2) => (value2 * 60).toFixed(1) + " kg/min";
   var button = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
   var valve2 = (id, name, about, variable, rows = []) => ({
     id,
@@ -1036,8 +1210,8 @@
   };
 
   // src/pages/electrics/direct.ts
-  var flow = (one) => amps(Math.abs(one)) + (one > 0.5 ? " out" : one < -0.5 ? " in" : "");
-  var short = (one) => one < -0.5 ? flow(one) : amps(one);
+  var flow = (one2) => amps(Math.abs(one2)) + (one2 > 0.5 ? " out" : one2 < -0.5 ? " in" : "");
+  var short = (one2) => one2 < -0.5 ? flow(one2) : amps(one2);
   function generator(side) {
     const name = SIDES[side], main2 = side + 1;
     return {
@@ -1956,7 +2130,7 @@
   var LEGS = [["Nose", "HYD_LEG_NOSE"], ["Left", "HYD_LEG_LH"], ["Right", "HYD_LEG_RH"]];
   function legs(now2) {
     const out = LEGS.map(([, name]) => now2(name));
-    return out.every((one) => one > 99.5) ? "Down" : out.every((one) => one < 0.5) ? "Up" : "On the way";
+    return out.every((one2) => one2 > 99.5) ? "Down" : out.every((one2) => one2 < 0.5) ? "Up" : "On the way";
   }
   var parts3 = [
     reservoir(
@@ -2217,6 +2391,7 @@
       name: "Ground",
       icon: ["M3 8 L14 8 L14 17 L3 17 Z", "M14 11 L18 11 L21 14 L21 17 L14 17", "M7 17 L7 20", "M17 17 L17 20"]
     },
+    { id: "failures", name: "Failures", icon: ["M12 3 L22 20 L2 20 Z", "M12 9 L12 14", "M12 16.8 L12 17.4"] },
     { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] }
   ];
 
@@ -2243,21 +2418,26 @@
     constructor() {
       this.dirt = 0;
       this.page = PAGES[0];
+      this.choice = FIRST;
       this.called = {};
     }
-    /** Takes a tap on what is called `name`. Gives what the simulator is to be told, if anything. */
+    /** Takes a tap on what is called `name`. Gives what the simulator is to be told. */
     press(name, now2) {
-      const page = PAGES.find((one) => "page-" + one.id === name);
+      const page = PAGES.find((one2) => "page-" + one2.id === name);
       if (page) [this.page, this.open] = [page, void 0];
       else if (name.startsWith("dirt")) {
         this.dirt = name === "dirt1" ? 1 : 0;
-        return { variable: "L:" + DIRT, unit: "number", value: this.dirt };
+        return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
+      } else if (name.startsWith("fail-")) {
+        const [choice2, orders] = pick(name, now2, this.choice);
+        this.choice = choice2;
+        return orders;
       } else if (name.startsWith("do-")) {
         const given = order(name, now2);
         if (given) this.called[name.slice(3)] = now2("GROUND_TIME");
-        return given;
+        return given ? [given] : [];
       } else this.open = name === "close" || name === this.open ? void 0 : name;
-      return void 0;
+      return [];
     }
     /** The app on a glass of this many pixels. */
     view(wide, high, now2, pulse) {
@@ -2273,11 +2453,11 @@
           class: "do328 " + (lying ? "lying" : "standing"),
           style: `width:${sheet.wide}px;height:${sheet.high}px;transform:scale(${scale.toFixed(4)})`
         },
-        h("div", { class: "nav" }, PAGES.map((one) => h(
+        h("div", { class: "nav" }, PAGES.map((one2) => h(
           "div",
-          { class: "tab" + (one === this.page ? " here" : ""), role: "button", "data-press": "page-" + one.id },
-          icon(one.icon),
-          h("span", {}, one.name)
+          { class: "tab" + (one2 === this.page ? " here" : ""), role: "button", "data-press": "page-" + one2.id },
+          icon(one2.icon),
+          h("span", {}, one2.name)
         ))),
         h(
           "div",
@@ -2305,16 +2485,17 @@
     }
     inside(room2, now2, blind) {
       const { scheme } = this.page;
+      if (this.page.id === "failures") return [failures(room2.wide > room2.high, now2, this.choice)];
       if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
     told(scheme, now2, blind) {
-      const one = subjects(scheme).find((subject) => subject.id === this.open);
-      if (!one) return void 0;
-      const wire2 = scheme.wires.find(({ contact: contact2 }) => contact2 === one);
-      const column = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part2) => part2 === one).at[0];
-      return details(one, now2, blind, column > (scheme.columns - 1) / 2);
+      const one2 = subjects(scheme).find((subject) => subject.id === this.open);
+      if (!one2) return void 0;
+      const wire2 = scheme.wires.find(({ contact: contact2 }) => contact2 === one2);
+      const column = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part3) => part3 === one2).at[0];
+      return details(one2, now2, blind, column > (scheme.columns - 1) / 2);
     }
   };
 
@@ -2344,8 +2525,7 @@
       glass.addEventListener("click", (event) => {
         const name = pressed(event.target);
         if (!name) return;
-        const order2 = this.frame.press(name, now2);
-        if (order2) give2(order2);
+        this.frame.press(name, now2).forEach(give2);
         this.draw(0);
       });
     }
@@ -2365,19 +2545,23 @@
   };
 
   // src/sim.ts
-  var KEY = "do328.dirt";
+  var KEPT = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures" };
   var now = (name) => {
     var _a;
     const [variable, unit] = (_a = GIVEN[name]) != null ? _a : ["L:DO328_" + name, "number"];
     return SimVar.GetSimVarValue(variable, unit) || 0;
   };
-  var storedDirt = () => GetStoredData(KEY) === "1" ? 1 : 0;
+  var storedDirt = () => GetStoredData(KEPT["L:" + DIRT]) === "1" ? 1 : 0;
   function setDirt(dirt) {
     void SimVar.SetSimVarValue("L:" + DIRT, "number", dirt);
   }
-  function give({ variable, unit, value }) {
-    if (variable === "L:" + DIRT) SetStoredData(KEY, String(value));
-    void SimVar.SetSimVarValue(variable, unit, value);
+  function setKept() {
+    setDirt(storedDirt());
+    void SimVar.SetSimVarValue("L:" + RATE, "number", Number(GetStoredData(KEPT["L:" + RATE])) || 0);
+  }
+  function give({ variable, unit, value: value2 }) {
+    if (KEPT[variable]) SetStoredData(KEPT[variable], String(value2));
+    void SimVar.SetSimVarValue(variable, unit, value2);
   }
 
   // src/app.ts
@@ -2442,9 +2626,9 @@
         await this.install();
         this.isReady = true;
       }
-      /** The choice of the last flight counts even when nobody opens the app. */
+      /** The choices of the last flight count even when nobody opens the app. */
       async install() {
-        setDirt(storedDirt());
+        setKept();
         await window.EFB_API.loadCss(HOME + NAME2 + ".css");
       }
       get unitsSettingsManager() {

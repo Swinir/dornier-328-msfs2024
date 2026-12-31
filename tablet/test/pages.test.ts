@@ -149,8 +149,8 @@ test("clean or dirty: the present one is marked, and a tap changes it", () => {
     "dirt1"].map(name => pressable(view("cold", ["page-aircraft", ...taps]), name).attributes["aria-pressed"]);
   assert.deepEqual(chosen([]), ["true", "false"]);
   assert.deepEqual(chosen(["dirt1"]), ["false", "true"]);
-  assert.deepEqual(new Frame().press("dirt1", () => 0), { variable: "L:DO328_DIRT", unit: "number", value: 1 });
-  assert.equal(new Frame().press("gen1", () => 0), undefined);
+  assert.deepEqual(new Frame().press("dirt1", () => 0), [{ variable: "L:DO328_DIRT", unit: "number", value: 1 }]);
+  assert.deepEqual(new Frame().press("gen1", () => 0), []);
 });
 
 /** A row of the page about the ground: the state's word and the button, with a mark when it is off. */
@@ -160,7 +160,7 @@ const thing = (scene: string, name: string, taps: string[] = []) => {
   const button = row.children[3] as Node;
   return [words(row)[2], words(row)[3] + (button.attributes["data-press"] ? "" : " (off)")];
 };
-const told = (scene: string, name: string) => new Frame().press("do-" + name, key => scenes[scene][key] ?? 0);
+const told = (scene: string, name: string) => new Frame().press("do-" + name, key => scenes[scene][key] ?? 0)[0];
 
 test("ground: doors say how they stand, and their buttons what they do next", () => {
   assert.deepEqual(thing("shut", "Passenger door"), ["Shut", "Open"]);

@@ -1,0 +1,63 @@
+/** Every failure that the systems know (systems/core/src/faults.rs), sorted for the page. One row is one kind of part;
+ * its buttons are the left and the right one, or whatever there is of it. A test compares the names with the core's. */
+export interface Row { readonly name: string; readonly parts: readonly (readonly [word: string, fault: string])[] }
+export interface Group { readonly id: string; readonly name: string; readonly rows: readonly Row[] }
+
+const one = (name: string, fault: string, word = "Fail"): Row => ({ name, parts: [[word, fault]] });
+const sides = (name: string, fault: string): Row =>
+  ({ name, parts: [["Left", fault + "_LH"], ["Right", fault + "_RH"]] });
+const numbers = (name: string, fault: string): Row => ({ name, parts: [["1", fault + "_1"], ["2", fault + "_2"]] });
+
+export const GROUPS: readonly Group[] = [
+  { id: "electrics", name: "Electrics", rows: [
+    sides("Generator dead", "GEN"), sides("Generator voltage too high", "GCU"), numbers("Battery cut off", "BAT"),
+    numbers("Battery hot", "BAT_HOT"), sides("Alternator dead", "ALT"), numbers("Inverter dead", "INV"),
+    one("Rectifier (TRU) dead", "TRU"), numbers("Short on DC main bus", "SHORT_MAIN"),
+    numbers("Short on DC bus", "SHORT_BUS"), one("Short on essential bus", "SHORT_ESS"),
+    one("Essential bus cut off", "ESS_FEED"), one("Bus tie stays open", "DC_TIE")] },
+  { id: "fuel", name: "Fuel", rows: [
+    sides("Jet pump dead", "JETPMP"), sides("Electric pump dead", "ELPMP"),
+    sides("Electric pump, no AUTO", "ELPMP_AUTO"), sides("Transfer pumps dead", "FUEL_TRANSFER"),
+    sides("Quantity gauge dead", "FUEL_QTY"), sides("Quantity sensor broken", "FUEL_SENSOR"),
+    sides("Low level sensors dead", "FUEL_LOW"), sides("Shut-off valve stuck", "FUEL_SOV"),
+    sides("Fuel filter blocked", "FUEL_FILTER"), one("Crossfeed valve stuck", "FUEL_XFEED")] },
+  { id: "hydraulics", name: "Hydraulics", rows: [
+    { name: "Pump dead", parts: [["Main", "HYD_MAIN_PUMP"], ["Standby", "HYD_STBY_PUMP"]] },
+    one("Pressure too high", "HYD_REGULATOR"),
+    { name: "Oil leak", parts: [["Main", "HYD_LEAK"], ["Auxiliary", "HYD_AUX_LEAK"]] },
+    { name: "Priority valve", parts: [["Stuck", "HYD_PRIO_VALVE"], ["Closes", "HYD_PRIO_CLOSES"]] },
+    { name: "Reservoir switch", parts: [["A", "PROXI_A"], ["B", "PROXI_B"], ["C", "PROXI_C"]] },
+    one("Gear valve stuck", "GEAR_VALVE"), one("Gear uplock signal wrong", "GEAR_UPLOCK"),
+    one("Right flap stuck", "FLAP_JAM"), one("Flap control unit dead", "FLAP_CTRL"),
+    one("Anti-skid dead", "ANTI_SKID"), one("Nose wheel steering dead", "NWS"),
+    one("Parking brake leaks", "PARK_BRAKE_LEAK")] },
+  { id: "air", name: "Air", rows: [
+    sides("High pressure bleed open", "BLEED_HP"), sides("Bleed valve stuck", "BLEED_SOV"),
+    sides("Bleed pressure too high", "BLEED_REG"), sides("Bleed duct leaks", "BLEED_LEAK"),
+    one("Crossbleed valve stuck", "BLEED_CROSS"), sides("Pack stuck", "PACK"),
+    { name: "Fan dead", parts: [["Screens", "FAN_EFIS"], ["Avionics", "FAN_AVIONIC"]] },
+    one("Automatic pressure control", "CPCS_AUTO"),
+    { name: "Outflow valve stuck", parts: [["Rear", "OUTFLOW_REAR"], ["Front", "OUTFLOW_FRONT"]] },
+    one("Hole in the cabin", "HULL"), one("Oxygen leaks", "OXYGEN_LEAK"), one("Masks do not fall", "MASK_SWITCH")] },
+  { id: "ice", name: "Ice", rows: [
+    one("Wing boots do not fill", "BOOT_WING"), sides("Intake boots do not fill", "BOOT_INTAKE"),
+    sides("Propeller heat dead", "HEAT_PROP"), sides("Horn heat dead", "HEAT_HORN"),
+    sides("Windshield heat dead", "HEAT_WINDSHIELD"),
+    { name: "Pitot heat dead", parts: [["Left", "HEAT_PITOT_LH"], ["Right", "HEAT_PITOT_RH"],
+      ["Standby", "HEAT_PITOT_STBY"]] },
+    one("Ice detector dead", "ICE_DETECTOR")] },
+  { id: "engines", name: "Engines", rows: [
+    sides("Flames out", "ENG_FLAMEOUT"), sides("Hot start", "ENG_HOT_START"), sides("Hung start", "ENG_HUNG_START"),
+    sides("Electronic control dead", "ECU"), sides("Loses its oil", "ENG_OIL"),
+    sides("Propeller does not feather", "PROP_FEATHER"), sides("Lever does not feather", "PROP_LEVER"),
+    sides("Propeller feathers by itself", "PROP_FEATHERS")] },
+  { id: "autopilot", name: "Autopilot", rows: [
+    one("Guidance computer dead", "FGC"),
+    { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
+    one("Yaw damper servo dead", "YD_SERVO")] },
+];
+/** Those of one group. The tablet's old browser has no flatMap. */
+export const faultsOf = ({ rows }: Group): readonly string[] =>
+  rows.reduce<readonly string[]>((all, { parts }) => [...all, ...parts.map(([, fault]) => fault)], []);
+export const FAULTS: readonly string[] =
+  GROUPS.reduce<readonly string[]>((all, group) => [...all, ...faultsOf(group)], []);

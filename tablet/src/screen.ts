@@ -22,8 +22,7 @@ export class Screen {
     glass.addEventListener("click", event => {
       const name = pressed(event.target);
       if (!name) return;
-      const order = this.frame.press(name, now);
-      if (order) give(order);
+      this.frame.press(name, now).forEach(give);
       this.draw(0);
     });
   }

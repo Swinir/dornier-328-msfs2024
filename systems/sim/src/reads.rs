@@ -3,6 +3,7 @@
 use do328_core::electrics::{Inputs, ac::Rectifier, breakers};
 use do328_core::faults::{Fault, Faults};
 
+use crate::failures::there;
 use crate::vars::{Given, Own, Vars};
 
 /// The sides in the names of variables.
@@ -123,10 +124,10 @@ impl Reads {
         }
     }
 
-    /// What `L:DO328_FAIL_...` asks to fail: 1 for good, 2 until the crew resets it, see `resets.rs`.
+    /// What `L:DO328_FAIL_...` asks to fail: 1 for good, 2 until the crew resets it, see `failures.rs`.
     pub fn faults(&self, vars: &impl Vars) -> Faults {
         let mut faults = Faults::default();
-        self.faults.iter().for_each(|&(fault, own)| faults.set(fault, vars.own_value(own) > 0.5));
+        self.faults.iter().for_each(|&(fault, own)| faults.set(fault, there(vars.own_value(own))));
         faults
     }
 }
