@@ -25,8 +25,8 @@ export class Memory {
   first = 0;
   dimming = false;
   light = 100;
-  /** The frequency that the DME stays on, if it is held. */
-  dmeHeld: number | undefined;
+  /** A held DME shows its channel as the TACAN sees it, not as a frequency. */
+  tacan = false;
   manualTraffic = false;
   flightShown = true;
   trafficShown = true;

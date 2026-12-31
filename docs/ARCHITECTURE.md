@@ -234,9 +234,10 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries; the button TRIM TEST. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/radios.rs` | Which radios and audio panels work, by bus, breaker, failure and the button COM 1 HOT. |
+| `systems/core/src/audio.rs` | The two audio panels: their keys, and what is heard of the radios in the player's seat. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios, `audio.rs` sets their loudness by the audio panels. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -293,6 +294,30 @@ delivery head and the first officer's audio panel, and drains battery 2 in a dar
 its own, `L:DO328_POWER_COM1_HOT`: the dimmer, or battery 2.
 
 Failures: `COM_1`, `NAV_1`, `ADF_1`, `DME_1`, `ATC_1`, `RMU_1`, `AUDIO_1`, and the same with 2.
+
+**The audio panels.** One rule says whose panel the player hears: that of the seat in which he sits, by the cockpit view
+that he has chosen; outside he stays in the last one. While that panel is dead he hears the other one by its loudspeaker,
+if that is on, and its microphone keys count for him. What he hears is a channel's knob times the headphone's or the
+loudspeaker's, the louder of the two. EMER leaves COM 1 alone, at the loudness of HEADPHONE, also on a dead panel. The
+cockpit's knobs cannot be pushed in, so 0 is off.
+
+| Variables | What they are |
+|---|---|
+| `L:DO328_VOL_<CHANNEL>_L`, `_R`, `L:DO328_SPEAKER_L`, `L:DO328_HEADPHONE_L` and so on | The knobs from 0 to 100. The module puts them where the COM radios are heard and the stations' morse code is not. |
+| `L:DO328_AUDIO_HEARD` | Whose panel is heard: 0 nobody's, 1 the captain's, 2 the first officer's. |
+| `L:DO328_AUDIO_KEY_L`, `_R` | The microphone key that is in: 0 VHF 1, 1 VHF 2, 2 AUX, 3 HF, 4 INT, 5 PA, 6 EMER. AUX, HF, INT and PA leave the sim without a transmitter. |
+| `L:DO328_CLEARANCE_NAV_AUDIO` | NAV AUDIO of the clearance delivery head: NAV 1 is heard whatever its knob says. |
+
+The sim has no loudness for the marker beacons and for a DME that is not held, so their knobs switch only: the DME knob has DME 1 on its
+left half and DME 2 on its right. It does not split a station's speech from its morse code, so the selector ID, BOTH,
+VOICE has no filter: VOICE takes the morse code away, and that is all. It does not say when somebody transmits, so the
+sidetone is not lowered then. AUX, HF and MLS are not in the aircraft: their knobs only turn. MUTE takes the sound of one
+marker beacon away.
+
+**DME HOLD.** The sim measures distances by its NAV receivers alone. So `systems.cfg` has a third and a fourth one, which
+the aircraft does not have: they stand for DME 1 and DME 2 while the key DME of a radio management unit holds these on a
+channel of their own. `L:DO328_DME_HOLD_1` and `_2` are the frequencies in MHz, 0 for none; `avionics/src/kit/dme.ts` has
+the orders, and gives every screen the right distance. The PFD and the MFD put an amber H beside it.
 
 ### The crew warnings
 

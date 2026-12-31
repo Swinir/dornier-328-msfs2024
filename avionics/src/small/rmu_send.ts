@@ -1,5 +1,6 @@
 /** What a radio management unit asks of the simulator. The names are in the 2024 SDK, "Event IDs", radio pages. */
 import type { Orders } from "../kit/display.ts";
+import { held, holding } from "../kit/dme.ts";
 import { works } from "../kit/health.ts";
 import { of, there, type Now, type Two } from "./rmu_sources.ts";
 import type { Memory } from "./rmu_memory.ts";
@@ -72,6 +73,10 @@ export function turn(now: Now, memory: Memory, outer: number, inner: number): Or
     }
     case "comName": case "navName": {
       const kind = cursor === "comName" ? "com" : "nav", n = memory.radio(kind);
+      // the line is then that of the held DME, which is tuned alone
+      if (kind === "nav" && held(now, n)) {
+        return works(now, "dme", n) ? holding(n, tuned(NAV, now[`hold${n}`], outer, inner)) : [];
+      }
       const known = memory.stored[kind].filter(one => one !== undefined);
       if (!known.length) return [];
       const at = known.findIndex(one => Math.abs(one - of(now, `${kind}Next`, n)) < 0.0005);

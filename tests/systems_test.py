@@ -1,6 +1,7 @@
 """The aircraft's systems (systems/): the module kept in project/ is that of today's sources, has the functions that the
 simulator calls, and asks only for functions that the simulator has. What the systems do is tested with Rust."""
 import hashlib
+import json
 import pathlib
 import re
 import sys
@@ -235,7 +236,7 @@ class Systems(unittest.TestCase):
         code = (ROOT / "systems/sim/src/radios.rs").read_text(encoding="utf-8")
         named = re.findall(r'^    \((\d+), "([\w,]+)"', code, re.M)
         ends = {end.split(",")[1] for _, end in named}
-        self.assertGreaterEqual(ends, {"Com1Bus", "Com2", "Nav1", "Nav2", "Transponder", "Marker"})
+        self.assertGreaterEqual(ends, {"Com1Bus", "Com2", "Nav1", "Nav2", "Transponder", "Marker", "Nav3", "Nav4"})
         for line, end in named:
             self.assertEqual(config.hashmap("ELECTRICAL", "line." + line)["Connection"], end)
         source = re.search(r"const HOT_SOURCE: u32 = (\d+);", code).group(1)
@@ -258,8 +259,22 @@ class Systems(unittest.TestCase):
 class TheCockpitsKnobs(unittest.TestCase):
     """A knob with named places gives 0, 1, 2 and so on, one without gives percent. Both sides must mean the same."""
 
+    def test_the_audio_panels_have_the_keys_and_knobs_that_the_systems_read(self):
+        cockpit = json.loads((ROOT / "data" / "cockpit-controls.json").read_text(encoding="utf-8"))
+        there = {control["clip"][4:]: control for control in cockpit["controls"]}
+        code = (ROOT / "systems/sim/src/audio.rs").read_text(encoding="utf-8")
+        keys, knobs = (re.search(r"const %s: .*?\n\];" % name, code, re.S).group(0) for name in ("KEYS", "KNOBS"))
+        names = re.findall(r'^    \("(\w+)", ', keys + knobs, re.M)
+        self.assertEqual(len(names), 20)
+        for name in names:
+            for side in "LR":
+                self.assertIn("%s_%s" % (name, side), there)
+                row = cockpit["sim"].get("%s_%s" % (name, side), {})
+                self.assertEqual(row.get("variable", "L:DO328_%s_%s" % (name, side)), "L:DO328_%s_%s" % (name, side))
+        self.assertEqual([word for word, _ in there["MIC_MASK_L"]["positions"]], ["MASK", "MIC"])
+        self.assertEqual([word for word, _ in there["ID_VOICE_R"]["positions"]], ["ID", "BOTH", "VOICE"])
+
     def test_the_cabin_altitude_by_hand_is_a_smooth_knob(self):
-        import json
         sys.path.insert(0, str(ROOT / "tools" / "model"))
         import controls
         table = json.loads((ROOT / "data" / "cockpit-controls.json").read_text(encoding="utf-8"))

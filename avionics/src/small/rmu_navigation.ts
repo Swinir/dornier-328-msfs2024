@@ -2,6 +2,7 @@
  * big screens are dark (AOM volume 2, PDF pages 614 to 617). Both units show the first radios and the first heading. */
 import type { Colour } from "../kit/colours.ts";
 import { WRONG } from "../kit/apart.ts";
+import { held, measured } from "../kit/dme.ts";
 import { attitude, works } from "../kit/health.ts";
 import { between, circle, clamp, heading, marks } from "../kit/numbers.ts";
 import { type Pen, polar } from "../kit/pen.ts";
@@ -17,7 +18,7 @@ export function navigationOf(now: Now, memory: Memory) {
   const n = 1, lost = now.failHeading > 0.5 || !attitude(now, n), { nav, adf } = memory.tuning;
   const there = answers(now, "nav", n), heard = there && of(now, "hasNav", n) > 0.5;
   const adfThere = answers(now, "adf", n), localizer = heard && of(now, "localizer", n) > 0.5;
-  const to = of(now, "toFrom", n), khz = of(now, "adf", n), mhz = of(now, "nav", n);
+  const miles = measured(now, n, there), to = of(now, "toFrom", n), khz = of(now, "adf", n), mhz = of(now, "nav", n);
   return {
     page: "navigation" as const, cursor: memory.cursor, lost,
     heading: circle(now.heading + (works(now, "ahrsWrong", n) ? 0 : WRONG.heading)),
@@ -32,8 +33,7 @@ export function navigationOf(now: Now, memory: Memory) {
     aside: heard ? clamp(of(now, "cdi", n) / 127, -1, 1) : undefined,
     slope: localizer && of(now, "slope", n) > 0.5 ? clamp(of(now, "gsi", n) / 119, -1, 1) : undefined,
     way: !heard || localizer ? "" : to > 0.5 && to < 1.5 ? "TO" : to > 1.5 && to < 2.5 ? "FR" : "",
-    dme: there && works(now, "dme", n) && of(now, "hasDme", n) > 0.5
-      ? clamp(of(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
+    dme: miles === undefined ? "---.-" : clamp(miles, 0, 999.9).toFixed(1), held: held(now, n),
     marker: MARKERS[Math.round(now.marker) - 1],
   };
 }
@@ -57,6 +57,7 @@ export function drawNavigation(pen: Pen, picture: Picture): void {
   corner(pen, 370, 14, "ADF", adf, tuned(adf, foreign.adf), cursor === "adf");
   corner(pen, 8, 596, "CRS", toward, missing(toward, "green"), cursor === "course");
   corner(pen, 370, 596, "DME", picture.dme, missing(picture.dme, "white"), false);
+  if (picture.held) pen.text("H", 480, 614, { size: 20, narrow: 0.9, colour: "amber" });      // as on the big screens
   if (!picture.localizer) {
     pen.text(bearing(picture.vor) + "°", 20, 394, { ...value, align: "left", colour: missed(picture.vor, "cyan") });
     pen.arc(27, 426, 7, 0, 360, { colour: "cyan" });

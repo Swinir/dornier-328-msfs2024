@@ -9,6 +9,7 @@ use do328_core::power::Power;
 
 mod air;
 mod apu;
+mod audio;
 mod cabin;
 #[cfg(test)]
 mod drills;
@@ -46,6 +47,7 @@ struct Running {
     supplies: supplies::Supplies,
     lines: lines::Lines,
     radios: radios::Link,
+    audio: audio::Link,
     electrics: Electrics,
     hydraulics: hydraulics::Link,
     engines: engines::Link,
@@ -75,6 +77,7 @@ impl Running {
             supplies: supplies::Supplies::new(vars),
             lines: lines::Lines::new(vars),
             radios: radios::Link::new(vars),
+            audio: audio::Link::new(vars),
             electrics: Electrics::default(),
             hydraulics: hydraulics::Link::new(vars),
             engines: engines::Link::new(vars),
@@ -133,6 +136,7 @@ impl Running {
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
         let power = Power { electrics: &self.electrics, pulled: &inputs.pulled };
         self.radios.steps(vars, due, power, faults);
+        self.audio.steps(vars, due, &self.radios.now);
         self.smoke.steps(vars, due, power, faults);
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);

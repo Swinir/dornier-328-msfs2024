@@ -1,5 +1,7 @@
 /** What the pages of a radio management unit say. */
 import type { Colour } from "../kit/colours.ts";
+import { channel } from "../kit/dme.ts";
+import { works } from "../kit/health.ts";
 import { enginesOf } from "./rmu_engine.ts";
 import { type Memory, SLOTS } from "./rmu_memory.ts";
 import { navigationOf } from "./rmu_navigation.ts";
@@ -32,12 +34,12 @@ function radio(now: Now, memory: Memory, kind: "com" | "nav") {
   const n = memory.radio(kind), there = lives(now, kind, n);
   const narrow = kind === "com" && of(now, "spacing", n) > 0.5, next = of(now, `${kind}Next`, n);
   const place = memory.place(kind, next), empty = memory.empty(kind);
-  const held = kind === "nav" ? memory.dmeHeld : undefined;
+  const held = kind === "nav" && works(now, "dme", n) ? now[`hold${n}`] : 0;
   return {
     title: `${kind.toUpperCase()} ${n}`, cross: memory.cross[kind],
     active: there ? written(of(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
     preset: there ? written(next, narrow) : narrow ? "---.---" : "---.--",
-    name: !there ? "" : held ? `DME H ${written(held)}` : place >= 0 ? `MEMORY ${place + 1}`
+    name: held ? `DME H ${memory.tacan ? channel(held) : written(held)}` : !there ? "" : place >= 0 ? `MEMORY ${place + 1}`
       : `TEMP ${empty < 0 ? SLOTS : empty + 1}`,
     squelch: kind === "com" && of(now, "squelch", n) > 0.5,
   };

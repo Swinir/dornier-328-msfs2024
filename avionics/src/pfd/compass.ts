@@ -40,6 +40,7 @@ export class Compass {
       previewName: preview && { text: preview.word, colour: (preview.ok ? "white" : "red") as Colour },
       distance: main.distance === undefined ? "---NM" : `${main.distance.toFixed(main.distance < 99.95 ? 1 : 0)}NM`,
       distanceColour: (main.distance === undefined ? "amber" : colour) as Colour,
+      held: main.held,
       ident: soon && !blink(this.clock) ? "" : main.ident.slice(0, 6),
       approach: main.fms && main.ok && now.gpsApproach > 0.5,
       track: fail || now.groundSpeed < 20 ? undefined : seen(angle(now.track), reach),

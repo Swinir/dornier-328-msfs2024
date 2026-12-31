@@ -106,6 +106,7 @@ function names(pen: Pen, rose: Rose): void {
   pen.text(rose.name.text, 186, 552, { colour: rose.name.colour, size: 20 });
   if (rose.previewName) pen.text(rose.previewName.text, 186, 580, { colour: rose.previewName.colour, size: 18 });
   pen.text(rose.distance, 522, 552, { colour: rose.distanceColour, size: 18 });
+  if (rose.held) pen.text("H", 578, 552, { colour: "amber", size: 18 });
   pen.text(rose.ident, 522, 578, { colour: rose.distanceColour, size: 18 });
   if (rose.approach) pen.text("APP", 142, 652, { colour: "magenta", size: 17 });
   pen.text(rose.source, 350, 526, { colour: rose.source === "TEST" ? "red" : "amber", size: 15 });

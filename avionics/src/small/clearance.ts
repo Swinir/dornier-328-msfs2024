@@ -4,6 +4,8 @@
  * The transfer key moves the cursor between the two frequencies, and the double knob tunes the one with the cursor. A
  * click of MODES changes between normal and emergency: then no other unit tunes COM 1 and NAV 1.
  *
+ * NAV AUDIO lets NAV 1 be heard whatever the audio panels say: systems/core/src/audio.rs.
+ *
  * A radio that does not answer has dashes and takes no orders, as on the radio management units: estimate.
  *
  * COM1_HOT is battery 2 by the button COM 1 HOT (PDF page 188); that it goes past the breaker is an estimate. */
@@ -15,7 +17,7 @@ import { COM, NAV, tuned } from "./rmu_tuning.ts";
 
 const sources = {
   com: ["COM ACTIVE FREQUENCY:1", "MHz"], nav: ["NAV ACTIVE FREQUENCY:1", "MHz"],
-  audio: ["NAV SOUND:1", "bool"],
+  audio: ["L:DO328_CLEARANCE_NAV_AUDIO", "number"],
   squelch: ["L:DO328_COM1_SQUELCH", "number"], emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
   swap: ["L:DO328_CLEARANCE_SWAP", "number"], sq: ["L:DO328_CLEARANCE_SQ", "number"],
   navKey: ["L:DO328_CLEARANCE_NAV", "number"], modes: ["L:DO328_CLEARANCE_MODE", "number"],
@@ -42,7 +44,7 @@ export function clearance(_side: number) {
       const send: Orders[number][] = [];
       if (memory.swap.pressed(now.swap)) memory.nav = !memory.nav;
       if (memory.sq.pressed(now.sq)) send.push(["L:DO328_COM1_SQUELCH", "number", now.squelch > 0.5 ? 0 : 1]);
-      if (memory.navKey.pressed(now.navKey)) send.push(["K:RADIO_VOR1_IDENT_TOGGLE", "number", 1]);
+      if (memory.navKey.pressed(now.navKey)) send.push(["L:DO328_CLEARANCE_NAV_AUDIO", "number", now.audio > 0.5 ? 0 : 1]);
       if (memory.modes.clicks(now.modes) % 2) {
         send.push(["L:DO328_CLEARANCE_EMRG", "number", now.emergency > 0.5 ? 0 : 1]);
       }

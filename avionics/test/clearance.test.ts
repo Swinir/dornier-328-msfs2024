@@ -25,7 +25,7 @@ test("squelch, NAV audio and the emergency mode change with each push or click",
   assert.deepEqual(step({ sq: 1, squelch: 1 }).send, []);
   assert.deepEqual(step({ squelch: 1 }).send, []);
   assert.deepEqual(step({ sq: 1, squelch: 1 }).send, [["L:DO328_COM1_SQUELCH", "number", 0]]);
-  assert.deepEqual(step({ navKey: 1 }).send, [["K:RADIO_VOR1_IDENT_TOGGLE", "number", 1]]);
+  assert.deepEqual(step({ navKey: 1 }).send, [["L:DO328_CLEARANCE_NAV_AUDIO", "number", 1]]);
   assert.deepEqual(step({ modes: 1 }).send, [["L:DO328_CLEARANCE_EMRG", "number", 1]]);
   assert.deepEqual(step({ modes: 0, emergency: 1 }).send, [["L:DO328_CLEARANCE_EMRG", "number", 0]]);
 });

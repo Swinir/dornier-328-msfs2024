@@ -2,6 +2,8 @@
  * 685 to 688, 790 to 793, 880 to 882). The simulator's own radios keep the frequencies: the unit only asks for
  * changes. */
 import type { Orders } from "../kit/display.ts";
+import { held, holding } from "../kit/dme.ts";
+import { works } from "../kit/health.ts";
 import { circle, clamp } from "../kit/numbers.ts";
 import { type Field, Memory, type Page, SLOTS } from "./rmu_memory.ts";
 import * as send from "./rmu_send.ts";
@@ -128,7 +130,7 @@ function radios(key: Key, now: Now, memory: Memory): Order[] {
     const mhz = of(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
     if (place >= 0 && memory.place(kind, mhz) < 0) memory.stored[kind][place] = mhz;
   }
-  if (key === "DME") memory.dmeHeld = memory.dmeHeld ? undefined : of(now, "nav", memory.radio("nav"));
+  if (key === "DME") return distance(now, memory);
   const boxes = BOXES[key];
   if (!boxes || !memory.trafficShown && (key === "L5" || key === "L6")) return [];
   const at = boxes.indexOf(cursor);
@@ -140,6 +142,15 @@ function radios(key: Key, now: Now, memory: Memory): Order[] {
   if (key === "L6") return send.view(now, memory.side, 1);
   if (key === "R4") memory.adfMode = (memory.adfMode + 1) % 4;
   return [];
+}
+
+/** DME HOLD: the first push keeps the DME on the channel of its NAV receiver and shows it as a frequency, the second one
+ * as a TACAN channel, the third one lets it go: PDF pages 186 and 218. */
+function distance(now: Now, memory: Memory): Order[] {
+  const n = memory.radio("nav"), mhz = of(now, "nav", n);
+  if (!works(now, "dme", n) || !held(now, n) && !(mhz > 0)) return [];
+  memory.tacan = held(now, n) && !memory.tacan;
+  return !held(now, n) ? holding(n, mhz) : memory.tacan ? [] : holding(n, 0);
 }
 
 /** STO held two seconds stores the code or the ADF frequency, its line key held two seconds brings it back. */

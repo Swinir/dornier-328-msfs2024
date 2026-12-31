@@ -1371,8 +1371,8 @@
   var figure = (value3, high2, places = 1) => clamp(value3, 0, high2).toFixed(places);
   var range = (scale4, from, to, colour, thick2 = false) => ({ from: angle(scale4, from), to: angle(scale4, to), colour, thick: thick2 });
   var mark = (scale4, value3, colour, through = false) => ({ at: angle(scale4, value3), colour, through });
-  function torque({ tq }, held, name, seconds, target, flash = false) {
-    const over = held.time(name + "tq", tq > 100.4, seconds), red = tq > 103 || over >= 5;
+  function torque({ tq }, held2, name, seconds, target, flash = false) {
+    const over = held2.time(name + "tq", tq > 100.4, seconds), red = tq > 103 || over >= 5;
     const marks2 = [mark(TORQUE, 0, "white", true)];
     for (let ten = 10; ten < 100; ten += 10) marks2.push(mark(TORQUE, ten, "white"));
     marks2.push(mark(TORQUE, 100, "red", true));
@@ -1416,9 +1416,9 @@
       })
     };
   }
-  function heat({ itt, nh }, held, name, seconds) {
+  function heat({ itt, nh }, held2, name, seconds) {
     const starting = nh < RUNS;
-    const warm = held.time(name + "warm", itt > 800, seconds), hot = held.time(name + "hot", itt > 850, seconds);
+    const warm = held2.time(name + "warm", itt > 800, seconds), hot = held2.time(name + "hot", itt > 850, seconds);
     const red = warm > 20 || itt > 950 || (starting ? hot > 5 : itt > 850);
     const ranges = [range(HEAT, 0, 800, "white")];
     if (starting) ranges.push(range(HEAT, 800, 950, red ? "red" : "amber", true));
@@ -1458,17 +1458,17 @@
   var BETA = 12.5;
   var DOUBTS = ["tq", "np", "itt", "nh", "oilHeat", "oilPress", "fuel"];
   var share = (value3, { low, high: high2 }) => clamp((value3 - low) / (high2 - low), 0, 1);
-  function oilHeat({ oilHeat: value3 }, held, name, seconds) {
-    const { cold, warm, hot } = OIL_HEAT, long2 = held.time(name + "oil", value3 > warm, seconds) > 20 * 60;
+  function oilHeat({ oilHeat: value3 }, held2, name, seconds) {
+    const { cold, warm, hot } = OIL_HEAT, long2 = held2.time(name + "oil", value3 > warm, seconds) > 20 * 60;
     const colour = value3 > hot || long2 ? "red" : value3 < cold || value3 > warm ? "amber" : "white";
     const { low, high: high2 } = OIL_HEAT, ranges = [[low, cold], [cold, warm], [warm, hot], [hot, high2]];
     const [from, to] = ranges[value3 < cold ? 0 : value3 <= warm ? 1 : value3 <= hot ? 2 : 3];
     return { at: share(value3, OIL_HEAT), colour, band: colour === "white" ? void 0 : { from, to, colour } };
   }
-  function oilPress({ oilPress: value3, nh }, held, name, seconds) {
+  function oilPress({ oilPress: value3, nh }, held2, name, seconds) {
     const { least, good: good2, much } = OIL_PRESS;
     const { low, high: high2 } = OIL_PRESS, fast = nh > 75, bad = value3 <= least;
-    const off = held.time(name + "press", value3 > much || fast && value3 < good2, seconds) > 20;
+    const off = held2.time(name + "press", value3 > much || fast && value3 < good2, seconds) > 20;
     const [from, to] = bad ? [low, least] : value3 < good2 ? [least, good2] : [much, high2];
     const colour = bad && !fast ? "red" : off ? "amber" : void 0;
     return {
@@ -1493,24 +1493,24 @@
       doubts: []
     });
   }
-  function engines(plane, held, marks2, seconds, clock2, target) {
+  function engines(plane, held2, marks2, seconds, clock2, target) {
     const made = plane.sides.map((one, i) => {
       const { marks: apart3 } = plane.differs[i];
       const other = plane.sides[1 - i], name = String(i);
-      const low = spool(one.nh), over = held.time(name + "low", low > NL.most, seconds) > NL.seconds;
+      const low = spool(one.nh), over = held2.time(name + "low", low > NL.most, seconds) > NL.seconds;
       const little = one.fuelLow > 0.5 || one.feeder < LOW_FEED;
       const shown4 = {
         gauges: [
-          torque(one, held, name, seconds, target, clock2 % 1 >= 0.5),
+          torque(one, held2, name, seconds, target, clock2 % 1 >= 0.5),
           propeller(one, other),
-          heat(one, held, name, seconds),
+          heat(one, held2, name, seconds),
           generator2(one)
         ],
         igniting: one.igniting > 0.5,
         beta: one.np > 5 && one.blade < BETA,
         low: one.nh < RUNS ? "amber" : over || low > NL.short ? "red" : void 0,
-        oilHeat: oilHeat(one, held, name, seconds),
-        oilPress: oilPress(one, held, name, seconds),
+        oilHeat: oilHeat(one, held2, name, seconds),
+        oilPress: oilPress(one, held2, name, seconds),
         flow: String(Math.round(clamp(one.flow * KILO, 0, 9990) / 10) * 10),
         // a failed gauge leaves dashes or, with a C, what is worked out (page 375)
         fuel: one.fuelShown === NOTHING ? "----" : Math.round(clamp(one.fuel * KILO, 0, 9990) / 10) * 10 + (one.fuelShown === CALCULATED ? "C" : ""),
@@ -1697,7 +1697,7 @@
       const now = this.clock += seconds;
       let fresh = false, news = false;
       ENTRIES.forEach((entry, i) => {
-        const seen2 = this.found[i], { wait = 0, stay = 0, held } = entry.message;
+        const seen2 = this.found[i], { wait = 0, stay = 0, held: held2 } = entry.message;
         const kept = away(entry, plane);
         let sides3 = cause(entry, plane) & ~kept;
         seen2.since = sides3 ? Math.min(seen2.since, now) : Infinity;
@@ -1705,7 +1705,7 @@
         if (sides3) seen2.until = now + stay;
         else if (seen2.sides && now < seen2.until) sides3 = seen2.sides & ~kept;
         const added = sides3 & ~seen2.sides;
-        if (added && plane.phases.some((on6, phase) => on6 && held.includes(String(phase + 1)))) sides3 &= seen2.sides;
+        if (added && plane.phases.some((on6, phase) => on6 && held2.includes(String(phase + 1)))) sides3 &= seen2.sides;
         else if (added) {
           Object.assign(seen2, { born: now, new: true });
           news = true;
@@ -2752,7 +2752,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
         keys: [0, 1, 2, 3, 4, 5].map(() => new Press())
       }),
       step(now, memory, seconds) {
-        const { menus, held } = memory, plane = memory.past.look(now, seconds);
+        const { menus, held: held2 } = memory, plane = memory.past.look(now, seconds);
         memory.clock += seconds;
         if (!memory.begun && !plane.ground) menus.clear("CRZ");
         if (plane.landed) menus.clear();
@@ -2780,7 +2780,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
           rating: rating2,
           drawn: plane.drawn,
           menu: menus.look(now.outside),
-          engines: engines(plane, held, memory.marks, seconds, memory.clock, target),
+          engines: engines(plane, held2, memory.marks, seconds, memory.clock, target),
           flight: flight(
             plane,
             memory.cabin.step(plane, seconds),
@@ -2951,6 +2951,29 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     limiter: new Limiter()
   });
 
+  // src/kit/dme.ts
+  var each = (n) => ({
+    [`hold${n}`]: [`L:DO328_DME_HOLD_${n}`, "number"],
+    [`heldThere${n}`]: [`NAV HAS DME:${n + 2}`, "bool"],
+    [`heldDme${n}`]: [`NAV DME:${n + 2}`, "nautical miles"]
+  });
+  var HOLD = __spreadValues(__spreadValues({}, each(1)), each(2));
+  var FREE = { hold1: 0, hold2: 0, heldThere1: 0, heldThere2: 0, heldDme1: 0, heldDme2: 0 };
+  var held = (now, n) => now[`hold${n}`] > 0;
+  function measured2(now, n, tuned2) {
+    if (!works(now, "dme", n)) return void 0;
+    if (held(now, n)) return now[`heldThere${n}`] > 0.5 ? now[`heldDme${n}`] : void 0;
+    return tuned2 && now[`hasDme${n}`] > 0.5 ? now[`dme${n}`] : void 0;
+  }
+  function channel2(mhz) {
+    const steps2 = Math.round((mhz - 108) * 20), tenth = Math.floor(steps2 / 2);
+    return String(tenth + (tenth < 43 ? 17 : 27)).padStart(3, "0") + (steps2 % 2 ? "Y" : "X");
+  }
+  var holding2 = (n, mhz) => [
+    [`L:DO328_DME_HOLD_${n}`, "number", mhz],
+    ...mhz > 0 ? [[`K:NAV${n + 2}_RADIO_SET_HZ`, "Hz", Math.round(mhz * 1e6)]] : []
+  ];
+
   // src/mfd/sensed.ts
   var NEEDED2 = [
     "adc",
@@ -2967,16 +2990,17 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     "dme",
     "adf"
   ];
-  var UNITS = __spreadValues(__spreadValues({}, units(...NEEDED2)), REVERSION);
-  var WHOLE2 = __spreadValues(__spreadValues({}, working(...NEEDED2)), NORMAL);
+  var UNITS = __spreadValues(__spreadValues(__spreadValues({}, units(...NEEDED2)), REVERSION), HOLD);
+  var WHOLE2 = __spreadValues(__spreadValues(__spreadValues({}, working(...NEEDED2)), NORMAL), FREE);
   function sensed(read3, side2) {
+    var _a, _b;
     const air2 = unit(turned(read3, "sourceAdc"), side2), turn2 = unit(turned(read3, "sourceAtt"), side2);
     const tilt = works(read3, "ahrsWrong", turn2) ? 0 : WRONG.heading;
     const radio4 = [1, 2].map((n) => {
       const lives = works(read3, "nav", n);
       return {
         has: lives ? read3[`has${n}`] : 0,
-        hasDme: lives && works(read3, "dme", n) ? read3[`hasDme${n}`] : 0,
+        dme: measured2(read3, n, lives && read3[`has${n}`] > 0.5),
         adfSignal: works(read3, "adf", n) ? read3[`adfSignal${n}`] : 0
       };
     });
@@ -2987,8 +3011,10 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       tas: read3.tas + (works(read3, "adcWrong", air2) ? 0 : WRONG.speed),
       has1: radio4[0].has,
       has2: radio4[1].has,
-      hasDme1: radio4[0].hasDme,
-      hasDme2: radio4[1].hasDme,
+      hasDme1: radio4[0].dme === void 0 ? 0 : 1,
+      hasDme2: radio4[1].dme === void 0 ? 0 : 1,
+      dme1: (_a = radio4[0].dme) != null ? _a : 0,
+      dme2: (_b = radio4[1].dme) != null ? _b : 0,
       adfSignal1: radio4[0].adfSignal,
       adfSignal2: radio4[1].adfSignal
     });
@@ -3430,7 +3456,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   };
 
   // src/mfd/controls.ts
-  var HOLD = 3;
+  var HOLD2 = 3;
   var CLICK3 = 1;
   var FUEL = 10;
   var TILT = 0.5;
@@ -3484,7 +3510,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       }
       const before = chosen2.heldFor;
       chosen2.heldFor += seconds;
-      if (before < HOLD && chosen2.heldFor >= HOLD && at) (_b = (_a = this.key(at, now)) == null ? void 0 : _a.hold) == null ? void 0 : _b.call(_a, now, chosen2, send);
+      if (before < HOLD2 && chosen2.heldFor >= HOLD2 && at) (_b = (_a = this.key(at, now)) == null ? void 0 : _a.hold) == null ? void 0 : _b.call(_a, now, chosen2, send);
     }
     back() {
       const { chosen: chosen2 } = this, { menu } = chosen2;
@@ -3521,8 +3547,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     }
     move(clicks, now) {
       var _a;
-      const { chosen: chosen2 } = this, { bearing: bearing3, distance } = (_a = chosen2.cursor) != null ? _a : { bearing: Math.round(now.heading), distance: RANGES[chosen2.range] / 2 };
-      chosen2.cursor = chosen2.aims === "BRG" ? { to: void 0, bearing: circle(bearing3 + clicks), distance } : { to: void 0, bearing: bearing3, distance: clamp(distance + clicks * RANGES[chosen2.range] / 100, 0, 999) };
+      const { chosen: chosen2 } = this, { bearing: bearing3, distance: distance2 } = (_a = chosen2.cursor) != null ? _a : { bearing: Math.round(now.heading), distance: RANGES[chosen2.range] / 2 };
+      chosen2.cursor = chosen2.aims === "BRG" ? { to: void 0, bearing: circle(bearing3 + clicks), distance: distance2 } : { to: void 0, bearing: bearing3, distance: clamp(distance2 + clicks * RANGES[chosen2.range] / 100, 0, 999) };
     }
     word() {
       const { knob = "RNG" } = MENUS[this.chosen.menu];
@@ -3946,8 +3972,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pen.text(preview, RIGHT2, 76, __spreadProps(__spreadValues({}, right), { size: 20 }));
   }
   function sides2(pen, shown4) {
-    const { course: course6, aside, goal: [distance, ident, label2, time], wind, traffic, format, map: map2 } = shown4;
-    const { colour } = distance;
+    const { course: course6, aside, held: held2, goal: [distance2, ident, label2, time], wind, traffic, format, map: map2 } = shown4;
+    const { colour } = distance2;
     if (wind) {
       const y = format === "arc" ? 388 : format === "plan" ? 176 : 132;
       pen.at(LEFT2 + 20, y, wind.angle, () => {
@@ -3958,7 +3984,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     }
     if (traffic) pen.text(`TCAS
 ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, colour: "cyan" }));
-    say(pen, distance, RIGHT2, 518, right);
+    say(pen, distance2, RIGHT2, 518, right);
+    if (held2) pen.text("H", RIGHT2 - Pen.long(distance2.text, 21) - 8, 518, __spreadProps(__spreadValues({}, right), { size: 21, colour: "amber" }));
     say(pen, ident, RIGHT2, 545, right);
     say(pen, { text: label2, colour: colour === "amber" ? time.colour : colour }, 592, 573, left2);
     say(pen, time, RIGHT2, 573, right);
@@ -4025,7 +4052,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       course: circle(now[`obs${which}`]),
       lateral: dots(now[`cdi${which}`], 127, 2.5),
       to: loc || !ok ? 0 : to === 1 ? 1 : to === 2 ? -1 : 0,
-      distance: ok && on3(now[`hasDme${which}`]) ? now[`dme${which}`] : void 0,
+      distance: on3(now[`hasDme${which}`]) && !on3(now.failNav) ? now[`dme${which}`] : void 0,
+      held: held(now, which),
       ident: ok ? now[`ident${which}`] : "",
       slope: ok && loc && on3(now[`slope${which}`]) && on3(now[`flag${which}`]) ? dots(now[`gsi${which}`], 119, 2) : void 0
     };
@@ -4042,6 +4070,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       lateral: dots(now.gpsCdi, 127, 2),
       to: ok ? Math.abs(between(course6, now.wpBearing)) < 90 ? 1 : -1 : 0,
       distance: ok ? now.wpDistance : void 0,
+      held: false,
       ident: now.wpId,
       slope: ok && on3(now.gpsApproach) ? dots(now.gpsGsi, 127, 2) : void 0
     };
@@ -4064,13 +4093,14 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       to: !ok ? 0 : Math.abs(between(course6, now.wpBearing)) < 90 ? 1 : -1,
       ident: ok ? now.wpId : "",
       distance: ok ? now.wpDistance : void 0,
+      held: false,
       minutes: ok && now.groundSpeed > 30 ? minutes(now.wpTime / 60) : void 0,
       slope: ok && on2(now.gpsApproach) ? dots2(now.gpsGsi, 127, 2) : void 0
     };
   }
   function radio2(now, which) {
-    const ok = on2(now[`has${which}`]) && !on2(now.failNav), to = now[`to${which}`], miles = now[`dme${which}`];
-    const loc = ok ? on2(now[`loc${which}`]) : localizer(now[`frequency${which}`]), far2 = ok && on2(now[`hasDme${which}`]);
+    const ok = on2(now[`has${which}`]) && !on2(now.failNav), to = now[`to${which}`], miles = on2(now[`hasDme${which}`]) && !on2(now.failNav) ? now[`dme${which}`] : void 0;
+    const loc = ok ? on2(now[`loc${which}`]) : localizer(now[`frequency${which}`]);
     return {
       word: (loc ? "LOC" : "VOR") + which,
       fms: false,
@@ -4079,8 +4109,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       lateral: dots2(now[`cdi${which}`], 127, 2.5),
       to: loc || !ok ? 0 : to === 1 ? 1 : to === 2 ? -1 : 0,
       ident: ok ? now[`ident${which}`] : "",
-      distance: far2 ? miles : void 0,
-      minutes: far2 && now.groundSpeed > 30 ? minutes(miles / now.groundSpeed * 60) : void 0,
+      distance: miles,
+      held: held(now, which),
+      minutes: miles !== void 0 && now.groundSpeed > 30 ? minutes(miles / now.groundSpeed * 60) : void 0,
       slope: ok && loc && on2(now[`slope${which}`]) ? dots2(now[`gsi${which}`], 119, 2) : void 0
     };
   }
@@ -4109,15 +4140,15 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       distance: Math.atan2(Math.hypot(east, north), ahead2) / TURN2 * MILES
     };
   }
-  function beyond2(from, bearing3, distance) {
-    const [a, way2, far2] = [from.lat * TURN2, bearing3 * TURN2, distance / MILES * TURN2];
+  function beyond2(from, bearing3, distance2) {
+    const [a, way2, far2] = [from.lat * TURN2, bearing3 * TURN2, distance2 / MILES * TURN2];
     const up = clamp(Math.sin(a) * Math.cos(far2) + Math.cos(a) * Math.sin(far2) * Math.cos(way2), -1, 1);
     const turn2 = Math.atan2(Math.sin(way2) * Math.sin(far2) * Math.cos(a), Math.cos(far2) - Math.sin(a) * up);
     return { lat: Math.asin(up) / TURN2, lon: circle(from.lon + turn2 / TURN2 + 180) - 180 };
   }
   function project({ middle, x, y, up, scale: scale4 }, place) {
-    const { bearing: bearing3, distance } = course2(middle, place);
-    return polar(x, y, bearing3 - up, distance * scale4);
+    const { bearing: bearing3, distance: distance2 } = course2(middle, place);
+    return polar(x, y, bearing3 - up, distance2 * scale4);
   }
 
   // src/kit/route.ts
@@ -4233,8 +4264,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     })) : [];
     const cursor2 = chosen2.format === "rose" ? void 0 : chosen2.cursor;
     if ((cursor2 == null ? void 0 : cursor2.to) !== void 0 && scrolled) {
-      const { bearing: bearing3, distance } = course2(here, scrolled);
-      Object.assign(cursor2, { bearing: bearing3 - now.trueHeading + now.heading, distance });
+      const { bearing: bearing3, distance: distance2 } = course2(here, scrolled);
+      Object.assign(cursor2, { bearing: bearing3 - now.trueHeading + now.heading, distance: distance2 });
     }
     const spot2 = cursor2 && beyond2(here, cursor2.bearing - now.heading + now.trueHeading, cursor2.distance);
     const level2 = levelOff(now) * drawn.scale;
@@ -4310,7 +4341,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     const guided2 = guide2(now, panel.nav), colour = guided2.fms ? "magenta" : "green";
     const said = (text2, dashes) => text2 === void 0 ? gone(dashes) : { text: text2, colour };
     const turn2 = between(now.heading, now.selHeading), edge = format === "arc" && Math.abs(turn2) > ARC2.open;
-    const { distance, minutes: minutes2 } = guided2;
+    const { distance: distance2, minutes: minutes2 } = guided2;
     const course6 = failed3 || guided2.fms && !guided2.ok ? void 0 : heading(guided2.course);
     const aside = guided2.fms && guided2.ok ? now.wpCross : 0, common = (name, knob) => knob === 1 || plan2 ? "" : name + (knob || 1);
     const aired = (value3) => airless ? gone("---") : { text: String(Math.round(value3)), colour: "white" };
@@ -4328,8 +4359,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       preview: panel.preview ? guide2(now, panel.preview).word : "",
       course: { label: guided2.fms ? "DTK" : "CRS", value: said(course6, "---") },
       aside: Math.abs(aside) >= 0.05 ? `${Math.min(99.9, Math.abs(aside)).toFixed(1)}${aside > 0 ? "R" : "L"}` : "",
+      held: guided2.held,
       goal: [
-        said(distance === void 0 ? void 0 : `${distance.toFixed(distance < 1e3 ? 1 : 0)}NM`, "---.-NM"),
+        said(distance2 === void 0 ? void 0 : `${distance2.toFixed(distance2 < 1e3 ? 1 : 0)}NM`, "---.-NM"),
         said(guided2.ident, ""),
         guided2.fms ? "ETE" : "TTG",
         said(minutes2 === void 0 ? void 0 : lasting(minutes2), "---")
@@ -5581,8 +5613,8 @@ LBL`, x, y, left3),
 
   // src/mfd/self_test.ts
   var FIGURES = 4;
-  function tested2(now, { menu, held, heldFor }) {
-    if (menu !== "TEST" || held !== 4) return now;
+  function tested2(now, { menu, held: held2, heldFor }) {
+    if (menu !== "TEST" || held2 !== 4) return now;
     return heldFor < FIGURES ? __spreadProps(__spreadValues({}, now), {
       wpId: now.wpId || "TEST",
       wpDistance: 100,
@@ -5884,6 +5916,7 @@ LBL`, x, y, left3),
         previewName: preview && { text: preview.word, colour: preview.ok ? "white" : "red" },
         distance: main.distance === void 0 ? "---NM" : `${main.distance.toFixed(main.distance < 99.95 ? 1 : 0)}NM`,
         distanceColour: main.distance === void 0 ? "amber" : colour,
+        held: main.held,
         ident: soon && !blink(this.clock) ? "" : main.ident.slice(0, 6),
         approach: main.fms && main.ok && now.gpsApproach > 0.5,
         track: fail || now.groundSpeed < 20 ? void 0 : seen(angle2(now.track), reach),
@@ -6305,6 +6338,7 @@ LBL`, x, y, left3),
     pen.text(rose2.name.text, 186, 552, { colour: rose2.name.colour, size: 20 });
     if (rose2.previewName) pen.text(rose2.previewName.text, 186, 580, { colour: rose2.previewName.colour, size: 18 });
     pen.text(rose2.distance, 522, 552, { colour: rose2.distanceColour, size: 18 });
+    if (rose2.held) pen.text("H", 578, 552, { colour: "amber", size: 18 });
     pen.text(rose2.ident, 522, 578, { colour: rose2.distanceColour, size: 18 });
     if (rose2.approach) pen.text("APP", 142, 652, { colour: "magenta", size: 17 });
     pen.text(rose2.source, 350, 526, { colour: rose2.source === "TEST" ? "red" : "amber", size: 15 });
@@ -6482,12 +6516,13 @@ LBL`, x, y, left3),
     "adf",
     "engineApart"
   ];
-  var UNITS2 = __spreadValues(__spreadValues({}, units(...NEEDED3)), REVERSION);
-  var WHOLE3 = __spreadValues(__spreadValues({}, working(...NEEDED3)), NORMAL);
+  var UNITS2 = __spreadValues(__spreadValues(__spreadValues({}, units(...NEEDED3)), REVERSION), HOLD);
+  var WHOLE3 = __spreadValues(__spreadValues(__spreadValues({}, working(...NEEDED3)), NORMAL), FREE);
   var LATERAL2 = WRONG.lateral / 2.5 * 127;
   var SLOPE = WRONG.slope / 2 * 119;
   var either2 = (one, broken2) => one > 0.5 || broken2 ? 1 : 0;
   function sensed2(read3, side2) {
+    var _a, _b;
     const air2 = unit(turned(read3, "sourceAdc"), side2), turn2 = unit(turned(read3, "sourceAtt"), side2);
     const own9 = side2 === 2 ? 2 : 1, cross = own9 === 1 ? 2 : 1;
     const airGone = !works(read3, "adc", air2), turnGone = !attitude(read3, turn2);
@@ -6498,7 +6533,7 @@ LBL`, x, y, left3),
       const lives = works(read3, "nav", n), wrong2 = !works(read3, "navWrong", n);
       return {
         has: lives ? read3[`has${n}`] : 0,
-        hasDme: lives && works(read3, "dme", n) ? read3[`hasDme${n}`] : 0,
+        dme: measured2(read3, n, lives && read3[`has${n}`] > 0.5),
         cdi: read3[`cdi${n}`] + (wrong2 ? LATERAL2 : 0),
         gsi: read3[`gsi${n}`] + (wrong2 ? SLOPE : 0),
         adfSignal: works(read3, "adf", n) ? read3[`adfSignal${n}`] : 0
@@ -6520,8 +6555,10 @@ LBL`, x, y, left3),
       radio: measured(read3, radar2, read3.radio),
       has1: radio4[0].has,
       has2: radio4[1].has,
-      hasDme1: radio4[0].hasDme,
-      hasDme2: radio4[1].hasDme,
+      hasDme1: radio4[0].dme === void 0 ? 0 : 1,
+      hasDme2: radio4[1].dme === void 0 ? 0 : 1,
+      dme1: (_a = radio4[0].dme) != null ? _a : 0,
+      dme2: (_b = radio4[1].dme) != null ? _b : 0,
       cdi1: radio4[0].cdi,
       cdi2: radio4[1].cdi,
       gsi1: radio4[0].gsi,
@@ -7653,7 +7690,7 @@ LBL`, x, y, left3),
   var sources4 = __spreadValues({
     com: ["COM ACTIVE FREQUENCY:1", "MHz"],
     nav: ["NAV ACTIVE FREQUENCY:1", "MHz"],
-    audio: ["NAV SOUND:1", "bool"],
+    audio: ["L:DO328_CLEARANCE_NAV_AUDIO", "number"],
     squelch: ["L:DO328_COM1_SQUELCH", "number"],
     emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
     swap: ["L:DO328_CLEARANCE_SWAP", "number"],
@@ -7698,7 +7735,7 @@ LBL`, x, y, left3),
         const send = [];
         if (memory.swap.pressed(now.swap)) memory.nav = !memory.nav;
         if (memory.sq.pressed(now.sq)) send.push(["L:DO328_COM1_SQUELCH", "number", now.squelch > 0.5 ? 0 : 1]);
-        if (memory.navKey.pressed(now.navKey)) send.push(["K:RADIO_VOR1_IDENT_TOGGLE", "number", 1]);
+        if (memory.navKey.pressed(now.navKey)) send.push(["L:DO328_CLEARANCE_NAV_AUDIO", "number", now.audio > 0.5 ? 0 : 1]);
         if (memory.modes.clicks(now.modes) % 2) {
           send.push(["L:DO328_CLEARANCE_EMRG", "number", now.emergency > 0.5 ? 0 : 1]);
         }
@@ -7747,7 +7784,7 @@ LBL`, x, y, left3),
   var HOUR = 3600;
   var DAY = 24 * HOUR;
   var MOST3 = 100 * HOUR;
-  var HOLD2 = 1.5;
+  var HOLD3 = 1.5;
   var ALARM = 60;
   var PARTS = [HOUR, 60, 1];
   var ROUND = [100, 60, 60];
@@ -7859,7 +7896,7 @@ LBL`, x, y, left3),
     const down3 = now.reset > 0.5;
     memory.held = down3 ? memory.held + seconds : 0;
     if (!down3) memory.taken = false;
-    if (down3 && !memory.taken && (memory.held > HOLD2 || now.start > 0.5)) {
+    if (down3 && !memory.taken && (memory.held > HOLD3 || now.start > 0.5)) {
       Object.assign(memory, { part: 0, left: 0, counting: false, up: false });
     } else if (reset) {
       Object.assign(memory, { left: 0, counting: false, up: false });
@@ -8137,7 +8174,7 @@ LBL`, x, y, left3),
     "com",
     "atc"
   ];
-  var ONCE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
+  var ONCE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
     code: ["TRANSPONDER CODE:1", "number"],
     state: ["TRANSPONDER STATE:1", "enum"],
     ident: ["TRANSPONDER IDENT:1", "bool"],
@@ -8151,7 +8188,7 @@ LBL`, x, y, left3),
     cabinFail: number3("L:DO328_CPCS_AUTO_FAIL"),
     standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
     standbyPitotFail: number3("L:DO328_ICE_PITOT_STBY_FAIL")
-  }), units(...UNITS4)), REVERSION), {
+  }), units(...UNITS4)), REVERSION), HOLD), {
     failHeading: ["PARTIAL PANEL HEADING", "enum"],
     ias: ["AIRSPEED INDICATED", "knots"]
   }), LIMITER), {
@@ -8204,10 +8241,10 @@ LBL`, x, y, left3),
     const both5 = (key, first, second = first) => ({ [`${key}1`]: first, [`${key}2`]: second });
     const quiet = { TUNE_OUTER: 0, TUNE: 0 };
     for (const key of KEYS4) quiet[key] = 0;
-    return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, quiet), both5("com", 121.7, 119.1)), both5("comNext", 126.35, 135.725)), both5("comThere", 1)), both5("spacing", 0)), both5("squelch", 0)), both5("nav", 110.4, 114.3)), both5("navNext", 109.6, 113.5)), both5("navThere", 1)), both5("hasNav", 1)), both5("hasDme", 1)), both5("localizer", 0)), both5("slope", 0)), both5("dme", 57.2)), both5("radial", 191)), both5("course", 5)), both5("toFrom", 1)), both5("cdi", 25)), both5("gsi", 0)), both5("adf", 278, 429.5)), both5("adfThere", 1)), both5("adfSignal", 60)), both5("beacon", 330)), both5("tq", 85.2, 84.7)), both5("np", 99.8)), both5("itt", 745, 740)), both5("nh", 98, 97.8)), both5("fuel", 1450, 1440)), both5("fuelShown", 0)), both5("igniting", 0)), both5("flow", 600, 610)), both5("oilHeat", 85, 84)), both5("oilPress", 61)), both5("batteryFail", 0)), both5("vaneFed", 1)), {
+    return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, quiet), both5("com", 121.7, 119.1)), both5("comNext", 126.35, 135.725)), both5("comThere", 1)), both5("spacing", 0)), both5("squelch", 0)), both5("nav", 110.4, 114.3)), both5("navNext", 109.6, 113.5)), both5("navThere", 1)), both5("hasNav", 1)), both5("hasDme", 1)), both5("localizer", 0)), both5("slope", 0)), both5("dme", 57.2)), both5("radial", 191)), both5("course", 5)), both5("toFrom", 1)), both5("cdi", 25)), both5("gsi", 0)), both5("adf", 278, 429.5)), both5("adfThere", 1)), both5("adfSignal", 60)), both5("beacon", 330)), both5("tq", 85.2, 84.7)), both5("np", 99.8)), both5("itt", 745, 740)), both5("nh", 98, 97.8)), both5("fuel", 1450, 1440)), both5("fuelShown", 0)), both5("igniting", 0)), both5("flow", 600, 610)), both5("oilHeat", 85, 84)), both5("oilPress", 61)), both5("batteryFail", 0)), both5("vaneFed", 1)), {
       failHeading: 0,
       ias: 210
-    }), LIMITING), working(...UNITS4)), NORMAL), {
+    }), LIMITING), working(...UNITS4)), NORMAL), FREE), {
       eicasFed: 1,
       standIn1: 1,
       standIn2: 1,
@@ -8253,6 +8290,7 @@ LBL`, x, y, left3),
     // The simulator's aeroplane may have no second radios: this is how unit 2 then looks.
     alone: sample2({ comThere2: 0, navThere2: 0, adfThere2: 0, state: 1, tcas: 0 }),
     // COM 1, NAV 1, ADF 1 and transponder 1 have failed or have no power
+    held: sample2({ hold1: 113.7, heldThere1: 1, heldDme1: 21.4 }),
     dead: sample2({ comFail1: 1, navFed1: 0, adfFail1: 1, atcFed1: 0 }),
     // The page key and a key of the page menu at once: the page behind it.
     menu: sample2({ PGE: 1 }),
@@ -8333,6 +8371,9 @@ LBL`, x, y, left3),
       case "comName":
       case "navName": {
         const kind = cursor2 === "comName" ? "com" : "nav", n = memory.radio(kind);
+        if (kind === "nav" && held(now, n)) {
+          return works(now, "dme", n) ? holding2(n, tuned(NAV, now[`hold${n}`], outer, inner)) : [];
+        }
         const known = memory.stored[kind].filter((one) => one !== void 0);
         if (!known.length) return [];
         const at = known.findIndex((one) => Math.abs(one - of2(now, `${kind}Next`, n)) < 5e-4);
@@ -8683,7 +8724,7 @@ LBL`, x, y, left3),
   var LOWEST2 = -1500;
   var HIGHEST2 = 14e3;
   var STEP3 = 100;
-  var HOLD3 = 1;
+  var HOLD4 = 1;
   var sources5 = {
     set: ["L:DO328_PRESS_ELV_SET", "number"],
     manual: ["L:DO328_PRESS_AUTO_MAN", "number"],
@@ -8691,7 +8732,7 @@ LBL`, x, y, left3),
     given: ["L:DO328_LAND_ELEV_SET", "number"],
     elevation: ["L:DO328_LAND_ELEV", "number"]
   };
-  var idle = { set: HOLD3, manual: 0, given: 0, elevation: 0 };
+  var idle = { set: HOLD4, manual: 0, given: 0, elevation: 0 };
   function steps(memory, way2, seconds) {
     if (!way2) {
       memory.held = memory.rest = 0;
@@ -8882,7 +8923,7 @@ LBL`, x, y, left3),
     const n = 1, lost = now.failHeading > 0.5 || !attitude(now, n), { nav, adf: adf2 } = memory.tuning;
     const there2 = there(now, "nav", n), heard = there2 && of2(now, "hasNav", n) > 0.5;
     const adfThere = there(now, "adf", n), localizer2 = heard && of2(now, "localizer", n) > 0.5;
-    const to = of2(now, "toFrom", n), khz = of2(now, "adf", n), mhz = of2(now, "nav", n);
+    const miles = measured2(now, n, there2), to = of2(now, "toFrom", n), khz = of2(now, "adf", n), mhz = of2(now, "nav", n);
     return {
       page: "navigation",
       cursor: memory.cursor,
@@ -8899,7 +8940,8 @@ LBL`, x, y, left3),
       aside: heard ? clamp(of2(now, "cdi", n) / 127, -1, 1) : void 0,
       slope: localizer2 && of2(now, "slope", n) > 0.5 ? clamp(of2(now, "gsi", n) / 119, -1, 1) : void 0,
       way: !heard || localizer2 ? "" : to > 0.5 && to < 1.5 ? "TO" : to > 1.5 && to < 2.5 ? "FR" : "",
-      dme: there2 && works(now, "dme", n) && of2(now, "hasDme", n) > 0.5 ? clamp(of2(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
+      dme: miles === void 0 ? "---.-" : clamp(miles, 0, 999.9).toFixed(1),
+      held: held(now, n),
       marker: MARKERS2[Math.round(now.marker) - 1]
     };
   }
@@ -8923,6 +8965,7 @@ LBL`, x, y, left3),
     corner(pen, 370, 14, "ADF", adf2, tuned2(adf2, foreign.adf), cursor2 === "adf");
     corner(pen, 8, 596, "CRS", toward, missing(toward, "green"), cursor2 === "course");
     corner(pen, 370, 596, "DME", picture.dme, missing(picture.dme, "white"), false);
+    if (picture.held) pen.text("H", 480, 614, { size: 20, narrow: 0.9, colour: "amber" });
     if (!picture.localizer) {
       pen.text(bearing2(picture.vor) + "\xB0", 20, 394, __spreadProps(__spreadValues({}, value3), { align: "left", colour: missed(picture.vor, "cyan") }));
       pen.arc(27, 426, 7, 0, 360, { colour: "cyan" });
@@ -9114,6 +9157,8 @@ LBL`, x, y, left3),
       this.first = 0;
       this.dimming = false;
       this.light = 100;
+      /** A held DME shows its channel as the TACAN sees it, not as a frequency. */
+      this.tacan = false;
       this.manualTraffic = false;
       this.flightShown = true;
       this.trafficShown = true;
@@ -9296,7 +9341,7 @@ LBL`, x, y, left3),
       const mhz = of2(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
       if (place >= 0 && memory.place(kind, mhz) < 0) memory.stored[kind][place] = mhz;
     }
-    if (key === "DME") memory.dmeHeld = memory.dmeHeld ? void 0 : of2(now, "nav", memory.radio("nav"));
+    if (key === "DME") return distance(now, memory);
     const boxes = BOXES[key];
     if (!boxes || !memory.trafficShown && (key === "L5" || key === "L6")) return [];
     const at = boxes.indexOf(cursor2);
@@ -9308,6 +9353,12 @@ LBL`, x, y, left3),
     if (key === "L6") return view(now, memory.side, 1);
     if (key === "R4") memory.adfMode = (memory.adfMode + 1) % 4;
     return [];
+  }
+  function distance(now, memory) {
+    const n = memory.radio("nav"), mhz = of2(now, "nav", n);
+    if (!works(now, "dme", n) || !held(now, n) && !(mhz > 0)) return [];
+    memory.tacan = held(now, n) && !memory.tacan;
+    return !held(now, n) ? holding2(n, mhz) : memory.tacan ? [] : holding2(n, 0);
   }
   function hold(key, now, memory) {
     if (memory.page !== "radios") return [];
@@ -9374,13 +9425,13 @@ LBL`, x, y, left3),
     const n = memory.radio(kind), there2 = there(now, kind, n);
     const narrow = kind === "com" && of2(now, "spacing", n) > 0.5, next = of2(now, `${kind}Next`, n);
     const place = memory.place(kind, next), empty = memory.empty(kind);
-    const held = kind === "nav" ? memory.dmeHeld : void 0;
+    const held2 = kind === "nav" && works(now, "dme", n) ? now[`hold${n}`] : 0;
     return {
       title: `${kind.toUpperCase()} ${n}`,
       cross: memory.cross[kind],
       active: there2 ? written2(of2(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
       preset: there2 ? written2(next, narrow) : narrow ? "---.---" : "---.--",
-      name: !there2 ? "" : held ? `DME H ${written2(held)}` : place >= 0 ? `MEMORY ${place + 1}` : `TEMP ${empty < 0 ? SLOTS : empty + 1}`,
+      name: held2 ? `DME H ${memory.tacan ? channel2(held2) : written2(held2)}` : !there2 ? "" : place >= 0 ? `MEMORY ${place + 1}` : `TEMP ${empty < 0 ? SLOTS : empty + 1}`,
       squelch: kind === "com" && of2(now, "squelch", n) > 0.5
     };
   }

@@ -2,6 +2,7 @@
  * and ADF 1, unit 2 the second ones; the 1/2 key shows those of the other side, so each unit reads both. */
 import { CABIN } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
+import { FREE, HOLD } from "../kit/dme.ts";
 import { NORMAL, REVERSION, units, working, works } from "../kit/health.ts";
 import { LIMITER, LIMITING } from "../kit/limiter.ts";
 import { ours } from "../kit/supply.ts";
@@ -54,7 +55,7 @@ const ONCE = {
   ...CABIN, cabinManual: number("L:DO328_PRESS_AUTO_MAN"), cabinFail: number("L:DO328_CPCS_AUTO_FAIL"),
   standbyPitot: ["PITOT HEAT SWITCH:3", "enum"], standbyPitotFail: number("L:DO328_ICE_PITOT_STBY_FAIL"),
   // the units behind the pages, and the knobs that choose among them
-  ...units(...UNITS), ...REVERSION,
+  ...units(...UNITS), ...REVERSION, ...HOLD,
   failHeading: ["PARTIAL PANEL HEADING", "enum"], ias: ["AIRSPEED INDICATED", "knots"], ...LIMITER,
   // the engine screen, and the knobs that let an MFD stand in for it: eicas/eicas.ts, mfd/mfd.ts
   eicasFed: ["ESS:A13 DISPLAY:A13", "supply"],
@@ -108,7 +109,7 @@ function sample(changed: Partial<Now> = {}): Values<Read> {
     ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("fuelShown", 0),
     ...both("igniting", 0), ...both("flow", 600, 610),
     ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("batteryFail", 0),
-    ...both("vaneFed", 1), failHeading: 0, ias: 210, ...LIMITING, ...working(...UNITS), ...NORMAL,
+    ...both("vaneFed", 1), failHeading: 0, ias: 210, ...LIMITING, ...working(...UNITS), ...NORMAL, ...FREE,
     eicasFed: 1, standIn1: 1, standIn2: 1,
     code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0,
     systems: 0, cabinAltitude: 5000, cabinRate: 0, cabinPressure: 5.5, ownAltitude: 0, ownRate: 0, ownPressure: 0,
@@ -124,6 +125,7 @@ export const SAMPLES = {
   // The simulator's aeroplane may have no second radios: this is how unit 2 then looks.
   alone: sample({ comThere2: 0, navThere2: 0, adfThere2: 0, state: 1, tcas: 0 }),
   // COM 1, NAV 1, ADF 1 and transponder 1 have failed or have no power
+  held: sample({ hold1: 113.7, heldThere1: 1, heldDme1: 21.4 }),
   dead: sample({ comFail1: 1, navFed1: 0, adfFail1: 1, atcFed1: 0 }),
   // The page key and a key of the page menu at once: the page behind it.
   menu: sample({ PGE: 1 }), memory: sample({ PGE: 1, L2: 1, R5: 1 }), traffic: sample({ PGE: 1, L4: 1 }),

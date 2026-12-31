@@ -24,6 +24,7 @@ export interface NavPicture {
   readonly preview: string;
   readonly course: { readonly label: string; readonly value: Said };
   readonly aside: string;                                   // distance from the leg
+  readonly held: boolean;                                   // the distance is that of a held DME
   readonly goal: readonly [distance: Said, ident: Said, label: string, time: Said];
   readonly wind: { readonly angle: number; readonly text: string } | undefined;
   readonly traffic: string;
@@ -108,6 +109,7 @@ export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean
     preview: panel.preview ? guide(now, panel.preview).word : "",
     course: { label: guided.fms ? "DTK" : "CRS", value: said(course, "---") },
     aside: Math.abs(aside) >= 0.05 ? `${Math.min(99.9, Math.abs(aside)).toFixed(1)}${aside > 0 ? "R" : "L"}` : "",
+    held: guided.held,
     goal: [said(distance === undefined ? undefined : `${distance.toFixed(distance < 1000 ? 1 : 0)}NM`, "---.-NM"),
       said(guided.ident, ""), guided.fms ? "ETE" : "TTG",
       said(minutes === undefined ? undefined : lasting(minutes), "---")],
