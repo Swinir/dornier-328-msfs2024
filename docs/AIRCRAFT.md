@@ -576,6 +576,20 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | fleet in service 2019 | 58 count | secondary | `wikipedia-en` | Turboprops, August 2019. |
 | fleet stored 2019 | 19 count | secondary | `wikipedia-en` | Turboprops, August 2019. |
 
+## Planner
+
+| What | Value | Confidence | Source | Notes |
+|---|---|---|---|---|
+| cruise normal fuel | {'ft': [17000, 21000, 25000, 29000, 31000], 'lb/h': [1313, 1170, 1065, 983, 953]} lb/h | estimate | estimate: Worked out from the trip tables, PDF pages 326 to 330: both engines, at about 25,000 lb, standard day; good to about 2 %. The speed is performance.typical_cruise_speed at every height. |  |
+| cruise weight growth | {'ft': [17000, 31000], 'percent': [0.6, 2.0]} percent | estimate | estimate: What the cruise burns more for each 1,000 lb, from the 600 nm trips at 24,000 and 31,000 lb, PDF pages 326 to 330. Straight between the two heights. |  |
+| climb | {'ft': [10000, 17000, 21000, 25000, 29000, 31000], 'lb': [24000, 28000, 30843], 'min': [[4.4, 7.8, 9.8, 12.3, 15.5, 17.3], [5.3, 9.5, 12.0, 15.3, 19.7, 22.1], [6.1, 10.9, 13.8, 17.8, 23.4, 26.7]], 'fuel_lb': [[143, 245, 298, 353, 411, 440], [174, 298, 364, 435, 515, 557], [198, 341, 418, 504, 607, 663]]} min | estimate | estimate: No table in the manual. From sea level, worked out with the model of tools/performance/, its two proposed values of issue #10 and the manual's fuel by height. The 1995 flight test took up to a fifth longer. |  |
+| descent fuel | {'ft': [17000, 21000, 25000, 29000, 31000], 'lb': [340, 380, 425, 460, 480]} lb | estimate | estimate: What is left of the trip tables, PDF pages 326 to 330, after climb and cruise; good to about 50 lb. |  |
+| descent rate | 1500 ft/min | estimate | estimate: A 3 degree path is 1,590 ft/min at 300 kt and 1,330 at 250 kt. |  |
+| descent speed above fl100 | 265 kt | manufacturer | `aom-1` | PDF pages 321 to 330. |
+| descent mach | 0.57 mach | manufacturer | `aom-1` | PDF pages 321 to 330. |
+| trips | {'nm': [150, 300, 600, 1000], 'ft': [17000, 25000, 25000, 31000], 'lb': [890, 1430, 2500, 3630], 'min': [34, 65, 125, 207]} lb | manufacturer | `aom-1` | Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption. |
+| landing distance flaps 32 | {'kg': [10000, 12000, 13000, 13600], 'sea level': [610, 655, 690, 715], '4000 ft': [645, 710, 755, 780]} m | manufacturer | `aom-1` | From 50 ft, no wind, level, not factored: curves on PDF pages 368 and 369, read to 10 m. |
+
 ## Operators
 
 Of the turboprop, past and present. A year is one in which a source shows the operator flying it.

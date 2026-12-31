@@ -29,6 +29,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `data/checklists.json` | The normal checklists: step, page, item, state and what must hold. See [The checklists](#the-checklists). |
 | `tools/check_checklists.py` | What is wrong with that data. |
 | `tools/package_checklists.py` | Writes the sim's checklist files from it. |
+| `tools/package_performance.py` | The flight planner's file, from the data sheet and the flight model. Writes `flight_performance.cfg`. See [The flight planner's file](#the-flight-planners-file). |
 | `tools/package/` | The templates of the config files. |
 | `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
 | `tools/check_traps.py` | The check for what the sim takes without a word and then does not show. |
@@ -149,6 +150,16 @@ cockpit's controls, and nothing is written while it finds something. A new or co
   (issue #18, task 3), and nothing is done for the pilot by a copilot.
 
 Nothing of this has been seen in the sim.
+### The flight planner's file
+
+`common/config/flight_performance.cfg` is what the EFB and the sim's flight planner work out time and fuel from; it
+does not change how the aircraft flies. `tools/package_performance.py` writes it: climb, two cruise profiles and a
+descent from the `planner.*`, `performance.*` and `operations.*` rows of the data sheet, landing distances with flaps
+32, and the lift and drag that `flight_model.cfg` gives. `tests/flight_performance_test.py` plans the operating
+manual's four trips from the file and holds fuel and time to 5 %.
+
+The climb tables are estimates from the model of `tools/performance/`: make them anew when the flight model is
+tuned. Nothing of this has been seen in the sim.
 
 ## Tests
 

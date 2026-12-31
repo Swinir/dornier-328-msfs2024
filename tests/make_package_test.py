@@ -17,6 +17,7 @@ import datasheet  # noqa: E402
 import make_package  # noqa: E402
 import package_cameras  # noqa: E402
 import package_checklists  # noqa: E402
+import package_performance  # noqa: E402
 import package_values  # noqa: E402
 from model import reader  # noqa: E402
 
@@ -65,7 +66,8 @@ class Files(unittest.TestCase):
     def test_every_file_names_the_tool_that_wrote_it(self):
         made = {package_cameras.NAME: "tools/package_cameras.py",  # without a template
                 package_checklists.LIBRARY: "tools/package_checklists.py",
-                package_checklists.NORMAL: "tools/package_checklists.py"}
+                package_checklists.NORMAL: "tools/package_checklists.py",
+                package_performance.NAME: "tools/package_performance.py"}
         for name, text in make_package.files().items():
             source = made.get(name, "tools/package/" + name)
             self.assertIn("Written by tools/make_package.py from " + source, text)
