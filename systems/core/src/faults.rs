@@ -91,6 +91,12 @@ faults! {
     ProxiWeight = "PROXI_WOW",
     /// The one at the bypass valve of the steering.
     ProxiBypass = "PROXI_BYPASS",
+    /// The unit that listens to all proximity switches is dead.
+    ProximityUnit = "PSEU",
+    /// System 1 of the weight on the wheels stays at what it tells now, the ground or the air.
+    Weight1 = "WOW_1",
+    /// System 2.
+    Weight2 = "WOW_2",
     /// The gear's selector valve does not move.
     GearValve = "GEAR_VALVE",
     /// An uplock tells that it is locked while the gear is down.

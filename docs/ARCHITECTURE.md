@@ -220,7 +220,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
-| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes with their heat (`heat.rs`), nose wheel. `notes.rs` has the conditions of the messages with their times. |
+| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes with their heat (`heat.rs`), nose wheel. `weight.rs` is what the aircraft is told of the weight on its wheels. `notes.rs` has the conditions of the messages with their times. |
 | `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `gauges.rs` has what the gauges show of each engine. `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
 | `systems/core/src/apu.rs` | The auxiliary power unit: its control unit with the start and the automatic shutdowns, its fire, speed, exhaust gas and fuel. Its starter/generator is in `electrics/unit.rs`, its bleed air in `air/bleed.rs`. |
@@ -435,9 +435,27 @@ not used while the module runs: `L:DO328_BRAKE_HEAT_1` to `_4` (left outer, left
 
 The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
 `GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `NWS_BYPASS_FAIL`, `NWS_PWR_UP_FAIL`,
-`PROXI_LEV_FAIL`, `PROXI_LOCK_FAIL`, `PROXI_WOW_FAIL`, `PROXI_BYPASS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The
-screens read them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the
-switches. The model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+`PROXI_LEV_FAIL`, `PROXI_LOCK_FAIL`, `PROXI_WOW_FAIL`, `PROXI_BYPASS_FAIL`, `PROXI_SYS_FAIL`, `WOW_1_INOP`,
+`WOW_2_INOP`, `WOW_WRONG`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read them through
+`avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The model's roll
+spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+
+Whether the aircraft stands is not the same for all. `systems/core/src/hydraulics/weight.rs` says what it is told by the
+two systems of switches at the wheels and the proximity switch unit. `FAIL_WOW_1` and `_2` leave a system at what it tells
+when it fails, `FAIL_PROXI_WOW` breaks one switch, and `FAIL_PSEU` kills the unit. The aircraft counts as standing only if
+both systems say so and no switch has failed. While `L:DO328_WOW_WRONG` is 1, that is not the truth:
+
+| What | When it is told to fly on the ground |
+|---|---|
+| Brakes, steering | with the anti-skid on the pedals do nothing, and the nose wheel does not steer |
+| Cabin | the controller holds the schedule of the flight, so on a high field some pressure stays until CAB DUMP |
+| Take-off configuration, stall tests, messages and menus for the ground | not there |
+| Ground proximity and traffic warning, guidance | they keep the truth, as no manual shows what they would do |
+
+While either system tells the ground in flight, the module puts the gear lever back to DN, until ten seconds after
+DN LCK REL (`L:DO328_GEAR_LOCK_RELEASE`). A dead unit also takes the gear's normal way, its lamps and horn, the priority
+valve's AUTO and all its other messages. Estimates: that a dead unit tells the air, that it stops the normal way for sure
+(the handbook says that it may), that one failed switch counts for more than the brakes, and the ten seconds.
 
 The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
 (1 pulled up: it charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 stowed, 1 left, 2 right; each click is a
@@ -537,6 +555,10 @@ What other systems get and give:
 | `apu_ready` in the inputs of `systems/core/src/air.rs`, `apu_taken` in `systems/core/src/air/bleed.rs` | Our auxiliary power unit can give air, and how much is taken from it in kg/s. |
 | `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
 | `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen, and NO VALID LAND ELEV goes. After a loss of power the window shows them again. |
+
+A pilot breathes from the bottle while MIC / MASK on his audio panel stands at MASK (`L:DO328_MIC_MASK_L` and `_R` at 0).
+That is an estimate: the cockpit has no masks to put on, and no separation valve between the crew's oxygen and the
+passengers' either.
 
 `systems/sim/src/air/results.rs` lists every variable that they write. The screens read them through
 `avionics/src/kit/air.ts`; while the module does not run, they estimate from the switches as before.

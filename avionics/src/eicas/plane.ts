@@ -1,6 +1,7 @@
 /** The aircraft as the messages and gauges ask about it: both sides, the phase of the flight, and what only time
  * tells (an engine that stopped by itself, the air since lift-off). */
 import { acquired, generator, turned, unit, warner } from "../kit/health.ts";
+import { stands } from "../kit/hydraulics.ts";
 import { Limiter, type Told } from "../kit/limiter.ts";
 import { tab } from "../kit/trim.ts";
 import { type Differs, trimOf, unitOf } from "./monitor.ts";
@@ -47,7 +48,7 @@ export class Past {
     const arrive = [acquired(seen, 1), acquired(seen, 2)] as const;
     const sides = [{ ...side(seen, 1), ...differs[0].values }, { ...side(seen, 2), ...differs[1].values }] as const;
     const [left, right] = sides, from = unit(turned(seen, "sourceSg"), 1);
-    const ground = seen.ground > 0.5, stopped = left.nh < RUNS && right.nh < RUNS;
+    const ground = stands(seen), stopped = left.nh < RUNS && right.nh < RUNS;
     this.air = ground ? 0 : this.air + seconds;
     this.wheels = ground ? this.wheels + seconds : 0;
     if (ground) this.field = seen.altitude;
@@ -67,7 +68,7 @@ export class Past {
       return (this.ran[i] || !ground) && one.condition >= 10 && one.nh < 40;
     });
     return {
-      ...seen, sides, stopped, phases: [ground && stopped, seen.takeoffPhase > 0.5, this.landing], low, landed,
+      ...seen, ground: Number(ground), sides, stopped, phases: [ground && stopped, seen.takeoffPhase > 0.5, this.landing], low, landed,
       failed: [failed[0], failed[1]], limiter: this.limiter.step(seen, seen.speed),
       differs, trimDiffers: trimOf(seen, tab(seen.elevatorTrim)), acquired: arrive, drawn: generator(seen, from),
       warned: warner(seen, from) && arrive.includes(true),

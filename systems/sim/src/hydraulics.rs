@@ -7,7 +7,7 @@
 use do328_core::clock::STEP;
 use do328_core::electrics::{Electrics, breakers::Pulled};
 use do328_core::faults::Faults;
-use do328_core::hydraulics::{Hydraulics, Inputs, flaps, supply::Supply};
+use do328_core::hydraulics::{Hydraulics, Inputs, flaps, supply::Supply, weight::Weight};
 
 use crate::vars::{Own, Vars};
 
@@ -26,6 +26,8 @@ const WHOLE: f64 = flaps::STOPS[3];
 const TILLER: f64 = 1.047;
 /// A tiller that is turned less than this is let go.
 const TOUCHED: f64 = 0.02;
+/// Seconds that the gear lever stays free after DN LCK REL, for one mouse cannot hold the button and pull the lever.
+const RELEASED: f64 = 10.0;
 /// The same by the pedals alone: `gear.nose_steering_pedals`.
 const PEDALS: f64 = 10.0 * std::f64::consts::PI / 180.0;
 
@@ -47,6 +49,9 @@ pub struct Link {
     /// The module holds the brakes for the lever at MAX, or has let the simulator's parking brake go.
     pressing: bool,
     let_go: bool,
+    /// The gear lever was at DN, and the seconds that its lock is still open after DN LCK REL.
+    down: bool,
+    open: f64,
 }
 
 impl Link {
@@ -66,6 +71,8 @@ impl Link {
             ailerons: None,
             pressing: false,
             let_go: false,
+            down: false,
+            open: 0.0,
         }
     }
 
@@ -74,6 +81,7 @@ impl Link {
         let mut inputs = self.reads.inputs(vars, self.pressing, f64::from(due) * STEP);
         inputs.ailerons = self.ailerons.unwrap_or(inputs.ailerons);
         let supply = Supply::of(electrics, pulled);
+        inputs.lever_down |= self.lock(vars, &inputs, f64::from(due) * STEP);
         self.stands = inputs.on_ground;
         self.follow(vars);
         let mut now = self.now.take().unwrap_or_else(|| {
@@ -97,9 +105,29 @@ impl Link {
         self.now.as_ref().map_or([0.0; 2], |now| now.spoilers.map(|at| at / flaps::SPOILER * 100.0))
     }
 
+    /// The weight on the wheels, as the aircraft is told it.
+    pub fn weight(&self) -> Weight {
+        self.now.as_ref().map(|now| now.weight.clone()).unwrap_or_default()
+    }
+
     /// Amperes that the standby pump's motor takes from the electrics.
     pub fn draws(&self) -> f64 {
         self.now.as_ref().map_or(0.0, |now| now.pumps.draws(now.line.psi()))
+    }
+
+    /// Puts the gear lever back to DN while it is locked there: AOM volume 2, PDF pages 702 and 719. On the ground the
+    /// simulator has a lock of its own, which knows no release. Whether the lever stays locked.
+    fn lock(&mut self, vars: &mut impl Vars, inputs: &Inputs, seconds: f64) -> bool {
+        let pushed = vars.own_value(self.reads.switches.release) > 0.5;
+        self.open = if pushed { RELEASED } else { (self.open - seconds).max(0.0) };
+        let flies = !inputs.on_ground && !self.stands; // the weight is that of the step before
+        let locked = flies && self.weight().locks_lever() && self.open <= 0.0;
+        let holds = locked && self.down && !inputs.lever_down;
+        if let Some(lever) = self.reads.outside.lever.filter(|_| holds) {
+            vars.set_given(lever, 1.0);
+        }
+        self.down = inputs.lever_down || holds;
+        holds
     }
 
     /// Looks where the simulator's gear and flaps are, and lets ours jump with them. A leg that folds on the ground is no

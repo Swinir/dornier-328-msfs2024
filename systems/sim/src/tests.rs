@@ -32,6 +32,8 @@ impl Scene {
         ] {
             sim.given.extend((1..=2).map(|n| (format!("{name}:{n}"), value)));
         }
+        sim.given.extend((1..=2).map(|n| (format!("ENG ANTI ICE:{n}"), 0.0)));
+        sim.given.extend((1..=3).map(|n| (format!("PITOT HEAT SWITCH:{n}"), 1.0)));
         sim.given.extend((1..=6).map(|n| (format!("FUELSYSTEM TANK QUANTITY:{n}"), 28.0)));
         sim.given.extend((0..=2).map(|n| (format!("INTERACTIVE POINT OPEN:{n}"), 0.0)));
         sim.own.insert("DO328_FUEL_XFEED".into(), 1.0);
@@ -41,6 +43,7 @@ impl Scene {
             ("AIRSPEED MACH", 0.5),
             ("PRESSURE ALTITUDE", 25_000.0),
             ("AMBIENT PRESSURE", 376.0),
+            ("TOTAL AIR TEMPERATURE", -20.0),
             ("RADIO HEIGHT", 20_000.0),
             ("TOTAL WEIGHT", 13_000.0),
             ("G FORCE", 1.0),
@@ -60,7 +63,9 @@ impl Scene {
             ("APU ON FIRE DETECTED", 0.0),
             ("TRAILING EDGE FLAPS LEFT ANGLE", 0.0),
             ("TRAILING EDGE FLAPS RIGHT ANGLE", 0.0),
+            ("FLAPS HANDLE INDEX", 0.0),
             ("GEAR HANDLE POSITION", 0.0),
+            ("PRESSURIZATION DUMP SWITCH", 0.0),
             ("GEAR CENTER POSITION", 0.0),
             ("GEAR LEFT POSITION", 0.0),
             ("GEAR RIGHT POSITION", 0.0),

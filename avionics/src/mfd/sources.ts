@@ -164,7 +164,7 @@ const AIR = {
   iceCycle: ["L:DO328_ICE_CYCLE", "number"], iceSingle: ["L:DO328_ICE_SINGLE", "number"], // 0 SLOW, 1 OFF, 2 FAST
   door0: ["INTERACTIVE POINT OPEN:0", "percent"], door1: ["INTERACTIVE POINT OPEN:1", "percent"],
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],                                        // entrance, cargo, service
-  doorSwitch: ["L:DO328_FAIL_DOOR_SWITCH", "number"],
+  doorSwitch: ["L:DO328_FAIL_DOOR_SWITCH", "number"], trimMotor: ["L:DO328_FAIL_TRIM_ELEVATOR", "number"],
   exit1: ["L:DO328_DOOR_EXIT_LEFT", "number"], exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"],
 } as const;
 

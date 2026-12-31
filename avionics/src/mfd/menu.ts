@@ -2,6 +2,7 @@
 import { left } from "./fuel.ts";
 import { on, pair } from "./sources.ts";
 import { CURSOR } from "../kit/flown.ts";
+import { stands } from "../kit/hydraulics.ts";
 import { spotOf } from "./map.ts";
 import type { Page } from "../kit/pages.ts";
 import type { Choices, Format, Key, Menu, MenuName, Send } from "./choices.ts";
@@ -9,7 +10,7 @@ import type { Choices, Format, Key, Menu, MenuName, Send } from "./choices.ts";
 const FORMATS: readonly Format[] = ["arc", "rose", "plan"];
 /** This key does nothing: its test needs more equipment. */
 const nothing = (): void => {};
-const ground: NonNullable<Key["there"]> = now => on(now.ground);
+const ground: NonNullable<Key["there"]> = now => stands(now);
 
 /** Turns a variable of ours over. */
 const flip = (send: Send, name: string, value: number): void => {

@@ -39,7 +39,7 @@ pub struct Inputs {
     pub shut: bool,
     /// DROP-OUT is at MAN.
     pub drop: bool,
-    /// Pilots that breathe from their mask. No control in the cockpit counts them yet.
+    /// Pilots that breathe from their mask.
     pub pilots: f64,
     /// The cabin altitude in feet, from [`crate::air::cabin::Cabin::altitude`].
     pub cabin: f64,

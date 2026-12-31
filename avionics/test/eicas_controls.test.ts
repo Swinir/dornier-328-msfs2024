@@ -42,6 +42,13 @@ test("the steering and the proximity switches have a line for each failure", () 
   assert.deepEqual(lines({ steeringStart: 1 }), ["NWS PWR UP FAIL amber"]);
   assert.deepEqual(lines({ hydProxi: 1, weightSwitch: 1 }), ["PROXI HYD SINGLE cyan"]);
   assert.deepEqual(lines({ hydProxi: 2, weightSwitch: 1, lockSwitch: 1 }), ["PROXI SYSTEM amber"]);
+  assert.deepEqual(lines({ switchUnit: 1 }), ["PROXI SYSTEM amber"]);
+});
+
+test("a system of the weight on wheels that is lost has a blue line, and the ground is what the aircraft is told", () => {
+  assert.deepEqual(lines({ weightLost1: 1, weightLost2: 1 }), ["WOW 1 INOP cyan", "WOW 2 INOP cyan"]);
+  const packs = (more: Partial<Seen>) => lines({ ground: 1, ...more }).includes("AIR COND ON cyan");
+  assert.deepEqual([packs({}), packs({ weightWrong: 1 }), packs({ weightWrong: 1, systems: 0 })], [true, false, true]);
 });
 
 test("a parted control, a trim and the stall warning have their lines", () => {

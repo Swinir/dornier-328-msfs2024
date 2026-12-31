@@ -47,6 +47,8 @@ pub struct Brakes {
     pub skid_failed: bool,
     /// It is switched off or without any power.
     pub skid_off: bool,
+    /// The aircraft stands, but the protection against brakes before the touchdown does not know it.
+    pub withheld: bool,
     pushed: [f64; 2],
     /// How far the lever has filled the cylinders.
     pub pulled: f64,
@@ -64,6 +66,7 @@ impl Default for Brakes {
             lever: 0.0,
             skid_failed: false,
             skid_off: true,
+            withheld: false,
             pushed: [0.0; 2],
             pulled: 0.0,
         }
@@ -72,10 +75,10 @@ impl Default for Brakes {
 
 impl Brakes {
     /// Follows pedals and lever. `line` is the line of the gear, `sensing` whether the valve to it is open, and `hand`
-    /// the litres that the hand pump gives.
+    /// the litres that the hand pump gives. `stands` is whether the aircraft is told to stand.
     pub fn step(
         &mut self,
-        (inputs, supply, faults): (&Inputs, &Supply, Faults),
+        (inputs, supply, faults, stands): (&Inputs, &Supply, Faults, bool),
         (line, sensing): (&mut Store, bool),
         levels: &mut Levels,
         hand: f64,
@@ -83,8 +86,9 @@ impl Brakes {
     ) {
         self.skid_off = !inputs.skid || supply.skid == [false; 2];
         self.skid_failed = !self.skid_off && (!supply.skid[0] || faults.has(Fault::AntiSkid));
-        // the protection keeps the wheels free until the main wheels stand
-        let free = !self.skid_off && !self.skid_failed && !inputs.on_ground;
+        // the protection keeps the wheels free until both switches of both main wheels tell the ground: PDF page 723
+        let free = !self.skid_off && !self.skid_failed && !stands;
+        self.withheld = free && inputs.on_ground;
         for (pushed, want) in self.pushed.iter_mut().zip(inputs.pedals) {
             let want = if free { 0.0 } else { want.clamp(0.0, 1.0) };
             let oil = (want - *pushed) * LITRES.0;
@@ -131,7 +135,8 @@ impl Brakes {
 
     /// The most that each pedal can brake now, 0 to 1.
     pub fn limits(&self) -> [f64; 2] {
-        self.locked.map(|locked| if locked { self.limit().min(SLIDES) } else { self.limit() })
+        let most = if self.withheld { 0.0 } else { self.limit() };
+        self.locked.map(|locked| if locked { most.min(SLIDES) } else { most })
     }
 
     /// Warms and cools them; `out` is how far each main leg is out. A wheel that stands still does not warm its brake.

@@ -32,6 +32,9 @@ pub struct Supply {
     pub gauges: [bool; 2],
     /// The proximity switches of the reservoirs: A and B in the main one, C in the auxiliary one.
     pub proxi: [bool; 3],
+    /// The proximity switch unit, which lives as long as one of the breakers PROXI A to D has power. That D, V8, is only
+    /// for the unit is an estimate.
+    pub unit: bool,
 }
 
 impl Supply {
@@ -39,6 +42,7 @@ impl Supply {
     pub fn of(electrics: &Electrics, pulled: &Pulled) -> Self {
         let on = |bus: Bus, breaker: &str| electrics.live(bus) && !pulled.has(breaker);
         let control = electrics.live(Bus::Hydraulic);
+        let proxi = [on(Bus::Essential, "E21"), on(Bus::Bus2, "V7"), on(Bus::Essential, "E22")];
         Supply {
             main: electrics.ac.buses.iter().any(|&volts| volts > ALTERNATING),
             control,
@@ -50,7 +54,8 @@ impl Supply {
             steering: on(Bus::Bus1, "C4"),
             skid: [on(Bus::Bus1, "C3"), on(Bus::Bus2, "W3")],
             gauges: [on(Bus::Essential, "D11"), on(Bus::Bus1, "C2")],
-            proxi: [on(Bus::Essential, "E21"), on(Bus::Bus2, "V7"), on(Bus::Essential, "E22")],
+            proxi,
+            unit: proxi.contains(&true) || on(Bus::Bus2, "V8"),
         }
     }
 }

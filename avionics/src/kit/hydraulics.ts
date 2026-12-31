@@ -17,7 +17,8 @@ export const HYDRAULICS = {
   hydProxi: own("HYD_PROXI_FAILED"),                             // how many of all the switches
   uplockFail: own("GEAR_UPLOCK_FAIL"), skidFail: own("ANTI_SKID_FAIL"), skidInop: own("ANTI_SKID_INOP"),
   levelSwitch: own("PROXI_LEV_FAIL"), lockSwitch: own("PROXI_LOCK_FAIL"), weightSwitch: own("PROXI_WOW_FAIL"),
-  bypassSwitch: own("PROXI_BYPASS_FAIL"),
+  bypassSwitch: own("PROXI_BYPASS_FAIL"), switchUnit: own("PROXI_SYS_FAIL"),
+  weightWrong: own("WOW_WRONG"), weightLost1: own("WOW_1_INOP"), weightLost2: own("WOW_2_INOP"),
   bypassFail: own("NWS_BYPASS_FAIL"), steeringStart: own("NWS_PWR_UP_FAIL"),
   // left outer, left inner, right inner, right outer: degrees Celsius, degrees more in a minute, and a dead probe
   brakeHeat1: own("BRAKE_HEAT_1"), brakeHeat2: own("BRAKE_HEAT_2"), brakeHeat3: own("BRAKE_HEAT_3"),
@@ -39,6 +40,9 @@ export const HEALTHY: Told = { ...SILENT, systems: 100, hydPsi: 3000, hydBrakePs
 
 /** Whether the module runs. */
 export const told = (now: Pick<Told, "systems">): boolean => now.systems > 0;
+/** Whether the aircraft is told that it stands: the switches at the wheels may be wrong. */
+export const stands = (now: Pick<Told, "systems" | "weightWrong"> & { readonly ground: number }): boolean =>
+  now.ground > 0.5 !== (told(now) && now.weightWrong > 0.5);
 /** Degrees Celsius from which a brake is hot and from which it needs a mechanic: AOM volume 2, PDF pages 707 and 714. */
 export const HOT = 135, BURNT = 400;
 /** A brake as its probe tells it: degrees Celsius, and how many more they would be in a minute (PDF page 714). */

@@ -6,6 +6,7 @@ import { choices } from "../src/mfd/choices.ts";
 import { left, quantity, split, used } from "../src/mfd/fuel.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
+import { HEALTHY } from "../src/kit/hydraulics.ts";
 import { flat, type Part } from "../src/mfd/parts.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";
@@ -194,6 +195,7 @@ test("HYDR: the switches of the gear have a line each", () => {
     .filter(word => seen(`PROXI ${word} FAIL`, "HYDR", { levelSwitch: 0, ...more }, "leak") === "amber");
   assert.deepEqual([note({ lockSwitch: 1 }), note({ weightSwitch: 1 }), note({ bypassSwitch: 1, levelSwitch: 1 })],
     [["LOCK"], ["WOW"], ["LEV", "BYPASS"]]);
+  assert.equal(seen("PROXI SYS FAIL", "HYDR", { switchUnit: 1 }, "leak"), "amber");
   assert.equal(seen("NWS BYPASS FAIL", "HYDR", { bypassFail: 1 }, "leak"), "amber");
 });
 
@@ -263,9 +265,16 @@ test("SYS MAINT keeps the hottest brakes until they are reset by a long push", (
   assert.deepEqual([chosen.hottest[0], Math.round(chosen.hottest[1])], [40, 424]);
 });
 
+test("SYS MAINT: the elevator's trim motor and the proximity switch unit", () => {
+  const motor = (value: number) => seen("ELEV TRIM MOTOR FAIL", "SYS MAINT", { trimMotor: value });
+  assert.deepEqual([motor(0), motor(1), motor(2), motor(3)], [undefined, "amber", "amber", undefined], "3 is a plan");
+  assert.equal(seen("PROXI MAINT", "SYS MAINT", { switchUnit: 1 }), "green");
+});
+
 test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
   assert.equal(system(SAMPLES.map, choices("SENSOR DATA")), undefined);
   assert.ok(system(SAMPLES.ground, choices("SENSOR DATA")));
+  assert.equal(system({ ...SAMPLES.ground, ...HEALTHY, weightWrong: 1 }, choices("SENSOR DATA")), undefined);
   assert.deepEqual([bits(5), bits(1e9), bits(-3)],
     ["0000 0000 0000 0101", "1111 1111 1111 1111", "0000 0000 0000 0000"]);
 });

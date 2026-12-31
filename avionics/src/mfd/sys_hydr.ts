@@ -51,7 +51,7 @@ function users(now: Now): Parts {
     [on(now.steeringOff), "NWS INOP", "cyan"],
     [on(now.hydCover), "HANDPMP COVER OPEN", "amber"], [on(now.levelSwitch), "PROXI LEV FAIL", "amber"],
     [on(now.lockSwitch), "PROXI LOCK FAIL", "amber"], [on(now.weightSwitch), "PROXI WOW FAIL", "amber"],
-    [on(now.bypassSwitch), "PROXI BYPASS FAIL", "amber"],
+    [on(now.bypassSwitch), "PROXI BYPASS FAIL", "amber"], [on(now.switchUnit), "PROXI SYS FAIL", "amber"],
   ]);
 }
 

@@ -31,7 +31,8 @@ export const HYDRAULIC_CAUTIONS: readonly Message[] = [
     when: plane => told(plane) ? on(plane.hydRollOnly) : plane.hydValve === 2 },
   { words: "HYD STBY SYS FAIL", held: "2", page: 401, when: plane => on(plane.hydStandbyFail) },
   { words: "NORM BRK PRSS LOW", held: "2", page: 402, when: plane => on(plane.hydBrakesLow) },
-  { words: "PROXI SYSTEM", held: "123", page: 402, when: plane => plane.hydProxi > 1.5 },
+  { words: "PROXI SYSTEM", held: "123", page: 402,
+    when: plane => plane.hydProxi > 1.5 || on(plane.switchUnit) },       // QRH, page 172
   { words: "ANTI SKID FAIL", held: "12", page: 707, when: plane => on(plane.skidFail) && down(plane) },
   { words: "BRK MAINT", held: "23", page: 707, 
     when: plane => brakes(plane).some(({ heat, dead }) => !dead && heat > BURNT) },
@@ -48,6 +49,8 @@ export const HYDRAULIC_ADVISORIES: readonly Message[] = [
   { words: "BRK TEMP INOP", held: "23", page: 707, when: plane => brakes(plane).some(({ dead }) => dead) },
   { words: "NWS INOP", held: "12", page: 707, when: plane => on(plane.steeringOff) },
   { words: "PROXI HYD SINGLE", held: "123", page: 400, when: plane => Math.round(plane.hydProxi) === 1 },
+  { words: "WOW # INOP", each: "12", held: "23", page: 672,
+    when: (plane, _one, _other, i) => on(i ? plane.weightLost2 : plane.weightLost1) },
   { words: "HYD MAIN PMP INOP", held: "123", page: 402,
     when: (plane, one, other) => told(plane) ? on(plane.hydPumpInop)
       : on(plane.hydMainOff) || !powered(one) && !powered(other) },

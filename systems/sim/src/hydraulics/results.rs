@@ -47,6 +47,11 @@ pub fn results(now: &Hydraulics) -> Vec<(&'static str, f64)> {
         ("PROXI_LOCK_FAIL", is(notes.proximity[1])),
         ("PROXI_WOW_FAIL", is(notes.proximity[2])),
         ("PROXI_BYPASS_FAIL", is(notes.proximity[3])),
+        ("PROXI_SYS_FAIL", is(notes.unit)),
+        // the aircraft is told to stand when it flies, or to fly when it stands; and the two systems that have failed
+        ("WOW_WRONG", is(now.weight.wrong)),
+        ("WOW_1_INOP", is(now.weight.inoperative[0])),
+        ("WOW_2_INOP", is(now.weight.inoperative[1])),
         ("GEAR_UPLOCK_FAIL", is(notes.uplock)),
         ("ANTI_SKID_FAIL", is(now.brakes.skid_failed)),
         ("ANTI_SKID_INOP", is(now.brakes.skid_off)),
