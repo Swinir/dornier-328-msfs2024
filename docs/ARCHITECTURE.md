@@ -282,6 +282,7 @@ They run after the other systems and read their red words. `systems/sim/src/warn
 | `L:DO328_SOUND_STICK_SHAKER`, `_FIRE_BELL`, `_TAKEOFF_HORN`, `_OVERSPEED`, `_GEAR_HORN`, `_TRIPLE_CHIME`, `_SINGLE_CHIME` | 1 for as long as the sound should be heard, in the order of their importance; never two at a time. `sound.xml` plays a file for each. |
 | `L:DO328_SOUND_CLOCK_ALARM` | The alarm of the captain's clock, while the clock has power and no other sound is heard. The clock sets `L:DO328_CLOCK_ALARM_L`. |
 | `L:DO328_CLICK_SWITCH`, `_BUTTON`, `_KNOB` | Turned over by the behaviour code at each click of such a control (guards are switches, knobs include the endless ones); any change plays the click. Levers and knobs without positions are silent. |
+| `L:DO328_TEST_BAT`, `L:DO328_TEST_BACKUP_LAMP` | 1 while TEST BAT is held, and 1 when BACK UP shines for it: both power packs hold 24 V and the aircraft has no other power. |
 | `L:DO328_LAMP_GEAR_LEVER` | The lamp in the gear lever flashes, with the gear horn. |
 | `L:DO328_PHASE_TAKEOFF`, `L:DO328_TO_CONF_FLAPS`, `_TRIM`, `_PROPS`, `_BRAKE`, `_FEATHER` | The take-off phase and what is wrong for a take-off, for the engine display's messages. |
 | `L:DO328_SHAKER_LH`, `_RH`, `L:DO328_PUSHER` | The stall warning's test on the ground; the pusher from 0 to 1. |

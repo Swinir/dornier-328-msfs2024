@@ -82,6 +82,7 @@ export const CAUTIONS: readonly Message[] = [
   // electrics
   { words: "# DC GEN FAIL", each: "LR", held: "123", page: 240,
     when: (plane, one) => on(one.generatorFail) && news(plane, one) },
+  { words: "# DC GEN OVHT", each: "LR", held: "23", page: 241, when: (_plane, one) => on(one.generatorHot) },
   { words: "# ALT FAIL", each: "LR", held: "123", page: 240,
     when: (plane, one) => on(one.alternatorFail) && (on(plane.ground) || turning(one)) },
   { words: "# AC VOLT FAIL", each: "LR", held: "23", page: 240, when: (_plane, one) => one.phaseVolts < ALTERNATING },

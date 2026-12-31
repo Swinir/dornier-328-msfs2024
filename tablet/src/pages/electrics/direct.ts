@@ -21,11 +21,12 @@ function generator(side: Side): Part {
     read: (now): Reading => on(now(`GEN_${name}_STARTING`))
       ? { power: "live", values: ["Start", amps(Math.abs(now(`GEN_${name}_AMPS`)))] }
       : on(now(`GEN_${name}_ONLINE`))
-        ? { power: "live", values: [volts(now(`DC_MAIN_${main}_VOLTS`)), amps(now(`GEN_${name}_AMPS`))] }
-      : { power: "dead", values: ["Off"], fault: on(now(`GEN_${name}_TRIPPED`)) ? "Tripped"
-        : on(now(`ELEC_GEN_${name}_FAIL`)) ? "Failed" : undefined },
+        ? { power: "live", values: [volts(now(`DC_MAIN_${main}_VOLTS`)), amps(now(`GEN_${name}_AMPS`))],
+          fault: on(now(`GEN_${name}_OVHT`)) ? "Too hot" : undefined }
+      : { power: "dead", values: ["Off"], fault: on(now(`GEN_${name}_TRIPPED`)) ? "Tripped" : undefined },
     rows: [["Current", now => amps(now(`GEN_${name}_AMPS`))], ["On its bus", now => yes(now(`GEN_${name}_ONLINE`))],
       ["Turns its engine", now => yes(now(`GEN_${name}_STARTING`))],
+      ["Winding", now => degrees(now(`GEN_${name}_HEAT`))],
       ["Tripped", now => on(now(`GEN_${name}_TRIPPED`)) ? "Yes, push its button out and in" : "No"]],
   };
 }

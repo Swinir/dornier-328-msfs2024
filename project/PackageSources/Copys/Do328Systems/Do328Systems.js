@@ -1373,6 +1373,7 @@
     { id: "electrics", name: "Electrics", rows: [
       sides("Generator dead", "GEN"),
       sides("Generator voltage too high", "GCU"),
+      sides("Generator hot", "GEN_HOT"),
       numbers("Battery cut off", "BAT"),
       numbers("Battery hot", "BAT_HOT"),
       sides("Alternator dead", "ALT"),
@@ -1804,11 +1805,16 @@
       at: [side * 4, 0],
       span: ACROSS[side * 5],
       about: `Turns the ${side ? "right" : "left"} engine for its start, then feeds main bus ${main2}. It joins the bus by itself once the engine is fast enough.`,
-      read: (now2) => on(now2(`GEN_${name}_STARTING`)) ? { power: "live", values: ["Start", amps(Math.abs(now2(`GEN_${name}_AMPS`)))] } : on(now2(`GEN_${name}_ONLINE`)) ? { power: "live", values: [volts(now2(`DC_MAIN_${main2}_VOLTS`)), amps(now2(`GEN_${name}_AMPS`))] } : { power: "dead", values: ["Off"], fault: on(now2(`GEN_${name}_TRIPPED`)) ? "Tripped" : on(now2(`ELEC_GEN_${name}_FAIL`)) ? "Failed" : void 0 },
+      read: (now2) => on(now2(`GEN_${name}_STARTING`)) ? { power: "live", values: ["Start", amps(Math.abs(now2(`GEN_${name}_AMPS`)))] } : on(now2(`GEN_${name}_ONLINE`)) ? {
+        power: "live",
+        values: [volts(now2(`DC_MAIN_${main2}_VOLTS`)), amps(now2(`GEN_${name}_AMPS`))],
+        fault: on(now2(`GEN_${name}_OVHT`)) ? "Too hot" : void 0
+      } : { power: "dead", values: ["Off"], fault: on(now2(`GEN_${name}_TRIPPED`)) ? "Tripped" : void 0 },
       rows: [
         ["Current", (now2) => amps(now2(`GEN_${name}_AMPS`))],
         ["On its bus", (now2) => yes(now2(`GEN_${name}_ONLINE`))],
         ["Turns its engine", (now2) => yes(now2(`GEN_${name}_STARTING`))],
+        ["Winding", (now2) => degrees(now2(`GEN_${name}_HEAT`))],
         ["Tripped", (now2) => on(now2(`GEN_${name}_TRIPPED`)) ? "Yes, push its button out and in" : "No"]
       ]
     };

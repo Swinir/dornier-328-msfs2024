@@ -3,6 +3,8 @@ use super::{Bus, Electrics, Inputs, breakers};
 
 /// Degrees Celsius of a battery at which the red panel warns. Training manual, chapter 24-32.
 const OVERHEAT: f64 = 71.0;
+/// Volts that the packs must hold in their test, which only works without other power. Volume 2, PDF page 285.
+const CHARGED: f64 = 24.0;
 
 /// Each true when lit, left or first one first.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -33,6 +35,8 @@ pub struct Lights {
     /// GEN-APU.
     pub unit_fail: bool,
     pub unit_off: bool,
+    /// BACK UP on the right hand side panel, while TEST BAT is held.
+    pub packs: bool,
 }
 
 impl Electrics {
@@ -40,15 +44,13 @@ impl Electrics {
     pub fn lights(&self, inputs: &Inputs) -> Lights {
         let (relays, ac) = (&self.control, &self.ac);
         let bars = !inputs.pulled.has(breakers::TIE_BARS);
-        let generator_fail = [0, 1].map(|i| {
-            let gone = !inputs.on_ground && !self.generators[i].online && !relays.external;
-            inputs.generator[i] && (self.generators[i].tripped || gone)
-        });
+        // Before the start too, and beside ground power: operating manual volume 1, PDF page 129. Volume 2 and the
+        // training manual have OFF there; the crew's own book goes first.
+        let generator_fail = [0, 1].map(|i| inputs.generator[i] && !self.generators[i].online);
         let unit_fail = inputs.unit.generator && self.unit.generator.tripped;
         Lights {
             generator_fail,
-            // lit until the line relay closes, so on the ground before the start too
-            generator_off: [0, 1].map(|i| !self.generators[i].online && !generator_fail[i]),
+            generator_off: inputs.generator.map(|button| !button),
             battery_fail: [0, 1].map(|i| inputs.battery[i] && !relays.battery[i] && !relays.external),
             battery_off: inputs.battery.map(|button| !button),
             overheat: [0, 1].map(|i| self.batteries[i].heat > OVERHEAT),
@@ -74,8 +76,9 @@ impl Electrics {
             inverter_fail: [0, 1].map(|i| inputs.inverter[i] && !ac.inverters[i]),
             inverter_off: inputs.inverter.map(|button| !button),
             unit_fail,
-            // as those of the engines: estimate
+            // no failure while the unit stands, so that nothing amber shines without it: estimate
             unit_off: !self.unit.generator.online && !unit_fail,
+            packs: inputs.test && !self.live(Bus::Essential) && self.packs.iter().all(|pack| pack.rest() >= CHARGED),
         }
     }
 }

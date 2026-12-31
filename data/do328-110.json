@@ -1714,8 +1714,8 @@
       "note": "Nickel-cadmium, in the front of the main gear fairings."
     },
     "systems.battery_capacity": {
-      "value": 40, "unit": "Ah", "source": "training-24", "confidence": "manufacturer",
-      "note": "Each, at 24 V: the text of page 24-41. The drawing on page 24-65 says 27 Ah.",
+      "value": 40, "unit": "Ah", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Each, at 24 V: PDF page 265. So page 24-41 of the training manual; its drawing on page 24-65 says 27 Ah.",
       "also": [{"value": 27, "source": "training-24"}]
     },
     "systems.battery_overheat": {
@@ -1730,7 +1730,7 @@
 
     "systems.battery_endurance_ifr": {
       "value": 30, "unit": "min", "source": "flight-1995", "confidence": "secondary",
-      "note": "After the loss of all generators, once about two dozen marked circuit breakers are pulled."
+      "note": "After the loss of all generators, once about two dozen marked circuit breakers are pulled. So the QRH, PDF page 84; page 83 has 80 min while the rectifier has the essential bus."
     },
     "systems.battery_endurance_vfr": {
       "value": 30, "unit": "min", "source": "flight-1995", "confidence": "secondary",
@@ -1825,12 +1825,12 @@
       "unit": "text", "source": "flight-1995", "confidence": "secondary"
     },
     "systems.apu_start_altitude_max": {
-      "value": 6096.0, "unit": "m", "source": "jet-cards", "confidence": "secondary",
-      "note": "20,000 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 6096.0, "unit": "m", "source": "qrh", "confidence": "manufacturer",
+      "note": "20,000 ft, PDF page 56."
     },
     "systems.apu_operating_altitude_max": {
-      "value": 9144.0, "unit": "m", "source": "jet-cards", "confidence": "secondary",
-      "note": "30,000 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 9144.0, "unit": "m", "source": "qrh", "confidence": "manufacturer",
+      "note": "30,000 ft, PDF page 56."
     },
     "systems.proximity_sensors": {
       "value": "Two sensor subsystems, A and B, share the door switches, the weight-on-wheels and gear position sensors, the ground spoiler sensors and the hydraulic low-quantity sensors.",

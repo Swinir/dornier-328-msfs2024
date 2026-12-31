@@ -47,6 +47,7 @@ export const EACH = {
   power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
   // the electrics are ours: systems/sim/src/writes.rs
   generatorFail: (n: Two): Source => [`L:DO328_ELEC_GEN_${HAND[n - 1]}_FAIL`, "number"],
+  generatorHot: (n: Two): Source => [`L:DO328_GEN_${HAND[n - 1]}_OVHT`, "number"],
   alternatorFail: (n: Two): Source => [`L:DO328_ELEC_ALT_${HAND[n - 1]}_FAIL`, "number"],
   batteryFail: (n: Two): Source => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],
   inverter: (n: Two): Source => [`L:DO328_INV_${n}_ONLINE`, "number"],

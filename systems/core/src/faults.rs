@@ -27,6 +27,10 @@ faults! {
     Regulator1 = "GCU_LH",
     /// The right one's.
     Regulator2 = "GCU_RH",
+    /// No air cools the left generator.
+    GeneratorHeat1 = "GEN_HOT_LH",
+    /// The right one.
+    GeneratorHeat2 = "GEN_HOT_RH",
     /// Battery 1 is cut off.
     Battery1 = "BAT_1",
     /// Battery 2 is cut off.
