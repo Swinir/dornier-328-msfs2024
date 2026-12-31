@@ -4,6 +4,7 @@
 use crate::tests::Scene;
 
 mod air;
+mod controls;
 mod electric;
 mod engine;
 mod fire;

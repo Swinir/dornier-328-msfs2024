@@ -41,7 +41,7 @@ export class Watch {
     this.cautions = [
       ...(now.cabinFail > 0.5 ? ["CPCS AUTO FAIL"] : []),
       ...(now.standbyPitot > 0.5 && !(now.standbyPitotFail > 0.5) ? [] : ["PITOT S HEAT FAIL"]),
-      ...BOTH.filter(n => of(now, "vaneFed", n) < 0.5).map(n => `${"LR"[n - 1]} AOA FAIL`),
+      ...BOTH.filter(n => of(now, "vaneFed", n) < 0.5 || failed(of(now, "vaneFail", n))).map(n => `${"LR"[n - 1]} AOA FAIL`),
       ...BOTH.filter(n => of(now, "batteryFail", n) > 0.5).map(n => `BATT ${n} FAIL`),
       ...(text === "RUDDER LIMITED" && colour === "amber" ? [text] : []),
     ];

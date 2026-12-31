@@ -22,7 +22,7 @@ function cabin(pen: Pen, { altitude, climbs, rate, heat, colour }: Flight["cabin
 const ARC = { x: 530, y: 616, far: 86, near: 76, half: 60 }, FLAT = { half: 82, y: 634, high: 10 };
 const UP = { x: 652, wide: 11, top: 512, foot: 660 };
 
-function trims(pen: Pen, { aileron, rudder, elevator, band, colour, doubt }: Flight["trims"]): void {
+function trims(pen: Pen, { aileron, rudder, elevator, band, colour, doubt, right }: Flight["trims"]): void {
   const thin = { width: 2.5 }, { x, y, far, near, half } = ARC;
   const spoke = (at: number, more: number) =>
     pen.line([polar(x, y, at, near - more), polar(x, y, at, far + more)], thin);
@@ -59,6 +59,10 @@ function trims(pen: Pen, { aileron, rudder, elevator, band, colour, doubt }: Fli
     const here = height(elevator);
     pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
     if (doubt) pen.text("?", UP.x - 32, here, { size: 20, colour: "amber" });
+  }
+  if (right !== undefined) {
+    const [at, here] = [UP.x + UP.wide, height(right)];
+    pen.shape([[at + 3, here], [at + 20, here - 9], [at + 20, here + 9]], { fill: colour, colour, width: 1 });
   }
   pen.text("NU", 697, UP.top + 8, { size: 17 });
   pen.text("ND", 697, UP.foot - 8, { size: 17 });

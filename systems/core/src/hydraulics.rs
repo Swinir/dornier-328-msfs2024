@@ -139,7 +139,7 @@ impl Hydraulics {
         self.brakes.warm(inputs, [self.gear.at[1], self.gear.at[2]], seconds);
         let normal = [psi, felt].map(|psi| if self.roll_only { 0.0 } else { psi });
         let flaps = self.flaps.step(inputs, supply.flaps, normal, faults, seconds);
-        let spoilers = flaps::spoil(&mut self.spoilers, inputs.ailerons, psi, seconds);
+        let spoilers = flaps::spoil(&mut self.spoilers, inputs.ailerons, psi, faults, seconds);
         self.settle((flaps, spoilers), faults, seconds);
 
         let warmer = match (self.pumps.turning(), psi > CONTROL) {

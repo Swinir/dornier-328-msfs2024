@@ -9,6 +9,7 @@ import { SIGNALS } from "../kit/trim.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { APU } from "./messages_apu.ts";
 import { AVIONICS } from "./messages_avionics.ts";
+import { CONTROLS } from "./messages_controls.ts";
 import { SMOKE } from "./messages_smoke.ts";
 
 type Two = 1 | 2;
@@ -112,7 +113,7 @@ export const ONE = {
   door1: ["INTERACTIVE POINT OPEN:1", "percent"],
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],
   beacon: ["ELT ACTIVATED", "bool"],
-  steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), ...LIMITER,
+  steeringOff: own("NWS"), ...LIMITER, ...CONTROLS,
   doorSwitch: own("FAIL_DOOR_SWITCH"),                           // a failure to set: a switch of a door is broken
   // the take-off configuration and phase: systems/sim/src/warnings/results.rs
   takeoffPhase: own("PHASE_TAKEOFF"), wrongFlaps: own("TO_CONF_FLAPS"), wrongTrim: own("TO_CONF_TRIM"),

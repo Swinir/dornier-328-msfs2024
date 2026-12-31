@@ -10,7 +10,7 @@ import { on, type Message } from "./message.ts";
 import { altimetersApart } from "../kit/apart.ts";
 
 const NEEDED = ["adc", "ahrsMain", "ahrsAux", "ahrs", "iac", "sg", "fwc", "dauA", "dauB", "control", "radar", "nav",
-  "dme", "adf", "atc", "com", "tone", "rmu", "vane", "radarWrong", "engineApart", "fuelApart"] as const satisfies
+  "dme", "adf", "atc", "com", "tone", "rmu", "radarWrong", "engineApart", "fuelApart"] as const satisfies
   readonly Unit[];
 const own = (name: string): Source => [`L:DO328_${name}`, "number"], feed = (name: string): Source => [name, "supply"];
 export const AVIONICS = {

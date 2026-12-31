@@ -43,3 +43,29 @@ test("the steering and the proximity switches have a line for each failure", () 
   assert.deepEqual(lines({ hydProxi: 1, weightSwitch: 1 }), ["PROXI HYD SINGLE cyan"]);
   assert.deepEqual(lines({ hydProxi: 2, weightSwitch: 1, lockSwitch: 1 }), ["PROXI SYSTEM amber"]);
 });
+
+test("a parted control, a trim and the stall warning have their lines", () => {
+  for (const [changed, line] of [
+    [{ aileronsParted: 1 }, "AIL DISCONNECT amber"], [{ elevatorsParted: 1 }, "ELEV DISCONNECT amber"],
+    [{ tabsApart: 1 }, "PITCH TRIM ASYM amber"], [{ trimFast: 1 }, "TRIM SPEED FAST amber"],
+    [{ trimSlow: 1 }, "TRIM SPEED SLOW amber"], [{ shakerFail1: 1 }, "L SHAKER FAIL amber"],
+    [{ shakerFail1: 2, shakerFail2: 1 }, "L-R SHAKER FAIL amber"], [{ pusherFail: 1 }, "PUSHER FAIL amber"],
+    [{ pusherFail: 1, pusherOff: 1 }, "PUSH DISARM cyan"], [{ pusherDisarmed: 1 }, "PUSH DISARM cyan"],
+  ] as [Partial<Seen>, string][]) assert.deepEqual(lines(changed), [line]);
+  assert.deepEqual(lines({ pusherFail: 4, shakerFail1: 3, vaneFail1: 5 }), [], "a plan is no failure yet");
+});
+
+test("a vane that is lost leaves the other side's shaker with its own one alone", () => {
+  assert.deepEqual(lines({ vaneFail1: 1 }), ["L AOA FAIL amber", "R SHAKER ONSIDE cyan"]);
+  assert.deepEqual(lines({ vaneFed2: 0 }), ["L SHAKER ONSIDE cyan", "R AOA FAIL amber"]);
+  assert.deepEqual(lines({ vaneFail1: 1, vaneFail2: 1 }), ["L-R AOA FAIL amber"]);
+});
+
+test("the right tab has a pointer only when it is apart from the left one, and both are amber: page 644", () => {
+  const trims = (more: Partial<Seen>) => shown.step({ ...cruise, tab1: 7, tab2: 4, ...more }, shown.start(), 0.1).flight.trims;
+  const apart = trims({ tabsApart: 1 });
+  assert.deepEqual([apart.elevator, apart.right, apart.colour], [7, 4, "amber"]);
+  const alike = trims({});
+  assert.deepEqual([alike.right, alike.colour], [undefined, "white"]);
+  assert.equal(trims({ tabsApart: 1, elevatorSignal2: 0 }).right, undefined);
+});

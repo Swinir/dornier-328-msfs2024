@@ -1499,6 +1499,18 @@
       { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
       one("Yaw damper servo dead", "YD_SERVO"),
       { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] },
+      { name: "Jammed", parts: [["Aileron", "JAM_AILERON"], ["Elevator", "JAM_ELEVATOR"], ["Rudder", "JAM_RUDDER"]] },
+      { name: "Normal trim dead", parts: [
+        ["Aileron", "TRIM_AILERON"],
+        ["Elevator", "TRIM_ELEVATOR"],
+        ["Rudder", "TRIM_RUDDER"]
+      ] },
+      { name: "Elevator trim", parts: [["Right tab stuck", "TRIM_ELEV_ASYM"], ["Speed stays", "TRIM_SPEED"]] },
+      sides("Roll spoiler runs out", "SPOILER_RUN"),
+      sides("Roll spoiler stuck", "SPOILER_JAM"),
+      sides("Angle of attack vane dead", "AOA"),
+      sides("Stick shaker dead", "SHAKER"),
+      one("Stick pusher dead", "PUSHER"),
       one("Ground proximity dead", "GPWS")
     ] },
     { id: "avionics", name: "Avionics", rows: [

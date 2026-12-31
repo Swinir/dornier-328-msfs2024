@@ -10,6 +10,7 @@ use do328_core::power::Power;
 mod air;
 mod apu;
 mod cabin;
+mod controls;
 #[cfg(test)]
 mod drills;
 mod engines;
@@ -56,6 +57,7 @@ struct Running {
     cabin: cabin::Link,
     trims: trims::Trims,
     gust_lock: gust_lock::GustLock,
+    controls: controls::Controls,
 }
 
 impl Running {
@@ -84,6 +86,7 @@ impl Running {
             cabin: cabin::Link::new(vars),
             trims: trims::Trims::new(vars),
             gust_lock: gust_lock::GustLock::new(vars),
+            controls: controls::Controls::new(vars),
         }
     }
 
@@ -95,6 +98,7 @@ impl Running {
             // not before the first step, which puts the levers where the flight begins
             if self.steps > 0.0 {
                 self.gust_lock.hold(vars);
+                self.controls.hold(vars, seconds);
             }
             return;
         }
@@ -120,6 +124,9 @@ impl Running {
             self.engines.step(&mut inputs, &self.electrics, faults, STEP);
             self.electrics.step(&inputs, faults, STEP);
         }
+        self.controls.step(vars, faults, self.hydraulics.spoilers());
+        self.controls.hold(vars, seconds);
+        self.hydraulics.ailerons = self.controls.ailerons();
         self.hydraulics.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.engines.send(vars, due);
         self.apu.send(vars, &self.electrics, due);
@@ -133,7 +140,7 @@ impl Running {
         self.smoke.steps(vars, due, power, faults);
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
-        self.trims.step(vars, due, &self.electrics, &inputs.pulled);
+        self.trims.step(vars, due, &self.electrics, &inputs.pulled, faults);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }

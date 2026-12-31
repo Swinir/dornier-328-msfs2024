@@ -1,7 +1,13 @@
 //! The button TRIM TEST, which runs a trim back that was just operated. Each trim is one of the simulator's, with the
-//! breaker of its motor: AOM volume 2, PDF pages 292 and 323. Also the trim of the elevator for the autopilot.
+//! breaker of its motor: AOM volume 2, PDF pages 292 and 323. Also the trim of the elevator for the autopilot, and the
+//! trims that fail: quick reference handbook, PDF pages 115 to 129.
+//!
+//! The cockpit's switches move the simulator's trim themselves. So a trim that has failed is put back here to where it
+//! was, unless the standby switches have taken it over, which their code tells by the lit reset button.
 use do328_core::clock::STEP;
+use do328_core::controls::Pitch;
 use do328_core::electrics::{Electrics, breakers::Pulled};
+use do328_core::faults::{Fault, Faults};
 use do328_core::power::Power;
 use do328_core::trim_test::Trim;
 
@@ -16,6 +22,11 @@ const TRIMS: [Row; 3] = [
     ("RUDDER TRIM PCT", "percent", [-100.0, 100.0], "B11", None),
 ];
 
+/// What makes the normal motor of each stand still.
+const DEAD: [Fault; 3] = [Fault::TrimElevator, Fault::TrimAileron, Fault::TrimRudder];
+/// A trim that jumps this part of its way at once was set by the simulator, as a flight begins. Estimate.
+const JUMP: f64 = 0.15;
+
 /// Which of them the autopilot moves.
 const PITCH: usize = 0;
 /// Of the trim's whole way in a second for a full elevator, at most, and the elevator that needs no trim: estimates.
@@ -28,6 +39,12 @@ pub struct Trims {
     autopilot: Option<Given>,
     elevator: Option<Given>,
     each: [(Option<Given>, Option<Own>, Trim); 3],
+    /// Where each stood after the last step, 0 to 1.
+    last: [Option<f64>; 3],
+    pitch: Pitch,
+    airspeed: Option<Given>,
+    /// The degrees of both tabs, and the messages: PITCH TRIM ASYM, TRIM SPEED FAST and SLOW.
+    told: [Own; 5],
     button: Own,
     ground: Option<Given>,
 }
@@ -42,6 +59,11 @@ impl Trims {
                 let standby = standby.map(|name| vars.own(&format!("DO328_{name}")));
                 (vars.given(name, unit, None), standby, Trim::default())
             }),
+            last: [None; 3],
+            pitch: Pitch::default(),
+            airspeed: vars.given("AIRSPEED INDICATED", "knots", None),
+            told: ["TRIM_TAB_LH", "TRIM_TAB_RH", "TRIM_ASYM", "TRIM_FAST", "TRIM_SLOW"]
+                .map(|name| vars.own(&format!("DO328_{name}"))),
             button: vars.own("DO328_TEST_TRIM"),
             ground: vars.given("SIM ON GROUND", "bool", None),
         }
@@ -50,7 +72,7 @@ impl Trims {
     /// Follows the trims, and moves them while the button is held. Only on the ground, so that it cannot run away with
     /// what the autopilot has trimmed: estimate. In the air the elevator's trim takes over what the autopilot holds with
     /// the elevator, slowly: the simulator's autopilot does not do both, see `[AUTOPILOT]` in `systems.cfg`.
-    pub fn step(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled) {
+    pub fn step(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
         let power = Power { electrics: now, pulled };
         let stands = self.ground.is_some_and(|ground| vars.given_value(ground) > 0.5);
         let on = |given: Option<Given>| given.map_or(0.0, |given| vars.given_value(given));
@@ -60,13 +82,40 @@ impl Trims {
             let (_, _, [low, high], breaker, _) = row;
             let Some(given) = *given else { continue };
             let taken = standby.is_some_and(|own| vars.own_value(own) > 0.5);
-            let place = (vars.given_value(given) - low) / (high - low);
-            let (works, seconds) = (!taken && power.fed(breaker), f64::from(due) * STEP);
+            let found = (vars.given_value(given) - low) / (high - low);
+            let (works, seconds) = (!taken && !faults.has(DEAD[n]) && power.fed(breaker), f64::from(due) * STEP);
+            let last = self.last[n].unwrap_or(found);
+            let mut place = found;
+            if faults.has(DEAD[n]) && !taken {
+                place = last;
+            } else if n == PITCH && !stands && (found - last).abs() < JUMP {
+                place = (last + (found - last) * self.pitch.share()).clamp(0.0, 1.0);
+            }
+            if (place - found).abs() > 1e-6 {
+                vars.set_given(given, low + place * (high - low));
+            }
             let follows = n == PITCH && works && pull.abs() > ENOUGH;
             let follows = follows.then(|| (place + (pull * FOLLOWS).clamp(-MOTOR, MOTOR) * seconds).clamp(0.0, 1.0));
             if let Some(to) = trim.step(place, held && works, seconds).or(follows) {
                 vars.set_given(given, low + to * (high - low));
+                place = to;
             }
+            self.last[n] = Some(place);
+        }
+        self.tell(vars, faults);
+    }
+
+    /// The elevator's two tabs and its speed.
+    fn tell(&mut self, vars: &mut impl Vars, faults: Faults) {
+        let (_, _, [low, high], _, _) = TRIMS[PITCH];
+        let Some(middle) = self.last[PITCH].map(|place| low + place * (high - low)) else { return };
+        let airspeed = self.airspeed.map_or(0.0, |given| vars.given_value(given));
+        self.pitch.step(middle, airspeed, faults.has(Fault::TrimSpeed), faults.has(Fault::TrimAsymmetry));
+        let is = |state: bool| f64::from(u8::from(state));
+        let [left, right] = self.pitch.tabs(middle);
+        let [fast, slow] = self.pitch.wrong.map(is);
+        for (own, value) in self.told.into_iter().zip([left, right, is(self.pitch.asymmetric(middle)), fast, slow]) {
+            vars.set_own(own, value);
         }
     }
 }

@@ -21,8 +21,9 @@ const PASSED: [f64; 3] = [4.0, 5.0, 6.0];
 const RUN: f64 = 90.0;
 const LOW: f64 = 1_000.0;
 const HIGH: f64 = 10_000.0;
-/// What chance leaves alone, as it ends the flight: a hole in the cabin, and an engine that goes out or burns. Estimate.
-const SPARED: [&str; 10] = [
+/// What chance leaves alone, as it ends the flight: a hole in the cabin, and an engine that goes out or burns. And a jam,
+/// whose cure only a hard push of the stick is. Estimate.
+const SPARED: [&str; 13] = [
     "HULL",
     "ENG_FLAMEOUT_LH",
     "ENG_FLAMEOUT_RH",
@@ -33,6 +34,9 @@ const SPARED: [&str; 10] = [
     "PROP_OVERSPEED_RH",
     "PROP_LOW_PITCH_LH",
     "PROP_LOW_PITCH_RH",
+    "JAM_AILERON",
+    "JAM_ELEVATOR",
+    "JAM_RUDDER",
 ];
 
 /// Whether the value of a `L:DO328_FAIL_...` says that the part has failed now.

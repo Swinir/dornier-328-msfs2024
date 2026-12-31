@@ -47,6 +47,7 @@ pub fn results(now: &Warnings) -> Vec<(&'static str, f64)> {
         ("SHAKER_LH", is(now.stall.shakes[0])),
         ("SHAKER_RH", is(now.stall.shakes[1])),
         ("PUSHER", now.stall.pushed),
+        ("PUSHER_DISARMED", is(now.stall.disarmed)),
     ]);
     all
 }

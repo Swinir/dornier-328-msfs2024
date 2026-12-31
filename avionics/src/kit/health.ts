@@ -2,8 +2,8 @@
  * the lists in AOM volume 2, PDF pages 288 to 296, and the quick reference handbook, PDF pages 95 to 105. What a screen
  * shows when one of them is gone is in the quick reference handbook, PDF pages 250 to 286.
  *
- * The screens alone know these failures, `L:DO328_FAIL_<NAME>` of systems/core/src/faults.rs: no system of ours reads
- * them, so neither the stick shaker nor the autopilot misses anything. A screen takes the units that it needs with
+ * The screens alone know these failures, `L:DO328_FAIL_<NAME>` of systems/core/src/faults.rs, but for the vanes and the
+ * stick shakers, which the stall warning reads too: no other system of ours does, so the autopilot misses nothing. A screen takes the units that it needs with
  * `units("adc", ...)` into its `sources`, and asks with `works(now, "adc", 1)`. */
 import type { Source } from "./display.ts";
 import { failed } from "./limiter.ts";
@@ -33,6 +33,8 @@ const FAULTS = {
   adc: ["ADC_1", "ADC_2"], ahrs: ["AHRS_1", "AHRS_2"], iac: ["IAC_1", "IAC_2"], sg: ["SG_1", "SG_2"],
   fwc: ["FWC_1", "FWC_2"], dauA: ["DAU_1A", "DAU_2A"], dauB: ["DAU_1B", "DAU_2B"],
   control: ["DISP_CTRL_1", "DISP_CTRL_2"], radar: ["RAD_ALT_1", "RAD_ALT_2"],
+  /** The vanes for the angle of attack, and the stick shakers. */
+  vane: ["AOA_LH", "AOA_RH"], shaker: ["SHAKER_LH", "SHAKER_RH"],
   /** These still answer, but wrongly. */
   adcWrong: ["ADC_WRONG_1", "ADC_WRONG_2"], ahrsWrong: ["AHRS_WRONG_1", "AHRS_WRONG_2"],
   radarWrong: ["RAD_ALT_WRONG_1", "RAD_ALT_WRONG_2"], navWrong: ["NAV_WRONG_1", "NAV_WRONG_2"],

@@ -231,6 +231,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/warnings.rs` and `systems/core/src/warnings/` | The crew warnings: the red words and the MASTER buttons (`master.rs`), the take-off configuration (`configuration.rs`) and phase (`phase.rs`), the gear horn (`gear.rs`), the tests of stick shaker and pusher (`stall.rs`), and the one player for all sounds (`sounds.rs`). |
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
 | `systems/core/src/smoke.rs` | Smoke and fire in the lavatory and the baggage compartment, their detectors, and the air that clears them. |
+| `systems/core/src/controls.rs` | The flight controls that fail: a jam with its disconnect unit, the two speeds and the two tabs of the elevator's trim. |
 | `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries; the button TRIM TEST. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
@@ -254,7 +255,7 @@ from `faults.rs`, makes that part fail for good. At 2 it fails until the crew do
 handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. 3 to 6 are plans, which turn
 into 2 in five minutes, at 90 kt on the take-off run, at 1,000 ft above the ground or at 10,000 ft. By chance come
 `L:DO328_FAIL_RATE` failures in an hour in the air; never both of a pair, no hole in the cabin, no fire in the baggage and no engine that goes
-out or burns, and no propeller that runs away, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
+out or burns, no propeller that runs away and no jammed control, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
 handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
 cure it or make it safe.
 
@@ -370,6 +371,19 @@ stroke). The cover closes only over a stowed lever and a selector that is pushed
 `L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. The gust lock, `L:DO328_GUST_LOCK`, is in
 `systems/sim/src/gust_lock.rs`: it holds the sim's ailerons in the middle and its elevators down once the crew has
 brought them there, and the throttles at flight idle or below.
+
+`systems/sim/src/controls.rs` stands between the pilot's stick and the sim, but sets nothing while all is well. A jam
+(`JAM_AILERON`, `JAM_ELEVATOR`, `JAM_RUDDER`) holds `AILERON POSITION`, `ELEVATOR POSITION` or `RUDDER POSITION` where it
+stood. As the real aircraft has no handle for it, the disconnect unit of ailerons and elevators opens when the stick is
+held far from there for a second: `L:DO328_AIL_DISCONNECT`, `L:DO328_ELEV_DISCONNECT`. Then the sim's control stands in
+the middle between the free surface and the stuck one, as the sim has one place for both. The model shows both at that
+place too. The unit closes when the failure is gone and the aircraft stands. A roll spoiler that runs out or is stuck
+(`SPOILER_RUN_LH`, `SPOILER_JAM_LH`, `_RH`) moves the ailerons' place by an estimated part of its roll.
+
+The cockpit's trim switches move the sim's trims themselves. `trims.rs` puts one back whose normal motor has failed,
+unless its standby switches have taken over. It halves or doubles a movement of the elevator's trim for `TRIM_SPEED`, and
+halves it for `TRIM_ELEV_ASYM`, whose tabs are `L:DO328_TRIM_TAB_LH` and `_RH`. The messages read `L:DO328_TRIM_ASYM`,
+`TRIM_FAST`, `TRIM_SLOW` and `PUSHER_DISARMED`.
 
 ### The engines and propellers
 

@@ -77,15 +77,22 @@ impl Flaps {
     }
 }
 
-/// Moves the roll spoilers after the ailerons, percent up of left and right. Without pressure the air pushes them down.
-/// Gives the litres that this took.
-pub fn spoil(at: &mut [f64; 2], ailerons: [f64; 2], psi: f64, seconds: f64) -> f64 {
+/// How far out a roll spoiler belongs, 0 to 1, at this percent of its aileron's way up.
+pub fn asked(up: f64) -> f64 {
+    ((up / 100.0 * AILERON[1] - AILERON[0]) / (AILERON[1] - AILERON[0])).clamp(0.0, 1.0)
+}
+
+/// Moves the roll spoilers after the ailerons, percent up of left and right. Without pressure the air pushes them down,
+/// one that has run out too: QRH, PDF page 113. Gives the litres that this took.
+pub fn spoil(at: &mut [f64; 2], ailerons: [f64; 2], psi: f64, faults: Faults, seconds: f64) -> f64 {
+    let runs = [Fault::SpoilerRuns1, Fault::SpoilerRuns2].map(|fault| faults.has(fault));
+    let jams = [Fault::SpoilerJam1, Fault::SpoilerJam2].map(|fault| faults.has(fault));
     let speed = SPOILER_SPEED.0 * (psi / SPOILER_SPEED.1).clamp(0.0, 1.0) * seconds;
     let mut litres = 0.0;
-    for (at, up) in at.iter_mut().zip(ailerons) {
-        let part = (up / 100.0 * AILERON[1] - AILERON[0]) / (AILERON[1] - AILERON[0]);
+    for (i, at) in at.iter_mut().enumerate().filter(|&(i, _)| !jams[i]) {
+        let part = if runs[i] { 1.0 } else { asked(ailerons[i]) };
         let before = *at;
-        *at = toward(*at, part.clamp(0.0, 1.0) * SPOILER, speed);
+        *at = toward(*at, part * SPOILER, speed);
         litres += (*at - before).abs() * SPOILER_SPEED.2;
         if psi < 200.0 {
             *at = toward(*at, 0.0, 30.0 * seconds); // degrees a second, estimate

@@ -88,9 +88,8 @@ export const HOLDS: readonly Hold[] = [...ENGINES, ...BUSES];
 
 /** Lines of the tables for which there is no message yet. */
 export const WAITING: readonly string[] = ["PUSH RESET FAIL", "FMS DEGRAD", "RUD EXP DEFL FAIL",
-  "GND SPOILER OFF", "L SHAKER FAIL", "R SHAKER FAIL", "PUSHER FAIL", "ADF INOP", "GND SPOIL NOT STOW", "FGC FAIL",
-  "RAD ALT INOP", "DME INOP", "PROXI GNDSPLR FAIL", "ATC INOP", "R SHAKER ONSIDE", "L SHAKER ONSIDE",
-  "R ALTIM ACCURACY", "L ALTIM ACCURACY"];
+  "GND SPOILER OFF", "ADF INOP", "GND SPOIL NOT STOW", "FGC FAIL",
+  "RAD ALT INOP", "DME INOP", "PROXI GNDSPLR FAIL", "ATC INOP", "R ALTIM ACCURACY", "L ALTIM ACCURACY"];
 
 /** Whether the line with these words is kept away now, for each line once: the tables are searched only here. */
 export function holding(words: string): (plane: Plane) => boolean {

@@ -3,7 +3,7 @@
 //! It comes after the other systems, whose red words it reads.
 use do328_core::clock::STEP;
 use do328_core::electrics::{Electrics, breakers::Pulled};
-use do328_core::faults::Faults;
+use do328_core::faults::{Fault, Faults};
 use do328_core::power::Power;
 use do328_core::warnings::{Warnings, sounds::Sound};
 
@@ -43,6 +43,11 @@ impl Link {
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
         let power = Power { electrics: now, pulled };
         let mut inputs = self.reads.inputs(vars, power);
+        let whole = |pair: [Fault; 2]| pair.map(|fault| !faults.has(fault));
+        let (vanes, stall) = (whole([Fault::Vane1, Fault::Vane2]), &mut inputs.stall);
+        stall.powered = [0, 1].map(|i| stall.powered[i] && vanes[i]);
+        stall.shakers = whole([Fault::Shaker1, Fault::Shaker2]);
+        stall.pusher &= !faults.has(Fault::Pusher);
         let mut near = self.ground.inputs(vars, &inputs, power, faults);
         self.reads.take(vars);
         for _ in 0..due {

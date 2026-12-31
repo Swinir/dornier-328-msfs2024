@@ -5,6 +5,7 @@ pub mod air;
 pub mod apu;
 pub mod cabin_lights;
 pub mod clock;
+pub mod controls;
 pub mod electrics;
 pub mod engines;
 pub mod faults;

@@ -167,7 +167,10 @@ impl Reads {
             stall: stall::Inputs {
                 test: self.stall_test.map(lit),
                 powered: ["A19", "N5"].map(|place| power.fed(place)),
-                pusher: !lit(self.pusher_off) && power.fed("N8") && power.fed("N9"),
+                // warnings.rs takes away what has failed
+                shakers: [true; 2],
+                button: !lit(self.pusher_off),
+                pusher: power.fed("N8") && power.fed("N9"),
                 column: value(outside.column),
             },
         }

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { DISPLAYS } from "../src/displays.ts";
 import { fed, guided, ours, running } from "../src/kit/supply.ts";
 import { AVIONICS } from "../src/eicas/messages_avionics.ts";
+import { CONTROLS } from "../src/eicas/messages_controls.ts";
 import { SIGNALS } from "../src/kit/trim.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -56,6 +57,7 @@ test("a lost bus 2 takes the first officer's screens, a lost essential bus the c
   assert.deepEqual(dark("BUS_1"), ["SCREEN_FMS1"]);
 });
 
+const READ = { ...AVIONICS, ...CONTROLS };
 test("each breaker and bus is there, and the breaker carries the screen's name", () => {
   const labels = Object.fromEntries(read("../../data/cockpit-controls.json").controls
     .filter((one: any) => one.clip?.startsWith("CTL_BREAKER_")).map((one: any) => [one.clip.slice(12), one.label]));
@@ -81,7 +83,7 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
     rmu: /RMU(\d)/, vane: /AOA\/STALL WARN ([LR])H/ };
   const things: Record<string, RegExp> = { glass1: /PFD 1/, glass2: /MFD 1/, glass3: /EICAS/, glass4: /MFD 2/,
     glass5: /PFD 2/, managerFed: /FMS CDU/, recorderFed: /FDR/, trafficFed: /TCAS/ };
-  const health = Object.entries(AVIONICS).filter(one => (one[1] as any)[1] === "supply");
+  const health = Object.entries(READ).filter(one => (one[1] as any)[1] === "supply");
   assert.equal(health.length, Object.keys(units).length * 2 + Object.keys(things).length);
   for (const [key, [feeds]] of health as [string, readonly [string]][]) {
     const [, unit, n] = /^(\w+)Fed(\d)$/.exec(key) ?? [], form = things[key] ?? units[unit];
@@ -96,7 +98,7 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   const others = [rudderFed, eicasFed[0], vaneFed1[0], vaneFed2[0]];
   for (const { display, side } of read("../screens.json").screens) {
     const shown = DISPLAYS[display](side), asked: any[] = Object.entries(shown.sources)
-      .filter(([key]) => !(key in AVIONICS)).map(one => one[1]);
+      .filter(([key]) => !(key in READ)).map(one => one[1]);
     const supplies = [shown.power as any, ...asked.filter(one => !signals.includes(one[0]) && !others.includes(one[0]))]
       .filter(one => one?.[1] === "supply").map(one => one[0]);
     assert.equal(supplies.length, display === "altimeter" ? 0 : 1, display);           // that one works with air alone
