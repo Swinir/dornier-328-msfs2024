@@ -58,7 +58,7 @@ class Circuits(unittest.TestCase):
         for name, kind in self.kinds.items():
             if kind == "circuit":
                 there = [self.kinds.get(one) for one in reached(self.joined, name, self.buses)]
-                self.assertEqual((there.count("battery"), there.count("generator")), (2, 3), name)
+                self.assertEqual((there.count("battery"), there.count("generator")), (2, 4), name)
 
     def test_a_cut_line_is_found(self):
         cut = {name: others - {"LightNav"} for name, others in self.joined.items() if name != "LightNav"}

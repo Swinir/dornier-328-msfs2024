@@ -3,8 +3,8 @@ import type { Colour } from "../kit/colours.ts";
 import { enginesOf } from "./rmu_engine.ts";
 import { type Memory, SLOTS } from "./rmu_memory.ts";
 import { navigationOf } from "./rmu_navigation.ts";
-import { MODES, modeOf } from "./rmu_send.ts";
-import { type Now, of } from "./rmu_sources.ts";
+import { answers, MODES, modeOf } from "./rmu_send.ts";
+import { type Now, of, there as lives } from "./rmu_sources.ts";
 
 /** Words beside a line key: row 1 to 6 of the left or the right keys. */
 export interface Item {
@@ -29,7 +29,7 @@ const written = (mhz: number, narrow = false) => {
 const plain = (words: string) => words.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8);
 
 function radio(now: Now, memory: Memory, kind: "com" | "nav") {
-  const n = memory.radio(kind), there = of(now, `${kind}There`, n) > 0.5;
+  const n = memory.radio(kind), there = lives(now, kind, n);
   const narrow = kind === "com" && of(now, "spacing", n) > 0.5, next = of(now, `${kind}Next`, n);
   const place = memory.place(kind, next), empty = memory.empty(kind);
   const held = kind === "nav" ? memory.dmeHeld : undefined;
@@ -44,18 +44,19 @@ function radio(now: Now, memory: Memory, kind: "com" | "nav") {
 }
 
 export function radiosOf(now: Now, memory: Memory) {
-  const n = memory.radio("adf"), mode = modeOf(now), { cursor } = memory;
+  const n = memory.radio("adf"), mode = modeOf(now), answer = answers(now, memory), { cursor } = memory;
   const box = (/^(com|nav|adf)/.exec(cursor)?.[0] ?? "code") as keyof typeof TESTS;
   return {
     page: "radios" as const, com: radio(now, memory, "com"), nav: radio(now, memory, "nav"), cursor,
     atc: {
-      cross: memory.cross.code, code: String(Math.min(7777, Math.max(0, Math.round(now.code)))).padStart(4, "0"),
-      mode: mode ? `${memory.radio("code")} ${MODES[mode]}` : MODES[0], ident: now.ident > 0.5,
+      cross: memory.cross.code, ident: answer && now.ident > 0.5,
+      code: answer ? String(Math.min(7777, Math.max(0, Math.round(now.code)))).padStart(4, "0") : "----",
+      mode: !answer ? "" : mode ? `${memory.radio("code")} ${MODES[mode]}` : MODES[0],
       flight: memory.flightShown ? plain(now.flight) : "",
     },
     adf: {
       title: `ADF ${n}`, cross: memory.cross.adf, mode: ADF_MODES[memory.adfMode],
-      active: of(now, "adfThere", n) > 0.5 && of(now, "adf", n) < 1e4 ? of(now, "adf", n).toFixed(1) : "---.-",
+      active: lives(now, "adf", n) && of(now, "adf", n) < 1e4 ? of(now, "adf", n).toFixed(1) : "---.-",
     },
     tcas: memory.trafficShown ? {
       altitude: now.absolute > 0.5 ? "FL" : "REL", view: VIEWS[Math.min(2, Math.max(0, Math.round(now.view)))],
@@ -80,7 +81,7 @@ function memories(now: Now, memory: Memory, kind: "com" | "nav"): Item[] {
       boxed: slot === memory.slot,
     };
   });
-  const there = of(now, `${kind}There`, n) > 0.5;
+  const there = lives(now, kind, n);
   return [
     { key: "L1", words: "", value: there ? written(of(now, kind, n), narrow) : "---.--", size: 36, colour: "white" },
     ...(kind === "com" ? [{ key: "R1", words: "BANDWIDTH\nSELECT" }] : []), ...places,

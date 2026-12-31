@@ -163,6 +163,10 @@ impl Electrics {
         for (bus, amps) in loads::LOADS {
             net.load(bus as usize, amps, loads::AT);
         }
+        // while the essential bus lives it has them already: that the higher voltage feeds them is an estimate
+        if inputs.com_hot && !self.live(Bus::Essential) {
+            net.load(Bus::Hot2 as usize, loads::COM_HOT, loads::AT);
+        }
         breakers::load(net, &inputs.pulled, inputs.unit.on);
         places.inverters = flows::inverters(&self.ac, breakers::inverted(&inputs.pulled));
         for (i, bus) in INVERTERS.into_iter().enumerate() {

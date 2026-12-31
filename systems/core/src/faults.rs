@@ -404,6 +404,35 @@ faults! {
     DisplayControl2 = "DISP_CTRL_2",
     /// The reversionary control panel: its knobs do nothing.
     Reversion = "REV_CTRL",
+    // the radios: radios.rs, and the screens
+    /// VHF COM 1.
+    Com1 = "COM_1",
+    /// VHF COM 2.
+    Com2 = "COM_2",
+    /// VHF NAV 1, with its localizer and glide slope receivers.
+    Nav1 = "NAV_1",
+    /// VHF NAV 2.
+    Nav2 = "NAV_2",
+    /// ADF 1.
+    Adf1 = "ADF_1",
+    /// ADF 2.
+    Adf2 = "ADF_2",
+    /// DME 1.
+    Dme1 = "DME_1",
+    /// DME 2.
+    Dme2 = "DME_2",
+    /// Transponder 1.
+    Atc1 = "ATC_1",
+    /// Transponder 2.
+    Atc2 = "ATC_2",
+    /// Radio management unit 1: dark, and its keys do nothing. The screens alone know this one and the next.
+    RadioUnit1 = "RMU_1",
+    /// Radio management unit 2.
+    RadioUnit2 = "RMU_2",
+    /// The captain's audio panel: only its EMER key still works.
+    Audio1 = "AUDIO_1",
+    /// The first officer's audio panel.
+    Audio2 = "AUDIO_2",
 }
 
 /// The failures present now.

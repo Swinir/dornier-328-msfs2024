@@ -86,6 +86,7 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   for (const [key, [feeds]] of health as [string, readonly [string]][]) {
     const [, unit, n] = /^(\w+)Fed(\d)$/.exec(key) ?? [], form = things[key] ?? units[unit];
     for (const feed of feeds.split(" ")) {
+      if (feed === "COM1_HOT" && key === "comFed1") continue;                         // the button COM 1 HOT
       const found = form.exec(labels[feed.split(":")[1]]);
       assert.ok(found && (!n || found[1] === n || found[1] === " LR"[Number(n)]), `${key} ${feed}`);
       const [bus] = feed.split(":");

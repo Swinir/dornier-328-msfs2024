@@ -1,6 +1,7 @@
 /** What a radio management unit asks of the simulator. The names are in the 2024 SDK, "Event IDs", radio pages. */
 import type { Orders } from "../kit/display.ts";
-import { of, type Now, type Two } from "./rmu_sources.ts";
+import { works } from "../kit/health.ts";
+import { of, there, type Now, type Two } from "./rmu_sources.ts";
 import type { Memory } from "./rmu_memory.ts";
 import { ADF, COM, COM_NARROW, codeAfter, NAV, packed, round, tuned, tunedAdf } from "./rmu_tuning.ts";
 
@@ -11,9 +12,10 @@ const own = (name: string, value: number): Order => [`L:DO328_${name}`, "number"
 export const band = (now: Now, kind: "com" | "nav", n: Two) =>
   kind === "nav" ? NAV : of(now, "spacing", n) > 0.5 ? COM_NARROW : COM;
 
-/** Whether this unit may tune a radio: it must answer, and the clearance head locks the first ones in emergency. */
+/** Whether this unit may tune a radio: it must answer (one that does not has dashes: AOM volume 2, PDF
+ * page 217), and the clearance head locks the first ones in emergency. */
 export function free(now: Now, kind: "com" | "nav" | "adf", n: Two): boolean {
-  return of(now, `${kind}There`, n) > 0.5 && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
+  return there(now, kind, n) && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
 }
 
 export function preset(now: Now, kind: "com" | "nav", n: Two, mhz: number): Order[] {
@@ -57,6 +59,9 @@ export function modeOf(now: Now): number {
 export const mode = (wanted: number): Order[] =>
   [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own("TCAS_MODE", TRAFFIC[wanted])];
 
+/** Whether the transponder that this unit shows answers. The simulator has one, which stands for whichever lives. */
+export const answers = (now: Now, memory: Memory): boolean => works(now, "atc", memory.radio("code"));
+
 /** One turn of the knobs with the cursor in a box of the radio page. */
 export function turn(now: Now, memory: Memory, outer: number, inner: number): Order[] {
   const { cursor } = memory;
@@ -79,9 +84,9 @@ export function turn(now: Now, memory: Memory, outer: number, inner: number): Or
     case "adfMode":
       memory.adfMode = round(memory.adfMode + outer + inner, 4);
       return [];
-    case "code": return code(codeAfter(now.code, outer, inner));
+    case "code": return answers(now, memory) ? code(codeAfter(now.code, outer, inner)) : [];
     case "mode": {
-      const at = modeOf(now);                               // the knob is dead in standby
+      const at = answers(now, memory) ? modeOf(now) : 0;                               // the knob is dead in standby
       return at ? mode(Math.min(4, Math.max(1, at + outer + inner))) : [];
     }
     case "altitude": return absolute(memory.side, !(now.absolute > 0.5));

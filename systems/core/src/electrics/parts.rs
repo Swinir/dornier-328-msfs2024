@@ -57,6 +57,8 @@ pub struct Inputs {
     pub outside: f64,
     /// TEST BAT is held.
     pub test: bool,
+    /// The button COM 1 HOT is lit.
+    pub com_hot: bool,
     /// The auxiliary power unit.
     pub unit: Switches,
     /// The circuit breakers that are out.

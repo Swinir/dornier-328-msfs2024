@@ -30,6 +30,7 @@ pub struct Reads {
     tie_ac: Own,
     rectifier: Own,
     test: Own,
+    com_hot: Own,
     faults: Vec<(Fault, Own)>,
     breakers: Vec<(&'static str, Own)>,
 }
@@ -69,6 +70,7 @@ impl Reads {
             tie_ac: vars.own("DO328_ELEC_AC_TIE"),
             rectifier: vars.own("DO328_ELEC_TRU"),
             test: vars.own("DO328_TEST_BAT"),
+            com_hot: vars.own("DO328_COM1_HOT"),
             faults: Fault::ALL
                 .iter()
                 .map(|&fault| (fault, vars.own(&format!("DO328_FAIL_{}", fault.name()))))
@@ -120,6 +122,7 @@ impl Reads {
             propeller: self.propeller.map(value),
             outside: value(self.outside),
             test: lit(self.test),
+            com_hot: lit(self.com_hot),
             // apu.rs fills it in
             unit: Default::default(),
             pulled: self.breakers.iter().filter(|&&(_, own)| lit(own)).map(|&(place, _)| place).collect(),

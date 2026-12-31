@@ -22,6 +22,9 @@ pub const fn used(bus: Bus) -> f64 {
 pub const INVERTED: f64 = 0.3;
 /// Amperes of the buses that have no breakers of their own.
 pub const LOADS: [(Bus, f64); 4] = [(Bus::Hot1, 0.05), (Bus::Hot2, 0.05), (Bus::Backup, 1.0), (Bus::Hydraulic, 3.0)];
+/// Amperes that COM 1, the clearance head and the first officer's audio panel take from hot bus 2 by COM 1 HOT: the
+/// essential bus' share of their breakers B23, B19 and U2.
+pub const COM_HOT: f64 = 13.0 * used(Bus::Essential);
 /// Amperes an inverter takes for itself. Estimate; with all buses on one it then takes 9 of its breaker's 15 A.
 pub const INVERTER: f64 = 1.4;
 

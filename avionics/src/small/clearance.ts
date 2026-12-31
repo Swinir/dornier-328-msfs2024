@@ -4,8 +4,11 @@
  * The transfer key moves the cursor between the two frequencies, and the double knob tunes the one with the cursor. A
  * click of MODES changes between normal and emergency: then no other unit tunes COM 1 and NAV 1.
  *
+ * A radio that does not answer has dashes and takes no orders, as on the radio management units: estimate.
+ *
  * COM1_HOT is battery 2 by the button COM 1 HOT (PDF page 188); that it goes past the breaker is an estimate. */
 import { display, type Orders, Press, Turn, type Values } from "../kit/display.ts";
+import { units, working, works } from "../kit/health.ts";
 import type { Pen } from "../kit/pen.ts";
 import { figures } from "./clearance_digits.ts";
 import { COM, NAV, tuned } from "./rmu_tuning.ts";
@@ -17,9 +20,11 @@ const sources = {
   swap: ["L:DO328_CLEARANCE_SWAP", "number"], sq: ["L:DO328_CLEARANCE_SQ", "number"],
   navKey: ["L:DO328_CLEARANCE_NAV", "number"], modes: ["L:DO328_CLEARANCE_MODE", "number"],
   outer: ["L:DO328_CLEARANCE_TUNE_OUTER", "number"], inner: ["L:DO328_CLEARANCE_TUNE", "number"],
+  ...units("com", "nav"),
 } as const;
 const sample: Values<typeof sources> = {
   com: 121.7, nav: 113.5, audio: 0, squelch: 0, emergency: 0, swap: 0, sq: 0, navKey: 0, modes: 0, outer: 0, inner: 0,
+  ...working("com", "nav"),
 };
 
 /** Two decimals, the third one cut off: the display has no more figures. */
@@ -41,13 +46,14 @@ export function clearance(_side: number) {
       if (memory.modes.clicks(now.modes) % 2) {
         send.push(["L:DO328_CLEARANCE_EMRG", "number", now.emergency > 0.5 ? 0 : 1]);
       }
+      const com = works(now, "com", 1), nav = works(now, "nav", 1);
       const outer = memory.outer.clicks(now.outer), inner = memory.inner.clicks(now.inner);
-      if (outer || inner) {
+      if ((outer || inner) && (memory.nav ? nav : com)) {
         const mhz = memory.nav ? tuned(NAV, now.nav, outer, inner) : tuned(COM, now.com, outer, inner);
         send.push([memory.nav ? "K:NAV1_RADIO_SET_HZ" : "K:COM_RADIO_SET_HZ", "Hz", Math.round(mhz * 1e6)]);
       }
       return {
-        com: written(now.com), nav: written(now.nav), cursor: memory.nav ? 1 : 0, emergency: now.emergency > 0.5,
+        com: written(com ? now.com : 0), nav: written(nav ? now.nav : 0), cursor: memory.nav ? 1 : 0, emergency: now.emergency > 0.5,
         audio: now.audio > 0.5, squelch: now.squelch > 0.5, send,
       };
     },

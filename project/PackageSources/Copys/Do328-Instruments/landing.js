@@ -114,7 +114,8 @@
     dme: ["ESS:B21", "NON_ESS_2:WALL_R_P2"],
     adf: ["BUS_1:B02", "NON_ESS_2:WALL_R_P3"],
     atc: ["ESS:B22", "NON_ESS_2:WALL_R_O2"],
-    com: ["ESS:B23", "BUS_1:B01"],
+    /** COM 1 also by the button COM 1 HOT: PDF page 188. */
+    com: ["ESS:B23 COM1_HOT", "BUS_1:B01"],
     tone: ["ESS:A17", "NON_ESS_2:WALL_R_N2"],
     rmu: ["BUS_1:A07 ESS:A23", "BUS_2:REAR_U1 ESS:A24"],
     vane: ["ESS:A19", "NON_ESS_2:WALL_R_N5"]
@@ -129,6 +130,12 @@
     dauB: ["DAU_1B", "DAU_2B"],
     control: ["DISP_CTRL_1", "DISP_CTRL_2"],
     radar: ["RAD_ALT_1", "RAD_ALT_2"],
+    com: ["COM_1", "COM_2"],
+    nav: ["NAV_1", "NAV_2"],
+    dme: ["DME_1", "DME_2"],
+    adf: ["ADF_1", "ADF_2"],
+    atc: ["ATC_1", "ATC_2"],
+    rmu: ["RMU_1", "RMU_2"],
     /** These still answer, but wrongly. */
     adcWrong: ["ADC_WRONG_1", "ADC_WRONG_2"],
     ahrsWrong: ["AHRS_WRONG_1", "AHRS_WRONG_2"],
@@ -293,9 +300,9 @@
       this.since = /* @__PURE__ */ new Map();
     }
     /** Whether the ? called `name` is lit. */
-    lit(name, there, seconds) {
+    lit(name, there2, seconds) {
       var _a;
-      const gone2 = there ? ((_a = this.since.get(name)) != null ? _a : 0) + seconds : 0, shown4 = gone2 - WAIT;
+      const gone2 = there2 ? ((_a = this.since.get(name)) != null ? _a : 0) + seconds : 0, shown4 = gone2 - WAIT;
       this.since.set(name, gone2);
       return shown4 > 0 && (shown4 > BLINKS || shown4 % BEAT < LIT);
     }
@@ -3208,7 +3215,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       if (chosen2.format === "arc") chosen2.cursor = { to: chosen2.scroll, bearing: 0, distance: 0 };
     }
   });
-  var test = (words2, at, there) => ({ words: words2, press: nothing, mark: (chosen2) => chosen2.held === at ? "*" : "", there });
+  var test = (words2, at, there2) => ({ words: words2, press: nothing, mark: (chosen2) => chosen2.held === at ? "*" : "", there: there2 });
   var counter = (words2, which) => ({
     words: (now) => {
       var _a;
@@ -6547,13 +6554,13 @@ LBL`, x, y, left3),
     }
     update(read3, mine, others, declutter, seconds) {
       const found2 = apart(mine, others), all2 = Object.keys(found2);
-      const there = all2.filter((key) => found2[key] && mine.units[FROM[key]] !== others.units[FROM[key]]);
-      if ([1, 2].some((n) => !works(read3, "engineApart", n) && acquired(read3, n) && works(read3, "dauA", n) && works(read3, "dauB", n))) there.push("ENG");
+      const there2 = all2.filter((key) => found2[key] && mine.units[FROM[key]] !== others.units[FROM[key]]);
+      if ([1, 2].some((n) => !works(read3, "engineApart", n) && acquired(read3, n) && works(read3, "dauA", n) && works(read3, "dauB", n))) there2.push("ENG");
       return [...all2, "ENG"].filter((key) => {
         var _a;
         const flash = (_a = this.flashes.get(key)) != null ? _a : new Flash();
         this.flashes.set(key, flash);
-        return flash.lit(there.includes(key) && (!declutter || STAY.includes(key)), seconds);
+        return flash.lit(there2.includes(key) && (!declutter || STAY.includes(key)), seconds);
       });
     }
   };
@@ -7643,7 +7650,7 @@ LBL`, x, y, left3),
   var packed = (value3) => parseInt(String(Math.max(0, Math.round(value3))), 16);
 
   // src/small/clearance.ts
-  var sources4 = {
+  var sources4 = __spreadValues({
     com: ["COM ACTIVE FREQUENCY:1", "MHz"],
     nav: ["NAV ACTIVE FREQUENCY:1", "MHz"],
     audio: ["NAV SOUND:1", "bool"],
@@ -7655,8 +7662,8 @@ LBL`, x, y, left3),
     modes: ["L:DO328_CLEARANCE_MODE", "number"],
     outer: ["L:DO328_CLEARANCE_TUNE_OUTER", "number"],
     inner: ["L:DO328_CLEARANCE_TUNE", "number"]
-  };
-  var sample = {
+  }, units("com", "nav"));
+  var sample = __spreadValues({
     com: 121.7,
     nav: 113.5,
     audio: 0,
@@ -7668,7 +7675,7 @@ LBL`, x, y, left3),
     modes: 0,
     outer: 0,
     inner: 0
-  };
+  }, working("com", "nav"));
   var written = (mhz) => mhz >= 100 && mhz < 1e3 ? (Math.floor(mhz * 100 + 1e-3) / 100).toFixed(2) : "---.--";
   function clearance(_side) {
     return display({
@@ -7695,14 +7702,15 @@ LBL`, x, y, left3),
         if (memory.modes.clicks(now.modes) % 2) {
           send.push(["L:DO328_CLEARANCE_EMRG", "number", now.emergency > 0.5 ? 0 : 1]);
         }
+        const com = works(now, "com", 1), nav = works(now, "nav", 1);
         const outer = memory.outer.clicks(now.outer), inner = memory.inner.clicks(now.inner);
-        if (outer || inner) {
+        if ((outer || inner) && (memory.nav ? nav : com)) {
           const mhz = memory.nav ? tuned(NAV, now.nav, outer, inner) : tuned(COM, now.com, outer, inner);
           send.push([memory.nav ? "K:NAV1_RADIO_SET_HZ" : "K:COM_RADIO_SET_HZ", "Hz", Math.round(mhz * 1e6)]);
         }
         return {
-          com: written(now.com),
-          nav: written(now.nav),
+          com: written(com ? now.com : 0),
+          nav: written(nav ? now.nav : 0),
           cursor: memory.nav ? 1 : 0,
           emergency: now.emergency > 0.5,
           audio: now.audio > 0.5,
@@ -7907,8 +7915,8 @@ LBL`, x, y, left3),
       return new Promise((done, failed3) => {
         this.awaited.set(key, done);
         setTimeout(() => done(void 0), COME * this.unit);
-        (icao2.type === "A" ? listener2.call("LOAD_AIRPORT_FROM_STRUCT", icao2, PROCEDURES) : listener2.call("LOAD_INTERSECTION_FROM_STRUCT", icao2)).then((there) => {
-          if (!there) done(void 0);
+        (icao2.type === "A" ? listener2.call("LOAD_AIRPORT_FROM_STRUCT", icao2, PROCEDURES) : listener2.call("LOAD_INTERSECTION_FROM_STRUCT", icao2)).then((there2) => {
+          if (!there2) done(void 0);
         }, failed3);
       });
     }
@@ -8125,7 +8133,9 @@ LBL`, x, y, left3),
     "nav",
     "navWrong",
     "dme",
-    "adf"
+    "adf",
+    "com",
+    "atc"
   ];
   var ONCE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
     code: ["TRANSPONDER CODE:1", "number"],
@@ -8154,7 +8164,9 @@ LBL`, x, y, left3),
     tcas: ["L:DO328_TCAS_MODE", "number"],
     // Each unit has its own, for the MFD of its side: PDF page 882.
     view: ["L:DO328_TCAS_VIEW_1", "number"],
-    absolute: ["L:DO328_TCAS_ABSOLUTE_1", "number"]
+    absolute: ["L:DO328_TCAS_ABSOLUTE_1", "number"],
+    // the failure of this unit
+    broken: ["L:DO328_FAIL_RMU_1", "number"]
   });
   var KEYS4 = [
     "L1",
@@ -8178,7 +8190,7 @@ LBL`, x, y, left3),
     "DME"
   ];
   function sourcesOf(side2) {
-    const found2 = __spreadValues({}, ONCE);
+    const found2 = __spreadProps(__spreadValues({}, ONCE), { broken: number3(`L:DO328_FAIL_RMU_${side2 === 2 ? 2 : 1}`) });
     for (const [key, make] of Object.entries(EACH2)) for (const n of [1, 2]) found2[key + n] = make(n);
     for (const key of ["view", "absolute"]) {
       found2[key] = number3(`L:DO328_TCAS_${key.toUpperCase()}_${side2 === 2 ? 2 : 1}`);
@@ -8187,6 +8199,7 @@ LBL`, x, y, left3),
     return found2;
   }
   var of2 = (now, key, n) => now[`${key}${n}`];
+  var there = (now, kind, n) => of2(now, `${kind}There`, n) > 0.5 && works(now, kind, n);
   function sample2(changed = {}) {
     const both5 = (key, first, second = first) => ({ [`${key}1`]: first, [`${key}2`]: second });
     const quiet = { TUNE_OUTER: 0, TUNE: 0 };
@@ -8220,7 +8233,8 @@ LBL`, x, y, left3),
       emergency: 0,
       tcas: 2,
       view: 0,
-      absolute: 0
+      absolute: 0,
+      broken: 0
     }), changed);
   }
   var SAMPLES4 = {
@@ -8238,6 +8252,8 @@ LBL`, x, y, left3),
     }),
     // The simulator's aeroplane may have no second radios: this is how unit 2 then looks.
     alone: sample2({ comThere2: 0, navThere2: 0, adfThere2: 0, state: 1, tcas: 0 }),
+    // COM 1, NAV 1, ADF 1 and transponder 1 have failed or have no power
+    dead: sample2({ comFail1: 1, navFed1: 0, adfFail1: 1, atcFed1: 0 }),
     // The page key and a key of the page menu at once: the page behind it.
     menu: sample2({ PGE: 1 }),
     memory: sample2({ PGE: 1, L2: 1, R5: 1 }),
@@ -8276,7 +8292,7 @@ LBL`, x, y, left3),
   var own8 = (name, value3) => [`L:DO328_${name}`, "number", value3];
   var band2 = (now, kind, n) => kind === "nav" ? NAV : of2(now, "spacing", n) > 0.5 ? COM_NARROW : COM;
   function free(now, kind, n) {
-    return of2(now, `${kind}There`, n) > 0.5 && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
+    return there(now, kind, n) && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
   }
   function preset(now, kind, n, mhz) {
     if (!free(now, kind, n)) return [];
@@ -8305,6 +8321,7 @@ LBL`, x, y, left3),
     return now.tcas > 1.5 ? 4 : now.tcas > 0.5 ? 3 : 2;
   }
   var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own8("TCAS_MODE", TRAFFIC[wanted])];
+  var answers = (now, memory) => works(now, "atc", memory.radio("code"));
   function turn(now, memory, outer, inner) {
     const { cursor: cursor2 } = memory;
     switch (cursor2) {
@@ -8329,9 +8346,9 @@ LBL`, x, y, left3),
         memory.adfMode = round(memory.adfMode + outer + inner, 4);
         return [];
       case "code":
-        return code(codeAfter(now.code, outer, inner));
+        return answers(now, memory) ? code(codeAfter(now.code, outer, inner)) : [];
       case "mode": {
-        const at = modeOf(now);
+        const at = answers(now, memory) ? modeOf(now) : 0;
         return at ? mode(Math.min(4, Math.max(1, at + outer + inner))) : [];
       }
       case "altitude":
@@ -8814,7 +8831,7 @@ LBL`, x, y, left3),
       cautions,
       torqueColours: coloured("tq"),
       message: cautions.length > 0 && (!news || blink(clock2)),
-      igniting: [left5, right3].map((there, i) => there && of2(now, "igniting", BOTH2[i]) > 0.5)
+      igniting: [left5, right3].map((there2, i) => there2 && of2(now, "igniting", BOTH2[i]) > 0.5)
     };
   }
   var FOOT3 = 226;
@@ -8863,8 +8880,8 @@ LBL`, x, y, left3),
   ];
   function navigationOf(now, memory) {
     const n = 1, lost = now.failHeading > 0.5 || !attitude(now, n), { nav, adf: adf2 } = memory.tuning;
-    const there = of2(now, "navThere", n) > 0.5, lives = works(now, "nav", n), heard = there && lives && of2(now, "hasNav", n) > 0.5;
-    const adfThere = of2(now, "adfThere", n) > 0.5, localizer2 = heard && of2(now, "localizer", n) > 0.5;
+    const there2 = there(now, "nav", n), heard = there2 && of2(now, "hasNav", n) > 0.5;
+    const adfThere = there(now, "adf", n), localizer2 = heard && of2(now, "localizer", n) > 0.5;
     const to = of2(now, "toFrom", n), khz = of2(now, "adf", n), mhz = of2(now, "nav", n);
     return {
       page: "navigation",
@@ -8872,17 +8889,17 @@ LBL`, x, y, left3),
       lost,
       heading: circle(now.heading + (works(now, "ahrsWrong", n) ? 0 : WRONG.heading)),
       foreign: { nav: nav.foreign, adf: adf2.foreign },
-      nav: there && mhz > 0 && mhz < 1e3 ? mhz.toFixed(2) : "---.--",
+      nav: there2 && mhz > 0 && mhz < 1e3 ? mhz.toFixed(2) : "---.--",
       adf: adfThere && khz >= 0 && khz < 1e4 ? khz.toFixed(1) : "---.-",
       course: circle(of2(now, "course", n)),
       localizer: localizer2,
       /** The way to each station. A localizer gives none. */
       vor: heard && !localizer2 && !lost ? circle(of2(now, "radial", n) + 180) : void 0,
-      beacon: !lost && adfThere && works(now, "adf", n) && of2(now, "adfSignal", n) > 0 ? circle(of2(now, "beacon", n)) : void 0,
+      beacon: !lost && adfThere && of2(now, "adfSignal", n) > 0 ? circle(of2(now, "beacon", n)) : void 0,
       aside: heard ? clamp(of2(now, "cdi", n) / 127, -1, 1) : void 0,
       slope: localizer2 && of2(now, "slope", n) > 0.5 ? clamp(of2(now, "gsi", n) / 119, -1, 1) : void 0,
       way: !heard || localizer2 ? "" : to > 0.5 && to < 1.5 ? "TO" : to > 1.5 && to < 2.5 ? "FR" : "",
-      dme: there && lives && works(now, "dme", n) && of2(now, "hasDme", n) > 0.5 ? clamp(of2(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
+      dme: there2 && works(now, "dme", n) && of2(now, "hasDme", n) > 0.5 ? clamp(of2(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
       marker: MARKERS2[Math.round(now.marker) - 1]
     };
   }
@@ -9273,7 +9290,7 @@ LBL`, x, y, left3),
     if (key === "R1") return swap(now, "nav", memory.radio("nav"));
     if (key === "1_2") {
       const box3 = cursor2.startsWith("adf") ? "adf" : /^(com|nav)/.test(cursor2) ? kind : "code";
-      if (box3 !== "code" || modeOf(now)) memory.cross[box3] = !memory.cross[box3];
+      if (box3 !== "code" || modeOf(now) || !answers(now, memory)) memory.cross[box3] = !memory.cross[box3];
     }
     if (key === "STO" && /^(com|nav)/.test(cursor2)) {
       const mhz = of2(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
@@ -9285,6 +9302,7 @@ LBL`, x, y, left3),
     const at = boxes.indexOf(cursor2);
     memory.cursor = boxes[(at + 1) % boxes.length];
     if (at < 0) return [];
+    if (key === "L4" && !answers(now, memory)) return [];
     if (key === "L4") return mode(modeOf(now) ? 0 : memory.mode);
     if (key === "L5") return absolute(memory.side, !(now.absolute > 0.5));
     if (key === "L6") return view(now, memory.side, 1);
@@ -9296,7 +9314,7 @@ LBL`, x, y, left3),
     const n = memory.radio("adf");
     if (key === "STO" && memory.cursor === "code") memory.code = now.code;
     if (key === "STO" && memory.cursor === "adf") memory.adf = of2(now, "adf", n);
-    if (key === "L3" && memory.code !== void 0) return code(memory.code);
+    if (key === "L3" && memory.code !== void 0 && answers(now, memory)) return code(memory.code);
     if (key === "R3" && memory.adf !== void 0) return adf(now, n, memory.adf);
     return [];
   }
@@ -9314,7 +9332,7 @@ LBL`, x, y, left3),
       return active(now, "nav", n, tuned(band2(now, "nav", n), of2(now, "nav", n), outer, inner));
     }
     if (memory.cursor === "adf") return adf(now, n, tunedAdf(of2(now, "adf", n), outer, inner));
-    return of2(now, "navThere", n) > 0.5 ? course4(n, circle(Math.round(of2(now, "course", n)) + outer * 10 + inner)) : [];
+    return there(now, "nav", n) ? course4(n, circle(Math.round(of2(now, "course", n)) + outer * 10 + inner)) : [];
   }
   function stored(key, now, memory, kind) {
     const list2 = memory.stored[kind], n = memory.radio(kind), place = ["L2", "L3", "L4", "R2", "R3", "R4"].indexOf(key);
@@ -9353,22 +9371,22 @@ LBL`, x, y, left3),
   };
   var plain = (words2) => words2.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8);
   function radio3(now, memory, kind) {
-    const n = memory.radio(kind), there = of2(now, `${kind}There`, n) > 0.5;
+    const n = memory.radio(kind), there2 = there(now, kind, n);
     const narrow = kind === "com" && of2(now, "spacing", n) > 0.5, next = of2(now, `${kind}Next`, n);
     const place = memory.place(kind, next), empty = memory.empty(kind);
     const held = kind === "nav" ? memory.dmeHeld : void 0;
     return {
       title: `${kind.toUpperCase()} ${n}`,
       cross: memory.cross[kind],
-      active: there ? written2(of2(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
-      preset: there ? written2(next, narrow) : narrow ? "---.---" : "---.--",
-      name: !there ? "" : held ? `DME H ${written2(held)}` : place >= 0 ? `MEMORY ${place + 1}` : `TEMP ${empty < 0 ? SLOTS : empty + 1}`,
+      active: there2 ? written2(of2(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
+      preset: there2 ? written2(next, narrow) : narrow ? "---.---" : "---.--",
+      name: !there2 ? "" : held ? `DME H ${written2(held)}` : place >= 0 ? `MEMORY ${place + 1}` : `TEMP ${empty < 0 ? SLOTS : empty + 1}`,
       squelch: kind === "com" && of2(now, "squelch", n) > 0.5
     };
   }
   function radiosOf(now, memory) {
     var _a, _b;
-    const n = memory.radio("adf"), mode2 = modeOf(now), { cursor: cursor2 } = memory;
+    const n = memory.radio("adf"), mode2 = modeOf(now), answer = answers(now, memory), { cursor: cursor2 } = memory;
     const box3 = (_b = (_a = /^(com|nav|adf)/.exec(cursor2)) == null ? void 0 : _a[0]) != null ? _b : "code";
     return {
       page: "radios",
@@ -9377,16 +9395,16 @@ LBL`, x, y, left3),
       cursor: cursor2,
       atc: {
         cross: memory.cross.code,
-        code: String(Math.min(7777, Math.max(0, Math.round(now.code)))).padStart(4, "0"),
-        mode: mode2 ? `${memory.radio("code")} ${MODES2[mode2]}` : MODES2[0],
-        ident: now.ident > 0.5,
+        ident: answer && now.ident > 0.5,
+        code: answer ? String(Math.min(7777, Math.max(0, Math.round(now.code)))).padStart(4, "0") : "----",
+        mode: !answer ? "" : mode2 ? `${memory.radio("code")} ${MODES2[mode2]}` : MODES2[0],
         flight: memory.flightShown ? plain(now.flight) : ""
       },
       adf: {
         title: `ADF ${n}`,
         cross: memory.cross.adf,
         mode: ADF_MODES[memory.adfMode],
-        active: of2(now, "adfThere", n) > 0.5 && of2(now, "adf", n) < 1e4 ? of2(now, "adf", n).toFixed(1) : "---.-"
+        active: there(now, "adf", n) && of2(now, "adf", n) < 1e4 ? of2(now, "adf", n).toFixed(1) : "---.-"
       },
       tcas: memory.trafficShown ? {
         altitude: now.absolute > 0.5 ? "FL" : "REL",
@@ -9420,9 +9438,9 @@ LBL`, x, y, left3),
         boxed: slot === memory.slot
       };
     });
-    const there = of2(now, `${kind}There`, n) > 0.5;
+    const there2 = there(now, kind, n);
     return [
-      { key: "L1", words: "", value: there ? written2(of2(now, kind, n), narrow) : "---.--", size: 36, colour: "white" },
+      { key: "L1", words: "", value: there2 ? written2(of2(now, kind, n), narrow) : "---.--", size: 36, colour: "white" },
       ...kind === "com" ? [{ key: "R1", words: "BANDWIDTH\nSELECT" }] : [],
       ...places,
       { key: "L5", words: "MORE" },
@@ -9482,6 +9500,10 @@ LBL`, x, y, left3),
       power: [side2 === 2 ? "BUS_2:REAR_U1 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
       start: () => new Memory(side2 === 2 ? 2 : 1),
       step(now, memory, seconds) {
+        if (failed(now.broken)) {
+          Object.assign(memory, new Memory(memory.side));
+          return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0, send: [] });
+        }
         const send = hands(now, memory, seconds);
         return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0.15 + 0.85 * memory.light / 100, send });
       },

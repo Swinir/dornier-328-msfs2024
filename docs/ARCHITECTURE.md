@@ -233,9 +233,10 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/smoke.rs` | Smoke and fire in the lavatory and the baggage compartment, their detectors, and the air that clears them. |
 | `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries; the button TRIM TEST. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
+| `systems/core/src/radios.rs` | Which radios and audio panels work, by bus, breaker, failure and the button COM 1 HOT. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -259,7 +260,7 @@ handbook's drills through the whole module, a file for each chapter: a part fail
 cure it or make it safe.
 
 The sim keeps a small electrical system of its own in `systems.cfg`, with one bus, for what it must know itself: its
-lights, its starters and its electric fuel pumps.
+lights, its starters, its electric fuel pumps and its radios.
 
 Each of the 224 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Rows S and T hang
 behind the inverters (`Line::Inverter`), which take more the more hangs on them. Those of the inverters, of the
@@ -277,6 +278,21 @@ as it is (`avionics/src/kit/limiter.ts`), and a wiper stops
 For the lights that shine on something the module opens their line in the sim's own electrics with the event
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
 module does not run, the sim's circuit feeds them all.
+
+### The radios
+
+The frequencies are the sim's, and so are the signals. Which radio works is ours: `systems/core/src/radios.rs` has the
+bus, the breaker and the failure of each, and `systems/sim/src/radios.rs` opens the line of a dead one in `systems.cfg`.
+The screens ask the same buses, breakers and failures by themselves (`avionics/src/kit/health.ts`), so a radio
+management unit shows dashes and the EICAS its INOP line also if the sim should go on feeding a radio. The sim has one
+transponder, which works while either of the two units does.
+
+COM 1 hangs on a small bus of its own, for it has two ways to live: line 32 from the main bus, and line 41 from a source
+that stands for battery 2, closed while it lives by the button COM 1 HOT alone. The button also feeds the clearance
+delivery head and the first officer's audio panel, and drains battery 2 in a dark aircraft. Its word HOT has a supply of
+its own, `L:DO328_POWER_COM1_HOT`: the dimmer, or battery 2.
+
+Failures: `COM_1`, `NAV_1`, `ADF_1`, `DME_1`, `ATC_1`, `RMU_1`, `AUDIO_1`, and the same with 2.
 
 ### The crew warnings
 
@@ -543,7 +559,8 @@ while they do not run. Supplies and failures are many and seldom change, so `sim
 failure of each: air data computers, attitude units, radio altimeters, the channels of the data acquisition units, the
 symbol generators and warning computers in the two avionics computers, display controllers, radios. The sim has one set
 of values, so `pfd/sensed.ts` and `mfd/sensed.ts` give each side those of the units that its reversion knobs choose,
-with what is gone taken away. Only the screens know these failures; the autopilot and the stick shaker do not.
+with what is gone taken away. Only the screens know these failures, but for those of the radios; the autopilot and the
+stick shaker do not.
 
 | What is gone | What shows it |
 |---|---|
@@ -552,6 +569,8 @@ with what is gone taken away. Only the screens know these failures; the autopilo
 | A symbol generator or its avionics computer | A red X over the whole of its screens, the EICAS screen too for the first. |
 | A channel of a data acquisition unit | Amber dashes for its engine until the DAU knob takes the other channel; both units: no messages, trims, flaps or cabin, and an amber X on the MFD's system pages (estimate). |
 | The warning computer in use | An amber X in the message window. |
+| A radio | Dashes for its frequencies, and its keys and knobs do nothing. |
+| A radio management unit | It is dark and its keys are dead; the 1/2 key of the other one tunes its radios. |
 | Both display controllers | Dashes for all that is chosen there; the EICAS menu keeps its last choices. |
 
 **The comparison monitor**: `L:DO328_FAIL_ADC_WRONG_1` and its like let a unit answer wrongly, by an offset a little

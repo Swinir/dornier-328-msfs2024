@@ -230,6 +230,17 @@ class Systems(unittest.TestCase):
         for line, part in named:
             self.assertEqual(config.hashmap("ELECTRICAL", "line." + line)["Connection"], "MainBus," + part)
 
+    def test_the_lines_of_the_radios_are_those_of_systems_cfg(self):
+        config = cfg.read(build_systems.MODULE.parents[1] / "config/systems.cfg")
+        code = (ROOT / "systems/sim/src/radios.rs").read_text(encoding="utf-8")
+        named = re.findall(r'^    \((\d+), "([\w,]+)"', code, re.M)
+        ends = {end.split(",")[1] for _, end in named}
+        self.assertGreaterEqual(ends, {"Com1Bus", "Com2", "Nav1", "Nav2", "Transponder", "Marker"})
+        for line, end in named:
+            self.assertEqual(config.hashmap("ELECTRICAL", "line." + line)["Connection"], end)
+        source = re.search(r"const HOT_SOURCE: u32 = (\d+);", code).group(1)
+        self.assertEqual(config.hashmap("ELECTRICAL", "generator." + source)["Name"], "HotSource")
+
     def test_the_sim_s_own_unit_can_follow_ours(self):
         """An auxiliary power unit takes its events only with this section and a circuit of this type."""
         config = cfg.read(build_systems.MODULE.parents[1] / "config/systems.cfg")

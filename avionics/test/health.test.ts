@@ -74,9 +74,9 @@ test("radio heights may differ by 10 ft and an eighth of their mean", () => {
 test("every failure that is asked for is one that the systems know", () => {
   const known = readFileSync(new URL("../../systems/core/src/faults.rs", import.meta.url), "utf8");
   const asked = Object.values(units("adc", "ahrs", "iac", "sg", "fwc", "dauA", "dauB", "control", "radar", "adcWrong",
-    "ahrsWrong", "radarWrong", "navWrong", "engineApart", "fuelApart") as Record<string, readonly [string, string]>)
+    "ahrsWrong", "radarWrong", "navWrong", "engineApart", "fuelApart", "com", "nav", "dme", "adf", "atc", "rmu") as Record<string, readonly [string, string]>)
     .map(one => one[0]).filter(name => name.startsWith("L:"));
-  assert.equal(asked.length, 30);
+  assert.equal(asked.length, 42);
   for (const name of [...asked, "L:DO328_FAIL_DAU_DIFF_TRIM", "L:DO328_FAIL_REV_CTRL"]) {
     assert.ok(known.includes(`"${name.replace("L:DO328_FAIL_", "")}"`), name);
   }

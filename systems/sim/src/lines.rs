@@ -32,29 +32,48 @@ const LIGHTS: [(u32, &str, Ways); 13] = [
 ];
 
 /// Steps to wait for the simulator to do what it was told, before it is told again.
-const PATIENCE: u32 = 20;
+pub const PATIENCE: u32 = 20;
 
-/// Whether the simulator has each line closed, and how long to wait yet.
-pub struct Lines([(Option<Given>, u32); LIGHTS.len()]);
+/// A line of the simulator's that we open and close: whether it is closed, and how long to wait yet.
+pub struct Switched {
+    line: u32,
+    closed: Option<Given>,
+    wait: u32,
+}
+
+impl Switched {
+    /// Finds it by its number in `systems.cfg`.
+    pub fn new(vars: &mut impl Vars, line: u32) -> Self {
+        Switched { line, closed: vars.given("LINE CONNECTION ON", "bool", Some(line)), wait: 0 }
+    }
+
+    /// Tells the simulator if the line is not as it should be.
+    pub fn send(&mut self, vars: &mut impl Vars, wanted: bool, steps: u32) {
+        let Some(closed) = self.closed else { return };
+        self.wait = self.wait.saturating_sub(steps);
+        if self.wait == 0 && wanted != (vars.given_value(closed) > 0.5) {
+            vars.connect(self.line, wanted);
+            self.wait = PATIENCE;
+        }
+    }
+}
+
+/// The lines of the lights.
+pub struct Lines([Switched; LIGHTS.len()]);
 
 impl Lines {
     /// Finds them.
     pub fn new(vars: &mut impl Vars) -> Self {
-        Lines(LIGHTS.map(|(line, ..)| (vars.given("LINE CONNECTION ON", "bool", Some(line)), 0)))
+        Lines(LIGHTS.map(|(line, ..)| Switched::new(vars, line)))
     }
 
     /// Opens and closes those that are not as they should be.
     pub fn send(&mut self, vars: &mut impl Vars, now: &Electrics, pulled: &Pulled, steps: u32) {
-        for ((line, _, ways), (closed, wait)) in LIGHTS.into_iter().zip(&mut self.0) {
-            let Some(closed) = *closed else { continue };
-            *wait = wait.saturating_sub(steps);
+        for ((_, _, ways), line) in LIGHTS.into_iter().zip(&mut self.0) {
             let fed = ways
                 .iter()
                 .any(|&(bus, breakers)| now.at(bus) >= LEAST && !breakers.iter().any(|breaker| pulled.has(breaker)));
-            if *wait == 0 && fed != (vars.given_value(closed) > 0.5) {
-                vars.connect(line, fed);
-                *wait = PATIENCE;
-            }
+            line.send(vars, fed, steps);
         }
     }
 }

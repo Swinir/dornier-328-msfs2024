@@ -37,6 +37,13 @@ test("two decimals, the third one cut off, and dashes for no frequency", () => {
   assert.equal(step({ nav: 0 }).nav, "---.--");
 });
 
+test("a radio that has failed or has no power has dashes and is not tuned", () => {
+  const step = start();
+  assert.deepEqual([step({ comFail1: 1 }).com, step({ comFail1: 1 }).nav, step({ navFed1: 0 }).nav],
+    ["---.--", "113.50", "---.--"]);
+  assert.deepEqual(step({ comFail1: 1, outer: 1 }).send, []);
+});
+
 test("an eight has seven bars and a point one spot", () => {
   const { pen, calls } = fake(), how = { wide: 30, high: 60, pitch: 60, thick: 6 };
   figures(pen, "8.1 -", 0, 0, how);

@@ -5,7 +5,7 @@ import type { Orders } from "../kit/display.ts";
 import { circle, clamp } from "../kit/numbers.ts";
 import { type Field, Memory, type Page, SLOTS } from "./rmu_memory.ts";
 import * as send from "./rmu_send.ts";
-import { type Key, type Now, of } from "./rmu_sources.ts";
+import { type Key, type Now, of, there } from "./rmu_sources.ts";
 import { tuned, tunedAdf } from "./rmu_tuning.ts";
 import { dark } from "./rmu_watch.ts";
 
@@ -122,7 +122,7 @@ function radios(key: Key, now: Now, memory: Memory): Order[] {
   if (key === "R1") return send.swap(now, "nav", memory.radio("nav"));
   if (key === "1_2") {
     const box = cursor.startsWith("adf") ? "adf" : /^(com|nav)/.test(cursor) ? kind : "code";
-    if (box !== "code" || send.modeOf(now)) memory.cross[box] = !memory.cross[box];
+    if (box !== "code" || send.modeOf(now) || !send.answers(now, memory)) memory.cross[box] = !memory.cross[box];
   }
   if (key === "STO" && /^(com|nav)/.test(cursor)) {
     const mhz = of(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
@@ -134,6 +134,7 @@ function radios(key: Key, now: Now, memory: Memory): Order[] {
   const at = boxes.indexOf(cursor);
   memory.cursor = boxes[(at + 1) % boxes.length];
   if (at < 0) return [];
+  if (key === "L4" && !send.answers(now, memory)) return [];
   if (key === "L4") return send.mode(send.modeOf(now) ? 0 : memory.mode);
   if (key === "L5") return send.absolute(memory.side, !(now.absolute > 0.5));
   if (key === "L6") return send.view(now, memory.side, 1);
@@ -147,7 +148,7 @@ function hold(key: Key, now: Now, memory: Memory): Order[] {
   const n = memory.radio("adf");
   if (key === "STO" && memory.cursor === "code") memory.code = now.code;
   if (key === "STO" && memory.cursor === "adf") memory.adf = of(now, "adf", n);
-  if (key === "L3" && memory.code !== undefined) return send.code(memory.code);
+  if (key === "L3" && memory.code !== undefined && send.answers(now, memory)) return send.code(memory.code);
   if (key === "R3" && memory.adf !== undefined) return send.adf(now, n, memory.adf);
   return [];
 }
@@ -166,7 +167,7 @@ function knobs(now: Now, memory: Memory, outer: number, inner: number): Order[] 
     return send.active(now, "nav", n, tuned(send.band(now, "nav", n), of(now, "nav", n), outer, inner));
   }
   if (memory.cursor === "adf") return send.adf(now, n, tunedAdf(of(now, "adf", n), outer, inner));
-  return of(now, "navThere", n) > 0.5
+  return there(now, "nav", n)
     ? send.course(n, circle(Math.round(of(now, "course", n)) + outer * 10 + inner)) : [];
 }
 
