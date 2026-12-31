@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { choices } from "../src/mfd/choices.ts";
 import { beyond, course, project } from "../src/kit/geo.ts";
 import { ARC, PLAN, ROSE } from "../src/mfd/layout.ts";
-import { ahead, levelOff, map, profile } from "../src/mfd/map.ts";
+import { ahead, levelOff, map, onWay, profile } from "../src/mfd/map.ts";
 import { MENUS } from "../src/mfd/menu.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { lasting } from "../src/mfd/nav.ts";
@@ -174,4 +174,19 @@ test("a plan that the simulator's GPS does not fly: the leg nearest to the aircr
     trueHeading: 0 }).fixes[1].ident, "HOME");
   // a name of the simulator's own that is not in the route leaves the route on the map
   assert.equal(ahead({ ...SAMPLES.map, wpId: "TIMEVERT" }).fixes.length > 2, true);
+});
+
+test("the ends of climb and descent lie on the legs, a holding pattern at its place", () => {
+  const route = [0, 1, 2].map(lat => ({ ident: `P${lat}`, lat, lon: 0 }));
+  const now = { ...SAMPLES.map, route, wpId: "P1", lat: 0.5, lon: 0, wpDistance: 30, toc: 12, tod: 45 };
+  const at = (far: number) => onWay(now, route, 1, far);
+  near(at(12)!.lat, 0.7, 1e-6);
+  near(at(45)!.lat, 1.25, 1e-6);
+  assert.deepEqual([at(0), at(91)], [undefined, undefined]);
+  assert.deepEqual(map(now, choices(), true).ends.map(one => one.name), ["TOC", "TOD"]);
+  assert.deepEqual(map({ ...now, toc: 0, tod: 0 }, choices(), true).ends, []);
+  const hold = { course: 0, turn: "R" as const, miles: 4 }, drawn = map({ ...now, route: [route[0], { ...route[1], hold },
+    route[2]] }, choices(), true);
+  assert.equal(drawn.holds.length, 1);
+  near(drawn.holds[0][0][0], drawn.line[1][0], 1e-6);
 });

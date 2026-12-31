@@ -768,6 +768,7 @@ The other screens read the plan as plain numbers, with names packed into them by
 | `L:DO328_FMS_LEADS` | 1 in the third case above: the values below stand for those of the sim's GPS. |
 | `L:DO328_FMS_COUNT`, `L:DO328_FMS_ACTIVE` | How many places are told, 16 at most, and which is flown to. The first one is behind the aircraft. |
 | `L:DO328_FMS_NAME_n`, `_LAT_n`, `_LON_n`, `_FEET_n`, `_LIMIT_n`, `_GAP_n`, `_HOLD_n` | Place n from 0: name, degrees, height and its kind (1 at, 2 above, 3 below), 1 when no leg leads there; tenths of a mile times 1000 plus the true course of a holding pattern, negative for left turns. |
+| `L:DO328_FMS_TOC`, `_TOD` | Miles along the plan to the end of the climb and the start of the descent, 0 for none; the maps mark both. |
 | `L:DO328_FMS_NEXT`, `_PREV`, `_NEXT_LAT`, `_NEXT_LON`, `_NEXT_FEET` | The active place and the one before it. |
 | `L:DO328_FMS_DIST`, `_ETE`, `_DTK`, `_BRG`, `_XTK`, `_CDI` | Miles, seconds, magnetic track and bearing, miles to the right of the leg, needle from -127 to 127. |
 | `L:DO328_FMS_CURSOR`, `_CURSOR_LAT`, `_CURSOR_LON` | From a display: the key `XFER` counts up and gives the place under the cursor, which the unit writes into its scratch pad (that it goes there is an estimate). |

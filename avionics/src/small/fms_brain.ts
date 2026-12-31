@@ -12,6 +12,7 @@ import { fromFixes, fromRoute, toRoute, useful } from "./fms_load.ts";
 import type { Hold } from "../kit/holds.ts";
 import { Holds } from "./fms_hold.ts";
 import type { Said } from "./fms_page.ts";
+import { placesOf as milesOn } from "./fms_plan.ts";
 import { Perf } from "./fms_perf.ts";
 import { caught, closed, divert, insert, limit, open, remove, setDestination, setOrigin, shown } from "./fms_route.ts";
 import { Sender } from "./fms_send.ts";
@@ -48,6 +49,8 @@ export class Brain {
   wanted = "";
   readonly offset = new Offset();
   readonly holds = new Holds();
+  private marked: readonly [number, number] = [0, 0];
+  private since = 1;                                        // seconds
   /** An entry is being looked up. */
   busy = false;
   /** The pilot has typed something into this plan: the tablet's route does not replace it by itself any more. */
@@ -282,6 +285,24 @@ export class Brain {
       height: 0 };
   }
 
+  /** Miles to the end of the climb and to the start of the descent, which goes down to the landing elevation of the
+   * pressure panel at the angle of PERF INIT. `now` as the pages have it. */
+  ends(now: Now): { top?: number; start?: number } {
+    const { altitude, climb, speed, wanted } = now, start = this.perf.descent(now, milesOn(now),
+      leg => ["arrival", "approach"].includes(this.plan.legs[leg]?.part));
+    return { start, ...(climb > 200 && wanted > altitude + 100 && { top: (wanted - altitude) / climb / 60 * speed }) };
+  }
+
+  /** The same for the maps: 0 for none. */
+  private marks(now: Now, seconds: number): readonly [number, number] {
+    this.since += seconds;
+    if (this.since < 1) return this.marked;
+    this.since = 0;
+    const { top = 0, start = 0 } = this.found && this.flying ? this.ends(this.seen(now)) : {};
+    const told = (miles: number) => miles > 0 && miles < this.found!.rest ? Math.round(miles * 10) / 10 : 0;
+    return this.marked = [top && told(top), start && told(start)];
+  }
+
   /** Called at every picture, and while the screen is dark. `messages` lights the lamp. */
   follow(now: Now, seconds: number, messages: boolean): Orders {
     this.now = now;
@@ -301,7 +322,7 @@ export class Brain {
       this.found = this.steered(now);
     }
     this.perf.follow(now, this.found?.rest);
-    return this.sender.orders(this.found, this.leads, messages, this.offset.miles);
+    return this.sender.orders(this.found, this.leads, messages, this.offset.miles, this.marks(now, seconds));
   }
 
   private steered(now: Now): Steer | undefined {

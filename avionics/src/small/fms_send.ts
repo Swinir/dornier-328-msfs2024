@@ -1,6 +1,6 @@
 /** What the unit tells the other screens: kit/flown.ts has the names. A variable is sent when its value changes. */
 import type { Orders } from "../kit/display.ts";
-import { ACTIVE, COUNT, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName } from "../kit/flown.ts";
+import { ACTIVE, COUNT, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName, START, TOP } from "../kit/flown.ts";
 import { packHold } from "../kit/holds.ts";
 import type { Steer } from "./fms_steer.ts";
 
@@ -12,8 +12,8 @@ export class Sender {
   private told = "";
 
   /** `leads`: the unit follows the legs itself. `messages`: the lamp MSG, AOM volume 2, PDF page 925. */
-  orders(found: Steer | undefined, leads: boolean, messages: boolean, offset = 0): Orders {
-    const values: [string, number][] = [[LAMP, messages ? 1 : 0], [BESIDE, offset ? 1 : 0]];
+  orders(found: Steer | undefined, leads: boolean, messages: boolean, offset = 0, [top, start] = [0, 0] as readonly [number, number]): Orders {
+    const values: [string, number][] = [[LAMP, messages ? 1 : 0], [BESIDE, offset ? 1 : 0], [TOP, top], [START, start]];
     if (!found) values.push([PLAN, 0], [LEADS, 0]);
     else this.plan(found, leads, values);
     const fresh = values.filter(([name, value]) => this.sent.get(name) !== value);

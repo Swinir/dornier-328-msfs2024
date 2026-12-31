@@ -3517,6 +3517,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var LEADS = "L:DO328_FMS_LEADS";
   var COUNT = "L:DO328_FMS_COUNT";
   var ACTIVE = "L:DO328_FMS_ACTIVE";
+  var TOP2 = "L:DO328_FMS_TOC";
+  var START = "L:DO328_FMS_TOD";
   var CURSOR = { count: "L:DO328_FMS_CURSOR", lat: "L:DO328_FMS_CURSOR_LAT", lon: "L:DO328_FMS_CURSOR_LON" };
   var PLACES = 16;
   var LIMITS3 = [void 0, "at", "above", "below"];
@@ -3705,6 +3707,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     route: ["GET_FLIGHTPLAN", "route"],
     wpIndex: ["GPS FLIGHT PLAN WP INDEX", "number"],
     handed: [CURSOR.count, "number"],
+    toc: [TOP2, "number"],
+    tod: [START, "number"],
     wpId: ["GPS WP NEXT ID", "string"],
     wpLat: ["GPS WP NEXT LAT", "degrees"],
     wpLon: ["GPS WP NEXT LON", "degrees"],
@@ -4094,6 +4098,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       points,
       line: places,
       gaps: fixes.map((fix, i) => fix.gap ? i : 0).filter(Boolean),
+      ends: [["TOC", now.toc], ["TOD", now.tod]].map(([name, far2]) => ({ name, at: onWay(
+        now,
+        fixes,
+        active2,
+        far2
+      ) })).filter((one) => one.at).map(({ name, at }) => {
+        const [x2, y2] = project(drawn, at);
+        return { x: x2, y: y2, name };
+      }),
       holds: fixes.filter((fix) => fix.hold).map((fix) => racetrack(fix, fix.hold, fix.feet || now.altitude).map((spot3) => project(drawn, spot3))),
       cursor: spot2 && project(drawn, spot2),
       aircraft: { x, y, turn: plan2 ? now.trueHeading : 0 },
@@ -4103,6 +4116,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       traffic: traffic ? RING * drawn.scale : 0,
       others: traffic && !on2(now.failHeading) ? others(now, drawn) : []
     };
+  }
+  function onWay({ wpDistance }, fixes, active2, far2) {
+    let left5 = far2 - wpDistance;
+    for (let i = Math.max(1, active2); far2 > 0 && i < fixes.length; i++) {
+      const back = course(fixes[i], fixes[i - 1]);
+      if (i > active2) left5 -= back.distance;
+      if (left5 <= 0) return beyond(fixes[i], back.bearing, -left5);
+    }
+    return void 0;
   }
   var spotOf = (now, { bearing: bearing3, distance: distance2 }) => beyond(now, bearing3 - now.heading + now.trueHeading, distance2);
   function levelOff(now) {
@@ -4560,7 +4582,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   // src/mfd/draw_menu.ts
   var SIZE2 = 16;
   var NARROW = 0.9;
-  var TOP2 = 830;
+  var TOP3 = 830;
   var ROW3 = 24;
   var long = (words2) => Pen.long(words2, SIZE2, NARROW);
   function label(pen, { x, words: words2, mark: mark2, full, colour }, first) {
@@ -4592,7 +4614,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       pen.line([[middle + half2, 811], [to, 811]], { width: 2 });
       pen.text(words2, middle, 811, { size: SIZE2, narrow: NARROW });
     }
-    for (const one of labels) label(pen, one, heads.length ? TOP2 + 10 : TOP2);
+    for (const one of labels) label(pen, one, heads.length ? TOP3 + 10 : TOP3);
     pen.text(knob, Math.min(KNOB2, RIGHT2 + 5 - long(knob) / 2), 808, { size: SIZE2, narrow: NARROW });
   }
 
@@ -4748,12 +4770,16 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       [x - near, y - near]
     ], { colour, fill: "black", width: 2 });
   }
-  function plan(pen, { line: line2, gaps, points, holds = [] }) {
+  function plan(pen, { line: line2, gaps, points, holds = [], ends = [] }) {
     const cuts = [0, ...gaps, line2.length];
     cuts.slice(1).forEach((end, i) => {
       if (end - cuts[i] > 1) pen.line(line2.slice(cuts[i], end), { width: 2, colour: "magenta" });
     });
     for (const way2 of holds) pen.line(way2, { width: 2, colour: "magenta" });
+    for (const { x, y, name } of ends) {
+      pen.arc(x, y, 6, 0, 360, { colour: "magenta", fill: "black", width: 2 });
+      pen.text(name, x - 14, y - 3, { size: 17, align: "right", colour: "magenta", narrow: 0.95 });
+    }
     for (const { x, y, ident, colour } of points) {
       star(pen, x, y, colour);
       pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });
@@ -5208,6 +5234,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       { ident: "BEVAN", lat: 49.32, lon: 7.4 }
     ],
     handed: 0,
+    toc: 0,
+    tod: 0,
     wpIndex: 1,
     wpId: "ALBEN",
     wpLat: 48.12,
@@ -5998,7 +6026,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var FLAPS = [0, 12, 20, 32];
   var DEGREE = 4.4;
   var HINGE = 617;
-  var START = 4;
+  var START2 = 4;
   var STOP = 30;
   var SPOILER = 68;
   var block = (x, wide, hinge, up, colour = "cyan") => box(x, Math.min(hinge, hinge - up), wide, Math.abs(up), { colour, fill: colour, width: 1 });
@@ -6061,7 +6089,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   function flaps2(now) {
     const angles = pair2(now, "flap"), wanted = FLAPS[clamp(Math.round(now.lever), 0, 3)];
     const colours = angles.map((angle2) => Math.abs(angle2 - wanted) < 1 ? "cyan" : "amber");
-    const spoiler = (up) => clamp((up * STOP / 100 - START) / (STOP - START), 0, 1) * SPOILER;
+    const spoiler = (up) => clamp((up * STOP / 100 - START2) / (STOP - START2), 0, 1) * SPOILER;
     const [left5, right3] = told(now) ? pair2(now, "spoiler").map((up) => up / 100 * SPOILER) : [spoiler(-now.aileron1), spoiler(now.aileron2)];
     const y = (angle2) => HINGE + angle2 * DEGREE;
     return [
@@ -6547,18 +6575,18 @@ LBL`, x, y, left3),
 
   // src/mfd/second.ts
   var X4 = 365;
-  var TOP3 = 130;
+  var TOP4 = 130;
   var ROW5 = 27;
   function second(now) {
     const works2 = warner(now, 2), rows = works2 ? unpacked([now.second1, now.second2, now.second3]) : [];
-    const wide = 270, high2 = 44 + SECOND * ROW5, left5 = X4 - wide / 2, foot2 = TOP3 + high2;
+    const wide = 270, high2 = 44 + SECOND * ROW5, left5 = X4 - wide / 2, foot2 = TOP4 + high2;
     return [
-      box(left5, TOP3, wide, high2, { fill: "black", width: 2 }),
-      words("FWC2 MSG", X4, TOP3 + 18),
-      rows.map(({ text: text2, colour }, i) => words(text2, X4, TOP3 + 46 + i * ROW5, { colour })),
+      box(left5, TOP4, wide, high2, { fill: "black", width: 2 }),
+      words("FWC2 MSG", X4, TOP4 + 18),
+      rows.map(({ text: text2, colour }, i) => words(text2, X4, TOP4 + 46 + i * ROW5, { colour })),
       !works2 && [
-        line([[left5, TOP3], [left5 + wide, foot2]], { colour: "amber" }),
-        line([[left5, foot2], [left5 + wide, TOP3]], { colour: "amber" })
+        line([[left5, TOP4], [left5 + wide, foot2]], { colour: "amber" }),
+        line([[left5, foot2], [left5 + wide, TOP4]], { colour: "amber" })
       ]
     ];
   }
@@ -8901,7 +8929,7 @@ LBL`, x, y, left3),
 
   // src/kit/facilities.ts
   var PROCEDURES = 7;
-  var START2 = 2;
+  var START3 = 2;
   var COME = 6;
   var keyOf = (icao2) => [icao2 == null ? void 0 : icao2.type, (icao2 == null ? void 0 : icao2.type) === "A" ? "" : icao2 == null ? void 0 : icao2.region, icao2 == null ? void 0 : icao2.airport, icao2 == null ? void 0 : icao2.ident].map((one) => String(one != null ? one : "").trim()).join("|");
   var Facilities = class {
@@ -8946,7 +8974,7 @@ LBL`, x, y, left3),
         };
         listener2.on("SendAirport", heard);
         listener2.on("SendIntersection", heard);
-        await new Promise((done) => setTimeout(done, START2 * this.unit));
+        await new Promise((done) => setTimeout(done, START3 * this.unit));
         return listener2;
       } catch (wrong2) {
         this.ready = void 0;
@@ -9818,8 +9846,8 @@ LBL`, x, y, left3),
     };
   }
   var FOOT3 = 226;
-  var TOP4 = 66;
-  var high = (value3) => FOOT3 - (FOOT3 - TOP4) * value3 / 120;
+  var TOP5 = 66;
+  var high = (value3) => FOOT3 - (FOOT3 - TOP5) * value3 / 120;
   function drawEngines2(pen, picture) {
     const { sheet, rows, torque: torque2, known, torqueColours, message, igniting, cautions } = picture, size = 27, narrow = 0.88;
     const start = sheet === 1 ? 282 : 78;
@@ -9833,7 +9861,7 @@ LBL`, x, y, left3),
       torque2.forEach((value3, i) => {
         const x = i ? 412 : 72, way2 = i ? 1 : -1, edge = i ? x + 20 : x;
         pen.box(x, high(100), 20, FOOT3 - high(100), { fill: "green", bare: true });
-        pen.box(x, TOP4, 20, high(100) - TOP4 - 3, { fill: "red", bare: true });
+        pen.box(x, TOP5, 20, high(100) - TOP5 - 3, { fill: "red", bare: true });
         const y = high(value3);
         if (known[i]) pen.shape(
           [[edge + way2 * 4, y], [edge + way2 * 30, y - 11], [edge + way2 * 30, y + 11]],
@@ -9998,7 +10026,7 @@ LBL`, x, y, left3),
   var LEFT5 = 20;
   var MIDDLE4 = 252;
   var RIGHT4 = 484;
-  var TOP5 = 30;
+  var TOP6 = 30;
   var SECOND2 = 284;
   var THIRD = 474;
   var FOOT4 = 654;
@@ -10018,11 +10046,11 @@ LBL`, x, y, left3),
   };
   function drawRadios(pen, picture) {
     const { com, nav, atc, adf: adf2, tcas, test: test2, cursor: cursor2 } = picture;
-    pen.box(LEFT5, TOP5, RIGHT4 - LEFT5, FOOT4 - TOP5, { width: 4 });
-    pen.line([[MIDDLE4, TOP5], [MIDDLE4, FOOT4]], { width: 4 });
+    pen.box(LEFT5, TOP6, RIGHT4 - LEFT5, FOOT4 - TOP6, { width: 4 });
+    pen.line([[MIDDLE4, TOP6], [MIDDLE4, FOOT4]], { width: 4 });
     for (const y2 of [SECOND2, THIRD]) pen.line([[LEFT5, y2], [RIGHT4, y2]], { width: 4 });
-    title(pen, LEFT5, TOP5, com.title, com.cross);
-    title(pen, MIDDLE4, TOP5, nav.title, nav.cross);
+    title(pen, LEFT5, TOP6, com.title, com.cross);
+    title(pen, MIDDLE4, TOP6, nav.title, nav.cross);
     title(pen, LEFT5, SECOND2, "ATC/TCAS", atc.cross);
     title(pen, MIDDLE4, SECOND2, adf2.title, adf2.cross);
     if (tcas) title(pen, LEFT5, THIRD, "TCAS DSPY 1", false);

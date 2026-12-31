@@ -38,13 +38,18 @@ export function star(pen: Pen, x: number, y: number, colour: Colour, size = 11):
 
 /** The legs in magenta, as all that comes from the flight management, PDF pages 556 and 569; the waypoints white but
  * for the active one, page 558. */
-export function plan(pen: Pen, { line, gaps, points, holds = [] }: Pick<MapPicture, "line" | "gaps" | "points">
-  & Partial<Pick<MapPicture, "holds">>): void {
+export function plan(pen: Pen, { line, gaps, points, holds = [], ends = [] }: Pick<MapPicture, "line" | "gaps" | "points">
+  & Partial<Pick<MapPicture, "holds" | "ends">>): void {
   const cuts = [0, ...gaps, line.length];
   cuts.slice(1).forEach((end, i) => {
     if (end - cuts[i] > 1) pen.line(line.slice(cuts[i], end), { width: 2, colour: "magenta" });
   });
   for (const way of holds) pen.line(way, { width: 2, colour: "magenta" });
+  // named in the list of the plan's symbols, PDF page 566; how they look is an estimate
+  for (const { x, y, name } of ends) {
+    pen.arc(x, y, 6, 0, 360, { colour: "magenta", fill: "black", width: 2 });
+    pen.text(name, x - 14, y - 3, { size: 17, align: "right", colour: "magenta", narrow: 0.95 });
+  }
   for (const { x, y, ident, colour } of points) {
     star(pen, x, y, colour);
     pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });

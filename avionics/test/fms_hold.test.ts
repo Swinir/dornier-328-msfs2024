@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { beyond, course } from "../src/kit/geo.ts";
 import { packHold, racetrack, unpackHold } from "../src/kit/holds.ts";
-import { placeName } from "../src/kit/flown.ts";
+import { placeName, START, TOP } from "../src/kit/flown.ts";
 import { between } from "../src/kit/numbers.ts";
 import { GROUND, world } from "./fms_world.ts";
 
@@ -124,4 +124,21 @@ test("the map gets the pattern, and draws it on the side of its turns", async ()
   const miles = way.slice(1).reduce((sum, one, i) => sum + course(way[i], one).distance, 0);
   assert.ok(Math.abs(miles - (8 + 2 * Math.PI * 250 / (60 * Math.PI))) < 0.1, String(miles));
   assert.ok(racetrack(at, { course: 0, turn: "L", miles: 4 }, 5000).every(one => one.lon <= 8 + 1e-6));
+});
+
+test("the maps get the ends of the climb and of the descent", async () => {
+  const unit = world({ ...GROUND, altitude: 5000, landing: 1000, climb: 0, wanted: 5000 });
+  await unit.step();
+  await unit.type(ROUTE);
+  assert.deepEqual([unit.sent(TOP), unit.sent(START)], [0, 0], "not on the ground");
+  const { at } = unit.brain.plan.legs[0];
+  unit.now({ ...at, ground: 0, speed: 180, climb: 1000, wanted: 9000 });
+  await unit.step({}, 1);
+  await unit.step({}, 1);
+  const { rest } = unit.brain.found!;
+  assert.equal(unit.sent(TOP), 12, "4,000 feet at 1,000 a minute and three miles a minute");
+  assert.ok(Math.abs(unit.sent(START)! - (rest - 8000 / 318.4)) < 0.2, `${unit.sent(START)} of ${rest}`);
+  unit.now({ climb: 0, wanted: 9000 });
+  await unit.step({}, 1);
+  assert.equal(unit.sent(TOP), 0);
 });

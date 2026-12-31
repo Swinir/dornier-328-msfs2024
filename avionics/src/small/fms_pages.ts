@@ -43,13 +43,11 @@ function progress1(now: Now, { perf }: Brain, tuned: Tuned): Page {
 }
 
 /** The second page: what is selected, the ends of the climb and of the descent, fuel and weight. */
-function progress2(now: Now, { perf, plan }: Brain): Page {
-  const page = new Page("PROGRESS", 2, 3), { altitude, climb, speed, wanted, wantedSpeed } = now;
+function progress2(now: Now, brain: Brain): Page {
+  const page = new Page("PROGRESS", 2, 3), { speed, wanted, wantedSpeed } = now, { perf } = brain;
   const both = (miles: number | undefined) => miles === undefined || !(miles >= 0) || speed < 40 ? "---NM/--+--"
     : `${milesOf(miles)}NM/${spanOf(miles / speed * 3600)}`;
-  const top = climb > 200 && wanted > altitude + 100 ? (wanted - altitude) / climb / 60 * speed : undefined;
-  // down to the landing elevation of the pressure panel at the angle of PERF INIT
-  const start = perf.descent(now, placesOf(now), leg => ["arrival", "approach"].includes(plan.legs[leg]?.part));
+  const { top, start } = brain.ends(now);
   const order = (value: number, most: number) => value > 0 && value < most ? String(Math.round(value)) : "---";
   page.label(2, "SPD/ALT CMD", "VS AT TOD");
   page.put(3, 0, `${order(wantedSpeed, 1000)}/${order(wanted, 60000)}`, { colour: "blue" });

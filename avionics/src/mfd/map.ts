@@ -21,6 +21,7 @@ export interface MapPicture {
   readonly points: readonly Point[];
   readonly line: readonly (readonly [number, number])[];
   readonly gaps: readonly number[];                         // the points to which no line leads: the plan is open there
+  readonly ends: readonly { readonly x: number; readonly y: number; readonly name: string }[];
   readonly holds: readonly (readonly (readonly [number, number])[])[];
   readonly aircraft: { readonly x: number; readonly y: number; readonly turn: number };
   readonly cursor: readonly [number, number] | undefined;
@@ -83,6 +84,8 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
   const traffic = arc && chosen.tcas && range <= NEAR;
   return {
     points, line: places, gaps: fixes.map((fix, i) => fix.gap ? i : 0).filter(Boolean),
+    ends: ([["TOC", now.toc], ["TOD", now.tod]] as const).map(([name, far]) => ({ name, at: onWay(now, fixes, active,
+      far) })).filter(one => one.at).map(({ name, at }) => { const [x, y] = project(drawn, at!); return { x, y, name }; }),
     holds: fixes.filter(fix => fix.hold).map(fix =>
       racetrack(fix, fix.hold!, fix.feet || now.altitude).map(spot => project(drawn, spot))),
     cursor: spot && project(drawn, spot), aircraft: { x, y, turn: plan ? now.trueHeading : 0 },
@@ -90,6 +93,17 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
     labels: String(arc ? range / 2 : range), level: arc && level < ARC.full ? level : 0,
     traffic: traffic ? RING * drawn.scale : 0, others: traffic && !on(now.failHeading) ? others(now, drawn) : [],
   };
+}
+
+/** The place so many miles ahead on the legs; none for 0 and behind the last place on the map. */
+export function onWay({ wpDistance }: Now, fixes: readonly Fix[], active: number, far: number): Spot | undefined {
+  let left = far - wpDistance;
+  for (let i = Math.max(1, active); far > 0 && i < fixes.length; i++) {
+    const back = course(fixes[i], fixes[i - 1]);
+    if (i > active) left -= back.distance;
+    if (left <= 0) return beyond(fixes[i], back.bearing, -left);
+  }
+  return undefined;
 }
 
 /** Where the cursor stands. Its bearing is a magnetic one from the aircraft. */

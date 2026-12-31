@@ -24,7 +24,7 @@ const LEGS = {
     { ident: "RIVOX", lat: 48.36, lon: 8.96, feet: 24000, limit: "above" as const }, { ident: "TANUS", lat: 48.52, lon: 8.3, feet: 12000, limit: "below" as const },
     { ident: "OSTIR", lat: 48.95, lon: 8.12 }, { ident: "BEVAN", lat: 49.32, lon: 7.4 },
   ],
-  handed: 0, wpIndex: 1, wpId: "ALBEN", wpLat: 48.12, wpLon: 9.02, wpAltitude: 21000, wpDistance: 20.2, wpTime: 254, wpTrack: 309,
+  handed: 0, toc: 0, tod: 0, wpIndex: 1, wpId: "ALBEN", wpLat: 48.12, wpLon: 9.02, wpAltitude: 21000, wpDistance: 20.2, wpTime: 254, wpTrack: 309,
   wpBearing: 308, wpCross: 0.3, gpsCdi: -12, gpsGsi: 0, gpsApproach: 0, gps: 1,
 };
 const TUNED = {
