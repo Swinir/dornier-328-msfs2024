@@ -3,7 +3,7 @@
 import { CABIN } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { ours } from "../kit/supply.ts";
-import { quantity, result } from "../kit/fuel.ts";
+import { burn, quantity, result } from "../kit/fuel.ts";
 
 const number = (name: string): Source => [name, "number"];
 /** What systems/sim/src/engines/results.rs works out for each engine. */
@@ -31,10 +31,10 @@ const EACH = {
   np: (n: number) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
   itt: (n: number) => engine("ITT", "TURB ENG ITT", "celsius", n),
   // The gas generator of the model is this engine's NH.
-  nh: (n: number) => [`TURB ENG N1:${n}`, "percent"], fuel: (n: number) => quantity(n as Two, "kilograms"),
+  nh: (n: number) => engine("NH", "TURB ENG N1", "percent", n), fuel: (n: number) => quantity(n as Two, "kilograms"),
   fuelShown: (n: number) => result("QTY_#_SHOWN", n as Two),                       // 0 gauged, 1 calculated, 2 none
   igniting: (n: number) => [`TURB ENG IS IGNITING:${n}`, "bool"],
-  flow: (n: number) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
+  flow: (n: number) => burn(n as Two, "kilograms per hour"),
   oilHeat: (n: number) => engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius", n),
   oilPress: (n: number) => engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi", n),
   batteryFail: (n: number) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],                   // systems/sim/src/writes.rs

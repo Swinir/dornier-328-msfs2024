@@ -526,3 +526,28 @@ fn feathered_blades_are_held_there() {
     scene = scene.run(2.0);
     assert_eq!(scene.now.orders()[0].blade, None, "the governor has them again");
 }
+
+#[test]
+fn the_left_gauges_read_a_little_less_and_the_engines_are_told_the_same() {
+    let scene = Scene::cruise();
+    let shown = |scene: &Scene, i: usize| gauges::gauges(i, &scene.inputs.each[i], &scene.now.each[i]);
+    let (left, right) = (shown(&scene, 0), shown(&scene, 1));
+    let less = [
+        (left.torque - right.torque, -1.0),
+        (left.nh - right.nh, -0.3),
+        (left.itt - right.itt, -8.0),
+        (left.oil_heat - right.oil_heat, 3.0),
+        (left.oil_pressure - right.oil_pressure, -2.0),
+    ];
+    for (is, wanted) in less {
+        assert!((is - wanted).abs() < 1e-9, "{is} {wanted}");
+    }
+    assert_eq!((right.torque, right.nh), (scene.inputs.each[1].torque, scene.inputs.each[1].nh));
+    assert_eq!((gauges::flow(0, 1000.0), gauges::flow(1, 1000.0), gauges::flow(0, 0.0)), (985.0, 1000.0, 0.0));
+    assert_eq!(scene.now.orders()[0], scene.now.orders()[1]);
+    // a standing engine shows nothing, and the air's temperature
+    let cold = Scene::cold();
+    assert_eq!(shown(&cold, 0), shown(&cold, 1));
+    assert_eq!((shown(&cold, 0).torque, shown(&cold, 0).nh), (0.0, 0.0));
+    assert!((shown(&cold, 0).itt - 15.0).abs() < 0.1 && (shown(&cold, 0).oil_heat - 15.0).abs() < 0.1);
+}

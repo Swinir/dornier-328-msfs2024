@@ -5,7 +5,7 @@ import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
-import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
@@ -21,10 +21,10 @@ export const EACH = {
   tq: engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"),
   np: numbered("PROP MAX RPM PERCENT", "percent"),
   itt: engine("ITT", "TURB ENG ITT", "celsius"),
-  nh: numbered("TURB ENG N1", "percent"),                        // the model's gas generator is this engine's NH
+  nh: engine("NH", "TURB ENG N1", "percent"),                    // the model's gas generator is this engine's NH
   oilHeat: engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
   oilPress: engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
-  flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
+  flow: (n: Two) => burn(n, "pounds per hour"),
   // the fuel system is ours: systems/sim/src/fuel/results.rs
   fuel: (n: Two) => quantity(n, "pounds"),
   feeder: (n: Two) => tank("feeder", n, "pounds"),

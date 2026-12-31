@@ -11,6 +11,7 @@ use crate::faults::{Fault, Faults};
 
 pub mod autofeather;
 pub mod control;
+pub mod gauges;
 pub mod levers;
 pub mod oil;
 pub mod parts;

@@ -781,7 +781,8 @@
     },
     "engine.fuel_flow_ground_idle": {
       "value": 120, "unit": "kg/h", "source": "flight-1995", "confidence": "secondary",
-      "note": "Each engine."
+      "also": [{"value": 90, "source": "aom-1"}],
+      "note": "Each engine, 265 lb/h: read in flight test 1995 after the start, so it is taken. The operating manual, volume 1, PDF page 321, plans taxiing with 6.6 lb a minute for both engines, 198 lb/h each: an allowance for planning that names no lever settings."
     },
     "engine.torque_flight_idle": {
       "value": 20, "unit": "percent", "source": "aerossurance-5ndox", "confidence": "secondary",
