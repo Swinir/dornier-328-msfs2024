@@ -103,7 +103,11 @@ that the sim keeps for this (`WwiseData="false"`, `custom_…_sound_NN`): one pe
 `L:DO328_SOUND_…`, looped while that is 1 (the chimes play once), and three clicks for the controls. `python
 tools/make_sounds.py` writes the alarms, which are our own imitations and estimates: no manual says what they sound
 like. The clicks are CC0 recordings, with their source in `LICENSE.txt` beside them. A file of the same name takes a
-sound's place (then take it out of the tool). Engines, gear, flaps and wheels are not ours yet.
+sound's place (then take it out of the tool).
+
+**Engines, gear, flaps and wheels are the King Air 350i's,** the simulator's own twin turboprop: `sound` in
+`common/config/aircraft.cfg` names that aircraft's folder, and nothing of it is copied. If the folder is not where the
+line says, those are silent.
 
 ### Where the numbers come from
 

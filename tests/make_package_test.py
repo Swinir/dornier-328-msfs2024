@@ -86,6 +86,13 @@ class Files(unittest.TestCase):
         self.assertEqual([round(value) for value in look((0, 5, 1), (3, 5, 1))], [0, 90])   # to the right
         self.assertEqual([round(value) for value in look((0, 5, 1), (0, 4, 0))], [-45, 0])  # down
 
+    def test_the_sounds_are_borrowed_by_path_and_none_is_copied(self):
+        config = cfg.read(make_package.AIRCRAFT / "common/config/aircraft.cfg")
+        # put behind the name of our own sound folder, it leads to a neighbour's: two steps up, then down
+        self.assertRegex(config.get("FLTSIM.0", "sound"), r"^\\\.\.\\\.\.\\(?!Do328)\w+(\\common)?\\sound$")
+        self.assertEqual([path.name for path in (ROOT / "project").rglob("*")
+                          if path.suffix.lower() in (".pck", ".bnk", ".wem")], [])
+
     def test_check_says_what_is_out_of_date_and_writes_nothing(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as temp, contextlib.redirect_stdout(io.StringIO()) as said:
             aircraft = pathlib.Path(temp)
