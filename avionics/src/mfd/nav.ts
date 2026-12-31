@@ -1,6 +1,7 @@
 /** The navigation formats as plain values: arc, compass rose and north-up plan. AOM volume 2, PDF pages 555 to 574. */
 import type { Colour } from "../kit/colours.ts";
 import { turned } from "../kit/health.ts";
+import { stateOf } from "../kit/traffic.ts";
 import { between, circle, clamp, heading } from "../kit/numbers.ts";
 import type { Bearing, Nav } from "../pfd/panel.ts";
 import type { Choices, Format } from "./choices.ts";
@@ -26,7 +27,7 @@ export interface NavPicture {
   readonly aside: string;                                   // distance from the leg
   readonly goal: readonly [distance: Said, ident: Said, label: string, time: Said];
   readonly wind: { readonly angle: number; readonly text: string } | undefined;
-  readonly traffic: string;
+  readonly traffic: Said | undefined;
   readonly radar: readonly Said[];
   readonly air: readonly (readonly [label: string, value: Said])[];
   readonly map: MapPicture;
@@ -113,7 +114,7 @@ export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean
       said(minutes === undefined ? undefined : lasting(minutes), "---")],
     wind: failed || now.wind < 3 || on(now.ground) ? undefined
       : { angle: circle(now.windFrom + 180 - (plan ? 0 : now.trueHeading)), text: String(Math.round(now.wind)) },
-    traffic: chosen.tcas && format === "arc" ? chosen.menu === "TEST" && chosen.held === 3 ? "TEST" : "OFF" : "",
+    traffic: chosen.tcas && format === "arc" && stateOf(now.trafficState).text ? stateOf(now.trafficState) : undefined,
     radar: radar(now, chosen),
     air: [["SAT", aired(now.outside)], ["TAS", aired(clamp(now.tas, 0, 999))],
       ["GS", { text: String(Math.round(clamp(now.groundSpeed, 0, 999))), colour: "magenta" }]],

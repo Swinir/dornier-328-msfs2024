@@ -10,6 +10,7 @@ import { LIMITER } from "../kit/limiter.ts";
 import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 import { UNITS } from "./sensed.ts";
+import { OTHERS } from "../kit/traffic.ts";
 
 /** One variable for each engine, side or radio: np1 and np2 for "PROP MAX RPM PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -170,6 +171,9 @@ export function sources(side: number) {
     key0: [`L:DO328_${mfd}_KEY_0`, "number"], key1: [`L:DO328_${mfd}_KEY_1`, "number"],
     key2: [`L:DO328_${mfd}_KEY_2`, "number"], key3: [`L:DO328_${mfd}_KEY_3`, "number"],
     key4: [`L:DO328_${mfd}_KEY_4`, "number"], key5: [`L:DO328_${mfd}_KEY_5`, "number"],
+    ...OTHERS, trafficState: ["L:DO328_TCAS_STATE", "number"], trueAltitude: ["PLANE ALTITUDE", "feet"],
+    pressureAltitude: ["PRESSURE ALTITUDE", "feet"], trafficView: [`L:DO328_TCAS_VIEW_${side === 2 ? 2 : 1}`, "number"],
+    trafficLevels: [`L:DO328_TCAS_ABSOLUTE_${side === 2 ? 2 : 1}`, "number"],
     knob: [`L:DO328_${mfd}_KNOB`, "number"], alert: [`L:DO328_TCAS_ALERT_${place}`, "number"],
     bearing1: [`L:DO328_BRG_1_${place}`, "number"], bearing2: [`L:DO328_BRG_2_${place}`, "number"],
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],

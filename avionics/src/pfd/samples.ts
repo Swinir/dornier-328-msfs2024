@@ -26,6 +26,7 @@ const IDLE: Now = {
   adf1: 0, adf2: 0, adfSignal1: 0, adfSignal2: 0,
   ...WHOLE, crossHeading: 0, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
   bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, groundWarning: 0, belowGlide: 0,
+  trafficState: 2, redLow: 0, redHigh: 0, greenLow: 0, greenHigh: 0,
 };
 
 const cruise: Now = {
@@ -114,5 +115,7 @@ const upset: Now = {
   ias: 98, mach: 0.15, vertical: 4200, altitude1: 9930, altitude2: 9600, alpha: 14, selAltitude: 9000, vsMode: 1, ap: 1,
 };
 
+/** The traffic warning wants a climb. */
+const avoiding: Now = { ...cruise, redLow: -9900, redHigh: 1500, greenLow: 1500, greenHigh: 2000 };
 export const SAMPLES = { cruise, approach, ground, takeoff, flapless, arc, descent, failed, upset, limited, dual,
-  units, wrong, crossed };
+  units, wrong, crossed, avoiding };

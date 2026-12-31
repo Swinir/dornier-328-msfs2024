@@ -25,6 +25,7 @@ mod resets;
 mod smoke;
 mod supplies;
 mod tablet;
+mod traffic;
 mod trims;
 pub mod vars;
 mod warnings;
@@ -53,6 +54,7 @@ struct Running {
     apu: apu::Link,
     smoke: smoke::Link,
     warnings: warnings::Link,
+    traffic: traffic::Link,
     cabin: cabin::Link,
     trims: trims::Trims,
     gust_lock: gust_lock::GustLock,
@@ -81,6 +83,7 @@ impl Running {
             apu: apu::Link::new(vars),
             smoke: smoke::Link::new(vars),
             warnings: warnings::Link::new(vars),
+            traffic: traffic::Link::new(vars),
             cabin: cabin::Link::new(vars),
             trims: trims::Trims::new(vars),
             gust_lock: gust_lock::GustLock::new(vars),
@@ -131,6 +134,7 @@ impl Running {
         let power = Power { electrics: &self.electrics, pulled: &inputs.pulled };
         self.smoke.steps(vars, due, power, faults);
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
+        self.traffic.steps(vars, due, power, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
         self.trims.step(vars, due, &self.electrics, &inputs.pulled);
         self.steps += f64::from(due);

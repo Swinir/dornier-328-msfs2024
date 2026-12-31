@@ -30,7 +30,7 @@ test("each unit that is gone has its line", () => {
     [{ radarFail1: 1 }, "RAD ALT 1 INOP"], [{ radarFail1: 1, radarFed2: 0 }, "CAT 2 RAD ALT", "RAD ALT 1-2 FAIL"],
     [{ controlFail2: 1 }, "DISP CTRL 2 INOP"], [{ reversionFail: 1 }, "REV CTRL FAIL"], [{ rmuFed2: 0 }, "RMU 2 FAIL"],
     [{ glass4: 0 }, "CHECK DU 4"], [{ recorderFed: 0 }, "FDR FAIL"], [{ groundFail: 1 }, "GPWS FAIL"],
-    [{ trafficFed: 0 }, "TCAS FAIL"], [{ vaneFed1: 0, vaneFed2: 0 }, "L-R AOA FAIL"],
+    [{ trafficState: 4 }, "TCAS FAIL"], [{ vaneFed1: 0, vaneFed2: 0 }, "L-R AOA FAIL"],
     [{ managerFed: 0 }, "FMS CDU INOP"],
     [{ toneFed1: 0 }, "TONE GEN 1 INOP"], [{ comFed2: 0 }, "VHF COM 2 INOP"], [{ navFed1: 0 }, "VOR/LOC 1 INOP"],
     [{ dmeFed2: 0 }, "DME 2 INOP"], [{ adfFed1: 0 }, "ADF 1 INOP"], [{ atcFed1: 0 }, "ATC 1 INOP"],

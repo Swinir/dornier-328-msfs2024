@@ -306,6 +306,26 @@ The engine display sets `L:DO328_NEW_CAUTION` to 1 with each new amber message, 
 the red panel or of the tone generators nothing flashes or sounds, and what is there when the power comes is new.
 `tests/warnings_test.py` compares the limits with the data sheet and the names with the panel's lamps.
 
+### The traffic warning
+
+The simulator tells of its traffic only to pages in JavaScript. The captain's multifunction display asks once a second,
+also while its screen is dark (`avionics/src/kit/traffic.ts`), and passes on up to twelve others. The module follows
+them, decides who is a danger and gives the commands (`systems/core/src/traffic.rs`). When it does so follows the
+public booklet of the FAA on TCAS II; what is seen and heard is that of the operating manual.
+
+| Variables | What they are |
+|---|---|
+| `L:DO328_TCAS_<1 to 12>_ID`, `_LAT`, `_LON`, `_ALT` | One of the others: a number of our own (0 for nobody), degrees, and feet over the sea. |
+| `L:DO328_TCAS_TIME` | The simulator's time of these, written last: a new one is news. Without news for 10 seconds the warning fails. |
+| `L:DO328_TCAS_<1 to 12>_SEEN` | What the module makes of it: 0 not shown, 1 other, 2 near, 3 traffic advisory, 4 resolution advisory; plus 0 when it descends, 10 when it does neither, 20 when it climbs. |
+| `L:DO328_TCAS_STATE` | 0 TCAS OFF, 1 TA ONLY, 2 it works in full, 3 TCAS TEST, 4 TCAS FAIL. |
+| `L:DO328_TCAS_RED_LOW`, `_RED_HIGH`, `_GREEN_LOW`, `_GREEN_HIGH` | The bands on the vertical speed scale in feet a minute; both ends 0 for none. |
+| `L:DO328_TCAS_ALERT_L_TCAS`, `_R_TCAS` | The lamps in the TCAS ALERT buttons. |
+| `L:DO328_TCAS_VOICE` | What it says now, 0 for nothing: 1 traffic traffic, 2 monitor vertical speed, 3 climb, 4 descend, 5 climb crossing climb, 6 descend crossing descend, 7 reduce climb, 8 reduce descent, 9 climb climb now, 10 descend descend now, 11 increase climb, 12 increase descent, 13 clear of conflict, 14 TCAS test, 15 TCAS test pass, 16 TCAS test fail. It is silent while the ground proximity warning speaks. **There are no recordings yet, so `sound.xml` does not play it.** |
+
+It reads the transponder's mode, `L:DO328_TCAS_MODE` (0 no traffic, 1 TA ONLY, 2 TA/RA), and the key TCAS of the TEST
+menu, `L:DO328_TEST_MFD1` or `2` at 3.
+
 ### The autopilot's buttons and knobs
 
 The cockpit leaves what the crew does in variables of ours, for the flight guidance to read once it is linked to the sim.

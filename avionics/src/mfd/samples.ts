@@ -4,6 +4,7 @@ import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
 import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
+import { ALONE } from "../kit/traffic.ts";
 import { NO_REDS } from "../eicas/calls.ts";
 import { WHOLE } from "./sensed.ts";
 import type { Now } from "./sources.ts";
@@ -66,6 +67,7 @@ const SYSTEMS = {
 const PRESSED = {
   key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, vlKey: 0,
   fmsKey: 0, cross: 0, directorOff: 0, ...NO_REDS, call: 0, second1: 0, second2: 0, second3: 0, uninhibited: 0,
+  ...ALONE, trafficState: 2, trueAltitude: 21300, pressureAltitude: 21000, trafficView: 0, trafficLevels: 0,
 };
 
 const cruise: Now = { ...FLOWN, ...LEGS, ...TUNED, ...ENGINES, ...POWER, ...SYSTEMS, ...PRESSED };
@@ -96,6 +98,12 @@ export const SAMPLES = {
     ...twice("alternator", 0), ...twice("phase", 0), ...twice("inverter", 1, 0), ...twice("bleed", 0),
     ...twice("packOff", 1), cabinAltitude: 1370, cabinPressure: 0, elevator: 0, ...twice("aileron", 0), rudder: 0,
     ...twice("brake", 180, 260), standby: 0, door0: 100, door1: 100, exit2: 1,
+  },
+  /** A threat ahead, one to look out for beyond the edge, and two that only fly there. TCAS ALERT is pressed. */
+  traffic: {
+    ...cruise, alert: 1, otherLat1: 47.945, otherLon1: 9.33, otherAlt1: 21900, otherSeen1: 4, otherLat2: 48.03, otherLon2: 9.62,
+    otherAlt2: 20900, otherSeen2: 23, otherLat3: 47.93, otherLon3: 9.42, otherAlt3: 20500, otherSeen3: 12,
+    otherLat4: 47.915, otherLon4: 9.31, otherAlt4: 23000, otherSeen4: 1,
   },
   /** The auxiliary power unit gives power and air. */
   apu: { ...cruise, apu: 1, apuState: 2, apuSpeed: 100, apuHeat: 560, apuFlow: 118, apuAmps: 210, apuOnline: 1, apuAir: 1,
