@@ -9,7 +9,7 @@ import json
 
 from . import rules
 
-GENERATOR = "Swinir/MSFS-Plane tools/model/document.py"
+GENERATOR = "tools/model/document.py"
 LIMIT = 65535  # the most vertices of one primitive: see gltf.py
 CODES = {"f": 5126, "H": 5123, "B": 5121}
 TYPES = {1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4", 16: "MAT4"}

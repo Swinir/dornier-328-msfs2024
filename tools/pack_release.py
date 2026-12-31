@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 NAME = "swinir-aircraft-do328"
 DEFINITION = ROOT / "project" / "PackageDefinitions" / (NAME + ".xml")
 OWN = ("layout.json", "manifest.json")   # the two that the list leaves out
+TERMS = ("LICENSE", "LICENSE-GPL-3.0")   # go into the zip beside the package's folder
 
 
 def version():
@@ -43,13 +44,15 @@ def problems(package, wanted):
 
 
 def pack(package, folder, wanted):
-    """Writes the zip, with the package's folder at its top, and tells where it is."""
+    """Writes the zip, with the package's folder and the licence files at its top, and tells where it is."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / ("%s-%s.zip" % (NAME, wanted))
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as out:
         for file in sorted(package.rglob("*")):
             if file.is_file():
                 out.write(file, NAME + "/" + file.relative_to(package).as_posix())
+        for name in TERMS:
+            out.write(ROOT / name, "%s-%s.txt" % (NAME, name))
     return path
 
 

@@ -13,7 +13,7 @@ import struct
 
 from .mesh import unit
 
-GENERATOR = "Swinir/MSFS-Plane tools/model/gltf.py"
+GENERATOR = "tools/model/gltf.py"
 LIMIT = 65535  # the most vertices of one primitive: indices are 16 bits and the number 65,535 is not allowed
 STRIDES = {"indices": None, "vec3": 12, "vec2": 8, "times": None, "turns": None}  # kind of data -> byteStride
 EXTENSIONS = ["ASOBO_normal_map_convention", "ASOBO_unique_id"]

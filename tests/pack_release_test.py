@@ -31,8 +31,11 @@ class PackTest(unittest.TestCase):
         path = pack_release.pack(self.package, self.home / "out", "1.2.3")
         self.assertEqual(path.name, "swinir-aircraft-do328-1.2.3.zip")
         with zipfile.ZipFile(path) as made:
-            self.assertEqual(sorted(made.namelist()), ["swinir-aircraft-do328/" + name for name in (
-                "SimObjects/Systems.cfg", "layout.json", "manifest.json")])
+            names = sorted(made.namelist())
+            self.assertEqual(made.read("swinir-aircraft-do328-LICENSE.txt"), (ROOT / "LICENSE").read_bytes())
+        # the terms lie beside the package's folder: the sim refuses a file in it that layout.json does not list
+        self.assertEqual(names, ["swinir-aircraft-do328-LICENSE-GPL-3.0.txt", "swinir-aircraft-do328-LICENSE.txt"] + [
+            "swinir-aircraft-do328/" + name for name in ("SimObjects/Systems.cfg", "layout.json", "manifest.json")])
 
     def test_a_changed_a_missing_and_a_strange_file_are_told(self):
         self.list([("simobjects/systems.cfg", 6), ("simobjects/gone.cfg", 1)])
