@@ -38,6 +38,8 @@ pub struct Link {
     now: Option<Hydraulics>,
     /// The simulator's gear and flaps as last seen or set.
     last: [f64; 5],
+    /// They have not moved since the picture before.
+    still: [bool; 5],
     /// It stood on the ground at the last step.
     stands: bool,
     /// Seconds since the last step.
@@ -65,6 +67,7 @@ impl Link {
             results,
             now: None,
             last: [0.0; 5],
+            still: [false; 5],
             stands: false,
             since: 0.0,
             angle: 0.0,
@@ -139,6 +142,7 @@ impl Link {
             if let Some(now) = self.now.as_mut().filter(|_| (at - self.last[i]).abs() > JUMP && !folds) {
                 if i < 3 { now.gear.at[i] = at } else { now.flaps.at[i - 3] = at * WHOLE }
             }
+            self.still[i] = at == self.last[i];
             self.last[i] = at;
         }
     }
@@ -153,7 +157,9 @@ impl Link {
         for (i, (at, rate)) in legs.into_iter().chain(sides).enumerate() {
             let Some(part) = self.reads.outside.parts[i] else { continue };
             let want = (at + rate * self.since).clamp(0.0, 1.0);
-            if (self.last[i] - want).abs() > APART {
+            // once set, the simulator's stop where they are: just short of a lock they would count as unlocked for good
+            let short = rate == 0.0 && self.still[i] && (self.last[i] - want).abs() > 1e-4;
+            if short || (self.last[i] - want).abs() > APART {
                 vars.set_given(part, want);
                 self.last[i] = want;
             }

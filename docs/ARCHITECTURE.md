@@ -1100,7 +1100,8 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
 - **Drawn on the finished scene.** Livery, lettering, the panes' vertex colours and the baked shade of gear and cockpit
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
   coordinates, in the nearest level only; `textures/bake.py` keeps its pieces apart and evens out where they
-  meet. All other pictures come from `tools/blender/textures/make.py`, which the build runs for those that are missing or older than its scripts.
+  meet. All other pictures come from `tools/blender/textures/make.py`, which the build runs for those that are missing or
+  older than its scripts.
 - **What hands touch.** Yokes, columns, tiller, pedals, levers, the lever drum, the hand pump's cover and the belts'
   buckles share one picture `TOUCHED`, on which each of their faces has a place of its own. `textures/touched.py` lays it
   out and bakes edges and corners, `touched_look.py` paints wear, grease and dirt where they belong. Its grain is drawn

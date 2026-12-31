@@ -342,8 +342,8 @@ class LooksTest(unittest.TestCase):
     def test_a_white_lamp_of_the_panels_is_warmer_than_others(self):
         panels, cabin = (self.entry(looks.lamp("LIGHT_WHITE", node))["emissiveFactor"]
                          for node in ("PANELS_LAMP_TEST_EMG", "CABIN_LAMPS"))
-        self.assertEqual(panels, [1000.0, 700.0, 460.0])
-        self.assertLess(panels[2], cabin[2])
+        self.assertEqual(panels, [part * looks.LUMINANCE["PANELS"] for part in (1.0, 0.70, 0.46)])
+        self.assertLess(panels[2] / panels[0], cabin[2] / cabin[0])
 
     def test_a_seam_has_its_own_colour_and_the_rivets_relief(self):
         look = self.entry("DECAL_SEAMS")["extensions"]["ASOBO_material_geometry_decal"]
@@ -372,7 +372,7 @@ class LooksTest(unittest.TestCase):
 
     def test_a_white_lamp_of_the_panels_shines_in_a_warm_colour(self):
         red, green, blue = self.entry("LIGHT_WHITE_PANELS")["emissiveFactor"]
-        self.assertTrue(red == 1000 > green > blue)
+        self.assertTrue(red == looks.LUMINANCE["PANELS"] > green > blue)
 
     def test_a_decal_lies_on_the_aircraft(self):
         self.assertTrue(self.entry("DECAL_LABELS")["extensions"]["ASOBO_material_geometry_decal"]["decalChan2"])

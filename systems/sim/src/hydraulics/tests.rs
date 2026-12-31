@@ -106,6 +106,14 @@ fn a_healthy_aircraft_is_left_alone() {
 }
 
 #[test]
+fn a_leg_that_the_simulator_leaves_just_short_of_its_lock_is_brought_home() {
+    let mut flight = Flight::new(true, &[]).run(2.0);
+    flight.sim.given.insert("GEAR LEFT POSITION".into(), 0.9976); // seen after a landing on 2026-12-31
+    (0..3).for_each(|_| flight.link.hold(&mut flight.sim, 1.0 / 60.0));
+    assert_eq!(flight.sim.given["GEAR LEFT POSITION"], 1.0);
+}
+
+#[test]
 fn it_takes_over_the_gear_as_it_finds_it() {
     let flight = Flight::new(false, &[]).run(3.0);
     assert_eq!((flight.leg("LEFT"), flight.sim.own["DO328_HYD_MAIN_PMP_INOP"]), (0.0, 0.0));
