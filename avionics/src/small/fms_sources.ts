@@ -29,7 +29,7 @@ const VALUES = {
   cas: ["AIRSPEED INDICATED", "knots"], mach: ["AIRSPEED MACH", "mach"], tas: ["AIRSPEED TRUE", "knots"],
   altitude: ["INDICATED ALTITUDE", "feet"], climb: ["VERTICAL SPEED", "feet per minute"],
   wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"], wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
-  landing: ["L:DO328_LAND_ELEV", "number"],
+  landing: ["L:DO328_LAND_ELEV", "number"], flaps: ["FLAPS HANDLE INDEX", "number"], tail: ["ATC ID", "string"],
   sat: ["AMBIENT TEMPERATURE", "celsius"], standard: ["STANDARD ATM TEMPERATURE", "celsius"],
   wind: ["AMBIENT WIND DIRECTION", "degrees"], windSpeed: ["AMBIENT WIND VELOCITY", "knots"],
   nav1: ["NAV ACTIVE FREQUENCY:1", "MHz"], navNext1: ["NAV STANDBY FREQUENCY:1", "MHz"],
@@ -71,7 +71,7 @@ function sample(changed: Partial<Now> = {}): Now {
     ...quiet, route: ROUTE, plan: 1, index: 2, next: "TRA", previous: "KPT", distance: 39, track: 266, height: 14000,
     aside: 0.1, ete: 2310, speed: 286, course: 266, lat: 47.722, lon: 9.4, magvar: 3, time: 51753, ground: 0,
     fuel: 1840, weight: 12650, flow1: 290, flow2: 292, cas: 230, mach: 0.46, tas: 291, altitude: 14000, climb: 0,
-    wanted: 14000, wantedSpeed: 230, landing: 1400, sat: -12, standard: -12.7, wind: 250, windSpeed: 14,
+    wanted: 14000, wantedSpeed: 230, landing: 1400, flaps: 0, tail: "HB-AEE", sat: -12, standard: -12.7, wind: 250, windSpeed: 14,
     nav1: 109.6, navNext1: 110.9, nav2: 114.3, navNext2: 113.9, navThere1: 1, navThere2: 1, ident1: "KPT",
     ident2: "TRA", emergency: 0, ...working("probe"), ...changed,
   } as Now;
@@ -87,6 +87,6 @@ export const SAMPLES = {
   index2: sample({ NAV: 1, NEXT: 1 }), perf2: sample({ PERF: 1, NEXT: 1 }), tune: sample({ NAV: 1, LINE_R4: 1 }),
   sensors: sample({ NAV: 1, LINE_L4: 1 }), ident: sample({ NAV: 1, NEXT: 1, LINE_L2: 1 }),
   summary: sample({ NAV: 1, NEXT: 1, LINE_R4: 1 }), weights: sample({ PERF: 1, LINE_L1: 1 }),
-  cruise: sample({ PERF: 1, LINE_R1: 1 }), air: sample({ PROG: 1, NEXT: 1, LINE_L4: 1 }),
+  cruise: sample({ PERF: 1, LINE_R1: 1 }), fuel: sample({ PERF: 1, NEXT: 1, LINE_L3: 1 }), air: sample({ PROG: 1, NEXT: 1, LINE_L4: 1 }),
   refused: sample({ NAV: 1, LINE_L1: 1 }), last: sample({ NEXT: 1 }),
 };

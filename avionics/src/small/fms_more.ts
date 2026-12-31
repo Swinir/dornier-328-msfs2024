@@ -16,7 +16,7 @@ type Entry = readonly [words: string, page?: PageName];
 const PERF: readonly (readonly (readonly [Entry, Entry])[])[] = [
   [[["PERF INIT", "weights"], ["PERF DATA", "cruise"]], [["PERF PLAN"], ["TAKEOFF"]], [["CLIMB"], ["CRUISE"]],
     [["DESCENT"], ["LANDING"]]],
-  [[["INIT"], ["DATA"]], [["INIT"], ["DATA"]], [["FUEL MGT", "cruise"], ["S.E. RANGE"]], [["THRUST MGT"], [""]]],
+  [[["INIT"], ["DATA"]], [["INIT"], ["DATA"]], [["FUEL MGT", "fuel"], ["S.E. RANGE"]], [["THRUST MGT"], [""]]],
 ];
 const INDEX: typeof PERF = [
   [[["FPL LIST"], ["FPL SEL"]], [["WPT LIST"], ["DATA BASE"]], [["DEPARTURE"], ["ARRIVAL"]],
@@ -40,18 +40,9 @@ export function indexPage(kind: "perf" | "index", asked: number, chooser: Choose
   return page;
 }
 
-export function weightsPage(now: Now): Page {
-  const page = new Page("PERF INIT").label(2, "ZERO FUEL WT", "FUEL").label(4, "GROSS WT", "CRZ ALT");
-  page.put(3, 0, kilos(now.weight - now.fuel), { colour: "green" }).right(3, kilos(now.fuel), { colour: "green" });
-  page.put(5, 0, kilos(now.weight), { colour: "green" });
-  page.right(5, now.wanted > 0 && now.wanted < 60000 ? String(Math.round(now.wanted)) : "-----", { colour: "blue" });
-  page.label(6, "WEIGHTS IN KG");
-  page.keys.LINE_L1 = page.keys.LINE_L2 = page.keys.LINE_R1 = page.keys.LINE_R2 = {};
-  return page.prompt(8, "LINE_L4", "PERF INDEX", { go: "perf" }).prompt(8, "LINE_R4", "PERF DATA", { go: "cruise" });
-}
-
-export function cruisePage(now: Now): Page {
-  const page = new Page("PERF DATA"), burn = Math.max(0, now.flow1 + now.flow2);
+/** The fuel by the flow and the speed of this moment. */
+export function fuelPage(now: Now): Page {
+  const page = new Page("FUEL MGT"), burn = Math.max(0, now.flow1 + now.flow2);
   const hours = burn > 20 ? now.fuel / burn : undefined;
   page.label(2, "FUEL QTY", "FUEL FLOW").put(3, 0, kilos(now.fuel), { colour: "green" });
   page.right(3, kilos(burn), { colour: "green" }).label(4, "ENDURANCE", "RANGE");

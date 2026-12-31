@@ -18,6 +18,7 @@ export interface Steer {
   readonly places: readonly Shown[];
   readonly index: number;
   readonly distance: number;                                // nautical miles
+  readonly rest: number;                                    // the same to the end of the plan
   readonly track: number;                                   // magnetic, of the leg where we are
   readonly bearing: number;                                 // magnetic
   readonly aside: number;                                   // miles, to the right of the leg positive
@@ -53,7 +54,7 @@ export function steer(plan: Plan, now: Now): Steer | undefined {
   const track = along > 0.5 ? course(abeam, to).bearing : inbound;
   const scale = fullScale(rest, course(places[0], here).distance);
   return {
-    places, index, distance: left.distance, aside, bearing: circle(left.bearing - now.magvar),
+    places, index, distance: left.distance, rest, aside, bearing: circle(left.bearing - now.magvar),
     track: circle(track - now.magvar), seconds: moves ? left.distance / now.speed * 3600 : 0,
     // to the right of the leg the needle goes to the left
     needle: clamp(-aside / scale * 127, -127, 127),

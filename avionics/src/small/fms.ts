@@ -6,11 +6,12 @@ import type { Brain } from "./fms_brain.ts";
 import { Chooser } from "./fms_choose.ts";
 import { drawFms } from "./fms_draw.ts";
 import { Flight } from "./fms_flight.ts";
-import { airPage, cruisePage, identPage, indexPage, sensorsPage, tunePage, weightsPage } from "./fms_more.ts";
+import { airPage, fuelPage, identPage, indexPage, sensorsPage, tunePage } from "./fms_more.ts";
 import { DELETE, Pad } from "./fms_pad.ts";
 import type { Action, Page, PageName } from "./fms_page.ts";
 import { progressPage, summaryPage } from "./fms_pages.ts";
 import { paperBrain } from "./fms_paper.ts";
+import { dataPage, initPage } from "./fms_perf_pages.ts";
 import { changePage, planPage } from "./fms_plan_page.ts";
 import { ALL, down, fmsSources, keysOf, LETTERS, LINES, type LineKey, type Now, SAMPLES } from "./fms_sources.ts";
 
@@ -59,15 +60,16 @@ function pageOf(now: Now, memory: Memory, brain: Brain): Page {
     case "plan": case "direct": return planPage(now, brain, chooser, sheet, name === "direct", passed);
     case "procedure": return chooser.page(now, sheet);
     case "change": return changePage(brain);
-    case "progress": return progressPage(now, sheet, memory.tuned);
+    case "progress": return progressPage(now, sheet, brain, memory.tuned);
     case "perf": case "index": return indexPage(name, sheet, chooser);
     case "summary": return summaryPage(flight);
     case "air": return airPage(now);
     case "sensors": return sensorsPage(now);
     case "tune": return tunePage(now);
     case "ident": return identPage();
-    case "weights": return weightsPage(now);
-    case "cruise": return cruisePage(now);
+    case "weights": return initPage(now, brain, sheet);
+    case "cruise": return dataPage(now, brain, chooser, sheet);
+    case "fuel": return fuelPage(now);
   }
 }
 

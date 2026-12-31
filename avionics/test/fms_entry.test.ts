@@ -19,7 +19,7 @@ test("a whole route entered key by key gives the expected legs", async () => {
   assert.equal(unit.pad(), "");
   await unit.type("FPL");
   assert.deepEqual(unit.lines().slice(0, 7), ["  ACTIVE FLT PLAN    1/3", " ORIGIN          SPD CMD",
-    "RW14 LSZB            230",
+    "RW14 LSZB            ---",
     " 233\u00b0   13.6 NM", "FRI      ----Z ---/-----", " 239\u00b0   10.2 NM", "ROMOM    ----Z ---/-----"]);
   // then the departure, the arrival and the approach
   await unit.type("LINE_L4 LINE_L2 LINE_L2 LINE_L2 LINE_R4");

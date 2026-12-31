@@ -92,8 +92,8 @@ export function spanOf(seconds: number | undefined): string {
   const minutes = Math.round(seconds / 60);
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}+${String(minutes % 60).padStart(2, "0")}`;
 }
-/** Flight levels from 18,000 ft on. */
-export const levelOf = (feet: number | undefined): string => feet === undefined ? "-----"
-  : feet >= 17950 ? `FL${String(Math.round(feet / 100)).padStart(3, "0")}` : String(Math.round(feet / 10) * 10);
+/** Flight levels from the transition altitude on. */
+export const levelOf = (feet: number | undefined, transition = 18000): string => feet === undefined ? "-----"
+  : feet >= transition - 50 ? `FL${String(Math.round(feet / 100)).padStart(3, "0")}` : String(Math.round(feet / 10) * 10);
 export const milesOf = (miles: number | undefined): string => miles === undefined ? "---" : miles < 99.95
   ? miles.toFixed(1) : String(Math.round(Math.min(miles, 9999)));
