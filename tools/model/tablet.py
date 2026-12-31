@@ -1,8 +1,9 @@
 """The simulator's own tablet on the captain's holder: the node that carries it, in the base model, and its section
 of attached_objects.cfg. tools/blender/cockpit/tablet.py builds the holder at the same place.
 
-The documentation's page "Adding an EFB" gives the section but not which way the tablet's model looks, nor where its
-origin is. Taken here, as for a gauge in a panel, and not seen in the sim: at rest it stands upright, its glass looks
+The documentation's page "Adding an EFB" gives the section, but its folder lacks the size at the end: with that name the
+simulator dropped the whole aircraft (seen on 2026-12-31). It does not say which way the tablet's model looks, nor where
+its origin is. Taken here, as for a gauge in a panel, and not seen in the sim: at rest it stands upright, its glass looks
 towards the tail and its origin is in the middle. TURN and MOVE correct that without a new model."""
 import math
 
@@ -11,7 +12,7 @@ import package_values
 from blender.cockpit.places import EYE, TABLET
 
 NODE = "ATTACH_POINT_EFB"
-FILE = r"SimAttachments\Instruments\Asobo_Tablet_Generic\model\TABLET_Generic_8_3.xml"
+FILE = r"SimAttachments\Instruments\Asobo_Tablet_Generic_8_3\model\TABLET_Generic_8_3.xml"
 MOVE = (0, 0, 0)        # attach_offset
 TURN = (0, 0, 0)        # attach_pbh: pitch, bank, heading
 WINDOWS = 0.257         # the row of windows, from which places.py counts heights, above the model's origin

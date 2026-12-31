@@ -111,6 +111,10 @@ REFERENCES = ("Source", "Destination", "DestinationLine", "InputOnlyLines", "Out
 # The electrics of systems.cfg: the numbers a supplier of each type must have, and those of which a consumer has two.
 ELECTRICS = CFG + "system/modular-electrical-system-information/"
 SUPPLIER_KEYS = {"AC": ("Vrms", "PowerRating", "GovernedRPM"), "DC": ("Voltage",), "BATTERY": ()}
+# one of alternating current also says how its voltage follows its rpm: by one of the first two, or by two of the last
+# three. Without, the simulator only writes an error into its console: seen on 2026-12-31.
+SUPPLIER_TURNS = ("TensionDropRPM", "Frequency")
+SUPPLIER_POLES = ("ReferenceRPM", "ReferenceFrequency", "NumberOfPoles")
 # what the simulator leaves without power, silently, when no circuit of the type is there: seen on 2026-12-31. The key
 # before the dot in [RADIOS], and the type
 RADIO_CIRCUITS = {"com": "CIRCUIT_COM", "nav": "CIRCUIT_NAV", "adf": "CIRCUIT_ADF_DME", "transponder": "CIRCUIT_XPNDR",
