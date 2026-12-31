@@ -2,6 +2,7 @@
  * and ADF 1, unit 2 the second ones; the 1/2 key shows those of the other side, so each unit reads both. */
 import { CABIN } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
+import { NORMAL, REVERSION, units, working } from "../kit/health.ts";
 import { LIMITER, LIMITING } from "../kit/limiter.ts";
 import { ours } from "../kit/supply.ts";
 import { burn, quantity, result } from "../kit/fuel.ts";
@@ -43,6 +44,8 @@ const EACH = {
   vaneFed: (n: number) => [n === 1 ? "ESS:A19" : "NON_ESS_2:WALL_R_N5", "supply"],
 } satisfies Readonly<Record<string, (n: number) => Source>>;
 
+const UNITS = ["ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "dauA", "dauB", "nav", "navWrong", "dme",
+  "adf"] as const;
 const ONCE = {
   code: ["TRANSPONDER CODE:1", "number"], state: ["TRANSPONDER STATE:1", "enum"],
   ident: ["TRANSPONDER IDENT:1", "bool"],
@@ -50,6 +53,8 @@ const ONCE = {
   heading: ["HEADING INDICATOR", "degrees"], marker: ["MARKER BEACON STATE", "enum"],
   ...CABIN, cabinManual: number("L:DO328_PRESS_AUTO_MAN"), cabinFail: number("L:DO328_CPCS_AUTO_FAIL"),
   standbyPitot: ["PITOT HEAT SWITCH:3", "enum"], standbyPitotFail: number("L:DO328_ICE_PITOT_STBY_FAIL"),
+  // the units behind the pages, and the knobs that choose among them
+  ...units(...UNITS), ...REVERSION,
   failHeading: ["PARTIAL PANEL HEADING", "enum"], ias: ["AIRSPEED INDICATED", "knots"], ...LIMITER,
   // the engine screen, and the knobs that let an MFD stand in for it: eicas/eicas.ts, mfd/mfd.ts
   eicasFed: ["ESS:A13 DISPLAY:A13", "supply"],
@@ -98,7 +103,8 @@ function sample(changed: Partial<Now> = {}): Values<Read> {
     ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("fuelShown", 0),
     ...both("igniting", 0), ...both("flow", 600, 610),
     ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("batteryFail", 0),
-    ...both("vaneFed", 1), failHeading: 0, ias: 210, ...LIMITING, eicasFed: 1, standIn1: 1, standIn2: 1,
+    ...both("vaneFed", 1), failHeading: 0, ias: 210, ...LIMITING, ...working(...UNITS), ...NORMAL,
+    eicasFed: 1, standIn1: 1, standIn2: 1,
     code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0,
     systems: 0, cabinAltitude: 5000, cabinRate: 0, cabinPressure: 5.5, ownAltitude: 0, ownRate: 0, ownPressure: 0,
     cabinManual: 0, cabinFail: 0, standbyPitot: 1, standbyPitotFail: 0,
@@ -119,6 +125,8 @@ export const SAMPLES = {
     PGE: 1, R2: 1, localizer1: 1, slope1: 1, nav1: 110.3, course1: 2, gsi1: 30, marker: 2, dme1: 5.2,
   }),
   astray: sample({ PGE: 1, R2: 1, failHeading: 1 }),
+  units: sample({ PGE: 1, R2: 1, ahrsFail1: 1, navFed1: 0, adfFed1: 0 }),
+  silent: sample({ PGE: 1, R3: 1, dauAFail1: 1, dauBFed1: 0 }),
   engine: sample({ PGE: 1, R3: 1, igniting1: 1 }),
   engine2: sample({ PGE: 1, R4: 1, batteryFail1: 1, standbyPitot: 0, vaneFed2: 0, tq1: 104, oilPress2: 38,
     itt1: 810 }), setup: sample({ PGE: 1, R6: 1, ground: 1 }),

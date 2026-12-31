@@ -8,6 +8,7 @@ import { ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { APU } from "./messages_apu.ts";
+import { AVIONICS } from "./messages_avionics.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
@@ -124,8 +125,7 @@ export const ONE = {
   cabinManual: own("PRESS_AUTO_MAN"), crossBleed: own("AIR_XBLEED"), // 1 LEVEL is open, PDF page 961
   oxygenOff: own("OXY_PAX_SUPPLY"),
   test1: own("TEST_MFD1"), test2: own("TEST_MFD2"),               // see self_test.ts
-  sourceSg: own("SOURCE_SG"), sourceAtt: own("SOURCE_ATT_HDG"),  // 1 is NORM
-  sourceDau: own("SOURCE_DAU"), sourceAdc: own("SOURCE_ADC"),
+  ...AVIONICS,                                                   // the reversion knobs too
 } as const satisfies Readonly<Record<string, Source>>;
 
 export type EachKey = keyof typeof EACH;

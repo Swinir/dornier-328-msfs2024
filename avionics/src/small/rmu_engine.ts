@@ -3,6 +3,7 @@
 import { cabinOf } from "../kit/air.ts";
 import type { Colour } from "../kit/colours.ts";
 import { NOTHING } from "../kit/fuel.ts";
+import { works } from "../kit/health.ts";
 import { blink, clamp } from "../kit/numbers.ts";
 import type { Pen } from "../kit/pen.ts";
 import { type Now, of, type Two } from "./rmu_sources.ts";
@@ -44,10 +45,14 @@ export function enginesOf(now: Now, sheet: 1 | 2, watch = new Watch().step(now, 
       leftColour: "white", rightColour: "white" } satisfies Row,
   ] : [row("FF", now, "flow", 0, 10), row("OIL TEMP", now, "oilHeat", 0, 1, coloured("oilHeat")),
     row("OIL PRS", now, "oilPress", 0, 1, coloured("oilPress"))];
+  // amber dashes for an engine of which neither channel tells anything: estimate
+  const [left, right] = BOTH.map(n => works(now, "dauA", n) || works(now, "dauB", n));
+  const told = rows.map((one): Row => one.name === "ALT DP" ? one : { ...one,
+    ...(left ? {} : { left: "---", leftColour: "amber" }), ...(right ? {} : { right: "---", rightColour: "amber" }) });
   return {
-    page: "engine" as const, sheet, rows, torque, cautions, torqueColours: coloured("tq"),
+    page: "engine" as const, sheet, rows: told, torque, known: [left, right], cautions, torqueColours: coloured("tq"),
     message: cautions.length > 0 && (!news || blink(clock)),
-    igniting: BOTH.map(n => of(now, "igniting", n) > 0.5),
+    igniting: [left, right].map((there, i) => there && of(now, "igniting", BOTH[i]) > 0.5),
   };
 }
 
@@ -55,7 +60,7 @@ export function enginesOf(now: Now, sheet: 1 | 2, watch = new Watch().step(now, 
 const FOOT = 226, TOP = 66, high = (value: number) => FOOT - (FOOT - TOP) * value / 120;
 
 export function drawEngines(pen: Pen, picture: ReturnType<typeof enginesOf>): void {
-  const { sheet, rows, torque, torqueColours, message, igniting, cautions } = picture, size = 27, narrow = 0.88;
+  const { sheet, rows, torque, known, torqueColours, message, igniting, cautions } = picture, size = 27, narrow = 0.88;
   const start = sheet === 1 ? 282 : 78;
   rows.forEach(({ name, left, right, leftColour, rightColour }, i) => {
     const y = start + i * 64;
@@ -69,10 +74,10 @@ export function drawEngines(pen: Pen, picture: ReturnType<typeof enginesOf>): vo
       pen.box(x, high(100), 20, FOOT - high(100), { fill: "green", bare: true });
       pen.box(x, TOP, 20, high(100) - TOP - 3, { fill: "red", bare: true });
       const y = high(value);
-      pen.shape([[edge + way * 4, y], [edge + way * 30, y - 11], [edge + way * 30, y + 11]],
+      if (known[i]) pen.shape([[edge + way * 4, y], [edge + way * 30, y - 11], [edge + way * 30, y + 11]],
         { fill: "white", bare: true });
-      pen.text(value.toFixed(1), i ? 396 : 108, 146,
-        { size, narrow, align: i ? "right" : "left", colour: torqueColours[i] });
+      pen.text(known[i] ? value.toFixed(1) : "---", i ? 396 : 108, 146,
+        { size, narrow, align: i ? "right" : "left", colour: known[i] ? torqueColours[i] : "amber" });
       if (igniting[i]) pen.text("IGN", i ? 422 : 82, 34, { size: 22, narrow });
     });
     pen.text("TQ", 252, 146, { size, narrow, colour: "cyan" });

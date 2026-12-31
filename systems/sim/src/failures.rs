@@ -31,8 +31,10 @@ pub fn there(value: f64) -> bool {
 
 /// The other one of a pair: chance never takes both.
 fn twin(name: &str) -> Option<String> {
-    [("_LH", "_RH"), ("_RH", "_LH"), ("_1", "_2"), ("_2", "_1")]
+    // the channels of a data acquisition unit are a pair too
+    [("_LH", "_RH"), ("_1", "_2"), ("1A", "1B"), ("2A", "2B")]
         .iter()
+        .flat_map(|&(one, other)| [(one, other), (other, one)])
         .find_map(|(end, other)| name.strip_suffix(end).map(|start| format!("{start}{other}")))
 }
 
@@ -152,6 +154,14 @@ mod tests {
         sim.own.extend(asked.iter().map(|&(name, value)| (format!("DO328_FAIL_{name}"), value)));
         failures.step(&mut sim, 1);
         (sim, failures)
+    }
+
+    #[test]
+    fn the_other_one_of_a_pair() {
+        for (one, other) in [("DAU_1A", "DAU_1B"), ("DAU_2B", "DAU_2A"), ("ADC_1", "ADC_2"), ("GEN_RH", "GEN_LH")] {
+            assert_eq!(twin(one).as_deref(), Some(other));
+        }
+        assert_eq!(twin("PROXI_A"), None, "its channels are no pair");
     }
 
     fn flies(sim: &mut Fake, stands: bool, speed: f64, height: f64, altitude: f64) {

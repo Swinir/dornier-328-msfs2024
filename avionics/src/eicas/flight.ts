@@ -7,12 +7,15 @@ import { on } from "./message.ts";
 import type { Plane } from "./plane.ts";
 
 export interface Flight {
-  readonly cabin: { readonly altitude: string; readonly climbs: boolean; readonly rate: string; readonly heat: string };
+  readonly cabin: { readonly altitude: string; readonly climbs: boolean; readonly rate: string; readonly heat: string;
+    readonly colour: Colour };
   /** Aileron and rudder -1 to 1, the elevator in degrees; undefined without a signal: its pointer goes. `band`: the
    * green take-off range shows. */
   readonly trims: { readonly aileron?: number; readonly rudder?: number; readonly elevator?: number;
-    readonly band: boolean; readonly colour: Colour };
-  readonly flaps: { readonly angles: readonly [number, number]; readonly colours: readonly [Colour, Colour];
+    readonly band: boolean; readonly colour: Colour;
+    /** The two channels disagree on the elevator: a ? at its pointer. */
+    readonly doubt: boolean };
+  readonly flaps: { readonly angles: readonly [number?, number?]; readonly colours: readonly [Colour, Colour];
     /** The position asked for, while the flaps are not there. */
     readonly asked?: number };
 }
@@ -35,8 +38,16 @@ export class Cabin {
   }
 }
 
+/** Without data: amber dashes, no pointers and no flaps (quick reference handbook, PDF pages 258 and 259). */
+const NOTHING: Flight = {
+  cabin: { altitude: "-----", climbs: true, rate: "----", heat: "--", colour: "amber" },
+  trims: { band: false, colour: "white", doubt: false }, flaps: { angles: [], colours: ["amber", "amber"] },
+};
+
 /** `takeoff` is the take-off mode: T/O chosen on the menu, until some height after lift-off. */
-export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlaps: number): Flight {
+export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlaps: number,
+  doubt = false): Flight {
+  if (!plane.acquired.includes(true)) return NOTHING;                                  // either unit has them
   const cabin = cabinOf(plane), rate = clamp(nearest(cabin.rate, 50), -9950, 9950);
   const told = (signal: number, value: number) => on(signal) ? value : undefined;
   const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
@@ -48,13 +59,13 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
   return {
     cabin: {
       altitude: String(clamp(nearest(cabin.altitude, 50), -1000, 25000) || 0), climbs: rate >= 0,
-      rate: String(Math.abs(rate)), heat: heat.toFixed(0),
+      rate: String(Math.abs(rate)), heat: heat.toFixed(0), colour: "white",
     },
     trims: {
       aileron: told(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
       rudder: told(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
       elevator: told(plane.elevatorSignal1, elevator), band,                             // the left tab's
-      colour: band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white",
+      colour: band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white", doubt,
     },
     flaps: {
       angles: [angles[0], angles[1]], colours: [colours[0], colours[1]],

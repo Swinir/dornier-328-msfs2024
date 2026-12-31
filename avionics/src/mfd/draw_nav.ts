@@ -1,6 +1,7 @@
 /** What the navigation formats have in common: the words round the map and the lower box. AOM volume 2, PDF pages 555
  * to 574. Places by the photos of the lit screens. */
 import { Pen, type Places } from "../kit/pen.ts";
+import { boxed } from "../pfd/draw_words.ts";
 import { drawArc, drawPlan, star } from "./draw_map.ts";
 import { drawRose } from "./draw_rose.ts";
 import { ARC, FOOT, LEFT, LINE, PROFILE, RIGHT, WALLS } from "./layout.ts";
@@ -11,7 +12,7 @@ const say = (pen: Pen, { text, colour }: Said, x: number, y: number, how: object
   pen.text(text, x, y, { size: 21, colour, ...how });
 
 function top(pen: Pen, shown: NavPicture): void {
-  const { format, heading, selected, flight, source, preview, shared } = shown;
+  const { format, heading, selected, flight, source, preview, shared, screens } = shown;
   if (format === "plan") {
     pen.text("TRU", LEFT, 48, { ...left, size: 21 });
     pen.line([[LEFT + 20, 122], [LEFT + 20, 78]]);
@@ -33,6 +34,7 @@ function top(pen: Pen, shown: NavPicture): void {
     pen.box(ARC.x - 38, 32, 76, 34, { width: 2.5 });
     say(pen, heading, ARC.x, 49, { size: 24 });
     if (shared) pen.text(shared, ARC.x + 50, 49, { ...left, colour: "amber", size: 18 });
+    if (screens) boxed(pen, screens, ARC.x + 132, 49, "amber");
   }
   say(pen, source, RIGHT, 48, { ...right, size: 22 });
   pen.text(preview, RIGHT, 76, { ...right, size: 20 });

@@ -6,6 +6,7 @@ import type { Display, Orders, Source, Values } from "./display.ts";
 import { Pen } from "./pen.ts";
 import { Facilities, type Listener } from "./facilities.ts";
 import { planned } from "./planned.ts";
+import { failed } from "./limiter.ts";
 import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
 
@@ -41,6 +42,9 @@ const route = (): Route => new Route([
 ]);
 
 type Any = Display<any, any, any>;
+/** Supplies and failures change seldom and are many: they are read once in so many seconds, estimate. */
+const SELDOM = 0.5;
+const seldom = ([name, unit]: Source): boolean => unit === "supply" || name.startsWith("L:DO328_FAIL_");
 /** More seconds than this between two pictures were a pause or a load, and do not count. */
 const LONGEST = 1;
 
@@ -94,6 +98,8 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private last = 0;
     private readonly route = route();
     private told = "";
+    private kept: Record<string, unknown> = {};             // what is read seldom, and when it was
+    private keptAt = 0;
 
     get templateID(): string {
       return "DO328_" + name.toUpperCase();
@@ -115,10 +121,15 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       }
       this.memory ??= shown.start();
       const seconds = gone > 0 && gone < LONGEST ? gone : 0;
+      if (Math.abs(now - this.keptAt) >= SELDOM) {
+        this.kept = {};
+        this.keptAt = now;
+      }
       const values: Record<string, unknown> = {};
       for (const key of Object.keys(shown.sources)) {
         const source: Source = shown.sources[key];
-        values[key] = source[1] === "route" ? this.plan(seconds) : ask(source);
+        values[key] = source[1] === "route" ? this.plan(seconds)
+          : seldom(source) ? this.kept[source[0]] ??= ask(source) : ask(source);
       }
       const picture = shown.step(values as Values<any>, this.memory, seconds);
       const { send = [] } = (picture ?? {}) as { send?: Orders };
@@ -134,7 +145,9 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     /** The display that the knob asks for. Without our systems the knobs do not stand where they rest. */
     private choose(own: Any): Any {
       if (!own.stands || !running(figure)) return this.shown ??= own;
-      const place = Math.round(figure(own.stands.variable, "number"));
+      // a reversionary panel that has failed leaves each screen its own picture
+      const place = failed(figure("L:DO328_FAIL_REV_CTRL", "number")) ? 1
+        : Math.round(figure(own.stands.variable, "number"));
       if (this.shown && place === this.place) return this.shown;
       const [other, side] = own.stands.places[place] ?? [];
       this.place = place;

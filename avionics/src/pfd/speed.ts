@@ -49,7 +49,7 @@ export class Speed {
   private kept?: Pick<Now, "v2" | "vfsc">;                  // of a take-off that has not reached 400 ft
   private readonly setting = new Setting();
 
-  update(now: Now, seconds: number, declutter: boolean, limiting = false) {
+  update(now: Now, seconds: number, declutter: boolean, limiting = false, heard = true) {
     const ground = now.ground > 0.5, ias = clamp(now.ias, LOWEST, 500);
     const fail = now.failSpeed > 0.5 || now.failPitot > 0.5;
     if (seconds > 0 && this.last !== undefined) {
@@ -65,7 +65,7 @@ export class Speed {
     const colour: Colour = ias >= limit || ias <= low ? "red"
       : ias + trend > limit + 1 || ias + trend < low - 1 ? "amber" : "white";
     const up = (speed: number) => (speed - ias) * SPEED.knot, seen = TAPE.half / SPEED.knot;
-    const chosen = this.setting.read(now.selSpeed, ground), rating = Math.round(now.rating);
+    const chosen = this.setting.read(now.selSpeed, ground, heard), rating = Math.round(now.rating);
     this.air = ground ? 0 : this.air + seconds;
     // CLIMB counts from 400 ft: until then the take-off's two bugs stay
     if (!ground && rating === TAKEOFF) this.kept = { v2: now.v2, vfsc: now.vfsc };

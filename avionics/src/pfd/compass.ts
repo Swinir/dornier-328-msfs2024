@@ -19,7 +19,9 @@ export class Compass {
     const nose = circle(now.heading), fail = now.failHeading > 0.5, reach = panel.arc ? ARC : ROSE;
     const angle = (direction: number) => between(nose, direction);
     const main = guide(now, panel.nav), preview = panel.preview ? radio(now, side === 2 ? 2 : 1) : undefined;
-    const bug = this.setting.read(now.selHeading, now.ground > 0.5);
+    const bug = this.setting.read(panel.own ? now.selHeading : now.crossHeading, now.ground > 0.5, panel.heard);
+    // without a display controller no course is known, but the flight management has its own
+    const lost = fail || !main.ok && main.fms || !main.fms && !panel.heard;
     const turning = preview !== undefined && panel.sinceCourse < 15;         // the preview's course for 15 seconds
     // amber when both pilots look at the same source, or when the other pilot's is shown
     const colour: Colour = panel.same || main.nav === 3 - side ? "amber" : main.fms ? "magenta" : "green";
@@ -29,11 +31,11 @@ export class Compass {
       labels: marksOf(nose, reach),
       bug: fail || bug === undefined ? undefined : seen(angle(bug), reach),
       bugText: fail || bug === undefined ? "---" : heading(bug),
-      course: fail || !main.ok && main.fms ? undefined : { ...pointer(main, angle, reach), colour },
+      course: lost ? undefined : { ...pointer(main, angle, reach), colour },
       preview: fail || !preview?.ok ? undefined : pointer(preview, angle, reach),
       courseLabel: main.fms && !turning ? "DTK" : "CRS",
-      courseText: fail || !main.ok && main.fms ? "---" : heading(turning ? preview.course : main.course),
-      courseColour: (fail || !main.ok && main.fms ? "amber" : turning ? "white" : colour) as Colour,
+      courseText: lost ? "---" : heading(turning ? preview.course : main.course),
+      courseColour: (lost ? "amber" : turning ? "white" : colour) as Colour,
       name: { text: main.word, colour: (main.ok ? colour : "red") as Colour },
       previewName: preview && { text: preview.word, colour: (preview.ok ? "white" : "red") as Colour },
       distance: main.distance === undefined ? "---NM" : `${main.distance.toFixed(main.distance < 99.95 ? 1 : 0)}NM`,

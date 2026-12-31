@@ -495,7 +495,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts`, `planned.ts`, `facilities.ts` and `geo.ts` (the flight plan, see below), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts`, `planned.ts`, `facilities.ts` and `geo.ts` (the flight plan, see below), `hydraulics.ts` (what the hydraulics tell), `health.ts` (which avionics unit works), `apart.ts` (when two units disagree), `limiter.ts` (the rudder limiter), `cross.ts` (the X over what has no data), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
@@ -505,7 +505,33 @@ A screen has two halves. `step` turns the sim's values into a plain picture, and
 picture on a canvas. So the first is tested without a sim or a browser. `sim.ts` alone knows the sim: it reads the
 values a screen lists in `sources`, calls `step` and `draw`, sends what `step` asks for, dims the picture by the
 cockpit's knob and leaves the glass dark without supply. A variable that our systems write may name others that are read
-while they do not run.
+while they do not run. Supplies and failures are many and seldom change, so `sim.ts` reads them twice a second.
+
+**The avionics units** behind the screens can be gone. `kit/health.ts` names them, with the bus, the breaker and the
+failure of each: air data computers, attitude units, radio altimeters, the channels of the data acquisition units, the
+symbol generators and warning computers in the two avionics computers, display controllers, radios. The sim has one set
+of values, so `pfd/sensed.ts` and `mfd/sensed.ts` give each side those of the units that its reversion knobs choose,
+with what is gone taken away. Only the screens know these failures; the autopilot and the stick shaker do not.
+
+| What is gone | What shows it |
+|---|---|
+| An air data computer | Red X on the tapes of its side, dashes for SAT and TAS on its MFD. |
+| An attitude unit | ATT FAIL and HDG FAIL on the screens of its side; radio unit pages use the first one. |
+| A symbol generator or its avionics computer | A red X over the whole of its screens, the EICAS screen too for the first. |
+| A channel of a data acquisition unit | Amber dashes for its engine until the DAU knob takes the other channel; both units: no messages, trims, flaps or cabin, and an amber X on the MFD's system pages (estimate). |
+| The warning computer in use | An amber X in the message window. |
+| Both display controllers | Dashes for all that is chosen there; the EICAS menu keeps its last choices. |
+
+**The comparison monitor**: `L:DO328_FAIL_ADC_WRONG_1` and its like let a unit answer wrongly, by an offset a little
+beyond the limit of the manual (`kit/apart.ts`, the offsets are estimates). Both PFDs then flash and hold ATT, HDG, IAS,
+ALT, LOC, GS, RA or ENG in amber (`Comparison` in `pfd/sensed.ts`). On the EICAS screen channel B of a data acquisition
+unit is channel A until `L:DO328_FAIL_DAU_DIFF_...` adds to it: an amber ? at the value and a MISCMP line
+(`eicas/monitor.ts`; the limits of ITT and fuel are estimates).
+
+**The messages** of the EICAS screen are tables in `eicas/cautions.ts`, `advisories.ts` and `messages_*.ts`.
+`eicas/holds.ts` has the manual's tables of what keeps a message away while an engine stands or a bus is dead, so that a
+dead bus makes one line. Lines added there without a page are marked as estimates. Radio unit 2 opens its engine page by
+itself when the EICAS screen has lost its picture or its data (`dark` in `small/rmu_watch.ts`).
 
 **The flight plan** comes from the sim, for the maps and the flight management unit. `kit/route.ts` asks every five
 seconds, first for the route of the 2024 sim's flight bag (`GET_EFB_ROUTE` of `JS_LISTENER_PLANNEDROUTE`), and when that
@@ -524,8 +550,8 @@ When the sim's GPS does not fly the route, the maps and the flight management un
 as the active one (`nearest` in `kit/route.ts`).
 
 **The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
-say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, so they are
-not in `faults.rs` and the tablet does not list them. Set them to 1 by hand:
+say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, as those of
+the avionics are:
 
 | Variable | Meaning |
 |---|---|

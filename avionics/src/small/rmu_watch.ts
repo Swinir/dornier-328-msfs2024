@@ -6,6 +6,8 @@ import { generator, heat, propeller, torque } from "../eicas/gauges.ts";
 import { Held } from "../eicas/plane.ts";
 import type { Side } from "../eicas/sources.ts";
 import type { Colour } from "../kit/colours.ts";
+import { acquired, generator as drawn, turned, unit } from "../kit/health.ts";
+import { failed } from "../kit/limiter.ts";
 import { Limiter } from "../kit/limiter.ts";
 import type { Page } from "./rmu_memory.ts";
 import { type Now, of, type Two } from "./rmu_sources.ts";
@@ -48,5 +50,10 @@ export class Watch {
   }
 }
 
-/** Whether no screen shows the engines: the middle one is dark, and no MFD stands in for it. */
-export const dark = (now: Now): boolean => now.eicasFed < 0.5 && now.standIn1 !== 2 && now.standIn2 !== 0;
+/** Whether no screen shows the engines: the middle one is dark and no MFD stands in for it, its symbol generator is
+ * gone, or a channel that it takes its data from. */
+export function dark(now: Now): boolean {
+  const alone = failed(now.reversionFail) || now.standIn1 !== 2 && now.standIn2 !== 0;
+  return now.eicasFed < 0.5 && alone || !drawn(now, unit(turned(now, "sourceSg"), 1)) 
+    || BOTH.some(n => !acquired(now, n));
+}

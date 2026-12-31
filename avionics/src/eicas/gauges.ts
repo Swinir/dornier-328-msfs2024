@@ -12,7 +12,8 @@ export interface Sync { readonly at: number; readonly colour: Colour; readonly f
 export interface Gauge {
   readonly figure: string;
   readonly colour: Colour;
-  readonly pointer: number;
+  /** Gone with the data: page 639. */
+  readonly pointer?: number;
   readonly ranges: readonly Range[];
   readonly marks: readonly Mark[];
   readonly bug?: number;

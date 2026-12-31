@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { climb, rung } from "../src/pfd/altitude.ts";
 import { height, steep } from "../src/pfd/attitude.ts";
 import { wheels } from "../src/pfd/flash.ts";
-import { pfd, unit } from "../src/pfd/pfd.ts";
+import { unit } from "../src/kit/health.ts";
+import { pfd } from "../src/pfd/pfd.ts";
 import { localizer } from "../src/pfd/radio.ts";
 import { highest, shaker } from "../src/pfd/speed.ts";
 import { shows } from "./fake.ts";
@@ -153,9 +154,9 @@ test("the altitude tape: figures, brown ground, units of the baro ring", () => {
 test("each side has its own altimeter unless the source knob says otherwise", () => {
   assert.deepEqual([unit(1, 1), unit(1, 2), unit(0, 2), unit(2, 1)], [1, 2, 1, 2]);
   assert.equal(fly("descent", [[{}, 6]], 2).altitude.last, 2950);
-  assert.equal(fly("descent", [[{ adcSource: 0 }, 6]], 2).altitude.last, 2680);
-  assert.equal(fly("descent", [[{}, 6]]).altitude.apart, true);
-  assert.equal(fly("descent", [[{ altitude2: 2700 }, 6]]).altitude.apart, false);
+  assert.equal(fly("descent", [[{ sourceAdc: 0 }, 6]], 2).altitude.last, 2680);
+  assert.equal(fly("descent", [[{}, 6]]).apart.includes("ALT"), true);
+  assert.equal(fly("descent", [[{ altitude2: 2700 }, 6]]).apart.includes("ALT"), false);
 });
 
 test("the vertical speed scale and its figure", () => {
@@ -194,7 +195,7 @@ test("steep attitudes clear the small print", () => {
 
 test("the radio height: steps of 5 ft below 200 and of 10 above, and an amber RA without power", () => {
   assert.deepEqual([197, 203, 204, 206, 1512, 2496].map(height), [195, 200, 200, 210, 1510, 2500]);
-  const { ball } = fly("approach", [[{}, 1], [{ radio: 190, radioFed: 0, gsi1: -90 }, 6]]);
+  const { ball } = fly("approach", [[{}, 1], [{ radio: 190, radarFed1: 0, radarFed2: 0, gsi1: -90 }, 6]]);
   assert.deepEqual([ball.radio, ball.alert, ball.glide], [{ text: "RA", colour: "amber" }, "", false]);
 });
 

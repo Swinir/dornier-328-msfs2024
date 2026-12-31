@@ -24,12 +24,13 @@ export class Attitude {
   private armed = false;                                    // the decision height counts once it was left behind
   private clock = 0;
 
-  update(now: Now, seconds: number, panel: Panel, mode: Mode, primary: Guide, below: boolean) {
+  update(now: Now, seconds: number, panel: Panel, mode: Mode, primary: Guide, below: boolean,
+    fed: boolean) {
     this.clock += seconds;
     // the simulator counts nose down and left wing down as positive
     const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
     const fail = now.failAttitude > 0.5, radio = height(now.radio), set = panel.set.DH;
-    const fed = now.radioFed > 0.5, decision = panel.minimum === "DH" && fed ? set : undefined;
+    const decision = panel.minimum === "DH" && fed ? set : undefined;
     const shown = now.radio <= 2500 && !declutter;
     if (decision === undefined || radio > decision + 50) this.armed = decision !== undefined;
     const low = this.armed && decision !== undefined && radio <= decision;
@@ -50,7 +51,7 @@ export class Attitude {
       minimum: declutter ? undefined : minimum(panel, now.radio, low, below),
       alert: low && shown ? "DH" : below && !declutter ? "MDA" : "",
       marker: marker && this.clock * marker.rate % 1 < 0.6 ? marker : undefined,
-      glide: this.glide.lit(!declutter && sinking(now, primary), seconds),
+      glide: this.glide.lit(!declutter && fed && sinking(now, primary), seconds),
     };
   }
 }
@@ -68,7 +69,7 @@ function minimum(panel: Panel, radio: number, low: boolean, below: boolean) {
 /** Below the glide slope with the gear down: BELOW GLIDE, PDF page 550. The soft alert is from 1,000 down to 150 ft at
  * 1.3 dots, page 896; the hard one lies inside it and looks the same. The key GS CNCL stops it. */
 function sinking(now: Now, primary: Guide): boolean {
-  return now.radioFed > 0.5 && now.radio < 1000 && now.radio > 150 && now.gear > 0.5
+  return now.radio < 1000 && now.radio > 150 && now.gear > 0.5
     && primary.slope !== undefined && !primary.fms && primary.slope < -1.3
     && !(now.cancelLeft > 0.5 || now.cancelRight > 0.5);
 }

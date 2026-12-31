@@ -145,8 +145,10 @@ test("the fuel system's own conditions become messages", () => {
   assert.deepEqual(told({ feedHeat1: 2, tankHeat2: -41 }), ["FUEL TANK TEMP", "FUEL FEED TEMP", "END"]);
   assert.deepEqual([-39, 54, 56].map(tankHeat1 => told({ tankHeat1 }).length), [1, 1, 2]);
   assert.deepEqual(told({ feed1: 3, valveFail2: 1 }), ["L FUEL PRSS LOW", "R FUEL SOV FAIL", "END"]);
-  // page 87: a stopped engine's pumps are no news in flight
-  assert.ok(!told({ nh1: 5, jetFail1: 1, feed1: 0 }).some(text => /JETPMP|PRSS/.test(text)));
+  // page 87: in flight a stopped engine's fuel pressure is no news, its jet pump only once both stand
+  const jet = told({ nh1: 5, jetFail1: 1, feed1: 0 });
+  assert.deepEqual(jet.filter(text => /JETPMP|PRSS/.test(text)), ["FUEL JETPMP FAIL"]);
+  assert.ok(!told({ nh1: 5, nh2: 5, jetFail1: 1, feed1: 0 }).some(text => /JETPMP|PRSS/.test(text)));
 });
 
 test("the auxiliary power unit tells its start, its stop and its troubles", () => {

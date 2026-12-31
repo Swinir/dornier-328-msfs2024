@@ -4,6 +4,7 @@ import { SILENT_EACH, SILENT_ONE } from "../kit/air.ts";
 import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
 import { NO_APU } from "./messages_apu.ts";
+import { WHOLE } from "./messages_avionics.ts";
 import { both, type Seen, type Side, type Whole } from "./sources.ts";
 
 const RUNNING: Side = {
@@ -35,7 +36,7 @@ const CRUISE: Whole = {
   takeoffPhase: 0, wrongFlaps: 0, wrongTrim: 0, wrongProps: 0, wrongBrake: 0, wrongFeather: 0,
   crossFail: 0, connected: 0,
   hydMainOff: 0, hydStandby: 1, hydValve: 1, iceCycle: 1, iceSingle: 0, iceTest: 0, cabinManual: 0,
-  crossBleed: 0, oxygenOff: 0, test1: 0, test2: 0, sourceSg: 1, sourceAtt: 1, sourceDau: 1, sourceAdc: 1,
+  crossBleed: 0, oxygenOff: 0, test1: 0, test2: 0, ...WHOLE,
 };
 const GROUND: Partial<Whole> = {
   ground: 1, speed: 0, height: 0, altitude: 350, outside: 18, cabinAltitude: 350, cabinPressure: 0, rudderTrim: 0,
@@ -69,4 +70,13 @@ export const SAMPLES: Readonly<Record<string, Seen>> = {
     ...both(RUNNING), ...CRUISE, ...HEALTHY, hydPsi: 2880, hydStandbyRuns: 3, hydMainRuns: 1, hydQtyLow: 1,
     hydRollOnly: 1, hydAccuLow: 1,
   },
+  /** The avionics: the left engine's channels disagree, the right one's data are gone, and much else is broken. */
+  avionics: {
+    ...both(RUNNING), ...CRUISE, engineApartFail1: 1, fuelApartFail1: 1, dauAFail2: 1, dauBFail2: 1, adcFail1: 1,
+    ahrsMainFed1: 0, radarFail2: 1, controlFail2: 1, reversionFail: 1,
+  },
+  /** Both data acquisition units give nothing. */
+  blind: { ...both(RUNNING), ...CRUISE, dauAFed1: 0, dauAFed2: 0 },
+  /** The symbol generator that draws this screen has failed. */
+  crossed: { ...both(RUNNING), ...CRUISE, sgFail1: 1 },
 };

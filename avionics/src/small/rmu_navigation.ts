@@ -1,6 +1,8 @@
 /** The navigation page of a radio management unit: a part of the compass with the course and the bearings, for when the
  * big screens are dark (AOM volume 2, PDF pages 614 to 617). Both units show the first radios and the first heading. */
 import type { Colour } from "../kit/colours.ts";
+import { WRONG } from "../kit/apart.ts";
+import { attitude, works } from "../kit/health.ts";
 import { between, circle, clamp, heading, marks } from "../kit/numbers.ts";
 import { type Pen, polar } from "../kit/pen.ts";
 import type { Memory } from "./rmu_memory.ts";
@@ -12,23 +14,27 @@ const MARKERS: readonly { words: string; colour: Colour }[] = [
 ];
 
 export function navigationOf(now: Now, memory: Memory) {
-  const n = 1, lost = now.failHeading > 0.5, { nav, adf } = memory.tuning;
-  const there = of(now, "navThere", n) > 0.5, heard = there && of(now, "hasNav", n) > 0.5;
+  const n = 1, lost = now.failHeading > 0.5 || !attitude(now, n), { nav, adf } = memory.tuning;
+  const there = of(now, "navThere", n) > 0.5, lives = works(now, "nav", n), heard = there && lives
+    && of(now, "hasNav", n) > 0.5;
   const adfThere = of(now, "adfThere", n) > 0.5, localizer = heard && of(now, "localizer", n) > 0.5;
   const to = of(now, "toFrom", n), khz = of(now, "adf", n), mhz = of(now, "nav", n);
   return {
-    page: "navigation" as const, cursor: memory.cursor, heading: circle(now.heading), lost,
+    page: "navigation" as const, cursor: memory.cursor, lost,
+    heading: circle(now.heading + (works(now, "ahrsWrong", n) ? 0 : WRONG.heading)),
     foreign: { nav: nav.foreign, adf: adf.foreign },
     nav: there && mhz > 0 && mhz < 1000 ? mhz.toFixed(2) : "---.--",
     adf: adfThere && khz >= 0 && khz < 1e4 ? khz.toFixed(1) : "---.-",
     course: circle(of(now, "course", n)), localizer,
     /** The way to each station. A localizer gives none. */
     vor: heard && !localizer && !lost ? circle(of(now, "radial", n) + 180) : undefined,
-    beacon: !lost && adfThere && of(now, "adfSignal", n) > 0 ? circle(of(now, "beacon", n)) : undefined,
+    beacon: !lost && adfThere && works(now, "adf", n) && of(now, "adfSignal", n) > 0
+      ? circle(of(now, "beacon", n)) : undefined,
     aside: heard ? clamp(of(now, "cdi", n) / 127, -1, 1) : undefined,
     slope: localizer && of(now, "slope", n) > 0.5 ? clamp(of(now, "gsi", n) / 119, -1, 1) : undefined,
     way: !heard || localizer ? "" : to > 0.5 && to < 1.5 ? "TO" : to > 1.5 && to < 2.5 ? "FR" : "",
-    dme: there && of(now, "hasDme", n) > 0.5 ? clamp(of(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
+    dme: there && lives && works(now, "dme", n) && of(now, "hasDme", n) > 0.5
+      ? clamp(of(now, "dme", n), 0, 999.9).toFixed(1) : "---.-",
     marker: MARKERS[Math.round(now.marker) - 1],
   };
 }

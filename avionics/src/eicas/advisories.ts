@@ -3,7 +3,8 @@ import { HYDRAULIC_ADVISORIES } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { AIR_ADVISORIES } from "./messages_air.ts";
 import { APU_ADVISORIES } from "./messages_apu.ts";
-
+import { AVIONICS_ADVISORIES } from "./messages_avionics.ts";
+import { turned } from "../kit/health.ts";
 
 export const ADVISORIES: readonly Message[] = [
   { words: "AUTOFEATHER ARM", held: "", page: 679, when: plane => on(plane.autofeather) },
@@ -25,10 +26,11 @@ export const ADVISORIES: readonly Message[] = [
   { words: "# FUEL QTY ACCUR", each: "LR", held: "23", page: 375, when: (_plane, one) => on(one.fuelInexact) },
   ...HYDRAULIC_ADVISORIES,
   ...AIR_ADVISORIES,
+  ...AVIONICS_ADVISORIES,
   // the reversion switches and the beacon, PDF pages 668 to 673
-  { words: "CAT 2 SG REV", held: "", page: 671, when: plane => plane.sourceSg !== 1 },
-  { words: "CAT 2 ATT/HDG", held: "", page: 671, when: plane => plane.sourceAtt !== 1 },
-  { words: "CAT 2 ADC", held: "", page: 671, when: plane => plane.sourceAdc !== 1 },
-  { words: "DAU 1-2 REV", held: "", page: 671, when: plane => plane.sourceDau !== 1 },
+  { words: "CAT 2 SG REV", held: "", page: 671, when: plane => turned(plane, "sourceSg") !== 1 },
+  { words: "CAT 2 ATT/HDG", held: "", page: 671, when: plane => turned(plane, "sourceAtt") !== 1 },
+  { words: "CAT 2 ADC", held: "", page: 671, when: plane => turned(plane, "sourceAdc") !== 1 },
+  { words: "DAU 1-2 REV", held: "", page: 671, when: plane => turned(plane, "sourceDau") !== 1 },
   { words: "ELT ACTIV", held: "", page: 673, when: plane => on(plane.beacon) },
 ];

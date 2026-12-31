@@ -8,6 +8,7 @@ import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { LIMITER } from "../kit/limiter.ts";
 import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
+import { UNITS } from "./sensed.ts";
 
 /** One variable for each engine, side or radio: np1 and np2 for "PROP MAX RPM PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -42,7 +43,7 @@ const FLIGHT = {
   vertical: ["VERTICAL SPEED", "feet per minute"], ground: ["SIM ON GROUND", "bool"],
   flight: ["ATC FLIGHT NUMBER", "string"], tail: ["ATC ID", "string"],
   selAltitude: guided("ALT_SELECT", "AUTOPILOT ALTITUDE LOCK VAR", "feet"),
-  attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],                                       // 1 is NORM
+  ...UNITS,                                                 // with the source knobs of the pedestal
   failHeading: ["PARTIAL PANEL HEADING", "enum"], failNav: ["PARTIAL PANEL NAV", "enum"],
 } as const;
 
