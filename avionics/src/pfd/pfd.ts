@@ -47,7 +47,7 @@ export function pfd(side: number) {
       const speed = memory.speed.update(now, seconds, declutter);
       const ball = memory.attitude.update(now, seconds, panel, mode, primary, altitude.below);
       return {
-        mode, altitude, rose, test, speed: { ...speed, trend: test.trend ?? speed.trend },
+        mode, altitude, rose, test, speed: { ...speed, trend: test.trend ?? speed.trend }, send: panel.orders(),
         ball: { ...ball, glide: ball.glide || test.glide },
         vertical: vertical(now, mode.vs && !declutter),
         deviations: declutter ? undefined : deviations(primary, preview, rose.nose, rose.name.colour),

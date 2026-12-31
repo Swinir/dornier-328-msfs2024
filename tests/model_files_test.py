@@ -544,6 +544,7 @@ class BehavioursTest(unittest.TestCase):
 
 
 PAIRS = ("+", "-", "*", "/", "%", "<", ">", "<=", ">=", "==", "!=", "max", "min", "and", "or")  # two values make one
+ONE = ("abs", "dnor", "!", "r", "flr", "ceil")  # one value in, one out
 
 
 def depth(code, left=0, block=False):
@@ -564,10 +565,10 @@ def depth(code, left=0, block=False):
             alone = True
             continue
         assert before is None or alone, "%s: an if{ without els{ changes the number of values" % code
-        needs = 2 if word in PAIRS or word.startswith("(>K:2:") else 1 if word in ("abs", "dnor", "!", "r", "d") or \
+        needs = 2 if word in PAIRS or word.startswith("(>K:2:") else 1 if word in (*ONE, "d") or \
             word.startswith("(>") else 0
         assert left >= needs, "%s: nothing to work on at %s" % (code, word)
-        left += {"abs": 0, "dnor": 0, "!": 0, "r": 0, "d": 1}.get(word, -1 if word in PAIRS else -needs or 1)
+        left += {**dict.fromkeys(ONE, 0), "d": 1}.get(word, -1 if word in PAIRS else -needs or 1)
     assert not block, "a block has no end"
     return left
 

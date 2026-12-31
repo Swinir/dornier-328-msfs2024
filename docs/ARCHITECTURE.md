@@ -261,6 +261,26 @@ The engine display sets `L:DO328_NEW_CAUTION` to 1 with each new amber message, 
 the red panel or of the tone generators nothing flashes or sounds, and what is there when the power comes is new.
 `tests/warnings_test.py` compares the limits with the data sheet and the names with the panel's lamps.
 
+### The autopilot's buttons and knobs
+
+The cockpit leaves what the crew does in variables of ours, for the flight guidance to read once it is linked to the sim.
+The rows are in `data/cockpit-controls.json`; all names begin with `L:DO328_`. `tests/guidance_cockpit_test.py` runs
+their code.
+
+| Variable | What it holds |
+|---|---|
+| `AP_HDG_PRESSED` and the same for `AP_NAV`, `AP_APP`, `AP_BC`, `AP_BANK`, `AP_STBY`, `AP_FLCH`, `AP_VS`, `AP_ALT`, `AP_VNAV`, `AP_ENGAGE`, `YD_ENGAGE`, `CPL` | How often the button was pushed. `CPL` still turns `CPL` over too. |
+| `AP_DISC_PRESSED`, `GA_PRESSED` | The same for the disconnect buttons on both wheels and the go-around buttons on both power levers. |
+| `TCS_L`, `TCS_R` | 1 while the button on that wheel is held. |
+| `TRIM_L`, `TRIM_R` | The pitch trim switch on that wheel: 0 nose up, 1 neutral, 2 nose down. It moves the sim's trim one step, unless breaker B9 is out. |
+| `PITCH_WHEEL` | Clicks of the wheel, counted up for nose up. |
+| `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`. |
+
+While `L:DO328_FGC_RUNS` is 0, which is until the guidance flies the aircraft, the buttons also send the sim's events and
+the knobs step and set the sim's own selectors, so the sim's autopilot works from the cockpit as before. `TCS` and
+go-around do nothing yet. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
+of the TCS button (where the jet has it) and the buttons' travel.
+
 ### The hydraulics
 
 The electrics' results feed the hydraulics: the main pump runs on either bus of alternating current, the standby pump

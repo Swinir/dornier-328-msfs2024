@@ -185,3 +185,12 @@ test("the TEST menu of the other screens tests this one while its key is held", 
   assert.equal(fly("ground", [[{ test1: 4 }, 6], [{ test1: 0 }, 0.1]]).altitude.fail, false);
   assert.ok(shows(pfd(1), "ground", { test1: 2 }).includes("ATT\nTEST"));
 });
+
+test("the altitude knob is told the minimum descent altitude when it changes", () => {
+  const told = (...steps: [Change, number][]) => fly("cruise", [[{ minimumPush: 0 }, 1], ...steps]).send;
+  assert.deepEqual(told(), []);
+  assert.deepEqual(told([{ minimumRing: 5 }, 1], [{ minimumPush: 1 }, 0.05]), [["L:DO328_MDA_SET_L", "number", 1500]]);
+  assert.deepEqual(told([{ minimumRing: 5 }, 1], [{ minimumPush: 1 }, 1], [{}, 1]), []);
+  assert.deepEqual(fly("cruise", []).send, [["L:DO328_MDA_SET_L", "number", 0]]);             // nothing set at first
+  assert.deepEqual(pfd(2).step(pfd(2).samples.cruise, pfd(2).start(), 0.1).send, [["L:DO328_MDA_SET_R", "number", 0]]);
+});
