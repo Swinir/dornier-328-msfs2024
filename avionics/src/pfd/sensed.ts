@@ -10,7 +10,7 @@ import type { Guide } from "./radio.ts";
 import type { Now } from "./sources.ts";
 
 const NEEDED = ["adc", "adcWrong", "ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "dauA", "dauB", "control",
-  "radar", "radarWrong", "nav", "navWrong", "dme", "adf", "engineApart"] as const satisfies readonly Unit[];
+  "radar", "radarWrong", "nav", "navWrong", "dme", "adf", "engineApart", "probe"] as const satisfies readonly Unit[];
 export const UNITS = { ...units(...NEEDED), ...REVERSION } as const;
 export const WHOLE: Readonly<Record<keyof typeof UNITS, number>> = { ...working(...NEEDED), ...NORMAL };
 
@@ -37,7 +37,7 @@ export function sensed(read: Now, side: number) {
     ...read, failSpeed: either(read.failSpeed, airGone), failAltitude: either(read.failAltitude, airGone),
     failVertical: either(read.failVertical, airGone), failAttitude: either(read.failAttitude, turnGone),
     failHeading: either(read.failHeading, turnGone),
-    ias: read.ias + speed, altitude1: read.altitude1 + high[0], altitude2: read.altitude2 + high[1],
+    ias: read.ias + speed, mach: works(read, "probe", air) ? read.mach : NaN, altitude1: read.altitude1 + high[0], altitude2: read.altitude2 + high[1],
     // the simulator counts nose down and left wing down as positive
     pitch: read.pitch - (tilt ? WRONG.pitch : 0), bank: read.bank - (tilt ? WRONG.bank : 0),
     heading: read.heading + (tilt ? WRONG.heading : 0), radio: measured(read, radar, read.radio),

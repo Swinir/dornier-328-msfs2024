@@ -23,6 +23,10 @@ pub const FULL: f64 = 14.5;
 /// Seconds in which a boot fills, and in which the suction empties it: estimates.
 const FILLS: f64 = 2.4;
 const EMPTIES: f64 = 0.6;
+/// Seconds of rest after which an intake may be switched on again, and those under which it shows a failure instead. The
+/// QRH, PDF page 293, says "immediately" and 60 s: the shorter one is an estimate.
+const REST: f64 = 60.0;
+const SOON: f64 = 10.0;
 const INTAKE_BREAKERS: [&str; SIDES] = ["E10", "E27"];
 
 /// One group of boots behind one valve.
@@ -70,6 +74,8 @@ pub struct Boots {
     set: Cycle,
     pressed: bool,
     clocks: [f64; SIDES],
+    rested: [f64; SIDES],
+    hurried: [bool; SIDES],
 }
 
 impl Boots {
@@ -88,12 +94,17 @@ impl Boots {
         for (i, boot) in self.intakes.iter_mut().enumerate() {
             let fed = power.fed(INTAKE_BREAKERS[i]);
             let running = inputs.intake[i] && fed;
+            // switched on again
+            let (on, left) = (inputs.intake[i], self.rested[i]);
+            self.hurried[i] =
+                if on { self.hurried[i] || (REST - SOON..REST).contains(&left) } else { self.hurried[i] && left > 0.0 };
+            self.rested[i] = if on { REST } else { (left - seconds).max(0.0) };
             self.clocks[i] = if running { (self.clocks[i] + seconds) % AGAIN[1] } else { -seconds };
             let broken = faults.has([Fault::BootIntake1, Fault::BootIntake2][i]);
             let open = running && (0.0..OPEN).contains(&self.clocks[i]);
             boot.step(open, if broken { 0.0 } else { supply }, seconds);
             boot.failed &= running;
-            self.intake_failed[i] = inputs.intake[i] && !fed;
+            self.intake_failed[i] = inputs.intake[i] && (!fed || self.hurried[i]);
         }
     }
 

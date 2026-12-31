@@ -56,6 +56,8 @@ export class Speed {
       this.rate = follow(this.rate, (ias - this.last) / seconds, seconds, 1.5);
     }
     this.last = ias;
+    // without an air temperature there is no Mach number: quick reference handbook, PDF page 297
+    const lost = !ground && Number.isNaN(now.mach);
     this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
     // the shaker is off on the ground and below 50 knots, PDF page 364
     const guess = ground || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
@@ -89,7 +91,7 @@ export class Speed {
       bugColour: speeds as Colour,
       reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : undefined,
       referenceColour: (rating === LANDING && wrong ? "amber" : "green") as Colour,
-      foot: foot(now, ias + seen, ground, this.machShown, fail, colour, speeds),
+      foot: foot(now, ias + seen, ground, this.machShown, fail || lost, colour, speeds),
     };
   }
 }

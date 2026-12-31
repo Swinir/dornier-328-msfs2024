@@ -299,6 +299,24 @@ fn the_auxiliary_power_unit_has_a_valve_and_a_leak_detector() {
     assert!(Scene::cruise(5_000.0).fail(Fault::ApuBleedLeak).run(30.0).now.bleed.apu_leak);
 }
 
+/// QRH, PDF page 225: both packs fail when the unit's air goes by itself, until their buttons were out.
+#[test]
+fn the_packs_tell_that_the_auxiliary_power_unit_s_air_has_gone() {
+    let gives = |cross: bool| {
+        let on = |inputs: &mut Inputs| {
+            (inputs.apu_bleed, inputs.apu_ready, inputs.bleed, inputs.cross) = (true, true, [false; 2], cross);
+        };
+        Scene::parked().with(on).run(30.0)
+    };
+    let starved = |scene: &Scene| [0, 1].map(|i| scene.now.packs.packs[i].starved);
+    assert_eq!(starved(&gives(true)), [false; 2]);
+    let gone = |cross: bool| gives(cross).with(|inputs| inputs.apu_ready = false).run(10.0);
+    assert_eq!((starved(&gone(true)), starved(&gone(false))), ([true; 2], [false, true]));
+    assert_eq!(starved(&gone(true).with(|inputs| inputs.pack = [false, true]).run(1.0)), [false, true]);
+    let off = gives(true).with(|inputs| inputs.apu_bleed = false).run(10.0);
+    assert_eq!(starved(&off), [false; 2], "its button is out");
+}
+
 /// QRH, PDF page 231.
 #[test]
 fn the_cabin_follows_the_schedule_of_the_handbook() {

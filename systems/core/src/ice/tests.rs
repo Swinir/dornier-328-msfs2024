@@ -162,6 +162,42 @@ fn the_intakes_have_their_own_turn() {
     assert_eq!([0, 1].map(|i| broken.now.intake_failed(i)), [false, true]);
 }
 
+/// QRH, PDF page 293: off and at once on again shows a failure, a rest of a minute cures it.
+#[test]
+fn an_intake_wants_a_rest_before_it_is_switched_on_again() {
+    let set = |scene: Scene, on: bool, seconds: f64| scene.with(|inputs| inputs.intake[0] = on).run(seconds);
+    let scene = set(Scene::flight(), true, 20.0);
+    assert!(!scene.now.intake_failed(0), "the first time nothing is wrong");
+    let scene = set(set(scene, false, 2.0), true, 20.0);
+    assert!(scene.now.intake_failed(0));
+    let scene = set(set(scene, false, 30.0), true, 5.0);
+    assert!(scene.now.intake_failed(0), "half a minute is too short to cure it");
+    let scene = set(scene, false, 61.0);
+    assert!(!scene.now.intake_failed(0));
+    let scene = set(set(scene, true, 20.0), false, 30.0);
+    assert!(!set(scene, true, 20.0).now.intake_failed(0), "without a failure a short rest does");
+}
+
+/// QRH, PDF page 296: off until after the take-off.
+#[test]
+fn the_windshields_heat_gives_up_on_hot_ground() {
+    let at = |outside: f64, airspeed: f64| {
+        let scene = Scene::flight().with(|inputs| (inputs.outside, inputs.airspeed) = (outside, airspeed));
+        scene.run(130.0)
+    };
+    assert_eq!(
+        [(34.0, 0.0), (38.0, 140.0)].map(|(heat, speed)| at(heat, speed).now.heaters.front_failed[0]),
+        [false; 2]
+    );
+    let hot = at(38.0, 0.0);
+    assert_eq!(hot.now.heaters.front_failed, [true; 2]);
+    let flown = hot.with(|inputs| inputs.airspeed = 140.0).run(10.0);
+    assert!(flown.now.heaters.front_failed[0], "it stays until the button was out");
+    let flown =
+        flown.with(|inputs| inputs.windshield = [false; 2]).run(1.0).with(|inputs| inputs.windshield = [true; 2]);
+    assert_eq!(flown.run(200.0).now.heaters.front, [true; 2]);
+}
+
 /// PDF pages 456 and 457: the cold setting heats for longer.
 #[test]
 fn the_blades_are_warmed_in_two_halves() {

@@ -36,6 +36,8 @@ const FAULTS = {
   /** These still answer, but wrongly. */
   adcWrong: ["ADC_WRONG_1", "ADC_WRONG_2"], ahrsWrong: ["AHRS_WRONG_1", "AHRS_WRONG_2"],
   radarWrong: ["RAD_ALT_WRONG_1", "RAD_ALT_WRONG_2"], navWrong: ["NAV_WRONG_1", "NAV_WRONG_2"],
+  /** The two sensors of the air temperature probe, one for each air data computer. */
+  probe: ["TAT_PROBE_1", "TAT_PROBE_2"],
   /** The channels of a data acquisition unit disagree: on an engine, on its fuel. */
   engineApart: ["DAU_DIFF_ENG_LH", "DAU_DIFF_ENG_RH"], fuelApart: ["DAU_DIFF_FUEL_LH", "DAU_DIFF_FUEL_RH"],
 } as const satisfies Readonly<Record<string, Pair>>;
@@ -85,6 +87,9 @@ export const attitude = (now: Now, n: Two): boolean =>
 /** A symbol generator and a fault warning computer live in the avionics computer of their side. */
 export const generator = (now: Now, n: Two): boolean => works(now, "iac", n) && works(now, "sg", n);
 export const warner = (now: Now, n: Two): boolean => works(now, "iac", n) && works(now, "fwc", n);
+
+/** Whether any sensor still gives the air temperature. */
+export const tempered = (now: Now): boolean => works(now, "probe", 1) || works(now, "probe", 2);
 
 /** Where a knob of the reversionary panel stands. A panel that has failed leaves all on NORM (handbook, page 269). */
 export const turned = (now: Now, knob: Knob): 0 | 1 | 2 => {

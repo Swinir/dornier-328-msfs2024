@@ -65,7 +65,7 @@ export function mfd(side: number, first?: Page | Format) {
       places: side === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] } },
     start: () => ({ controls: opened(side, first), panel: new Chosen(side), clock: 0, news: new News() }),
     step(read: Now, memory, seconds) {
-      const { now, drawn, airless, systems } = sensed(read, side);
+      const { now, drawn, airless, cold, systems } = sensed(read, side);
       const { controls, panel } = memory, { chosen } = controls;
       memory.clock = (memory.clock + seconds) % 3600;
       const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
@@ -75,7 +75,8 @@ export function mfd(side: number, first?: Page | Format) {
       const { recorder: { last } } = chosen, main = chosen.menu === "MAIN 2/2" && !parts;
       const over = main && chosen.second ? second(now) : main && chosen.exceed && last && exceedance(last);
       return { send, menu, drawn, parts: parts && flat(parts), empty: !systems, over: over ? flat(over) : undefined,
-        nav: parts ? undefined : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock), airless) };
+        nav: parts ? undefined
+          : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock), airless || cold) };
     },
     draw(pen, { menu, drawn, parts, empty, nav, over }) {
       if (!drawn) {

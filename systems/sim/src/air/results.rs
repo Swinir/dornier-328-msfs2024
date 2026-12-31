@@ -51,6 +51,7 @@ fn air(now: &Found, all: &mut Vec<(String, f64)>) {
             (format!("PACK_{side}_OPEN"), sign(pack.valve.open())),
             (format!("PACK_{side}_FLOW"), pack.flow),
             (format!("PACK_{side}_OVHT"), sign(pack.overheat)),
+            (format!("PACK_{side}_NO_APU"), sign(pack.starved)),
             (format!("PACK_{side}_FAN_FAIL"), sign(pack.fan_failed)),
             (format!("PACK_{side}_HEAT"), pack.compressor),
         ]);
