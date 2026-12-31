@@ -52,9 +52,23 @@ def fault(kind, values):
     return None
 
 
+def without_power(project):
+    """The autopilot and each radio that is switched on but has no circuit of its type in any part of the aircraft."""
+    there = {values.get("type", "").upper() for _, section in sections(project, FILES, "ELECTRICAL")
+             for entry, values in parts(section) if entry.key.lower().startswith("circuit.")}
+    wanted = [(config, section, entry, tables.RADIO_CIRCUITS.get(entry.key.lower().partition(".")[0]))
+              for config, section in sections(project, FILES, "RADIOS") for entry in section.entries]
+    wanted += [(config, section, entry, "CIRCUIT_AUTOPILOT")
+               for config, section in sections(project, FILES, "AUTOPILOT") for entry in section.entries
+               if entry.key.lower() == "autopilot_available" and entry.value.strip() == "1"]
+    return [problem(config.name, "found no circuit of the type %s, wanted one: without it this has no power, and the "
+                    "simulator does not say so (%s)" % (kind, tables.ELECTRICS), section.name, entry.key, entry.line)
+            for config, section, entry, kind in wanted if kind and kind not in there]
+
+
 def electrics(project):
     """Each supplier and consumer has the numbers that it needs, and only a bus is on more than one line."""
-    found, buses, ends = [], set(), []
+    found, buses, ends = without_power(project), set(), []
     for config, section in sections(project, FILES, "ELECTRICAL"):
         for entry, values in parts(section):
             kind = entry.key.lower().partition(".")[0]
