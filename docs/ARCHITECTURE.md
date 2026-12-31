@@ -440,7 +440,16 @@ A screen has two halves. `step` turns the sim's values into a plain picture, and
 picture on a canvas. So the first is tested without a sim or a browser. `sim.ts` alone knows the sim: it reads the
 values a screen lists in `sources`, calls `step` and `draw`, sends what `step` asks for, dims the picture by the
 cockpit's knob and leaves the glass dark without supply. A variable that our systems write may name others that are read
-while they do not run. The letters are strokes of our own: no font file is needed.
+while they do not run.
+
+**The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
+MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
+variables `L:DO328_FGC_...` and those of the knobs. `L:DO328_FGC_RUNS` is the switch. As long as it is 0, all of them
+show the sim's own autopilot. **Nothing writes it yet:** that comes with the link to the sim, issue 16. `pfd/ours.ts`
+reads our guidance, `pfd/modes.ts` the sim's, and `pfd/words.ts` has the words by their number; a test compares them with
+`systems/core/src/guidance/words.rs`.
+
+The letters are strokes of our own: no font file is needed.
 
 To change a screen, with Node 24 or newer, in `avionics/`:
 

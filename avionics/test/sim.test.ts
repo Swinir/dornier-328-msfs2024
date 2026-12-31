@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { display } from "../src/kit/display.ts";
+import { GUIDES, guided } from "../src/kit/supply.ts";
 import { fake } from "./fake.ts";
 
 const world: Record<string, unknown> = { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_DC_ESS_VOLTS": 28, SPEED: 100,
@@ -58,6 +59,20 @@ test("a screen reads, remembers, sends and goes dark without supply", () => {
   wait();
   screen.Update();
   assert.equal(fuels.pop(), 50);
+  // the guidance has a switch of its own: our systems run without it until it is linked to the simulator
+  const bugs: unknown[] = [];
+  Object.assign(world, { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_HDG_BUG_L": 45, "HEADING LOCK": 270 });
+  register("bug", () => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: { bug: 1 } }, start: () => 0, draw: () => {},
+    sources: { bug: guided("HDG_BUG_L", "HEADING LOCK", "degrees") }, step: now => { bugs.push(now.bug); },
+  }));
+  const other = new Made();
+  for (const runs of [undefined, 0, 1]) {
+    world[GUIDES] = runs;
+    wait();
+    other.Update();
+  }
+  assert.deepEqual(bugs, [270, 270, 45]);
   styles.forEach((style, i) => assert.notEqual(style, styles[i - 1] ?? "", "each picture, a dark one too, has to show"));
 });
 

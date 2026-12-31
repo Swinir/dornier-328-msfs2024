@@ -1,6 +1,7 @@
 /** What the primary flight display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
  * L:DO328_... are held by the model's knobs and keys, data/cockpit-controls.json. */
 import type { Values } from "../kit/display.ts";
+import { GUIDES, guided } from "../kit/supply.ts";
 
 /** One variable for each of the two radios, sides or altimeters: cdi1 and cdi2 for "NAV CDI". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -25,11 +26,24 @@ const GUIDANCE = {
   vsMode: ["AUTOPILOT VERTICAL HOLD", "bool"], altMode: ["AUTOPILOT ALTITUDE LOCK", "bool"],
   altArm: ["AUTOPILOT ALTITUDE ARM", "bool"], gsArm: ["AUTOPILOT GLIDESLOPE ARM", "bool"],
   gsActive: ["AUTOPILOT GLIDESLOPE ACTIVE", "bool"], maxBank: ["AUTOPILOT MAX BANK", "degrees"],
-  selSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"], selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"],
-  selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
-  selVertical: ["AUTOPILOT VERTICAL HOLD VAR", "feet per minute"],
-  couple: ["L:DO328_CPL", "number"], cross: ["L:DO328_FD_CROSS", "number"],
+  selSpeed: guided("FGC_IAS", "AUTOPILOT AIRSPEED HOLD VAR", "knots"),
+  selAltitude: guided("ALT_SELECT", "AUTOPILOT ALTITUDE LOCK VAR", "feet"),
+  selVertical: guided("FGC_VS", "AUTOPILOT VERTICAL HOLD VAR", "feet per minute"),
+  couple: guided("FGC_COUPLED", "L:DO328_CPL", "number"), cross: ["L:DO328_FD_CROSS", "number"],
   directorOff: ["L:DO328_FD_OFF", "number"],                // both are set in the menu of the other screen
+} as const;
+
+/** Our own guidance, issue 16: 0 as long as it does not run. The simulator's autopilot above is read until then. */
+const OURS = {
+  guided: [GUIDES, "number"],
+  autopilot: ["L:DO328_FGC_AP", "number"], warning: ["L:DO328_FGC_AP_WARNING", "number"],
+  flownLateral: ["L:DO328_FGC_LATERAL", "number"], lateralArmed: ["L:DO328_FGC_LATERAL_ARMED", "number"],
+  flownVertical: ["L:DO328_FGC_VERTICAL", "number"], verticalArmed: ["L:DO328_FGC_VERTICAL_ARMED", "number"],
+  lateralAge: ["L:DO328_FGC_LATERAL_AGE", "number"], verticalAge: ["L:DO328_FGC_VERTICAL_AGE", "number"],
+  bars: ["L:DO328_FGC_BARS", "number"], wantedPitch: ["L:DO328_FGC_PITCH", "number"],
+  wantedBank: ["L:DO328_FGC_BANK", "number"], lowBank: ["L:DO328_FGC_LOW_BANK", "number"],
+  limiting: ["L:DO328_FGC_LIMITING", "number"], categoryTwo: ["L:DO328_FGC_CAT2", "number"],
+  directorFail: ["L:DO328_FGC_FD_FAIL", "number"],
 } as const;
 
 const FLIGHT = {
@@ -59,7 +73,7 @@ const GPS = {
 export function sources(side: number) {
   const place = side === 2 ? "R" : "L";
   return {
-    ...FLIGHT, ...GUIDANCE, ...SPEEDS, ...GPS,
+    ...FLIGHT, ...GUIDANCE, ...OURS, ...SPEEDS, ...GPS,
     ...both("altitude", "INDICATED ALTITUDE", "feet"), ...both("baro", "KOHLSMAN SETTING MB", "millibars"),
     ...both("has", "NAV HAS NAV", "bool"), ...both("loc", "NAV HAS LOCALIZER", "bool"),
     ...both("slope", "NAV HAS GLIDE SLOPE", "bool"), ...both("flag", "NAV GS FLAG", "bool"),
@@ -71,6 +85,7 @@ export function sources(side: number) {
     // the source knobs of the pedestal: 0 is unit 1, 1 is NORM, 2 is unit 2
     attSource: ["L:DO328_SOURCE_ATT_HDG", "number"], adcSource: ["L:DO328_SOURCE_ADC", "number"],
     sgSource: ["L:DO328_SOURCE_SG", "number"],
+    selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
     // this pilot's half of the guidance panel, and the first officer's keys for both screens: see panel.ts
     minimumRing: [`L:DO328_DH_MDA_${place}_OUTER`, "number"], minimumKnob: [`L:DO328_DH_MDA_${place}`, "number"],
     minimumPush: [`L:DO328_DH_MDA_${place}_PUSH`, "number"], baroRing: [`L:DO328_BARO_${place}_OUTER`, "number"],

@@ -35,7 +35,7 @@ export class Speed {
   private machShown = false;
   private readonly setting = new Setting();
 
-  update(now: Now, seconds: number, declutter: boolean) {
+  update(now: Now, seconds: number, declutter: boolean, limiting = false) {
     const ground = now.ground > 0.5, ias = clamp(now.ias, LOWEST, 500);
     const fail = now.failSpeed > 0.5 || now.failPitot > 0.5;
     if (seconds > 0 && this.last !== undefined) {
@@ -61,7 +61,7 @@ export class Speed {
       over: limit < ias + seen ? Math.max(-TAPE.half, up(limit)) : undefined,
       under: low > Math.max(0, ias - seen) ? Math.min(TAPE.half, up(low)) : undefined,
       chosen: declutter ? undefined : { text: fail || chosen === undefined ? "---" : String(Math.round(chosen)),
-        colour: (fail || chosen === undefined ? "amber" : "cyan") as Colour,
+        colour: (fail || chosen === undefined || limiting ? "amber" : "cyan") as Colour,
         up: fail || chosen === undefined ? undefined : clamp(up(chosen), -TAPE.half, TAPE.half) },
       bugs: declutter || fail ? [] : bugs(now, ias, up),
       reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : undefined,

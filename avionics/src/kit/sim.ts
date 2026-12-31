@@ -5,7 +5,7 @@
 import type { Display, Orders, Source, Values } from "./display.ts";
 import { Pen } from "./pen.ts";
 import { type Fix, Route } from "./route.ts";
-import { fed, running } from "./supply.ts";
+import { fed, GUIDES, running } from "./supply.ts";
 
 declare class BaseInstrument extends HTMLElement {
   get templateID(): string;
@@ -33,8 +33,11 @@ export function clean(value: unknown, unit: string): string | number {
 const figure = (...one: Source): number => Number(ask(one));
 function ask([name, unit, instead]: Source): string | number {
   if (unit === "supply") return fed(name, figure);
-  if (instead?.length && !running(figure)) return instead.reduce((sum, one) => sum + figure(...one), 0);
-  return clean(SimVar.GetSimVarValue(name, unit), unit);
+  const guidance = unit === "guidance";
+  if (instead?.length && !(guidance ? figure(GUIDES, "number") > 0 : running(figure))) {
+    return instead.reduce((sum, one) => sum + figure(...one), 0);
+  }
+  return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit), unit);
 }
 
 /** How much of the light a dimmer from 0 to 100 leaves. The knobs start at half, which has to be read by day, and the

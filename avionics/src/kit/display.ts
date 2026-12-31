@@ -6,7 +6,7 @@ import type { Fix } from "./route.ts";
 
 /** A value of the simulator: its name ("AIRSPEED INDICATED", "L:DO328_CRS_L", "NAV CDI:1") and unit. The unit
  * "string" gives a text, the unit "route" the simulator's flight plan, whatever the name, and the unit "supply" 1 or 0
- * for power on our buses (supply.ts); every other one a number. For a variable that our systems write, `instead` has
+ * for power on our buses (supply.ts), and "guidance" a number of our flight guidance; every other one a number. For a variable that our systems write, `instead` has
  * what is read while they do not run; several are added up. */
 export type Source = readonly [name: string, unit: string, instead?: readonly Source[]];
 export type Sources = Readonly<Record<string, Source>>;
