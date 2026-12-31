@@ -26,6 +26,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
 | `tools/package_ground.py` | Where doors, fuel hose and ground power cable are, from the 3D model: the simulator's vehicles drive there. |
 | `tools/package_cameras.py` | The aircraft's cameras: where each one stands and what it looks at. Writes `cameras.cfg`. |
+| `data/checklists.json` | The normal checklists: step, page, item, state and what must hold. See [The checklists](#the-checklists). |
+| `tools/check_checklists.py` | What is wrong with that data. |
+| `tools/package_checklists.py` | Writes the sim's checklist files from it. |
 | `tools/package/` | The templates of the config files. |
 | `project/` | The aircraft project the sim's Project Editor opens. See [The aircraft package](#the-aircraft-package). |
 | `tools/check_traps.py` | The check for what the sim takes without a word and then does not show. |
@@ -131,6 +134,21 @@ This needs Microsoft Flight Simulator 2024 on Windows with Developer Mode on. Th
    it: **Tools > Virtual File System > Packages Folders > Open Community 2024 Folder**.
 
 What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is ignored by git.
+
+### The checklists
+
+`common/Checklist/Library.xml` and `Normal.xml` are **written by `python tools/make_package.py`** from
+`data/checklists.json`; its `about` says how a row is written. `tools/check_checklists.py` holds the data to the
+cockpit's controls, and nothing is written while it finds something. A new or corrected item is one row of the data.
+
+- An item's `test` becomes one line of the sim's code (`Val Code`), which reads our own variables as well as the
+  sim's. By the documentation a checkpoint is validated by its test, and one without a test by itself, in every
+  mode but manual. The research note in issue #18 says the EFB only shows the text: the sim has to tell.
+- The texts are written as they are, without a translation file.
+- Each item that points at a control names that panel's camera. Lighting up the control itself is not there yet
+  (issue #18, task 3), and nothing is done for the pilot by a copilot.
+
+Nothing of this has been seen in the sim.
 
 ## Tests
 
