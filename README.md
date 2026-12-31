@@ -43,7 +43,6 @@ What does not work yet:
 - **The APU.** Start from the batteries or from ground power.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **Weather radar and traffic** on the displays.
-- **The flare:** the aircraft slides to the left when the nose comes up. Hold it with bank and rudder.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - The performance follows the published figures, but not all of it was measured in the sim.
 
