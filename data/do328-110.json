@@ -354,6 +354,66 @@
       "also": [{"value": 8810, "source": "flugzeuginfo"}],
       "note": "The flugzeuginfo figure is given for the 328-120."
     },
+    "payload.passenger_winter": {
+      "value": 85.7, "unit": "kg", "source": "aom-1", "confidence": "manufacturer",
+      "note": "189 lb, in winter. PDF page 384."
+    },
+    "payload.passenger_summer": {
+      "value": 83.5, "unit": "kg", "source": "aom-1", "confidence": "manufacturer",
+      "note": "184 lb, in summer. PDF page 384."
+    },
+    "payload.rows_1_2_seats": {
+      "value": 5, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_3_4_seats": {
+      "value": 6, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_5_8_seats": {
+      "value": 12, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_9_11_seats": {
+      "value": 7, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_12_seats": {
+      "value": 2, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384. Only with 32 seats."
+    },
+    "payload.jump_seat_arm": {
+      "value": 4.633, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft."
+    },
+    "payload.rows_1_2_arm": {
+      "value": 6.187, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft."
+    },
+    "payload.rows_3_4_arm": {
+      "value": 7.833, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft."
+    },
+    "payload.rows_5_8_arm": {
+      "value": 10.119, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to nothing: the disc's zero."
+    },
+    "payload.rows_9_11_arm": {
+      "value": 12.832, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft."
+    },
+    "payload.rows_12_arm": {
+      "value": 14.783, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft."
+    },
+    "payload.baggage_front_arm": {
+      "value": 15.758, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft."
+    },
+    "payload.baggage_rear_arm": {
+      "value": 16.947, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft."
+    },
     "weights.operating_empty": {
       "value": 9160, "unit": "kg", "source": "support-sheet", "confidence": "estimate",
       "how": "max zero fuel weight 12,610 kg - max payload 3,450 kg of the support company's sheet",
