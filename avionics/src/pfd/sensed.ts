@@ -68,7 +68,7 @@ export function shown({ now, air, turn, fed, radar }: Sensed, primary: Guide): S
 const FROM: Readonly<Record<keyof Apart, number>> = { IAS: 0, ALT: 0, ATT: 1, HDG: 1, LOC: 2, GS: 2, RA: 3 };
 /** What stays in a steep attitude: page 551. */
 const STAY: readonly string[] = ["ATT", "IAS", "ALT"];
-export type Caution = keyof Apart | "ENG";
+export type Caution = keyof Apart | "ENG" | "FWC";
 
 /** The amber words of the comparison: each flashes for five seconds and stays. Values from one unit never disagree. */
 export class Comparison {
@@ -81,7 +81,8 @@ export class Comparison {
     // the engine screen has found two channels that disagree on an engine: eicas/monitor.ts
     if (([1, 2] as const).some(n => !works(read, "engineApart", n) && acquired(read, n) && works(read, "dauA", n)
       && works(read, "dauB", n))) there.push("ENG");
-    return ([...all, "ENG"] as const).filter(key => {
+    if (read.warningsApart > 0.5) there.push("FWC");               // the warning computers: handbook, page 272
+    return ([...all, "ENG", "FWC"] as const).filter(key => {
       const flash = this.flashes.get(key) ?? new Flash();
       this.flashes.set(key, flash);
       return flash.lit(there.includes(key) && (!declutter || STAY.includes(key)), seconds);

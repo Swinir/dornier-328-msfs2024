@@ -1046,6 +1046,7 @@
   var AVIONICS = __spreadProps(__spreadValues(__spreadValues({}, units(...NEEDED)), REVERSION), {
     trimApart: own7("FAIL_DAU_DIFF_TRIM"),
     airApart: own7("FAIL_DAU_DIFF_AIR"),
+    warningsApart: own7("FAIL_FWC_DIFF"),
     // the big screens from left to right; without the supply a screen does not answer the avionics computers
     glass1: feed("ESS:A11 DISPLAY:A11"),
     glass2: feed("ESS:A12 DISPLAY:A12"),
@@ -1062,6 +1063,7 @@
   var WHOLE = __spreadProps(__spreadValues(__spreadValues({}, working(...NEEDED)), NORMAL), {
     trimApart: 0,
     airApart: 0,
+    warningsApart: 0,
     glass1: 1,
     glass2: 1,
     glass3: 1,
@@ -1412,16 +1414,17 @@
         ground: Number(ground4),
         sides: sides3,
         stopped,
-        phases: [ground4 && stopped, seen2.takeoffPhase > 0.5, this.landing],
         low,
         landed,
+        phases: [ground4 && stopped, seen2.takeoffPhase > 0.5, this.landing],
         failed: [failed3[0], failed3[1]],
         limiter: this.limiter.step(seen2, seen2.speed),
         differs,
         trimDiffers: trimOf(seen2, tab(seen2.elevatorTrim)),
         acquired: arrive,
         drawn: generator(seen2, from),
-        warned: warner(seen2, from) && arrive.includes(true)
+        warned: warner(seen2, from) && arrive.includes(true),
+        deaf: failed(seen2.warningsApart) && warner(seen2, 1) && warner(seen2, 2)
       });
     }
   };
@@ -2262,7 +2265,9 @@
     }
     /** `acknowledged`: the master caution button was pressed; `clicks`: the knob was turned; `free`: stopped engines and
      * dead buses keep nothing away. `fresh` in the answer: an amber message has come, `amber`: there is one, `answered`:
-     * the newest that the button has acknowledged, `second`: what the other warning computer has. */
+     * the newest that the button has acknowledged, `second`: what the other warning computer has, `apart`: the two do not
+     * have the same. Then it is the first that has lost its cautions, an estimate: the handbook, PDF page 272, only says
+     * that one of them shows more. Both warn, so the master caution comes all the same. */
     step(plane, acknowledged, clicks, seconds, free2 = false) {
       const now = this.clock += seconds;
       let fresh = false, news = false;
@@ -2285,7 +2290,8 @@
         seen2.sides = sides3;
         if (!sides3 || acknowledged || entry.level === "cyan" && now - seen2.born > FLASHES) seen2.new = false;
       });
-      const shown4 = this.list(), amber = shown4.some((one) => one.entry.level === "amber");
+      const known = this.list(), amber = known.some((one) => one.entry.level === "amber"), apart3 = amber && plane.deaf;
+      const shown4 = apart3 ? known.filter((one) => one.entry.level !== "amber") : known;
       const locked = shown4.some((one) => one.seen.new && one.entry.level === "amber");
       this.from = news || locked ? 0 : clamp(this.from + clicks, 0, Math.max(0, shown4.length + 1 - ROWS));
       return {
@@ -2293,7 +2299,8 @@
         amber,
         window: this.window(shown4),
         answered: answered && wording(answered.entry, answered.seen.sides),
-        second: packed(shown4.slice(0, SECOND).map(({ i, seen: seen2 }) => (i + 1) * 4 + seen2.sides))
+        apart: apart3,
+        second: packed(known.slice(0, SECOND).map(({ i, seen: seen2 }) => (i + 1) * 4 + seen2.sides))
       };
     }
     /** Amber over cyan, the newest of each on top. */
@@ -3152,7 +3159,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         menus.refs.blind = !tempered(now);
         const clicks = menus.step(heard ? pressed : [], heard ? turned2 : 0, now.outside, seconds);
         const answered = memory.answer.pressed(now.acknowledged);
-        const { fresh, amber: waiting, window: messages, answered: message, second: second2 } = plane.warned && plane.drawn ? memory.alerts.step(plane, answered, clicks, seconds, now.uninhibited > 0.5) : { fresh: false, amber: false, window: CROSSED, answered: void 0, second: packed([]) };
+        const { fresh, amber: waiting, window: messages, answered: message, second: second2, apart: apart3 } = plane.warned && plane.drawn ? memory.alerts.step(plane, answered, clicks, seconds, now.uninhibited > 0.5) : { fresh: false, amber: false, window: CROSSED, answered: void 0, second: packed([]), apart: false };
         const { window, caution } = tested(messages, [now.test1, now.test2]), amber = waiting || caution;
         const send = [];
         if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);
@@ -3160,7 +3167,11 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         memory.lit = amber;
         const call = memory.calls.step(plane, message);
         if (call) send.push([CALL, "number", call]);
-        const told3 = [...menus.refs.told(), ...second2.map((value3, i) => [`L:DO328_FWC2_${i + 1}`, value3])];
+        const told3 = [
+          ...menus.refs.told(),
+          ["L:DO328_FWC_APART", Number(apart3)],
+          ...second2.map((value3, i) => [`L:DO328_FWC2_${i + 1}`, value3])
+        ];
         for (const [name, value3] of told3) {
           if (memory.told[name] !== value3) send.push([name, "number", value3]);
           memory.told[name] = value3;
@@ -4711,7 +4722,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     LOC: [X + 112, BELOW - 16],
     GS: [BESIDE, Y + 98],
     RA: [652, Y + 94],
-    ENG: [X - 104, Y + 104]
+    ENG: [X - 104, Y + 104],
+    FWC: [X - 86, Y + 133]
   };
   function drawApart(pen, words2) {
     for (const one of words2) boxed(pen, one, ...APART2[one], "amber", one === "ALT" || one === "RA" ? 18 : 16);
@@ -7615,7 +7627,8 @@ LBL`, x, y, left3),
       const found2 = apart(mine, others2), all2 = Object.keys(found2);
       const there2 = all2.filter((key) => found2[key] && mine.units[FROM[key]] !== others2.units[FROM[key]]);
       if ([1, 2].some((n) => !works(read4, "engineApart", n) && acquired(read4, n) && works(read4, "dauA", n) && works(read4, "dauB", n))) there2.push("ENG");
-      return [...all2, "ENG"].filter((key) => {
+      if (read4.warningsApart > 0.5) there2.push("FWC");
+      return [...all2, "ENG", "FWC"].filter((key) => {
         var _a;
         const flash = (_a = this.flashes.get(key)) != null ? _a : new Flash();
         this.flashes.set(key, flash);
@@ -7767,6 +7780,7 @@ LBL`, x, y, left3),
     groundWarning: 0,
     pushes: 0,
     belowGlide: 0,
+    warningsApart: 0,
     trafficState: 2,
     redLow: 0,
     redHigh: 0,
@@ -8076,6 +8090,7 @@ LBL`, x, y, left3),
     radarWrongFail2: 1,
     navWrongFail2: 1,
     engineApartFail1: 1,
+    warningsApart: 1,
     has2: 1,
     loc2: 1,
     slope2: 1,
@@ -8323,6 +8338,8 @@ LBL`, x, y, left3),
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
       pushes: ["L:DO328_PUSHER", "number"],
+      warningsApart: ["L:DO328_FWC_APART", "number"],
+      // from the EICAS screen
       groundWarning: ["L:DO328_GPWS_WARNING", "number"],
       belowGlide: ["L:DO328_GPWS_BELOW_GLIDE", "number"],
       trafficState: ["L:DO328_TCAS_STATE", "number"],

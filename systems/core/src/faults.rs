@@ -430,6 +430,8 @@ faults! {
     Warnings1 = "FWC_1",
     /// Fault warning computer 2.
     Warnings2 = "FWC_2",
+    /// The two disagree: the first one has lost its cautions, so the engine screen does not list them.
+    WarningsApart = "FWC_DIFF",
     /// Display controller 1, the captain's.
     DisplayControl1 = "DISP_CTRL_1",
     /// Display controller 2, the first officer's.

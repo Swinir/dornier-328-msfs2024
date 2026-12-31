@@ -42,6 +42,17 @@ test("each unit that is gone has its line", () => {
     "SG 1 FAIL"]);
 });
 
+test("two warning computers that disagree: the window has no cautions, the other display and the pilots know", () => {
+  const { sent, lines: said } = after({ rmuFail1: 1, adfFed1: 0, warningsApart: 1 });
+  assert.deepEqual(said, ["ADF 1 INOP"]);
+  assert.ok(sent.includes("L:DO328_FWC_APART 1"));
+  assert.ok(sent.some(one => one.startsWith("L:DO328_FWC2_1 ") && !one.endsWith(" 0")));
+  const alike = (changed: Partial<Seen>) => !after(changed).sent.includes("L:DO328_FWC_APART 1");
+  assert.ok(alike({ warningsApart: 1 }), "no caution, nothing to compare");
+  assert.ok(alike({ rmuFail1: 1, warningsApart: 1, fwcFail2: 1 }), "one alone has nothing to compare");
+  assert.ok(alike({ rmuFail1: 1 }));
+});
+
 test("a failure that is only planned has no line, and the static test counts on the ground", () => {
   assert.deepEqual(lines({ adcFail1: 3, sgFail1: 4, dauAFail1: 5, reversionFail: 6 }), []);
   assert.ok(lines({ staticTest1: 0 }, ground).includes("SSEC 1 DISABLED"));

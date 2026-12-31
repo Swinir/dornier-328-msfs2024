@@ -636,6 +636,7 @@ class ControlsTest(unittest.TestCase):
                 self.assertEqual(depth(get), 1)
                 self.assertEqual(depth(put, 0 if {"once", "toggle"} & set(row) else 1), 0)
                 self.assertEqual(depth(row.get("start", "1")), 1)
+                self.assertEqual(depth(row.get("release", "")), 0)
 
     def test_a_button_that_turns_our_variable_over_and_what_follows(self):
         table = {"controls": CONTROLS["controls"][1:2],
@@ -645,6 +646,16 @@ class ControlsTest(unittest.TestCase):
         self.assertIn("<ON_EVENT>(L:DO328_FIRE) ! (&gt;L:DO328_FIRE) (L:DO328_FIRE) (&gt;K:PUMP)"
                       " (L:DO328_CLICK_BUTTON) ! (&gt;L:DO328_CLICK_BUTTON)</ON_EVENT>", text)
         self.assertNotIn("ON_RELEASE", text)
+
+    def test_the_start_button_turns_the_engine_only_while_it_is_held_at_vent(self):
+        """Quick reference handbook, PDF page 40."""
+        for side, vent, engine in (("LH", 2, 1), ("RH", 0, 2)):
+            table = controls.load()
+            text = "\n".join(controls.code(table, ["CTL_ENGINE_START_" + side])[1])
+            self.assertIn("<ON_RELEASE>(L:DO328_START_SELECTOR_%s) %d == if{ 0 (&gt;K:STARTER%d_SET) }</ON_RELEASE>"
+                          % (side, vent, engine), text)
+            selector, = [one for one in table["controls"] if one["clip"] == "CTL_START_SELECTOR_" + side]
+            self.assertEqual(selector["positions"][vent][0], "VENT")
 
     def test_our_own_variables_start_where_the_controls_stand(self):
         table = {"controls": [dict(CONTROLS["controls"][4], rest=30), dict(CONTROLS["controls"][3], rest=40),

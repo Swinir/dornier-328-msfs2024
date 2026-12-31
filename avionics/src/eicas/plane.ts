@@ -2,7 +2,7 @@
  * tells (an engine that stopped by itself, the air since lift-off). */
 import { acquired, generator, turned, unit, warner } from "../kit/health.ts";
 import { stands } from "../kit/hydraulics.ts";
-import { Limiter, type Told } from "../kit/limiter.ts";
+import { failed as gone, Limiter, type Told } from "../kit/limiter.ts";
 import { tab } from "../kit/trim.ts";
 import { type Differs, trimOf, unitOf } from "./monitor.ts";
 import { type Seen, type Side, side, type Whole } from "./sources.ts";
@@ -32,6 +32,8 @@ export interface Plane extends Whole {
   /** Whether the symbol generator that draws this screen works, and the warning computer that fills its window. */
   readonly drawn: boolean;
   readonly warned: boolean;
+  /** The first warning computer has lost its cautions, and the second one still has them. */
+  readonly deaf: boolean;
 }
 
 export class Past {
@@ -68,10 +70,12 @@ export class Past {
       return (this.ran[i] || !ground) && one.condition >= 10 && one.nh < 40;
     });
     return {
-      ...seen, ground: Number(ground), sides, stopped, phases: [ground && stopped, seen.takeoffPhase > 0.5, this.landing], low, landed,
+      ...seen, ground: Number(ground), sides, stopped, low, landed,
+      phases: [ground && stopped, seen.takeoffPhase > 0.5, this.landing],
       failed: [failed[0], failed[1]], limiter: this.limiter.step(seen, seen.speed),
       differs, trimDiffers: trimOf(seen, tab(seen.elevatorTrim)), acquired: arrive, drawn: generator(seen, from),
       warned: warner(seen, from) && arrive.includes(true),
+      deaf: gone(seen.warningsApart) && warner(seen, 1) && warner(seen, 2),
     };
   }
 }

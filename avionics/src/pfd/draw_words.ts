@@ -63,10 +63,11 @@ export function drawAround(pen: Pen, ball: Ball, mode: Mode, sources: { attitude
   pen.text(label, 516, 506, { colour: text[0] === "-" ? "cyan" : colour, size: 18, align: "left" });
 }
 
-/** Where the comparison's words stand: PDF page 548, measured in its figure. */
+/** Where the comparison's words stand: PDF page 548, measured in its figure. FWC is not in it: estimate. */
 const APART: Readonly<Record<Caution, readonly [x: number, y: number]>> = {
   ATT: [X + 104, Y - 100], HDG: [430, 526], IAS: [76, Y - 94], ALT: [652, Y - 94], LOC: [X + 112, BELOW - 16],
   GS: [BESIDE, Y + 98], RA: [652, Y + 94], ENG: [X - 104, Y + 104],
+  FWC: [X - 86, Y + 133],
 };
 export function drawApart(pen: Pen, words: readonly Caution[]): void {
   for (const one of words) boxed(pen, one, ...APART[one], "amber", one === "ALT" || one === "RA" ? 18 : 16);

@@ -161,8 +161,9 @@ def component(control, sim, guard=None):
         _, put, _ = driven(control, sim)
         once = {"once", "toggle"} & set(sim.get(name, ()))  # what turns something over is sent when pressed only
         lines.append(tag("ON_EVENT", escaped(clicking(control, put if once else "1 " + put)), 5))
-        if not once:
-            lines.append(tag("ON_RELEASE", escaped("0 " + put), 5))
+        let_go = sim.get(name, {}).get("release", None if once else "0 " + put)
+        if let_go:
+            lines.append(tag("ON_RELEASE", escaped(let_go), 5))
     else:
         if places:
             lines.append(tag("GET_SETTINGS", "DO328_%s_Settings" % name, 5))

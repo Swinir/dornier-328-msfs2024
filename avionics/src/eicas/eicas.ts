@@ -50,9 +50,9 @@ export function eicas(_side: number) {
       menus.refs.blind = !tempered(now);
       const clicks = menus.step(heard ? pressed : [], heard ? turned : 0, now.outside, seconds);
       const answered = memory.answer.pressed(now.acknowledged);
-      const { fresh, amber: waiting, window: messages, answered: message, second } = plane.warned && plane.drawn
+      const { fresh, amber: waiting, window: messages, answered: message, second, apart } = plane.warned && plane.drawn
         ? memory.alerts.step(plane, answered, clicks, seconds, now.uninhibited > 0.5)
-        : { fresh: false, amber: false, window: CROSSED, answered: undefined, second: packed([]) };
+        : { fresh: false, amber: false, window: CROSSED, answered: undefined, second: packed([]), apart: false };
       const { window, caution } = tested(messages, [now.test1, now.test2]), amber = waiting || caution;
 
       const send: Orders[number][] = [];
@@ -61,7 +61,8 @@ export function eicas(_side: number) {
       memory.lit = amber;
       const call = memory.calls.step(plane, message);
       if (call) send.push([CALL, "number", call]);
-      const told = [...menus.refs.told(), ...second.map((value, i): [string, number] => [`L:DO328_FWC2_${i + 1}`, value])];
+      const told = [...menus.refs.told(), ["L:DO328_FWC_APART", Number(apart)] as [string, number],
+        ...second.map((value, i): [string, number] => [`L:DO328_FWC2_${i + 1}`, value])];
       for (const [name, value] of told) {
         if (memory.told[name] !== value) send.push([name, "number", value]);
         memory.told[name] = value;

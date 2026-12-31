@@ -16,7 +16,7 @@ const NEEDED = ["adc", "ahrsMain", "ahrsAux", "ahrs", "iac", "sg", "fwc", "dauA"
 const own = (name: string): Source => [`L:DO328_${name}`, "number"], feed = (name: string): Source => [name, "supply"];
 export const AVIONICS = {
   ...units(...NEEDED), ...REVERSION, trimApart: own("FAIL_DAU_DIFF_TRIM"),
-  airApart: own("FAIL_DAU_DIFF_AIR"),
+  airApart: own("FAIL_DAU_DIFF_AIR"), warningsApart: own("FAIL_FWC_DIFF"),
   // the big screens from left to right; without the supply a screen does not answer the avionics computers
   glass1: feed("ESS:A11 DISPLAY:A11"), glass2: feed("ESS:A12 DISPLAY:A12"), glass3: feed("ESS:A13 DISPLAY:A13"),
   glass4: feed("BUS_2:A28 DISPLAY:A28"), glass5: feed("BUS_2:A27 DISPLAY:A27"),
@@ -26,8 +26,8 @@ export const AVIONICS = {
 } as const satisfies Readonly<Record<string, Source>>;
 /** Made-up values: all of it works. */
 export const WHOLE: Readonly<Record<keyof typeof AVIONICS, number>> = {
-  ...working(...NEEDED), ...NORMAL, trimApart: 0, airApart: 0, glass1: 1, glass2: 1, glass3: 1, glass4: 1, glass5: 1, managerFed: 1,
-  recorderFed: 1, trafficState: 2, staticTest1: 1, staticTest2: 1,
+  ...working(...NEEDED), ...NORMAL, trimApart: 0, airApart: 0, warningsApart: 0, glass1: 1, glass2: 1, glass3: 1, glass4: 1,
+  glass5: 1, managerFed: 1, recorderFed: 1, trafficState: 2, staticTest1: 1, staticTest2: 1,
 };
 
 type When = Message["when"];

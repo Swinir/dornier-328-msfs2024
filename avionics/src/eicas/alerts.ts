@@ -69,7 +69,9 @@ export class Alerts {
 
   /** `acknowledged`: the master caution button was pressed; `clicks`: the knob was turned; `free`: stopped engines and
    * dead buses keep nothing away. `fresh` in the answer: an amber message has come, `amber`: there is one, `answered`:
-   * the newest that the button has acknowledged, `second`: what the other warning computer has. */
+   * the newest that the button has acknowledged, `second`: what the other warning computer has, `apart`: the two do not
+   * have the same. Then it is the first that has lost its cautions, an estimate: the handbook, PDF page 272, only says
+   * that one of them shows more. Both warn, so the master caution comes all the same. */
   step(plane: Plane, acknowledged: boolean, clicks: number, seconds: number, free = false) {
     const now = this.clock += seconds;
     let fresh = false, news = false;
@@ -93,11 +95,12 @@ export class Alerts {
       seen.sides = sides;
       if (!sides || acknowledged || entry.level === "cyan" && now - seen.born > FLASHES) seen.new = false;
     });
-    const shown = this.list(), amber = shown.some(one => one.entry.level === "amber");
+    const known = this.list(), amber = known.some(one => one.entry.level === "amber"), apart = amber && plane.deaf;
+    const shown = apart ? known.filter(one => one.entry.level !== "amber") : known;
     const locked = shown.some(one => one.seen.new && one.entry.level === "amber");
     this.from = news || locked ? 0 : clamp(this.from + clicks, 0, Math.max(0, shown.length + 1 - ROWS));
     return { fresh, amber, window: this.window(shown), answered: answered && wording(answered.entry, answered.seen.sides),
-      second: packed(shown.slice(0, SECOND).map(({ i, seen }) => (i + 1) * 4 + seen.sides)) };
+      apart, second: packed(known.slice(0, SECOND).map(({ i, seen }) => (i + 1) * 4 + seen.sides)) };
   }
 
   /** Amber over cyan, the newest of each on top. */

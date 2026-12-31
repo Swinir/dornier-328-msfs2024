@@ -78,7 +78,8 @@ test("every failure that is asked for is one that the systems know", () => {
     "adf", "atc", "rmu") as Record<string, readonly [string, string]>)
     .map(one => one[0]).filter(name => name.startsWith("L:"));
   assert.equal(asked.length, 44);
-  for (const name of [...asked, "L:DO328_FAIL_DAU_DIFF_TRIM", "L:DO328_FAIL_DAU_DIFF_AIR", "L:DO328_FAIL_REV_CTRL"]) {
+  for (const name of [...asked, "L:DO328_FAIL_DAU_DIFF_TRIM", "L:DO328_FAIL_DAU_DIFF_AIR", "L:DO328_FAIL_REV_CTRL",
+    "L:DO328_FAIL_FWC_DIFF"]) {
     assert.ok(known.includes(`"${name.replace("L:DO328_FAIL_", "")}"`), name);
   }
 });

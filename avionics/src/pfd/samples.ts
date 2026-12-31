@@ -26,6 +26,7 @@ const IDLE: Now = {
   adf1: 0, adf2: 0, adfSignal1: 0, adfSignal2: 0,
   ...WHOLE, crossHeading: 0, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
   bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, groundWarning: 0, pushes: 0, belowGlide: 0,
+  warningsApart: 0,
   trafficState: 2, redLow: 0, redHigh: 0, greenLow: 0, greenHigh: 0,
 };
 
@@ -104,8 +105,8 @@ const failed: Now = {
 const units: Now = { ...approach, adcFail1: 1, ahrsFail1: 1, controlFail1: 1, radarFail1: 1, radarFail2: 1 };
 /** Units of the first officer that are wrong: each value differs from the captain's. */
 const wrong: Now = { ...approach, adcWrongFail2: 1, ahrsWrongFail2: 1, radarWrongFail2: 1, navWrongFail2: 1,
-  engineApartFail1: 1, has2: 1, loc2: 1, slope2: 1, flag2: 1, frequency2: 109.5, obs2: 194, cdi2: 14, gsi2: -20,
-  ident2: "IAL" };
+  engineApartFail1: 1, warningsApart: 1, has2: 1, loc2: 1, slope2: 1, flag2: 1, frequency2: 109.5, obs2: 194,
+  cdi2: 14, gsi2: -20, ident2: "IAL" };
 /** The symbol generators of both sides are gone. */
 const crossed: Now = { ...approach, sgFail1: 1, iacFed2: 0 };
 

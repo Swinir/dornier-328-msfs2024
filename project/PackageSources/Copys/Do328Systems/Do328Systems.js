@@ -1545,6 +1545,7 @@
       numbers("Avionics computer dead", "IAC"),
       numbers("Symbol generator dead", "SG"),
       numbers("Warning computer dead", "FWC"),
+      one("Warning computers disagree", "FWC_DIFF"),
       { name: "Display panel dead", parts: [["1", "DISP_CTRL_1"], ["2", "DISP_CTRL_2"], ["Knobs", "REV_CTRL"]] }
     ] }
   ];

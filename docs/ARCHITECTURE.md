@@ -505,6 +505,9 @@ torque, NH, ITT, oil pressure and fuel flow and adds some to its oil temperature
 everything that shows one of them, or warns by it, has to read these and not the sim's; `avionics/test/supply.test.ts`
 holds the screens to that. Thrust, the engine control and autofeather use the true values, and NP is equal.
 
+With a start selector at VENT the start button turns the engine only while it is held: `release` in the button's row of
+`data/cockpit-controls.json`.
+
 While `L:DO328_SYSTEMS_STEPS` is 0 the condition levers, the feather and fire buttons and the start selectors in
 `data/cockpit-controls.json` send the sim's events themselves, so the engines start without the module too. A condition
 lever that a key or the sim's own start moves takes ours along. Ground idle, full NH, full reverse and the end of the
@@ -681,7 +684,9 @@ stick shaker do not.
 beyond the limit of the manual (`kit/apart.ts`, the offsets are estimates). Both PFDs then flash and hold ATT, HDG, IAS,
 ALT, LOC, GS, RA or ENG in amber (`Comparison` in `pfd/sensed.ts`). On the EICAS screen channel B of a data acquisition
 unit is channel A until `L:DO328_FAIL_DAU_DIFF_...` adds to it: an amber ? at the value and a MISCMP line
-(`eicas/monitor.ts`; the limits of ITT and fuel are estimates).
+(`eicas/monitor.ts`; the limits of ITT and fuel are estimates). With `L:DO328_FAIL_FWC_DIFF` the engine screen's window
+lacks the cautions while FWC2 MSG on the right MFD still lists them, and both PFDs show FWC, from `L:DO328_FWC_APART`.
+Which of the two computers has lost them, and where the word stands, are estimates.
 
 **The air temperature** comes from a double probe, one sensor for each air data computer. `L:DO328_FAIL_TAT_PROBE_1` or
 `_2` takes the temperature, the true airspeed and the Mach number from the pilot who reads that computer; with both gone

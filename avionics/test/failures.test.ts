@@ -65,6 +65,7 @@ test("both pilots see which value the units disagree on", () => {
     assert.deepEqual(apart({ navWrongFail1: 1, cdi2: 14, gsi2: -20 }, "dual"), ["LOC", "GS"]);
     assert.deepEqual(apart({ engineApartFail2: 1 }), ["ENG"]);
     assert.deepEqual(apart({ engineApartFail2: 1, dauBFail2: 1 }), [], "one channel has nothing to compare");
+    assert.deepEqual(apart({ warningsApart: 1 }), ["FWC"]);
     // both sides on one unit agree, and a dead unit shows nothing that could differ
     assert.deepEqual(apart({ adcWrongFail1: 1, sourceAdc: 0 }), []);
     assert.deepEqual(apart({ adcWrongFail1: 1, adcFail2: 1 }), []);
