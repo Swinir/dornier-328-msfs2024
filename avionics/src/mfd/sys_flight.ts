@@ -1,8 +1,9 @@
 /** The FLIGHT CONTROL page: surfaces, trims, roll spoilers and flaps. AOM volume 2, PDF pages 333 to 336 and 587. */
 import type { Colour } from "../kit/colours.ts";
-import { told } from "../kit/hydraulics.ts";
+import { flapsApart, told } from "../kit/hydraulics.ts";
 import { clamp } from "../kit/numbers.ts";
 import { polar } from "../kit/pen.ts";
+import type { Choices } from "./choices.ts";
 import { box, line, note, notes, type Parts, ring, shape, tip, value, words } from "./parts.ts";
 import { type Now, on, pair } from "./sources.ts";
 
@@ -10,8 +11,6 @@ import { type Now, on, pair } from "./sources.ts";
 const FULL = 34;
 /** Flap positions in degrees, and pixels for a degree. PDF page 336. */
 const FLAPS = [0, 12, 20, 32], DEGREE = 4.4, HINGE = 617;
-/** Knots at which the rudder limiter works, PDF page 335. */
-const LIMITED = 160;
 /** Aileron degrees at which its roll spoiler starts, and at its stop; the spoiler's own stop. PDF page 353. */
 const START = 4, STOP = 30, SPOILER = 68;
 
@@ -79,17 +78,13 @@ function flaps(now: Now): Parts {
   ];
 }
 
-export function flightControl(now: Now): Parts {
-  const { ias } = now, free = on(now.rudderFree), [left, right] = pair(now, "flap");
+export function flightControl(now: Now, { limiter }: Choices): Parts {
+  const [left, right] = pair(now, "flap"), apart = flapsApart(now, left, right), { told: rudder } = limiter;
   return [
     surfaces(now), trims(now), flaps(now),
-    notes(560, 172, 230, [
-      [free, "RUDDER MAN UNLIMIT", "cyan"],
-      [free && ias >= LIMITED, "RUDDER NOT LIMITED", "amber"],
-      [!free && ias >= LIMITED, "RUDDER LIMITED", "cyan"],
-    ]),
-    on(now.flapApart) || Math.abs(left - right) > 3 ? note("FLAP ASYM", 347, 560, "amber", 150)
-      : on(now.flapFail) && note("FLAP CTRL FAIL", 347, 560, "amber", 180),
+    note(rudder.text, 560, 172, rudder.colour, 230),
+    // PDF page 587 has a line for each; the second comes with the first: page 652
+    notes(347, 546, 180, [[apart, "FLAP ASYM", "amber"], [apart || on(now.flapFail), "FLAP CTRL FAIL", "amber"]]),
     ring(342, 292, 3, { fill: "white" }),
   ];
 }

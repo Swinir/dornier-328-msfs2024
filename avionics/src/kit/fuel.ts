@@ -25,3 +25,7 @@ export const CALCULATED = 1, NOTHING = 2;
 export const inlet = (n: Two): Source => result("PRSS_#", n, [`FUELSYSTEM ENGINE PRESSURE:${n}`, "psi"]);
 export const shutOff = (n: Two): Source => result("FLOW_#_BAR", n, [`GENERAL ENG FUEL VALVE:${n}`, "bool"]);
 export const electric = (n: Two): Source => result("ELPMP_#_RUNS", n, [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"]);
+
+/** Degrees Celsius that the fuel may have in the tanks: AOM volume 2, PDF page 653, and the quick reference handbook,
+ * page 148. PDF page 374 has -38. */
+export const TANK_HEAT = { low: -40, high: 55 } as const;

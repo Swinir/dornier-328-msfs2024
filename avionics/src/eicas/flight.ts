@@ -43,7 +43,8 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
   const band = takeoff && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
   const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
   const angles = [plane.flapLeft, plane.flapRight].map(it => clamp(it, 0, 32));
-  const colours = angles.map((it): Colour => takeoff && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
+  // out too far is as wrong as not far enough: page 644
+  const colours = angles.map((it): Colour => takeoff && Math.abs(it - takeoffFlaps) > 0.5 ? "amber" : "cyan");
   return {
     cabin: {
       altitude: String(clamp(nearest(cabin.altitude, 50), -1000, 25000) || 0), climbs: rate >= 0,

@@ -2,7 +2,7 @@
  * volume 2 and from photos: estimates. */
 import type { Colour } from "../kit/colours.ts";
 import { type Pen, polar } from "../kit/pen.ts";
-import { type Engine, type Engines, type Flat, OIL_HEAT, OIL_PRESS } from "./engine.ts";
+import { type Band, type Engine, type Engines, type Flat, OIL_HEAT, OIL_PRESS } from "./engine.ts";
 import type { Gauge } from "./gauges.ts";
 
 const ACROSS = [122, 354], DOWN = [109, 256, 403, 550], RADIUS = 63, MIDDLE = 238;
@@ -43,20 +43,24 @@ const LONG = 132;
 type Ends = { low: number; high: number };
 const along = (x: number, value: number, { low, high }: Ends) => x + (value - low) / (high - low) * LONG;
 
-function oilHeat(pen: Pen, x: number, y: number, { at, colour }: Flat): void {
+const thick = (pen: Pen, x: number, y: number, ends: Ends, { from, to, colour }: Band) =>
+  pen.box(along(x, from, ends), y - 9, along(x, to, ends) - along(x, from, ends), 9, { colour, fill: colour });
+
+function oilHeat(pen: Pen, x: number, y: number, { at, colour, band }: Flat): void {
   const { cold, warm, hot } = OIL_HEAT, place = (value: number) => along(x, value, OIL_HEAT);
   pen.line([[x, y - 11], [x, y], [place(cold), y]], { colour: "amber" });
   pen.line([[place(warm), y], [place(hot), y]], { colour: "amber" });
   pen.line([[place(hot), y], [x + LONG, y], [x + LONG, y - 11]], { colour: "red" });
   pen.box(place(cold), y - 10, place(warm) - place(cold), 10);
+  if (band) thick(pen, x, y, OIL_HEAT, band);
   under(pen, x + at * LONG, y, colour);
 }
 function oilPress(pen: Pen, x: number, y: number, { at, colour, band }: Flat): void {
   const { least, good, much } = OIL_PRESS, place = (value: number) => along(x, value, OIL_PRESS);
   pen.line([[x, y], [place(least), y]], { colour: "red" });
-  if (band) pen.box(x, y - 9, place(least) - x, 9, { colour: "red", fill: "red" });
   pen.line([[place(least), y], [x + LONG, y], [x + LONG, y - 11]]);
   pen.box(place(good), y - 10, place(much) - place(good), 10);
+  if (band) thick(pen, x, y, OIL_PRESS, band);
   under(pen, x + at * LONG, y, colour);
 }
 

@@ -3,6 +3,7 @@
 import { AIR_EACH, AIR_ONE } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
+import { LIMITER } from "../kit/limiter.ts";
 import { ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
@@ -109,7 +110,8 @@ export const ONE = {
   door1: ["INTERACTIVE POINT OPEN:1", "percent"],
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],
   beacon: ["ELT ACTIVATED", "bool"],
-  steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), rudderFree: own("RUDDER_LIMIT"),
+  steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), ...LIMITER,
+  doorSwitch: own("FAIL_DOOR_SWITCH"),                           // a failure to set: a switch of a door is broken
   // the take-off configuration and phase: systems/sim/src/warnings/results.rs
   takeoffPhase: own("PHASE_TAKEOFF"), wrongFlaps: own("TO_CONF_FLAPS"), wrongTrim: own("TO_CONF_TRIM"),
   wrongProps: own("TO_CONF_PROPS"), wrongBrake: own("TO_CONF_BRAKE"), wrongFeather: own("TO_CONF_FEATHER"),

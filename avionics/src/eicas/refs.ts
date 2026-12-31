@@ -9,6 +9,8 @@ export type Setting = Speed | "flapsUp" | "flapsDown" | "celsius" | "fahrenheit"
 const RATINGS: readonly Rating[] = ["T/O", "CLB", "CRZ", "LDG", "SE"];
 /** The part of the flight as the other screens read it, L:DO328_REF_RATING: 1 T/O to 5 SE, 0 for none. */
 export const ratingNumber = (rating?: Rating): number => rating ? RATINGS.indexOf(rating) + 1 : 0;
+/** The part that belongs to such a number. */
+export const ratingOf = (number: number): Rating | undefined => RATINGS[Math.round(number) - 1];
 /** Torques in percent: take-off and the go-around 100; climb and cruise after data/do328-110.json; estimates. */
 const TORQUES: Readonly<Record<Rating, number>> = { "T/O": 100, CLB: 85, CRZ: 85.5, LDG: 100, SE: 100 };
 /** Knots. Those of climb, cruise, landing and one engine are the examples of AOM volume 2, PDF pages 693 and 694; the

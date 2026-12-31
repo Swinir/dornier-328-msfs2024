@@ -1,4 +1,5 @@
 /** What the crew has chosen with the keys and the knob of one screen, and what its menus are made of. */
+import { Limiter } from "../kit/limiter.ts";
 import type { Now } from "./sources.ts";
 
 export type Page = "FLIGHT CONTROL" | "HYDR" | "ENGINE" | "FUEL" | "ELECTR" | "ECS" | "ICE PROTECT" | "CPCS OXYGEN"
@@ -36,6 +37,7 @@ export interface Choices {
   held: number | undefined;                                 // the key that is down, and for how long
   heldFor: number;
   hottest: [number, number, number, number];                // brakes: left outer, left inner, right inner, right outer
+  readonly limiter: Limiter;                                // the rudder's
 }
 
 /** As after switching on. AOM volume 2, PDF pages 479 to 500; the first range is an estimate. */
@@ -43,6 +45,7 @@ export const choices = (page?: Page): Choices => ({
   menu: "MAIN 1/2", page, format: "arc", range: 3, radar: true, tcas: true, mode: "STBY", turns: "RNG", fixed: true,
   gain: 50, tilt: 0, sector: false, target: false, react: true, idents: true, stations: false, scroll: 0,
   cursor: undefined, aims: "", setting: 0, exceed: false, held: undefined, heldFor: 0, hottest: [0, 0, 0, 0],
+  limiter: new Limiter(),
 });
 
 export type Send = [name: string, unit: string, value: number][];

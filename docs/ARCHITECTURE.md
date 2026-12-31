@@ -257,7 +257,8 @@ with the 3D panels and the screens.
 
 A dead bus or a pulled circuit breaker of ours darkens the
 screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the panels (`systems/sim/src/supplies.rs`).
-A trim whose signal has no power loses its pointer (`avionics/src/kit/trim.ts`), and a wiper stops
+A trim whose signal has no power loses its pointer (`avionics/src/kit/trim.ts`), a rudder limiter without power stays
+as it is (`avionics/src/kit/limiter.ts`), and a wiper stops
 (`data/model-behaviours.json`).
 For the lights that shine on something the module opens their line in the sim's own electrics with the event
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
@@ -478,6 +479,16 @@ the map without legs, and nothing else. Two variables a screen say which source 
 The page's console has the same in a line, `DO328 MFD_1 flight plan: GET_EFB_ROUTE, 12 places`, when it changes. The
 legs are magenta on the arc, the compass rose and the north-up plan. The manual has none on the rose: that is our wish.
 When the sim's GPS does not fly the route, the map takes the leg nearest to the aircraft as the active one.
+
+**The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
+say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, so they are
+not in `faults.rs` and the tablet does not list them. Set them to 1 by hand:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_FAIL_RUDDER_LIMIT_STUCK` | The limiter stays as it is: amber words below 155 or above 160 knots. |
+| `L:DO328_FAIL_RUDDER_LIMIT` | It stops halfway: RUDDER LIMIT FAIL. |
+| `L:DO328_FAIL_DOOR_SWITCH` | The switch of a door is broken: DOOR SWITCH FAIL, once airborne. |
 
 **The reference data** chosen on the EICAS menu (`eicas/refs.ts`) goes to the other screens by variables, beside the
 speeds (`L:DO328_V1` and so on). The flight displays colour their speed bugs by them:

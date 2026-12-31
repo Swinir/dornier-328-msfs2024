@@ -1,5 +1,6 @@
 /** The aircraft as the messages and gauges ask about it: both sides, the phase of the flight, and what only time
  * tells (an engine that stopped by itself, the air since lift-off). */
+import { Limiter, type Told } from "../kit/limiter.ts";
 import { type Seen, type Side, side, type Whole } from "./sources.ts";
 
 /** Below this NH an engine counts as not running (AOM volume 2, PDF pages 83 to 86). */
@@ -19,6 +20,7 @@ export interface Plane extends Whole {
   readonly low: boolean;
   /** Slowed down after a flight: true once. */
   readonly landed: boolean;
+  readonly limiter: Told;
 }
 
 export class Past {
@@ -28,6 +30,7 @@ export class Past {
   private flown = false;
   private landing = false;
   private readonly ran = [false, false];
+  private readonly limiter = new Limiter();
 
   look(seen: Seen, seconds: number): Plane {
     const sides = [side(seen, 1), side(seen, 2)] as const, [left, right] = sides;
@@ -52,7 +55,7 @@ export class Past {
     });
     return {
       ...seen, sides, stopped, phases: [ground && stopped, seen.takeoffPhase > 0.5, this.landing], low, landed,
-      failed: [failed[0], failed[1]],
+      failed: [failed[0], failed[1]], limiter: this.limiter.step(seen, seen.speed),
     };
   }
 }
