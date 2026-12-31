@@ -37,7 +37,7 @@ def pad():
 
     def push(p):
         x, y, z = p.T
-        flat = np.clip(1 - (x / HALF) ** 4, 0, 1)
+        flat = np.clip(1 - (x / (HALF - 0.004)) ** 4, 0, 1)      # nothing at the seams, whose piping would sink in
         long = np.clip(np.minimum(y - REAR, LONG - y) / 0.030, 0, 1)
         swell = 0.0024 * flat * long * (z > TOP - 0.012)
         side = 0.0012 * long * np.clip(1 - ((z - 0.004) / 0.018) ** 2, 0, 1) * (np.abs(x) > HALF - 0.006)

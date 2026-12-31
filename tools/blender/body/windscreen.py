@@ -6,7 +6,7 @@ from blender.body import grid, openings, sheets
 
 SEAL = {"FRONT": 0.009, "SIDE": 0.013}
 INNER = 0.050    # depth of the frame, estimate
-WIDE = 0.026     # of its flange: a wider one comes through the lining at the posts
+WIDE = 0.016     # of its flange: a wider one comes through the lining at the posts
 
 
 def pane(name, side, into):
