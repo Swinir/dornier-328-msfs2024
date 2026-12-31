@@ -2608,6 +2608,29 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     pen.text(knob, KNOB, 806, { size: 18 });
   }
 
+  // src/kit/torque.ts
+  var ROWS2 = [
+    [0, 25, [100, 95.3, 90.6, 86.4, 82.2, 78.3]],
+    [2e3, 20, [98.1, 93, 87.9, 83.5, 79.3, 75.6, 71.9]],
+    [4e3, 15, [95.8, 90.6, 85.3, 80.7, 76.6, 72.9, 69.4]],
+    [6e3, 5, [95.8, 91.7, 87.4, 82.7, 78.2, 74.1, 70.2, 66.8]],
+    [8e3, -10, [98, 95, 91.9, 87.9, 84, 80, 75.9, 71.7, 67.7, 64.3]],
+    [1e4, -20, [96.8, 93.7, 90.8, 87.9, 84.2, 80.4, 77, 73.7, 69.5, 65.3, 61.9, 58.5]],
+    [12e3, -35, [97.4, 94.9, 92.3, 89.7, 86.9, 84, 80.6, 77, 73.7, 70.4, 66.9, 63.2, 59.7, 56.4]],
+    [14e3, -45, [94.8, 92.3, 90, 87.6, 85.3, 82.8, 80.1, 77, 73.6, 70.3, 67.2, 64, 60.9, 57.6, 54.3]]
+  ];
+  var STEP = 5;
+  var PACKS = 1.04;
+  function between2(values, place) {
+    const i = Math.min(Math.max(Math.floor(place), 0), values.length - 2);
+    return values[i] + (values[i + 1] - values[i]) * (place - i);
+  }
+  function takeOffTorque(feet, celsius, packs = true) {
+    const place = Math.min(Math.max(feet, 0), ROWS2[ROWS2.length - 1][0]) / (ROWS2[1][0] - ROWS2[0][0]);
+    const all2 = between2(ROWS2.map(([, first, torques]) => between2(torques, (celsius - first) / STEP)), place);
+    return Math.min(all2 * (packs ? 1 : PACKS), 100);
+  }
+
   // src/eicas/refs.ts
   var RATINGS = ["T/O", "CLB", "CRZ", "LDG", "SE"];
   var ratingNumber = (rating2) => rating2 ? RATINGS.indexOf(rating2) + 1 : 0;
@@ -2642,6 +2665,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.byHand = {};
       /** No sensor gives the temperature, so there is no computed torque: quick reference handbook, PDF page 297. */
       this.blind = false;
+      /** What the sensors say: feet of pressure height, and Celsius. */
+      this.sensed = [0, 15];
     }
     /** Where the torque bug stands. */
     get target() {
@@ -2649,7 +2674,9 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       return this.byHand[this.rating] ? this.manual[this.rating] : this.computed(this.rating);
     }
     computed(rating2) {
-      return this.blind ? void 0 : TORQUES[rating2];
+      var _a;
+      if (this.blind) return void 0;
+      return rating2 === "T/O" || rating2 === "LDG" ? Math.round(takeOffTorque(this.sensed[0], (_a = this.celsius) != null ? _a : this.sensed[1]) * 10) / 10 : TORQUES[rating2];
     }
     /** What the other screens need of the chosen part of the flight, as [variable, number], 0 for none: the speeds for
      * the bugs of the flight displays, the flaps that belong to them, and the torque. FSC, the final segment's climb
@@ -3160,6 +3187,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         const turned2 = memory.knob.clicks(now.knob);
         const heard = works(now, "control", 1) || works(now, "control", 2);
         menus.refs.blind = !tempered(now);
+        menus.refs.sensed = [now.altitude, now.outside];
         const clicks = menus.step(heard ? pressed : [], heard ? turned2 : 0, now.outside, seconds);
         const answered = memory.answer.pressed(now.acknowledged);
         const { fresh, amber: waiting, window: messages, answered: message, second: second2, apart: apart3 } = plane.warned && plane.drawn ? memory.alerts.step(plane, answered, clicks, seconds, now.uninhibited > 0.5) : { fresh: false, amber: false, window: CROSSED, answered: void 0, second: packed([]), apart: false };
@@ -3211,7 +3239,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
 
   // src/pfd/panel.ts
   var CLICK2 = 1;
-  var STEP = 10;
+  var STEP2 = 10;
   var MINIMA = { DH: { low: 10, high: 2500, preset: 200 }, MDA: { low: 10, high: 16e3, preset: 1500 } };
   var BEARINGS = ["VOR", "ADF", "FMS", "OFF"];
   var Source = class {
@@ -3311,7 +3339,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       const { low, high: high2, preset: usual } = MINIMA[this.minimum];
       this.sinceSet += seconds;
       if (!clicks && !preset2) return;
-      this.set[this.minimum] = preset2 ? usual : clamp(((_a = this.set[this.minimum]) != null ? _a : 0) + clicks * STEP, low, high2);
+      this.set[this.minimum] = preset2 ? usual : clamp(((_a = this.set[this.minimum]) != null ? _a : 0) + clicks * STEP2, low, high2);
       this.sinceSet = 0;
     }
     /** The captain's V/L and FMS keys switch the simulator's own GPS DRIVES NAV1 and tell nothing else: so there is no
@@ -3529,11 +3557,11 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var HIGH_LEG = { minutes: 1.5, knots: 350 };
   var legAt = (feet) => feet >= HIGH4 ? HIGH_LEG : LOW_LEG;
   var radius = (feet) => legAt(feet).knots / (60 * Math.PI);
-  var STEP2 = 15;
+  var STEP3 = 15;
   function racetrack(at, { course: course6, turn: turn2, miles }, feet) {
     const side2 = turn2 === "R" ? 90 : -90, wide = radius(feet), way2 = [at];
     const half2 = (middle, from) => {
-      for (let angle2 = STEP2; angle2 <= 180; angle2 += STEP2) way2.push(beyond(middle, from + Math.sign(side2) * angle2, wide));
+      for (let angle2 = STEP3; angle2 <= 180; angle2 += STEP3) way2.push(beyond(middle, from + Math.sign(side2) * angle2, wide));
     };
     const near = beyond(at, course6 + side2, wide);
     half2(near, course6 - side2);
@@ -8554,7 +8582,7 @@ LBL`, x, y, left3),
   var TENS = [143, 107, 40, 40];
   var THOUSANDS = [185, 95, 30, 64];
   var HUNDREDS = [217, 107, 70, 40];
-  var STEP3 = 34;
+  var STEP4 = 34;
   var KNOT = 4.35;
   function drawAltimeter(pen, face2) {
     scale4(pen);
@@ -8580,7 +8608,7 @@ LBL`, x, y, left3),
   }
   function figures2(pen, { digit, roll }, x, size) {
     for (const next of [-1, 0, 1, 2]) {
-      pen.text((digit + next + 10) % 10, x, 127 + (roll - next) * STEP3, { size, width: 3.5 });
+      pen.text((digit + next + 10) % 10, x, 127 + (roll - next) * STEP4, { size, width: 3.5 });
     }
   }
   function counter2(pen, { drums, low, below }) {
@@ -9741,7 +9769,7 @@ LBL`, x, y, left3),
   // src/small/landing.ts
   var LOWEST2 = -1500;
   var HIGHEST2 = 14e3;
-  var STEP4 = 100;
+  var STEP5 = 100;
   var HOLD5 = 1;
   var sources5 = {
     set: ["L:DO328_PRESS_ELV_SET", "number"],
@@ -9760,7 +9788,7 @@ LBL`, x, y, left3),
       memory.held = 1e-6;
       return way2;
     }
-    memory.rest += seconds * (memory.held < 5 ? 200 : 1e3) / STEP4;
+    memory.rest += seconds * (memory.held < 5 ? 200 : 1e3) / STEP5;
     memory.held += seconds;
     const whole = Math.floor(memory.rest + 1e-6);
     memory.rest -= whole;
@@ -9783,7 +9811,7 @@ LBL`, x, y, left3),
         const moved = memory.ready && !(now.manual > 0.5) ? steps(memory, way2, seconds) : 0;
         const send = [];
         if (moved) {
-          memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP4, LOWEST2, HIGHEST2);
+          memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP5, LOWEST2, HIGHEST2);
           send.push(["L:DO328_LAND_ELEV", "number", memory.feet], ["L:DO328_LAND_ELEV_SET", "number", 1]);
         }
         const words2 = now.manual > 0.5 ? "" : memory.feet === void 0 ? "-----" : String(memory.feet).padStart(5);

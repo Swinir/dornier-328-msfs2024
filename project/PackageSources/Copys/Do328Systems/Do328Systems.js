@@ -1191,7 +1191,7 @@
   function sheet(lying, now2, instead) {
     const free = parked(now2), { dry, full } = balance(now2), bad = wrong(now2), kerosene = fuel(now2);
     const people = ROWS.reduce((sum, one2) => sum + sitting(now2, one2), 0);
-    const line4 = (name, is2, most, fault) => h(
+    const line5 = (name, is2, most, fault) => h(
       "div",
       { class: "sum" + (fault ? " fault" : "") },
       h("span", { class: "grow" }, name),
@@ -1231,9 +1231,9 @@
         "div",
         { class: "result" },
         envelope(dry, full, lying ? 330 : 420),
-        line4("Without fuel", said(dry.weight), "of " + said(LIMITS.zero_fuel), dry.weight > LIMITS.zero_fuel),
-        line4("Take-off", said(full.weight), "of " + said(LIMITS.takeoff), full.weight > LIMITS.takeoff),
-        line4(
+        line5("Without fuel", said(dry.weight), "of " + said(LIMITS.zero_fuel), dry.weight > LIMITS.zero_fuel),
+        line5("Take-off", said(full.weight), "of " + said(LIMITS.takeoff), full.weight > LIMITS.takeoff),
+        line5(
           "Balance",
           `${full.at.toFixed(1)} %`,
           `${forward(full.weight).toFixed(1)} to ${loading_default.aft} %`,
@@ -1345,15 +1345,15 @@
     return unfit(plan2, now2) || (Math.abs(apart) <= APART ? "" : `Without fuel this aircraft is ${said(Math.abs(apart))} ${apart > 0 ? "heavier" : "lighter"} than in the plan. Check the empty weight in SimBrief.`);
   }
   function found(plan2, now2) {
-    const line4 = (name, value2) => h("div", { class: "sum" }, h("span", { class: "grow" }, name), h("span", {}, value2));
+    const line5 = (name, value2) => h("div", { class: "sum" }, h("span", { class: "grow" }, name), h("span", {}, value2));
     const word2 = doubt(plan2, now2), made = new Date(plan2.made * 1e3).toISOString().slice(0, 16).replace("T", " ");
     return [
-      line4(plan2.flight || "Flight", `${plan2.from || "?"} to ${plan2.to || "?"}`),
-      line4("Made", plan2.made ? made + " UTC" : "?"),
-      line4("Planned for the type", plan2.type || "?"),
-      line4("Passengers", String(plan2.people)),
-      line4("Baggage and freight", said(plan2.cargo)),
-      line4("Fuel", said(plan2.fuel)),
+      line5(plan2.flight || "Flight", `${plan2.from || "?"} to ${plan2.to || "?"}`),
+      line5("Made", plan2.made ? made + " UTC" : "?"),
+      line5("Planned for the type", plan2.type || "?"),
+      line5("Passengers", String(plan2.people)),
+      line5("Baggage and freight", said(plan2.cargo)),
+      line5("Fuel", said(plan2.fuel)),
       word2 !== "" && h("div", { class: "verdict fault" }, word2),
       h(
         "div",
@@ -3107,9 +3107,369 @@
       icon: ["M3 8 L14 8 L14 17 L3 17 Z", "M14 11 L18 11 L21 14 L21 17 L14 17", "M7 17 L7 20", "M17 17 L17 20"]
     },
     { id: "load", name: "Load", icon: ["M8 9 L16 9 L20 21 L4 21 Z", "M12 3 A3 3 0 1 0 12 9 A3 3 0 1 0 12 3"] },
+    {
+      id: "runway",
+      name: "Runway",
+      icon: ["M8 3 L4 21", "M16 3 L20 21", "M12 4 L12 8", "M12 11 L12 14", "M12 17 L12 21"]
+    },
     { id: "failures", name: "Failures", icon: ["M12 3 L22 20 L2 20 Z", "M12 9 L12 14", "M12 16.8 L12 17.4"] },
     { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] }
   ];
+
+  // ../avionics/src/kit/torque.ts
+  var ROWS2 = [
+    [0, 25, [100, 95.3, 90.6, 86.4, 82.2, 78.3]],
+    [2e3, 20, [98.1, 93, 87.9, 83.5, 79.3, 75.6, 71.9]],
+    [4e3, 15, [95.8, 90.6, 85.3, 80.7, 76.6, 72.9, 69.4]],
+    [6e3, 5, [95.8, 91.7, 87.4, 82.7, 78.2, 74.1, 70.2, 66.8]],
+    [8e3, -10, [98, 95, 91.9, 87.9, 84, 80, 75.9, 71.7, 67.7, 64.3]],
+    [1e4, -20, [96.8, 93.7, 90.8, 87.9, 84.2, 80.4, 77, 73.7, 69.5, 65.3, 61.9, 58.5]],
+    [12e3, -35, [97.4, 94.9, 92.3, 89.7, 86.9, 84, 80.6, 77, 73.7, 70.4, 66.9, 63.2, 59.7, 56.4]],
+    [14e3, -45, [94.8, 92.3, 90, 87.6, 85.3, 82.8, 80.1, 77, 73.6, 70.3, 67.2, 64, 60.9, 57.6, 54.3]]
+  ];
+  var STEP = 5;
+  var PACKS = 1.04;
+  function between(values, place) {
+    const i = Math.min(Math.max(Math.floor(place), 0), values.length - 2);
+    return values[i] + (values[i + 1] - values[i]) * (place - i);
+  }
+  function takeOffTorque(feet2, celsius, packs = true) {
+    const place = Math.min(Math.max(feet2, 0), ROWS2[ROWS2.length - 1][0]) / (ROWS2[1][0] - ROWS2[0][0]);
+    const all = between(ROWS2.map(([, first, torques]) => between(torques, (celsius - first) / STEP)), place);
+    return Math.min(all * (packs ? 1 : PACKS), 100);
+  }
+
+  // src/runway.ts
+  var POUNDS3 = 2.20462;
+  var MOST2 = { takeoff: 30843, landing: 29167, least: 20723 };
+  function read2(line5, at, held = false) {
+    let i = line5.findIndex(([place]) => place >= at);
+    if (held && (i === 0 || i < 0)) return line5[i < 0 ? line5.length - 1 : 0][1];
+    i = i < 1 ? i < 0 ? line5.length - 1 : 1 : i;
+    const [[a, low], [b, high]] = [line5[i - 1], line5[i]];
+    return low + (high - low) * (at - a) / (b - a);
+  }
+  var SLOWEST = 101;
+  var FLAPS_20 = 8;
+  var FLAPLESS = 25;
+  var SAFE = 116;
+  var reference = (pounds, flaps) => Math.round(Math.max(SLOWEST, 109 + (pounds / POUNDS3 - 13200) * 8 / 2200) + (flaps === 20 ? FLAPS_20 : 0));
+  var flapless = (pounds) => reference(pounds, 20) + FLAPLESS;
+  function speeds(pounds) {
+    const kilos2 = pounds / POUNDS3, v2 = Math.round(Math.max(SAFE, 119 + (kilos2 - 11710) * 14 / 2280));
+    return { v1: v2 - 7, vr: v2 - 2, v2, vsec: Math.round(read2([[10500, 122], [13990, 137]], kilos2, true)) };
+  }
+  function density2(feet2, celsius) {
+    return (1 - 68756e-10 * feet2) ** 5.2559 * 288.15 / (celsius + 273.15);
+  }
+  var HELD = 24740;
+  function takeOff(pounds, field, packs) {
+    const { height, celsius, wind, slope } = field, light = Math.min(pounds / HELD, 1);
+    const air2 = density2(height, celsius) ** -1.55 * (takeOffTorque(height, celsius, packs) / 100) ** -0.64;
+    return 1090 * (Math.max(pounds, HELD) / MOST2.takeoff) ** 1.8 * light * air2 * (1 + 0.0154 * slope) * (wind > 0 ? 1 - 4e-3 * wind : 1 - 0.0195 * wind);
+  }
+  var climbs = (field, packs) => Math.min(MOST2.takeoff, 30721 * (takeOffTorque(field.height, field.celsius, packs) / 80.5) ** 1.04);
+  function heaviest(field, packs) {
+    let [light, heavy] = [MOST2.least, MOST2.takeoff];
+    if (takeOff(light, field, packs) > field.length) return 0;
+    if (takeOff(heavy, field, packs) <= field.length) return heavy;
+    while (heavy - light > 1) {
+      const middle5 = (light + heavy) / 2;
+      if (takeOff(middle5, field, packs) > field.length) heavy = middle5;
+      else light = middle5;
+    }
+    return light;
+  }
+  var DRY = {
+    20: [
+      [[10, 640], [11.25, 655], [13.6, 738]],
+      [[10, 659], [11.1, 672], [13.6, 768]],
+      [[10, 678], [10.85, 690], [13.6, 801]],
+      [[10, 698], [10.42, 704], [13.6, 835]],
+      [[10, 710], [13.6, 872]],
+      [[10, 739], [13.6, 915]],
+      [[10, 771], [13.25, 937], [13.6, 962]],
+      [[10, 805], [12.75, 955], [13.2, 981], [13.6, 1013]]
+    ],
+    32: [
+      [[10, 608], [11.2, 624], [13.6, 713]],
+      [[10, 627], [11, 642], [13.6, 743]],
+      [[10, 647], [10.7, 657], [13.6, 777]],
+      [[10, 662], [10.42, 672], [13.6, 813]],
+      [[10, 682], [13.6, 850]],
+      [[10, 714], [13.6, 890]],
+      [[10, 746], [13.6, 934]],
+      [[10, 782], [13.6, 981]]
+    ]
+  };
+  var ICE = {
+    20: [
+      [[10, 698], [13.6, 870]],
+      [[10, 727], [13.6, 910]],
+      [[10, 758], [13.6, 952]],
+      [[10, 791], [13.6, 998]],
+      [[10, 826], [13.2, 1020], [13.6, 1052]],
+      [[10, 864], [13.1, 1065], [13.6, 1112]],
+      [[10, 906], [12.9, 1111], [13.6, 1181]],
+      [[10, 951], [12.5, 1137], [13.1, 1202]]
+    ],
+    32: [
+      [[10, 657], [13.6, 835]],
+      [[10, 686], [13.6, 874]],
+      [[10, 717], [13.6, 917]],
+      [[10, 751], [13.6, 963]],
+      [[10, 787], [13.6, 1013]],
+      [[10, 827], [13.6, 1067]],
+      [[10, 869], [13.6, 1126]],
+      [[10, 914], [13.6, 1192]]
+    ]
+  };
+  var BEHIND = {
+    20: [[600, 118], [700, 128], [800, 141], [900, 168], [1e3, 199]],
+    32: [[600, 132], [700, 143], [800, 152], [900, 160], [1e3, 170]]
+  };
+  var AHEAD = {
+    20: [[600, 107], [700, 117], [800, 124], [900, 134], [1e3, 146]],
+    32: [[600, 120], [700, 128], [800, 136], [900, 145], [1e3, 149]]
+  };
+  var DOWN = [[600, 21], [700, 25], [800, 30], [900, 36], [1e3, 42]];
+  var UP = [[600, 19], [700, 23], [800, 28], [900, 32], [1e3, 37]];
+  function landing(pounds, field, flaps, iced = false) {
+    const lines = (iced ? ICE : DRY)[flaps], tonnes = pounds / POUNDS3 / 1e3;
+    const level = Math.min(Math.max(field.height, 0) / 2e3, lines.length - 1), low = Math.min(Math.floor(level), 6);
+    const near = read2(lines[low], tonnes), still = near + (read2(lines[low + 1], tonnes) - near) * (level - low);
+    const { wind, slope } = field;
+    const blown2 = still + (wind < 0 ? read2(BEHIND[flaps], still) * -wind / 10 : -read2(AHEAD[flaps], still) * wind / 30);
+    return blown2 + (slope < 0 ? read2(DOWN, blown2) * -slope / 2 : -read2(UP, blown2) * slope / 2);
+  }
+  var planned = (metres2, wet, rule) => metres2 * 100 / rule * (wet ? 1.15 : 1);
+  var TROUBLES = [
+    { name: "None", page: 0, more: 0, times: { 20: 1, 32: 1 } },
+    { name: "Anti-skid off", page: 188, more: 0, times: { 20: 1.1, 32: 1.3 } },
+    { name: "Anti-skid and steering off", page: 168, more: 0, times: { 20: 1.15, 32: 1.35 } },
+    { name: "All hydraulics lost", page: 191, more: 10, times: { 20: 1.25, 32: 1.45 } },
+    { name: "Aileron disconnect", page: 115, more: 10, times: { 20: 1, 32: 1 } },
+    { name: "Elevator disconnect", page: 116, more: 20, times: { 20: 1.1, 32: 0 } },
+    { name: "Flaps uneven, 12 to 20", page: 121, more: 15, times: { 20: 1.1, 32: 0 } },
+    { name: "No flaps", page: 122, more: FLAPLESS, times: { 20: 1.25, 32: 0 } },
+    { name: "Pusher does not reset", page: 125, more: 20, times: { 20: 1.2, 32: 1.2 } },
+    { name: "Fuel uneven", page: 152, more: 0, times: { 20: 1.2, 32: 0 }, least: 120 }
+  ];
+
+  // src/pages/runway.ts
+  var AROUND = {
+    AIR_HEIGHT: ["A:PRESSURE ALTITUDE", "feet"],
+    AIR_CELSIUS: ["A:AMBIENT TEMPERATURE", "celsius"],
+    AIR_WIND: ["A:AMBIENT WIND VELOCITY", "knots"],
+    AIR_WIND_FROM: ["A:AMBIENT WIND DIRECTION", "degrees"],
+    AIR_HEADING: ["A:PLANE HEADING DEGREES TRUE", "degrees"]
+  };
+  var STEPS = {
+    weight: [200, 20800, MOST2.takeoff],
+    length: [100, 500, 5e3],
+    height: [500, 0, 14e3],
+    celsius: [2, -46, 50],
+    wind: [5, -10, 50],
+    slope: [0.5, -2, 2],
+    trouble: [1, 0, TROUBLES.length - 1]
+  };
+  var START = { length: 2e3, slope: 0, trouble: 0 };
+  var NAMES = {
+    weight: "Weight",
+    length: "Runway length",
+    height: "Pressure height",
+    celsius: "Temperature",
+    wind: "Wind",
+    slope: "Slope",
+    trouble: "Failure"
+  };
+  var whole = (value2, step) => Math.round(value2 / step) * step;
+  var metres = (value2) => String(Math.round(value2)).replace(/\B(?=(\d{3})+$)/g, ",") + " m";
+  var Runway = class {
+    constructor() {
+      this.kind = "takeoff";
+      this.set = __spreadValues({}, START);
+      this.flaps = 32;
+      this.packs = true;
+      this.wet = false;
+      this.iced = false;
+      this.rule = 60;
+    }
+    /** Takes a tap; none of them tells the simulator anything. */
+    press(name, now2) {
+      var _a;
+      const [, key, sign2] = (_a = /^run-([a-z]+)([-+\d]*)$/.exec(name)) != null ? _a : [];
+      if (key === "takeoff" || key === "landing") this.kind = key;
+      else if (key === "now") this.set = __spreadProps(__spreadValues({}, START), { length: this.set.length });
+      else if (key === "flaps") this.flaps = sign2 === "20" ? 20 : 32;
+      else if (key === "rule") this.rule = sign2 === "70" ? 70 : 60;
+      else if (key === "packs") this.packs = !this.packs;
+      else if (key === "wet") this.wet = !this.wet;
+      else if (key === "ice") this.iced = !this.iced;
+      else if (key in STEPS && sign2) {
+        const what = key, [step, least, most] = STEPS[what], is2 = this.value(what, now2);
+        const next = sign2 === "+" ? Math.floor(is2 / step + 1e-6) + 1 : Math.ceil(is2 / step - 1e-6) - 1;
+        this.set[what] = Math.min(Math.max(next * step, least), most);
+      }
+    }
+    value(what, now2) {
+      const given = this.set[what], [, least, most] = STEPS[what];
+      if (given !== void 0) return given;
+      const inside = (value2) => Math.min(Math.max(value2, least), most);
+      const here = parked(now2), height = here ? now2("AIR_HEIGHT") : 0;
+      if (what === "weight") return inside(balance(now2).full.weight);
+      if (what === "height") return inside(whole(height, 100));
+      if (what === "celsius") return inside(here ? Math.round(now2("AIR_CELSIUS")) : 15);
+      const ahead = now2("AIR_WIND") * Math.cos((now2("AIR_WIND_FROM") - now2("AIR_HEADING")) * Math.PI / 180);
+      return what === "wind" && here ? inside(whole(ahead, 1)) : 0;
+    }
+    field(now2) {
+      return {
+        length: this.value("length", now2),
+        height: this.value("height", now2),
+        celsius: this.value("celsius", now2),
+        wind: this.value("wind", now2),
+        slope: this.value("slope", now2),
+        wet: this.wet
+      };
+    }
+    word(what, now2) {
+      const value2 = this.value(what, now2);
+      if (what === "weight") return said(value2);
+      if (what === "length") return metres(value2);
+      if (what === "height") return Math.round(value2) + " ft";
+      if (what === "celsius") return value2 + " \xB0C";
+      if (what === "wind") return value2 === 0 ? "None" : `${Math.abs(value2)} kt ${value2 > 0 ? "ahead" : "behind"}`;
+      if (what === "slope") return value2 === 0 ? "Level" : `${Math.abs(value2)} % ${value2 > 0 ? "up" : "down"}`;
+      return TROUBLES[value2].name;
+    }
+    row(what, now2) {
+      const [, least, most] = STEPS[what], is2 = this.value(what, now2);
+      const button4 = (sign2, may) => h("div", {
+        class: "step" + (may ? "" : " off"),
+        role: "button",
+        "aria-disabled": String(!may),
+        "data-press": may && `run-${what}${sign2}`
+      }, sign2 === "+" ? "+" : "\u2212");
+      return h(
+        "div",
+        { class: "loaded wide" },
+        h("div", { class: "what" }, NAMES[what]),
+        button4("-", is2 > least),
+        h("div", { class: "value" }, this.word(what, now2)),
+        button4("+", is2 < most)
+      );
+    }
+    view(now2) {
+      const flying = this.kind === "takeoff", field = this.field(now2), weight = this.value("weight", now2);
+      const rows = ["weight", "length", "height", "celsius", "wind", "slope"];
+      return h(
+        "div",
+        { class: "load runway" },
+        h(
+          "div",
+          { class: "goods" },
+          h("div", { class: "head" }, h(
+            "div",
+            { class: "quick" },
+            chip3("Take-off", "takeoff", flying),
+            chip3("Landing", "landing", !flying)
+          ), h("h3", {}), chip3("As it is now", "now")),
+          rows.filter((what) => flying || what !== "celsius").map((what) => this.row(what, now2)),
+          !flying && this.row("trouble", now2),
+          h("div", { class: "head" }, h("h3", {}, flying ? "Flaps 12" : "Flaps"), h(
+            "div",
+            { class: "quick" },
+            flying ? chip3("Packs on", "packs", this.packs) : [
+              chip3("20", "flaps20", this.flaps === 20),
+              chip3("32", "flaps32", this.flaps === 32),
+              chip3("Wet", "wet", this.wet),
+              chip3("Ice", "ice", this.iced)
+            ]
+          ))
+        ),
+        h("div", { class: "result" }, flying ? this.leaving(weight, field) : this.coming(weight, field))
+      );
+    }
+    leaving(weight, field) {
+      const { v1, vr, v2, vsec } = speeds(weight), needs = takeOff(weight, field, this.packs);
+      const most = heaviest(field, this.packs), climb = climbs(field, this.packs), bad = [];
+      if (needs > field.length) bad.push(`The runway is ${metres(needs - field.length)} too short.`);
+      if (weight > climb + 0.5) bad.push(`${said(weight - climb)} too heavy to climb on one engine.`);
+      return [
+        big([["V1", v1], ["VR", vr], ["V2", v2]]),
+        line4("One engine, best climb (VSEC)", vsec + " kt"),
+        line4("Back to land, flaps 20", reference(weight, 20) + " kt"),
+        line4("Torque", takeOffTorque(field.height, field.celsius, this.packs).toFixed(1) + " %"),
+        bar(needs, field.length),
+        line4("Needs", metres(needs), needs > field.length),
+        line4("Most for this runway", most ? said(most) : "Too short"),
+        line4("Most to climb on one engine", said(climb), weight > climb + 0.5),
+        verdict(bad, `${metres(field.length - needs)} to spare.`),
+        ABOUT
+      ];
+    }
+    coming(weight, field) {
+      var _a;
+      const trouble = TROUBLES[this.value("trouble", () => 0)], times = trouble.times[this.flaps], bad = [];
+      if (!times) {
+        return [verdict([`With "${trouble.name.toLowerCase()}" the handbook lands with flaps 20.`], "")];
+      }
+      const speed = Math.max(reference(weight, this.flaps) + trouble.more, (_a = trouble.least) != null ? _a : 0);
+      const best = landing(weight, field, this.flaps, this.iced) * times, plan2 = planned(best, field.wet, this.rule);
+      if (weight > MOST2.landing) bad.push(`${said(weight - MOST2.landing)} over the landing weight.`);
+      if (best * (field.wet ? 1.15 : 1) > field.length) bad.push("The runway is too short.");
+      else if (plan2 > field.length) bad.push(`${metres(plan2 - field.length)} short of the margin.`);
+      return [
+        big([[trouble.more || trouble.least ? "Speed" : "VREF", speed], ["Flapless", flapless(weight)]]),
+        this.iced && line4("Ice", "Fly faster: see the flight manual", true),
+        bar(best, field.length, plan2),
+        line4("At best, dry", metres(best)),
+        line4(
+          "With the margin",
+          metres(plan2),
+          plan2 > field.length
+        ),
+        h("div", { class: "head" }, h("h3", {}, "May use of the runway"), h(
+          "div",
+          { class: "quick" },
+          chip3("60 %", "rule60", this.rule === 60),
+          chip3("70 %", "rule70", this.rule === 70)
+        )),
+        verdict(bad, `${metres(field.length - plan2)} to spare.`),
+        CHART
+      ];
+    }
+  };
+  var ABOUT = h("p", {}, "For the simulator only. Take-off figures are estimates.");
+  var CHART = h("p", {}, "For the simulator only. Both engines in full reverse, no ground spoilers.");
+  var chip3 = (name, id, chosen = false) => h("div", {
+    class: "chip" + (chosen ? " chosen" : ""),
+    role: "button",
+    "aria-pressed": String(chosen),
+    "data-press": "run-" + id
+  }, name);
+  var line4 = (name, value2, fault = false) => h("div", { class: "sum" + (fault ? " fault" : "") }, h("span", { class: "grow" }, name), h("span", {}, value2));
+  var big = (all) => h(
+    "div",
+    { class: "speeds" },
+    all.map(([name, value2]) => h("div", {}, h("span", {}, name), h("strong", {}, String(value2))))
+  );
+  var verdict = (bad, good) => h(
+    "div",
+    { class: "verdict" + (bad.length ? " fault" : "") },
+    bad.length ? bad.map((text) => h("div", {}, text)) : good
+  );
+  function bar(used, length, margin = used) {
+    const all = Math.max(length, margin), part4 = (value2) => (100 * value2 / all).toFixed(1) + "%";
+    return h(
+      "div",
+      { class: "strip" },
+      h("div", { class: "length", style: `width:${part4(length)}` }),
+      h("div", { class: "margin" + (margin > length ? " fault" : ""), style: `width:${part4(margin)}` }),
+      h("div", { class: "used" + (used > length ? " fault" : ""), style: `width:${part4(used)}` })
+    );
+  }
 
   // src/frame.ts
   var LYING = 1400;
@@ -3136,6 +3496,7 @@
       this.page = PAGES[0];
       this.choice = FIRST;
       this.called = {};
+      this.runway = new Runway();
       this.brief = new Brief(desk2);
     }
     /** Takes a tap on what is called `name`. Gives what the simulator is to be told. */
@@ -3151,6 +3512,7 @@
         return orders;
       } else if (name.startsWith("load-")) return load(name, now2);
       else if (name.startsWith("brief-")) return this.brief.press(name, now2);
+      else if (name.startsWith("run-")) this.runway.press(name, now2);
       else if (name.startsWith("do-")) {
         const given = order(name, now2);
         if (given) this.called[name.slice(3)] = now2("GROUND_TIME");
@@ -3205,6 +3567,7 @@
     inside(room2, now2, blind) {
       const { scheme } = this.page;
       if (this.page.id === "failures") return [failures(room2.wide > room2.high, now2, this.choice)];
+      if (this.page.id === "runway") return [this.runway.view(now2)];
       if (this.page.id === "load") {
         return [sheet(room2.wide > room2.high, now2, this.brief.step === "shut" ? void 0 : this.brief.view(now2))];
       }
@@ -3269,8 +3632,8 @@
   // src/sim.ts
   var KEPT = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures" };
   var now = (name) => {
-    var _a, _b;
-    const [variable, unit] = (_b = (_a = GIVEN[name]) != null ? _a : LOADED[name]) != null ? _b : ["L:DO328_" + name, "number"];
+    var _a, _b, _c;
+    const [variable, unit] = (_c = (_b = (_a = GIVEN[name]) != null ? _a : LOADED[name]) != null ? _b : AROUND[name]) != null ? _c : ["L:DO328_" + name, "number"];
     return SimVar.GetSimVarValue(variable, unit) || 0;
   };
   var storedDirt = () => GetStoredData(KEPT["L:" + DIRT]) === "1" ? 1 : 0;

@@ -48,6 +48,7 @@ export function eicas(_side: number) {
       // without any display controller the last choices stay: page 614
       const heard = works(now, "control", 1) || works(now, "control", 2);
       menus.refs.blind = !tempered(now);
+      menus.refs.sensed = [now.altitude, now.outside];
       const clicks = menus.step(heard ? pressed : [], heard ? turned : 0, now.outside, seconds);
       const answered = memory.answer.pressed(now.acknowledged);
       const { fresh, amber: waiting, window: messages, answered: message, second, apart } = plane.warned && plane.drawn

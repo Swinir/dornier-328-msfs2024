@@ -6,6 +6,7 @@ import { RATE } from "./pages/failures.ts";
 import type { Desk } from "./pages/brief.ts";
 import { GIVEN, type Order } from "./pages/ground.ts";
 import { LOADED } from "./pages/load.ts";
+import { AROUND } from "./pages/runway.ts";
 import { address } from "./simbrief.ts";
 
 declare const SimVar: {
@@ -19,7 +20,7 @@ declare function SetStoredData(key: string, value: string): unknown;
 const KEPT: Readonly<Record<string, string>> = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures" };
 
 export const now: Now = name => {
-  const [variable, unit] = GIVEN[name] ?? LOADED[name] ?? ["L:DO328_" + name, "number"];
+  const [variable, unit] = GIVEN[name] ?? LOADED[name] ?? AROUND[name] ?? ["L:DO328_" + name, "number"];
   return SimVar.GetSimVarValue(variable, unit) || 0;
 };
 

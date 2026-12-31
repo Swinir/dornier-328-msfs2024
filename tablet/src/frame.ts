@@ -11,6 +11,7 @@ import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
 import { ground, order, type Order } from "./pages/ground.ts";
 import { load, sheet } from "./pages/load.ts";
 import { type Page, PAGES } from "./pages/index.ts";
+import { Runway } from "./pages/runway.ts";
 
 /** The app is drawn on a sheet this wide lying, this wide standing, and then scaled to the glass. */
 const LYING = 1400, STANDING = 980;
@@ -37,6 +38,7 @@ export class Frame {
   private choice: Choice = FIRST;
   private readonly called: Record<string, number> = {};
   readonly brief: Brief;
+  private readonly runway = new Runway();
 
   constructor(desk: Desk = NOBODY) {
     this.brief = new Brief(desk);
@@ -55,6 +57,7 @@ export class Frame {
       return orders;
     } else if (name.startsWith("load-")) return load(name, now);
     else if (name.startsWith("brief-")) return this.brief.press(name, now);
+    else if (name.startsWith("run-")) this.runway.press(name, now);
     else if (name.startsWith("do-")) {
       const given = order(name, now);
       if (given) this.called[name.slice(3)] = now("GROUND_TIME");
@@ -86,6 +89,7 @@ export class Frame {
   private inside(room: { wide: number; high: number }, now: Now, blind: boolean): readonly (Node | undefined)[] {
     const { scheme } = this.page;
     if (this.page.id === "failures") return [failures(room.wide > room.high, now, this.choice)];
+    if (this.page.id === "runway") return [this.runway.view(now)];
     if (this.page.id === "load") {
       return [sheet(room.wide > room.high, now, this.brief.step === "shut" ? undefined : this.brief.view(now))];
     }

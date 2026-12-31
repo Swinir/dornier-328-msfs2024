@@ -860,17 +860,23 @@ paint on a canvas does not count, so `kit/sim.ts` changes a style after each pic
 ## The tablet
 
 The app "Do 328 systems" shows on the sim's own tablet (EFB) what the systems do. It works nothing out itself: every
-state and number is a variable that `systems/sim/` writes. Only the page for the ground and the load sheet show states of
-the simulator's own (`GIVEN` in `ground.ts`, `LOADED` in `load.ts`). The load sheet changes the simulator's stations and
+state and number is a variable that `systems/sim/` writes. Only the pages for the ground, the load and the runway show
+states of the simulator's own (`GIVEN` in `ground.ts`, `LOADED` in `load.ts`, `AROUND` in `runway.ts`). The load sheet changes the simulator's stations and
 tanks at once, and only while the aircraft is parked. The simulator's own tablet page of the weights is known not to
 follow such a change ([its forum](https://devsupport.flightsimulator.com/t/17939)).
+
+**The page Runway** says what speeds a take-off or a landing has and how much runway it needs. Its sums are in
+`tablet/src/runway.ts`, the torque in `avionics/src/kit/torque.ts`, which the torque bug of the engine screen uses too.
+The landing is read off the charts of the operating manual. For the take-off no chart was found: the sum is fitted to the
+one known distance and to the manual's example of an airport table, which it gives back within 2.5 %. The speeds between
+the few known ones are estimates, and so is that VREF of flaps 20 is 8 kt over that of flaps 32.
 
 | Path | What it holds |
 |---|---|
 | `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
 | `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
 | `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `letters.ts` (what fits into a box), `breakers.ts` (the breakers, and what has power), `sides.ts` (left and right as in a mirror), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
-| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `load.ts` with its picture `load_picture.ts` is the load sheet, `brief.ts` with `src/simbrief.ts` its load from SimBrief, `failures.ts` with its list `failure_list.ts` breaks and repairs parts, `aircraft.ts` is the choice between clean and dirty. |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `load.ts` with its picture `load_picture.ts` is the load sheet, `brief.ts` with `src/simbrief.ts` its load from SimBrief, `runway.ts` with `src/runway.ts` works out take-off and landing, `failures.ts` with its list `failure_list.ts` breaks and repairs parts, `aircraft.ts` is the choice between clean and dirty. |
 | `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
 | `tablet/test/` | The tests. `stands.ts` has made-up stands for the page about the ground, `answers.ts` a made-up answer of SimBrief, `scenes.json` made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
 
@@ -878,7 +884,7 @@ follow such a change ([its forum](https://devsupport.flightsimulator.com/t/17939
 variables that tell its state. Write it as `tablet/src/pages/fuel.ts` does and give it to its page in
 `tablet/src/pages/index.ts` as `scheme`. The tests then check it for wires without an end, boxes that cover each other,
 words that do not fit, and variables that the module does not write. What the page needs and the module does not write
-yet goes into that system's `results.rs` in `systems/sim/src/`: the app must not work it out.
+yet goes into that system's `results.rs` in `systems/sim/src/`: the app must not work out what a system does.
 
 **States** have a colour, a sign and a word each: live, ready, dead, fault. Each page has its own words for the first
 three (`words`). In fuel, oil and air (`flows`) a line is live only when something moves through it. What has no

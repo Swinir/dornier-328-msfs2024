@@ -496,6 +496,18 @@ test("the speeds of the chosen part of the flight go to the flight displays, onc
   assert.deepEqual(sent.filter(one => one.includes("DO328_V")), []);
 });
 
+test("the torque bug follows the table: less on a hot day and at a high field", () => {
+  const asked = (changes: Record<string, number>) => {
+    const { run, press, sent } = start("ground", changes);
+    run(1);
+    press(1);
+    return sent.filter(one => one.includes("REF_TORQUE")).pop();
+  };
+  // PDF page 281 of AOM volume 1
+  assert.equal(asked({ altitude: 0, outside: 35 }), "L:DO328_REF_TORQUE 90.6");
+  assert.equal(asked({ altitude: 6000, outside: 20 }), "L:DO328_REF_TORQUE 82.7");
+});
+
 test("the TEST menu of the other screens fills the message window while its key is held", () => {
   const words = shows(eicas(1), "cruise", { test2: 4 });
   assert.equal(words.filter(one => one === "CAS TEST").length, 13);

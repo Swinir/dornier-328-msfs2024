@@ -15,6 +15,8 @@ const SET = ["electrics_cold=cold", "electrics_batteries=batteries", "electrics_
   "failures=broken:page-failures", "failures_hydraulics=broken:page-failures:fail-group-hydraulics",
   "failures_standing=broken:page-failures@900x1400", "load=loaded:page-load", "load_wrong=overloaded:page-load",
   "load_standing=loaded:page-load@900x1400",
+  "runway=loaded:page-runway", "runway_landing=loaded:page-runway:run-landing:run-wet:run-trouble+",
+  "runway_standing=loaded:page-runway@900x1400",
   "simbrief_number=loaded:page-load:brief-open:brief-1:brief-2",
   "simbrief=loaded:page-load:brief-open:" + [..."123456"].map(key => "brief-" + key).join(":") + ":brief-get",
   "ground_taxi=taxi:page-ground", "ground_standing=served:page-ground@900x1400", ...["fuel", "hydraulics", "air", "engines"].flatMap(page =>

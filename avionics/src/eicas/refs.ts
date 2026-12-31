@@ -1,6 +1,7 @@
 /** The reference data that the menus set: speeds, flaps and torque for each part of the flight. The aircraft works the
- * torques out from its performance tables, which the simulator does not have; ours are fixed. */
+ * torques out from its performance tables. Ours come from the table for the take-off, the others are fixed. */
 import { clamp } from "../kit/numbers.ts";
+import { takeOffTorque } from "../kit/torque.ts";
 
 export type Rating = "T/O" | "CLB" | "CRZ" | "LDG" | "SE";
 export type Speed = "v1" | "vr" | "v2" | "vcl" | "vc" | "vlrng" | "vstd" | "vflo" | "vref" | "vsec";
@@ -11,7 +12,8 @@ const RATINGS: readonly Rating[] = ["T/O", "CLB", "CRZ", "LDG", "SE"];
 export const ratingNumber = (rating?: Rating): number => rating ? RATINGS.indexOf(rating) + 1 : 0;
 /** The part that belongs to such a number. */
 export const ratingOf = (number: number): Rating | undefined => RATINGS[Math.round(number) - 1];
-/** Torques in percent: take-off and the go-around 100; climb and cruise after data/do328-110.json; estimates. */
+/** Torques in percent, where no table gives them, and where the turning by hand begins: take-off and the go-around 100;
+ * climb and cruise after data/do328-110.json; estimates. */
 const TORQUES: Readonly<Record<Rating, number>> = { "T/O": 100, CLB: 85, CRZ: 85.5, LDG: 100, SE: 100 };
 /** Knots. Those of climb, cruise, landing and one engine are the examples of AOM volume 2, PDF pages 693 and 694; the
  * take-off speeds are estimates for a middle weight. */
@@ -35,6 +37,8 @@ export class Refs {
   blind = false;
   /** Set by hand; else the sensed temperature counts. */
   celsius?: number;
+  /** What the sensors say: feet of pressure height, and Celsius. */
+  sensed: readonly [feet: number, celsius: number] = [0, 15];
 
   /** Where the torque bug stands. */
   get target(): number | undefined {
@@ -42,7 +46,10 @@ export class Refs {
     return this.byHand[this.rating] ? this.manual[this.rating] : this.computed(this.rating);
   }
   computed(rating: Rating): number | undefined {
-    return this.blind ? undefined : TORQUES[rating];
+    if (this.blind) return undefined;
+    // the table of the go-around (AOM volume 1, PDF pages 291 to 297) stays within 2 % of the one for the take-off
+    return rating === "T/O" || rating === "LDG"
+      ? Math.round(takeOffTorque(this.sensed[0], this.celsius ?? this.sensed[1]) * 10) / 10 : TORQUES[rating];
   }
   /** What the other screens need of the chosen part of the flight, as [variable, number], 0 for none: the speeds for
    * the bugs of the flight displays, the flaps that belong to them, and the torque. FSC, the final segment's climb
