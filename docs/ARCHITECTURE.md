@@ -253,7 +253,7 @@ from `faults.rs`, makes that part fail for good. At 2 it fails until the crew do
 handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. 3 to 6 are plans, which turn
 into 2 in five minutes, at 90 kt on the take-off run, at 1,000 ft above the ground or at 10,000 ft. By chance come
 `L:DO328_FAIL_RATE` failures in an hour in the air; never both of a pair, no hole in the cabin and no engine that goes
-out or burns by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
+out or burns, and no propeller that runs away, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
 handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
 cure it or make it safe.
 
@@ -377,7 +377,7 @@ something else, and again after a second if nothing came of it (`systems/sim/src
 | Fuel on, once the engine has lit, and off | `TURB ENG CONDITION LEVER POSITION`, written; the sim takes no notice of `CONDITION_LEVER_1_SET`. The fuel valve is not touched |
 | Feather and back | `TOGGLE_FEATHER_SWITCH_1` |
 | NH, only while it is not what the sim's linear law gives | `TURB ENG COMMANDED N1 OVERRIDE ACTIVE` and `TURB ENG COMMANDED N1` |
-| Blade angle, only for the pitch lock, the overspeed governor and the guard against low pitch in flight | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
+| Blade angle, only for the pitch lock, the overspeed governor, the guard against low pitch in flight and the failures of these | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
 | Both propellers at one speed | `TOGGLE_PROP_SYNC` |
 | Power lever, only in the air below flight idle, where its latch stops it | `GENERAL ENG THROTTLE LEVER POSITION` |
 

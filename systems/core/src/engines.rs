@@ -78,6 +78,10 @@ const LEAK: [Fault; 2] = [Fault::OilLoss1, Fault::OilLoss2];
 const STUCK: [Fault; 2] = [Fault::Feathering1, Fault::Feathering2];
 const LEVER: [Fault; 2] = [Fault::FeatherLever1, Fault::FeatherLever2];
 const ALONE: [Fault; 2] = [Fault::SelfFeather1, Fault::SelfFeather2];
+const SURGE: [Fault; 2] = [Fault::Surge1, Fault::Surge2];
+const DRY: [Fault; 2] = [Fault::PropellerOil1, Fault::PropellerOil2];
+const LOOSE: [Fault; 2] = [Fault::Overspeed1, Fault::Overspeed2];
+const LOW: [Fault; 2] = [Fault::LowPitch1, Fault::LowPitch2];
 
 impl Engines {
     /// One step. The electrics are those of the step before.
@@ -105,6 +109,9 @@ impl Engines {
                 stuck: faults.has(STUCK[i]),
                 lever_dead: faults.has(LEVER[i]),
                 by_itself: faults.has(ALONE[i]),
+                dry: faults.has(DRY[i]),
+                loose: faults.has(LOOSE[i]),
+                unstopped: faults.has(LOW[i]),
                 oil: engine.oil.pressure,
                 on_ground: inputs.on_ground,
             };
@@ -114,6 +121,7 @@ impl Engines {
             let cancelled = engine.propeller.cancels(one);
             let broken = faults.has(CONTROL[i]);
             engine.control.step(one, engine.start.burning, supply.control[i], broken, cancelled, hung, seconds);
+            engine.control.surge(one, faults.has(SURGE[i]) && engine.start.burning, seconds);
         }
         let feathered = self.each.iter().any(|engine| engine.propeller.feathered);
         self.sync.step(inputs, supply.sync, feathered, seconds);

@@ -18,6 +18,8 @@ const FLOW: f64 = 0.985;
 const TURNS: (f64, f64) = (20.0, 60.0);
 /// Percent torque under which its difference gets smaller, so that none is still none.
 const PULLS: f64 = 20.0;
+/// Degrees Celsius that the turbine gets hotter for each percent NH that a surge takes away. Estimate.
+const SURGE: f64 = 6.0;
 
 /// What the gauges of one engine show.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -42,7 +44,7 @@ pub fn gauges(side: usize, one: &One, engine: &Engine) -> Gauges {
     Gauges {
         torque: torque + TORQUE * part * pull,
         nh: one.nh + NH * part,
-        itt: engine.start.itt + ITT * part,
+        itt: engine.start.itt + ITT * part + SURGE * engine.control.dip,
         oil_heat: engine.oil.heat + OIL_HEAT * part,
         // an engine that has lost its oil has none on either side
         oil_pressure: (engine.oil.pressure + OIL_PRESSURE * part).max(0.0),

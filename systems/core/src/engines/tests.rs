@@ -510,6 +510,72 @@ fn low_pitch_in_flight_is_driven_out() {
     assert!(Scene::idle().with(|inputs| inputs.each[0].idle_test = true).now.orders()[0].blade.is_some());
 }
 
+/// Quick reference handbook, PDF pages 36 and 37.
+#[test]
+fn an_engine_that_surges_swings_until_flight_idle() {
+    let mut scene = Scene::cruise().fail(Fault::Surge1).run(5.0);
+    let (mut least, mut most) = (f64::MAX, f64::MIN);
+    for _ in 0..(3.0 / STEP) as u32 {
+        scene.step();
+        let nh = scene.now.orders()[0].nh.unwrap();
+        (least, most) = (least.min(nh), most.max(nh));
+    }
+    assert!(most - least > 8.0 && least > 75.0, "{least:.1} {most:.1}");
+    assert_eq!(scene.now.each[1].control.dip, 0.0);
+    let scene = scene.with(|inputs| inputs.each[0].power = 10.5).run(2.0);
+    assert!(scene.now.each[0].control.dip == 0.0 && scene.now.each[0].start.burning);
+}
+
+/// Quick reference handbook, PDF page 45: the lever cannot feather it, the button's pump has oil of its own.
+#[test]
+fn a_propeller_without_oil_is_locked_until_its_pump_runs() {
+    let scene = Scene::cruise().fail(Fault::PropellerOil1).run(5.0);
+    let left = &scene.now.each[0];
+    assert!(left.propeller.low && left.oil.pressure > 50.0 && !scene.now.each[1].propeller.low);
+    let blade = scene.now.orders()[0].blade;
+    assert!(blade.is_some());
+    let scene = scene.with(|inputs| (inputs.each[0].power, inputs.each[0].condition) = (10.0, 19.9)).run(5.0);
+    assert!(!scene.now.orders()[0].feather && scene.now.orders()[0].blade == blade);
+    let scene = scene.with(|inputs| inputs.each[0].feather = true).run(60.0);
+    assert!(scene.now.orders()[0].feather);
+}
+
+/// Quick reference handbook, PDF pages 47 and 48.
+#[test]
+fn a_propeller_without_governor_runs_fine_and_can_be_feathered() {
+    let before = Scene::cruise().inputs.each[0].blade;
+    let mut scene = Scene::cruise().fail(Fault::Overspeed1).run(5.0);
+    assert_eq!(scene.now.orders()[0].blade, Some(before - 10.0));
+    // the overspeed governor has no say either
+    scene.inputs.each[0].np = 112.0;
+    scene.step();
+    assert_eq!(scene.now.orders()[0].blade, Some(before - 10.0));
+    let scene = scene.with(|inputs| (inputs.each[0].power, inputs.each[0].condition) = (10.0, 19.9)).run(5.0);
+    assert!(scene.now.orders()[0].feather);
+}
+
+/// Quick reference handbook, PDF page 44: seen at low power only, with speed and torque that swing.
+#[test]
+fn blades_slip_below_flight_idle_and_the_overspeed_governor_catches_them() {
+    let mut scene = Scene::cruise().fail(Fault::LowPitch1).run(5.0);
+    assert_eq!(scene.now.orders()[0].blade, None);
+    (scene.inputs.each[0].blade, scene.inputs.each[1].blade) = (18.0, 18.0);
+    let mut least = f64::MAX;
+    for _ in 0..(3.0 / STEP) as u32 {
+        scene.step();
+        least = least.min(scene.now.orders()[0].blade.unwrap_or(99.0));
+    }
+    assert!(least < 12.0 && scene.now.orders()[1].blade.is_none(), "{least}");
+    scene.inputs.each[0].np = 112.0;
+    scene.step();
+    let slipped = scene.now.orders()[0].blade.unwrap();
+    scene.inputs.each[0].np = 112.0;
+    scene.step();
+    assert!(scene.now.orders()[0].blade.unwrap() > slipped);
+    let scene = scene.with(|inputs| inputs.each[0].condition = 19.9).run(5.0);
+    assert!(scene.now.orders()[0].feather);
+}
+
 #[test]
 fn the_propellers_fall_into_step_below_max() {
     let scene = Scene::cruise();
