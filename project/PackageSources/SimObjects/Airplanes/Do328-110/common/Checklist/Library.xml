@@ -272,7 +272,7 @@
       <CheckpointDesc SubjectTT="MAN CAB ALT" ExpectationTT="FULLY DOWN"/>
       <Test>
         <TestValue>
-          <Val Code="(L:DO328_PRESS_MAN_CAB_ALT) 0 =="/>
+          <Val Code="(L:DO328_PRESS_MAN_CAB_ALT) 0 - abs 3 &lt;"/>
         </TestValue>
       </Test>
     </Checkpoint>

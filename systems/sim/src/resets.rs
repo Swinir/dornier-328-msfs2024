@@ -12,9 +12,10 @@ use Switch::{Ours, Theirs};
 /// From and to which value the switch counts as out: 0 for the simulator's, lit for our buttons.
 const OFF: [f64; 2] = [-0.5, 0.5];
 const LIT: [f64; 2] = [0.5, 1.5];
-/// FUEL OFF on the way of a condition lever, and OFF on that of the crossfeed selector.
+/// FUEL OFF on the way of a condition lever.
 const FUEL_OFF: [f64; 2] = [-1.0, do328_core::engines::levers::CUT_OFF];
-const MIDDLE: [f64; 2] = [25.0, 75.0];
+/// OFF of the crossfeed selector, whose places count 0, 1 and 2.
+const MIDDLE: [f64; 2] = LIT;
 
 /// Each switch, where it is out, the failures that it clears and the PDF page of the handbook.
 const RESETS: [(Switch, [f64; 2], &[&str], u32); 21] = [

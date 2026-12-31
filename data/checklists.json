@@ -48,7 +48,7 @@
       {"item": "ECU", "state": "FAIL LIT, NOT MAN", "test": [["ECU_LH", 0], ["ECU_RH", 0]]},
       {"item": "AUTOFEATHER", "state": "DARK", "test": [["FEATHER_AUTO", 1]]},
       {"item": "Cabin pressure AUTO/MAN", "state": "DARK", "test": [["PRESS_AUTO_MAN", 0]]},
-      {"item": "MAN CAB ALT", "state": "FULLY DOWN", "test": [["PRESS_MAN_CAB_ALT", 0]]},
+      {"item": "MAN CAB ALT", "state": "FULLY DOWN", "test": [["PRESS_MAN_CAB_ALT", "AUTO, below DN"]]},
       {"item": "CAB DUMP", "state": "DARK, GUARD CLOSED", "level": "expert", "test": [["PRESS_CAB_DUMP_GUARD", 0]]},
       {"item": "Oxygen PAX SUPPLY, DROP-OUT", "state": "DARK, AUTO, GUARDS CLOSED", "level": "expert", "test": [["OXY_PAX_SUPPLY", 0], ["OXY_DROP_OUT", 0]]},
       {"item": "RECIRC, EFIS fan, AVIONIC fan", "state": "DARK", "test": [["AIR_RECIRC", 0], ["AIR_EFIS_FAN", 0], ["AIR_AVIONIC_FAN", 0]]},

@@ -244,5 +244,19 @@ class Systems(unittest.TestCase):
                       [config.hashmap("ELECTRICAL", "line.%d" % n)["Connection"] for n in range(1, 41)])
 
 
+class TheCockpitsKnobs(unittest.TestCase):
+    """A knob with named places gives 0, 1, 2 and so on, one without gives percent. Both sides must mean the same."""
+
+    def test_the_cabin_altitude_by_hand_is_a_smooth_knob(self):
+        import json
+        sys.path.insert(0, str(ROOT / "tools" / "model"))
+        import controls
+        table = json.loads((ROOT / "data" / "cockpit-controls.json").read_text(encoding="utf-8"))
+        rows = [row for part in table.values() if isinstance(part, list) for row in part]
+        places = {row["object"]: controls.states(row, table["sim"]) for row in rows if "clip" in row}
+        self.assertEqual(places["PANELS_PRESS_MAN_CAB_ALT"], [])
+        self.assertEqual(places["PANELS_FUEL_XFEED"], ["LH", "OFF", "RH"])
+
+
 if __name__ == "__main__":
     unittest.main()

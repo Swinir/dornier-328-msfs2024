@@ -21,8 +21,8 @@ const PASSED: [f64; 3] = [4.0, 5.0, 6.0];
 const RUN: f64 = 90.0;
 const LOW: f64 = 1_000.0;
 const HIGH: f64 = 10_000.0;
-/// What chance leaves alone, as nobody could fly on: a hole in the cabin, and an engine that goes out. Estimate.
-const SPARED: [&str; 3] = ["HULL", "ENG_FLAMEOUT_LH", "ENG_FLAMEOUT_RH"];
+/// What chance leaves alone, as it ends the flight: a hole in the cabin, and an engine that goes out or burns. Estimate.
+const SPARED: [&str; 5] = ["HULL", "ENG_FLAMEOUT_LH", "ENG_FLAMEOUT_RH", "FIRE_ENG_LH", "FIRE_ENG_RH"];
 
 /// Whether the value of a `L:DO328_FAIL_...` says that the part has failed now.
 pub fn there(value: f64) -> bool {

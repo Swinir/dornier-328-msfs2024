@@ -9,6 +9,8 @@ use do328_core::electrics::Electrics;
 mod air;
 mod apu;
 mod cabin;
+#[cfg(test)]
+mod drills;
 mod engines;
 mod failures;
 mod fire;

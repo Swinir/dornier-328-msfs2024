@@ -252,8 +252,12 @@ from `faults.rs`, makes that part fail for good. At 2 it fails until the crew do
 handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. 3 to 6 are plans, which turn
 into 2 in five minutes, at 90 kt on the take-off run, at 1,000 ft above the ground or at 10,000 ft. By chance come
 `L:DO328_FAIL_RATE` failures in an hour in the air; never both of a pair, no hole in the cabin and no engine that goes
-out by itself. The tablet's page of the failures sets all of these. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
-for what it must know itself: its lights, its starters and its electric fuel pumps.
+out or burns by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
+handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
+cure it or make it safe.
+
+The sim keeps a small electrical system of its own in `systems.cfg`, with one bus, for what it must know itself: its
+lights, its starters and its electric fuel pumps.
 
 Each of the 224 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Rows S and T hang
 behind the inverters (`Line::Inverter`), which take more the more hangs on them. Those of the inverters, of the

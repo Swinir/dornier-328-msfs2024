@@ -805,6 +805,7 @@
     "ECU_LH": {"toggle": ["MAN"]},
     "ECU_RH": {"toggle": ["MAN"]},
     "PRESS_AUTO_MAN": {"toggle": ["MAN"]},
+    "PRESS_MAN_CAB_ALT": {"variable": "L:DO328_PRESS_MAN_CAB_ALT", "set": "(>L:DO328_PRESS_MAN_CAB_ALT)", "type": "PERCENT"},
     "AIR_CABIN": {"toggle": ["MAN"]},
     "AIR_COCKPIT": {"toggle": ["MAN"]},
     "FLAPS_OVERRIDE": {"toggle": ["OVERR"]},
