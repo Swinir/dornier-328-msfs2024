@@ -18,7 +18,7 @@ HANDS = ((r"YOKE_[LR]$", (0.150, -0.012, 0.045), 0.060), (r"YOKE_[LR]$", (-0.150
          (r"LEVER_BRAKE", (0.006, 0.006, 0.380), 0.050), (r"TILLER", (0.0, 0.08, 0.125), 0.055),
          (r"LEVER_FLAPS", (0.0, 0.0, 0.295), 0.020), (r"HARNESS", (-0.05, 0.14, 0.55), 0.080),
          (r"PEDAL", (0.0, 0.0, 0.490), 0.052),
-         (r"PUMP_COVER", (0.0, -0.060, 0.008), 0.110))
+         (r"PUMP_COVER", (0.0, -0.124, 0.000), 0.110))
 TURNED = re.compile(r"LEVER_POWER")          # the grips have fine lines of the lathe round them
 
 

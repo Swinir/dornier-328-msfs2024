@@ -1,4 +1,4 @@
-//! The modes in pitch. AOM volume 2, PDF pages 166 to 170.
+//! The modes in pitch. AOM volume 2, PDF pages 164 to 170.
 use super::feel::{self, Feel};
 use super::inputs::Inputs;
 use super::laws::{altitude, speed};
@@ -36,6 +36,8 @@ pub enum Mode {
     Capture,
     /// ALT.
     Altitude,
+    /// GS: down the glideslope.
+    Glide,
 }
 
 impl Mode {
@@ -47,6 +49,7 @@ impl Mode {
             Mode::LevelChange => "FLCH",
             Mode::Capture => "ASEL",
             Mode::Altitude => "ALT",
+            Mode::Glide => "GS",
         }
     }
 }
@@ -79,8 +82,7 @@ pub struct Vertical {
 impl Vertical {
     /// Goes over to a mode, from what the aircraft does now.
     pub fn choose(&mut self, mode: Mode, inputs: &Inputs) {
-        let level = matches!(self.mode, Mode::Capture | Mode::Altitude);
-        let left = if level { Some(self.altitude) } else { self.left };
+        let left = if matches!(self.mode, Mode::Capture | Mode::Altitude) { Some(self.altitude) } else { self.left };
         let declined = self.declined || self.mode == Mode::Capture;
         *self = Vertical { mode, left, declined, altitude: inputs.altitude, ..Default::default() };
         self.follow(inputs, limits::PITCH);
@@ -102,8 +104,8 @@ impl Vertical {
         (self.armed, self.limiting) = (false, false);
     }
 
-    /// Degrees of pitch to fly.
-    pub fn step(&mut self, inputs: &Inputs, news: &News, feel: &Feel, seconds: f64) -> f64 {
+    /// Degrees of pitch to fly. `slope` is the feet a minute that the glideslope asks for.
+    pub fn step(&mut self, inputs: &Inputs, news: &News, feel: &Feel, slope: Option<f64>, seconds: f64) -> f64 {
         self.turn(news, inputs);
         self.look(inputs, seconds);
         let fastest = limits::fastest(inputs.airspeed, inputs.mach, inputs.gear);
@@ -114,6 +116,7 @@ impl Vertical {
                 return self.pitch;
             }
             Mode::Speed => along(self.climb),
+            Mode::Glide => along(slope.unwrap_or(inputs.climb)),
             Mode::Capture | Mode::Altitude => along(altitude::climb(self.altitude - inputs.altitude)),
             Mode::LevelChange => {
                 let path = speed::path(inputs, feel, self.airspeed, FASTER);
@@ -130,11 +133,10 @@ impl Vertical {
         (path.max(least) + feel.attack(inputs)).clamp(-limits::PITCH, limits::PITCH)
     }
 
-    /// The ALT knob was turned: what was left or declined is forgotten. TCS held does not keep this from happening.
+    /// The ALT knob was turned, TCS held or not. A capture goes back to the mode before: jet, notes page 36.
     pub fn reselect(&mut self, inputs: &Inputs) {
         (self.left, self.declined) = (None, false);
         if self.mode == Mode::Capture {
-            // back to the mode before, with what it held: jet, notes page 36
             self.mode = self.before;
             self.pitch = inputs.pitch.clamp(-limits::PITCH, limits::PITCH);
         }
@@ -165,7 +167,7 @@ impl Vertical {
         }
     }
 
-    /// Looks whether the selected altitude comes near, is there, or does not come.
+    /// Looks whether the selected altitude comes near, is there, or does not come. Down a glideslope none catches it.
     fn look(&mut self, inputs: &Inputs, seconds: f64) {
         let above = inputs.selected - inputs.altitude;
         let nearer = inputs.climb * above.signum();
@@ -173,7 +175,7 @@ impl Vertical {
             let there = (self.altitude - inputs.altitude).abs() < THERE.0 && inputs.climb.abs() < THERE.1;
             self.mode = if there { Mode::Altitude } else { Mode::Capture };
         }
-        if matches!(self.mode, Mode::Capture | Mode::Altitude) {
+        if matches!(self.mode, Mode::Capture | Mode::Altitude | Mode::Glide) {
             (self.armed, self.mismanaged) = (false, false);
             return;
         }
@@ -182,8 +184,7 @@ impl Vertical {
         self.mismanaged = self.stuck >= STUCK;
         // whoever leaves an altitude that is still selected is not to be caught by it again at once
         let left = self.left.is_some_and(|left| (left - inputs.selected).abs() < 1.0);
-        // a capture that the crew has left comes again as any other once the aircraft has been off its path; while it
-        // stays on it, only at half the height, so that the altitude is not passed. Estimate: no manual says.
+        // a capture that was left is due again as usual once off its path, else at half the height (estimate)
         let due = altitude::climb(above.abs());
         self.declined &= left && nearer > due - MOVES;
         let due = if self.declined { altitude::climb(2.0 * above.abs()) } else { due };

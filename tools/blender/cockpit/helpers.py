@@ -39,7 +39,7 @@ def slab(solid, half, toward, thick):
 
 
 def panels(into):
-    """Main panel, glareshield, pedestal, overhead and the side breaker panels in one object."""
+    """Main panel, glareshield, pedestal, overhead and the breaker panels at the sides and the rear in one object."""
     solid = Solid()
     slab(solid, PANEL, (0, 1, 0), 0.090)
     slab(solid, OVERHEAD, (0, 0, 1), 0.025)
@@ -50,6 +50,7 @@ def panels(into):
                "BLACK")
     for side in SIDES:
         solid.box((0.028, 0.380, 0.420), "BLACK", place((side * 1.049, -2.750, -0.300), y=2 * side), 0)
+    solid.box((0.216, 0.012, 0.352), "BLACK", place((0.475, -3.034, 0.145)), 0)
     helper(solid, "PANEL_COLLISION", into)
 
 

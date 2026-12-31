@@ -1,7 +1,8 @@
 //! What only the tablet app shows of the electrics (tablet/src/pages/electrics/), as variables of ours like those of
 //! `writes.rs`: where each relay and fuse stands, the amperes between the parts, and which buses are alive. The app
 //! works nothing out by itself.
-use do328_core::electrics::{Bus, Electrics, Feed, Inputs, breakers};
+use do328_core::electrics::breakers::{self, Line};
+use do328_core::electrics::{Bus, Electrics, Feed, Inputs};
 
 use crate::reads::SIDES;
 use crate::vars::{Own, Vars};
@@ -34,13 +35,13 @@ impl Tablet {
 fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
     let is = |state: bool| f64::from(u8::from(state));
     let (relays, flows) = (&now.control, &now.flows);
+    let out = |line| breakers::ALL.iter().filter(|one| one.line == line && inputs.pulled.has(one.place)).count() as f64;
     let mut all: Vec<(String, f64)> = Vec::new();
     for (bus, name) in BUSES {
-        let out = breakers::ALL.iter().filter(|one| one.bus == bus && inputs.pulled.has(one.place)).count();
         all.extend([
             (format!("DC_{name}_LIVE"), is(now.live(bus))),
             (format!("DC_{name}_LOAD_AMPS"), flows.loads[bus as usize]),
-            (format!("DC_{name}_BREAKERS_OUT"), out as f64),
+            (format!("DC_{name}_BREAKERS_OUT"), out(Line::Direct(bus))),
         ]);
     }
     for (i, name) in FUSED.into_iter().enumerate() {
@@ -61,6 +62,7 @@ fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
             // the ground unit pushes both alternators off their buses
             (format!("ALT_{side}_CLOSED"), is(now.ac.alternators[i] && !now.ac.external)),
             (format!("INV_{n}_AMPS"), flows.inverters[i]),
+            (format!("INV_BUS_{n}_BREAKERS_OUT"), out(Line::Inverter(i))),
         ]);
     }
     let essential = match relays.essential {
@@ -148,7 +150,7 @@ mod tests {
     fn the_rectifier_and_the_inverters_show_their_ways() {
         let now = shown(|inputs| (inputs.rectifier, inputs.inverter[0]) = (Rectifier::Left, false), None);
         assert_eq!((now("DC_ESS_FEED"), now("INV_TIE_CLOSED"), now("INV_1_AMPS")), (3.0, 1.0, 0.0));
-        assert!(now("TRU_AMPS") > 50.0 && now("INV_2_AMPS") > 9.0);
+        assert!(now("TRU_AMPS") > 50.0 && now("INV_2_AMPS") > 8.0);
     }
 
     #[test]
@@ -156,5 +158,8 @@ mod tests {
         let now = shown(|inputs| inputs.pulled = ["C7", "D8", "D10", "A20"].into_iter().collect(), None);
         assert_eq!((now("DC_BUS_1_BREAKERS_OUT"), now("DC_ESS_BREAKERS_OUT")), (2.0, 2.0));
         assert_eq!((now("DC_BUS_2_BREAKERS_OUT"), now("DC_HYD_SUB_FEED")), (0.0, 0.0));
+        let now = shown(|inputs| inputs.pulled = ["W5", "X4", "S1", "S7", "T5"].into_iter().collect(), None);
+        assert_eq!((now("DC_BUS_2_BREAKERS_OUT"), now("DC_NON_ESS_2_BREAKERS_OUT")), (1.0, 1.0));
+        assert_eq!((now("INV_BUS_1_BREAKERS_OUT"), now("INV_BUS_2_BREAKERS_OUT")), (2.0, 1.0));
     }
 }

@@ -11,8 +11,8 @@ import bpy
 REPO = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 from blender import kit, look  # noqa: E402
-from blender.panels import (aft, board, breakers, ceiling, glareshield, housings, levers, main_panel,  # noqa: E402
-                            marks, overhead, places, radios)
+from blender.panels import (aft, board, breakers, ceiling, glareshield, hand_pump, housings,  # noqa: E402
+                            levers, main_panel, marks, overhead, places, radios, rear)
 
 OUT = REPO / ".local" / "parts" / "panels"
 
@@ -21,7 +21,8 @@ def build():
     """Every panel, in the aircraft's axes."""
     into = kit.collection("panels")
     board.CONTROLS.clear()
-    for part in (main_panel, glareshield, radios, levers, marks, aft, housings, overhead, ceiling, breakers):
+    for part in (main_panel, glareshield, radios, levers, marks, aft, hand_pump, housings, overhead, ceiling, breakers,
+                 rear):
         part.build(into)
     into["controls"] = json.dumps(board.CONTROLS)
     return into

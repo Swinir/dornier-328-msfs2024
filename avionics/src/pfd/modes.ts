@@ -1,12 +1,25 @@
 /** The words above the ball: flight director modes, autopilot and couple arrow. AOM volume 2, PDF pages 516 to 521. */
 import type { Now } from "./sources.ts";
 import { Flash } from "./flash.ts";
+import { Ours } from "./ours.ts";
 import { radio } from "./radio.ts";
 
 const on = (value: number): boolean => value > 0.5;
 
 export interface Modes {
   readonly armedLateral: string; readonly lateral: string; readonly vertical: string; readonly armedVertical: string;
+}
+/** What the screen shows of the guidance, whoever works it out: ours, or the simulator's until ours runs. */
+export interface Mode extends Modes {
+  readonly active: boolean; readonly vs: boolean; readonly slope: boolean; readonly arrow: string;
+  readonly autopilot: "on" | "off" | "tcs" | undefined;
+  /** Which command bars are shown, and what they ask for: degrees, nose up and right wing down are positive. */
+  readonly bars: "pitch" | "both" | undefined;
+  readonly command: { readonly pitch: number; readonly bank: number };
+  readonly lowBank: boolean;
+  /** The speed protection flies: the targets turn amber. */
+  readonly limiting: boolean;
+  readonly categoryTwo: boolean; readonly fail: boolean;
 }
 const NONE: Modes = { armedLateral: "", lateral: "", vertical: "", armedVertical: "" };
 
@@ -32,8 +45,10 @@ export class Guidance {
   private takeoff = "";
   private engaged = false;
   private sinceOff = Infinity;
+  private readonly ours = new Ours();
 
-  update(now: Now, seconds: number) {
+  update(now: Now, seconds: number): Mode {
+    if (on(now.guided)) return this.ours.update(now, seconds);
     if (!on(now.takeoff)) this.takeoff = "";
     else this.takeoff ||= on(now.ground) ? "T/O" : "GA";
     const shown = modes(now, this.takeoff), last = this.last;
@@ -58,10 +73,14 @@ export class Guidance {
       // a normal disconnection: red, flashing for 2 seconds; how it was disconnected is not known here
       autopilot: engaged ? "on" as const : this.sinceOff < 2 && this.sinceOff % 0.5 < 0.25 ? "off" as const : undefined,
       arrow: !shown.lateral ? "" : dual ? "\u2190\u2192" : on(now.couple) ? "\u2192" : "\u2190",
-      // command bars need more than the two basic modes, PDF page 520
-      bars: on(now.fd) && !on(now.directorOff) && !(shown.lateral === "ROL" && shown.vertical === "PIT"),
+      bars: on(now.fd) && !on(now.directorOff) ? bars(shown) : undefined,
+      command: { pitch: -now.fdPitch, bank: -now.fdBank },  // the simulator counts both the other way round
       lowBank: now.maxBank > 0 && now.maxBank < 18,         // the reduced limit is 17 degrees
+      limiting: false, categoryTwo: false, fail: false,     // it does not tell
     };
   }
 }
-export type Mode = ReturnType<Guidance["update"]>;
+
+/** The basic modes have no command bars, and one in pitch alone has only its own: PDF pages 166 and 520. */
+const bars = ({ lateral, vertical }: Modes): Mode["bars"] =>
+  lateral && lateral !== "ROL" ? "both" : vertical && vertical !== "PIT" ? "pitch" : undefined;

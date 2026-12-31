@@ -34,6 +34,13 @@ def lever(name, solid, x, places, rest, into, label, page):
     return made
 
 
+def go_around(power, side, way, into):
+    """The button on a power lever, which goes in by 1.5 mm (estimate)."""
+    made = make("PANELS_LEVER_GA_" + side, grips.power_button(way), into, parent=power)
+    kit.moves(made, "CTL_GA_" + side, [[0, {}], [100, {"slide": (-0.0015 * way, 0, 0)}]])
+    write_down("CTL_GA_" + side, made, "button", "GA", {"OUT": 0, "IN": 100}, note="AOM 2, PDF page 171")
+
+
 def written(made, text, place, height, into):
     """Letters on the outer side of a lever's part, at a place in the lever's own axes."""
     turn = made.matrix_basis.to_3x3()
@@ -85,7 +92,8 @@ def build(into):
         make("PANELS_DRUM_SCREW_%d" % number, fasteners.screw(0.0032).moved(z=DRUM_RADIUS + 0.0010), into,
              matrix=arcs.matrix(x, FLAP_FRONT + 1.95))["detail"] = 1
     for side, x, way in (("L", -0.092, -1), ("R", -0.039, 1)):
-        lever("POWER_" + side, grips.power_lever(way), x, POWER, "FI", into, "POWER", "983, 984, 990")
+        made = lever("POWER_" + side, grips.power_lever(way), x, POWER, "FI", into, "POWER", "983, 984, 990")
+        go_around(made, side, way, into)
     for side, x, way in (("L", 0.020, -1), ("R", 0.048, 1)):
         lever("CONDITION_" + side, grips.condition_lever(way), x, CONDITION, "FUEL OFF", into, "CONDITION", "983, 992")
     gust = lever("GUST_LOCK", grips.gust_lock(), -0.066, GUST, "ON", into, "GUST LOCK", "326")

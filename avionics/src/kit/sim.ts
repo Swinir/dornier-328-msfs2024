@@ -5,7 +5,7 @@
 import type { Display, Orders, Source, Values } from "./display.ts";
 import { Pen } from "./pen.ts";
 import { type Fix, Route } from "./route.ts";
-import { fed, running } from "./supply.ts";
+import { fed, GUIDES, running } from "./supply.ts";
 
 declare class BaseInstrument extends HTMLElement {
   get templateID(): string;
@@ -33,8 +33,11 @@ export function clean(value: unknown, unit: string): string | number {
 const figure = (...one: Source): number => Number(ask(one));
 function ask([name, unit, instead]: Source): string | number {
   if (unit === "supply") return fed(name, figure);
-  if (instead?.length && !running(figure)) return instead.reduce((sum, one) => sum + figure(...one), 0);
-  return clean(SimVar.GetSimVarValue(name, unit), unit);
+  const guidance = unit === "guidance";
+  if (instead?.length && !(guidance ? figure(GUIDES, "number") > 0 : running(figure))) {
+    return instead.reduce((sum, one) => sum + figure(...one), 0);
+  }
+  return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit), unit);
 }
 
 /** How much of the light a dimmer from 0 to 100 leaves. The knobs start at half, which has to be read by day, and the
@@ -61,9 +64,12 @@ function show(canvas: HTMLCanvasElement): void {
   canvas.style.opacity = canvas.style.opacity === "1" ? "0.999" : "1";
 }
 
-export function register(name: string, make: (side: number) => Any): void {
+/** Makes a page of one kind of display. `all` has every kind, for a screen that can stand in for another one. */
+export function register(name: string, all: Readonly<Record<string, (side: number) => Any>>): void {
   class Screen extends BaseInstrument {
-    private shown?: Any;
+    private own?: Any;
+    private shown?: Any;                                    // what it draws: its own picture or that of another screen
+    private place?: number;
     private memory: unknown;
     private last = 0;
     private route?: Route;
@@ -76,11 +82,11 @@ export function register(name: string, make: (side: number) => Any): void {
       super.Update();
       const canvas = this.querySelector("canvas"), now = Date.now() / 1000;
       if (!canvas) return;
-      this.shown ??= make(Number(this.urlConfig?.index) || 1);
-      const shown = this.shown, gone = now - this.last;
-      if (gone >= 0 && gone < 1 / shown.rate) return;
+      const own = this.own ??= all[name](Number(this.urlConfig?.index) || 1), gone = now - this.last;
+      if (gone >= 0 && gone < 1 / own.rate) return;
       this.last = now;
-      if (shown.power && !ask(shown.power)) {
+      const shown = this.choose(own);
+      if (own.power && !ask(own.power)) {
         this.memory = undefined;                            // a unit that comes back on starts afresh
         paint(canvas, shown, undefined, 0);
         show(canvas);
@@ -95,10 +101,24 @@ export function register(name: string, make: (side: number) => Any): void {
       }
       const picture = shown.step(values as Values<any>, this.memory, seconds);
       const { send = [] } = (picture ?? {}) as { send?: Orders };
-      for (const [name, unit, value] of send) SimVar.SetSimVarValue(name, unit, value);
-      const dimmer = shown.dimmer ? Number(ask([shown.dimmer, "number"])) : 100;
+      // the screen that this one stands in for gives its orders itself while it has power
+      if (shown === own || (shown.power && !ask(shown.power))) {
+        for (const [order, unit, value] of send) SimVar.SetSimVarValue(order, unit, value);
+      }
+      const dimmer = own.dimmer ? Number(ask([own.dimmer, "number"])) : 100;
       paint(canvas, shown, picture, brightness(dimmer));
       show(canvas);
+    }
+
+    /** The display that the knob asks for. Without our systems the knobs do not stand where they rest. */
+    private choose(own: Any): Any {
+      if (!own.stands || !running(figure)) return this.shown ??= own;
+      const place = Math.round(figure(own.stands.variable, "number"));
+      if (this.shown && place === this.place) return this.shown;
+      const [other, side] = own.stands.places[place] ?? [];
+      this.place = place;
+      this.memory = undefined;
+      return this.shown = other && side ? all[other](side) : own;
     }
 
     private plan(seconds: number): readonly Fix[] {

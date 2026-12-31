@@ -2,6 +2,7 @@
 //!
 //! Nothing here knows the simulator. The same inputs always give the same results.
 pub mod air;
+pub mod cabin_lights;
 pub mod clock;
 pub mod electrics;
 pub mod engines;
@@ -13,3 +14,5 @@ pub mod ice;
 pub mod network;
 pub mod oxygen;
 pub mod power;
+pub mod trim_test;
+pub mod warnings;

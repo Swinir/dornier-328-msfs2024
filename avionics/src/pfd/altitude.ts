@@ -81,14 +81,14 @@ export function climb(feet: number): string {
   return shown === 0 ? "0" : (shown < 1000 ? feet < 0 ? "-" : "+" : "") + shown;
 }
 
-/** The scale, and the target while the vertical speed mode flies. */
-export function vertical(now: Now, target: boolean) {
+/** The scale, and the target while the vertical speed mode flies: amber when the speed protection does not reach it. */
+export function vertical(now: Now, target: boolean, limiting = false) {
   const wanted = now.selVertical;
   return {
     fail: now.failVertical > 0.5, up: rung(now.vertical), text: climb(now.vertical),
     target: !target ? undefined : {
       text: `VS${wanted < 0 ? "\u2193" : "\u2191"}${Math.min(9900, Math.abs(Math.round(wanted)))}`,
-      up: rung(wanted), beyond: Math.abs(wanted) > 3500,
+      up: rung(wanted), beyond: Math.abs(wanted) > 3500, colour: (limiting ? "amber" : "cyan") as Colour,
     },
   };
 }

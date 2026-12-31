@@ -112,3 +112,17 @@ test("the air runs in it: the cabin has its pressure high up, and a dead pitot h
   assert.equal(own.DO328_ICE_PITOT_LH_FAIL, 1);
   assert.ok(events.some(one => one[1] === 26 && one[2] === 0));
 });
+
+test("the crew warnings run in it: a fire has word, flash and bell until a MASTER button is pressed", () => {
+  const { own, given, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 1, "ELECTRICAL MASTER BATTERY:2": 1,
+    "SIM ON GROUND": 1, "AMBIENT TEMPERATURE": 15, "AMBIENT PRESSURE": 1013, "ENG ON FIRE:1": 0,
+    "GEAR CENTER POSITION": 1, "GEAR LEFT POSITION": 1, "GEAR RIGHT POSITION": 1, "GEAR HANDLE POSITION": 1 });
+  const run = () => { for (let i = 0; i < 100; i++) update(1n, 0.05); };
+  init(1n, 0), run(), own.DO328_MASTER_PRESSED = 1, run();
+  const seen = () => [own.DO328_WARN_LH_FIRE_LH_ENG_FIRE, own.DO328_MASTER_WARNING, own.DO328_SOUND_FIRE_BELL];
+  assert.deepEqual(seen(), [0, 0, 0]);
+  given["ENG ON FIRE:1"] = 1, run();
+  assert.deepEqual(seen(), [1, 1, 1]);
+  own.DO328_MASTER_PRESSED = 1, run();
+  assert.deepEqual([...seen(), own.DO328_MASTER_PRESSED], [1, 0, 0, 0]);
+});

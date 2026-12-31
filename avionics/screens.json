@@ -9,6 +9,7 @@
 		{ "material": "SCREEN_RMU1", "display": "rmu", "side": 1, "size": [504, 688], "sharp": 1 },
 		{ "material": "SCREEN_RMU2", "display": "rmu", "side": 2, "size": [504, 688], "sharp": 1 },
 		{ "material": "SCREEN_STANDBY", "display": "standby", "side": 1, "size": [480, 480], "sharp": 1 },
+		{ "material": "SCREEN_ALTIMETER", "display": "altimeter", "side": 1, "size": [480, 480], "sharp": 1 },
 		{ "material": "SCREEN_CLOCK1", "display": "clock", "side": 1, "size": [440, 220], "sharp": 1 },
 		{ "material": "SCREEN_CLOCK2", "display": "clock", "side": 2, "size": [440, 220], "sharp": 1 },
 		{ "material": "SCREEN_FMS1", "display": "fms", "side": 1, "size": [800, 528], "sharp": 1 },

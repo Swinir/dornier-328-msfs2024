@@ -1,15 +1,16 @@
-"""The level rear part of the pedestal: trim, refuelling and test panels, blanks, and the cover of the hand pump.
+"""The level rear part of the pedestal: trim, refuelling and test panels, and blanks. hand_pump.py has
+what lies behind them.
 
 Places in millimetres on places.AFT from photo 035 laid flat; words and kinds of the switches from the turboprop's
 operating manual (AOM volume 2, PDF pages 95, 322 and 324), which has four blank plates.
 """
 from blender import kit
 from blender.panels import fasteners, guards, paints, switches
-from blender.panels.board import Board, make, write_down
+from blender.panels.board import Board, write_down
 from blender.panels.kinds import lay_out
 from blender.panels.legends import WHITE, downwards
-from blender.panels.places import AFT, AFT_LENGTH, COVER_REAR
-from blender.panels.solids import block, bar, level, loft, rect, ring
+from blender.panels.places import AFT, AFT_LENGTH
+from blender.panels.solids import block, rect, ring
 
 MM = 0.001
 RAISED = 0.0030
@@ -52,7 +53,7 @@ TABLE += [("TEST_" + name, "push", u, 57, {**ROUND, "says": "TEST " + label, "la
 
 
 def build(into):
-    """The rear part of the pedestal: its plates, switches, words and cover."""
+    """The rear part of the pedestal: its plates, switches and words."""
     board = Board("PANELS_AFT", AFT, into)
     board.fix(block(0.294, AFT_LENGTH, -0.0060, 0.0, paints.KNOB), 0, AFT_LENGTH / 2)
     for (left, right), front, rear in PLATES:
@@ -68,7 +69,6 @@ def build(into):
     lettering(front)
     trims(front)
     front.finish()
-    cover(into)
 
 
 def lettering(front):
@@ -114,39 +114,3 @@ def trims(front):
         front.thing("PANELS_" + name, guards.trim_shield(cheeks=cheeks), -0.037, v * MM)
     front.fix(ring(rect(0.0400, 0.0530, 0.0030), rect(0.0392, 0.0522, 0.0026), 0.0, 0.0002, paints.WHITE), -0.037,
               0.107)
-
-
-def cover(into):
-    """The pale cover behind the panels, under which the hand pump lies: step warnings and a blue plate."""
-    long = AFT.origin.y - COVER_REAR
-    wide = 0.2930                                           # it lies between the folded edges of the sides
-    solid = loft([[(x, y, z) for x, y in rect(wide - 2 * cut, long - 2 * cut, 0.0070 - cut, 6)] for z, cut in
-                  ((-0.030, 0.0), (0.0040, 0.0), (0.0056, 0.0003), (0.0069, 0.0011), (0.0077, 0.0024),
-                   (0.0080, 0.0040))], paints.SIDES)
-    frame = AFT.moved(0, -long / 2 - 0.0010, 0.0)
-    make("PANELS_PUMP_COVER", solid, into, matrix=frame.matrix())
-    board = Board("PANELS_PUMP_COVER_MARKS", frame.moved(0, 0.010, 0.0080), into)
-    for way in (-1, 1):
-        u = way * 0.112
-        stripes(board, u, 0.0, 0.064, 0.0165)
-        board.text("NO STEP", u, 0.0, 0.0075, 0.0004, style="plain", colour=(0.45, 0.06, 0.04))
-    board.fix(loft([level(rect(0.104, 0.0260, 0.0125, 4), 0.0), level(rect(0.104, 0.0260, 0.0125, 4), 0.0006)],
-                   paints.BLUE))
-    board.fix(ring(rect(0.100, 0.0220, 0.0105, 4), rect(0.0988, 0.0208, 0.0099, 4), 0.0006, 0.0008, paints.WHITE))
-    board.text("UNLOCK COVER\nFOR HAND PUMP ACCESS", 0, 0, 0.0048, 0.0006, style="plain")
-    board.finish()
-
-
-def stripes(board, u, v, wide, high):
-    """A border of slanting orange dashes on white."""
-    board.fix(block(wide, high, 0.0, 0.0003, paints.WHITE), u, v)
-    for way in (-1, 1):
-        for i in range(12):
-            x = u - wide / 2 + wide * (i + 0.5) / 12
-            y = v + way * (high / 2 - 0.0011)
-            board.fix(bar((x - 0.0010, y - 0.0009, 0), (x + 0.0010, y + 0.0009, 0), 0.0014, 0.0003, paints.ORANGE,
-                          0.0002))
-        for i in range(3):
-            x, y = u + way * (wide / 2 - 0.0011), v - 0.0042 + 0.0042 * i
-            board.fix(bar((x - 0.0009, y - 0.0010, 0), (x + 0.0009, y + 0.0010, 0), 0.0014, 0.0003, paints.ORANGE,
-                          0.0002))

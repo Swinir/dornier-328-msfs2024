@@ -9,7 +9,7 @@ from blender.panels.kinds import lay_out
 from blender.panels.legends import AMBER, RED, WHITE
 from blender.panels.painted import turn_arrows
 from blender.panels.places import MAIN, MAIN_BOTTOM, MAIN_OUTLINE, MAIN_TOP
-from blender.panels.solids import block, circle, flat, lathe, prism, rect, ring
+from blender.panels.solids import block, flat, lathe, prism, rect, ring
 
 MM = 0.001
 UNITS = (("PFD1", -487, False), ("MFD1", -284, True), ("EICAS", 0, True), ("MFD2", 284, True), ("PFD2", 487, False))
@@ -75,6 +75,8 @@ def build(into):
         board.pill(words, u * MM, v * MM, 0.027)
     standby.horizon(-0.1445, -0.041, MAIN, into)
     standby.altimeter(-0.143, -0.134, MAIN, into)
+    for side, u in ("L", -0.483), ("R", 0.483):
+        standby.inclinometer(side, u, 0.0100, MAIN, into)
     board.placard("DURING MANUAL APU SHUT OFF\nIGNORE EICAS CAUTION\nAPU FAIL", -0.142, -0.198, 0.082, 0.024, 0.0030)
     board.placard("FUEL\nINDICATION IN KG", -0.142, -0.2245, 0.082, 0.023, 0.0038)
     clearance_head(into)
@@ -151,14 +153,3 @@ def outboard(board, side, way):
         board.text(words, way * 0.626, v * MM, letters * MM, style="plain")
     frame = ring(rect(0.088, 0.046, 0.0050), rect(0.074, 0.030, 0.0030), 0.0, 0.0050, paints.KNOB, 0.0015)
     board.fix(frame + flat(rect(0.074, 0.030, 0.0030), 0.0006, paints.DARK), way * 0.788, -0.2070)
-    chart_clip(board, way * 0.483, 0.0145)
-
-
-def chart_clip(board, u, v):
-    """The sprung clip for a chart over the pilot's display (photo 031)."""
-    board.fix(block(0.062, 0.017, 0.0, 0.0070, paints.KNOB, 0.0015, 0.0050), u, v)
-    board.fix(block(0.040, 0.006, 0.0070, 0.0095, paints.GREY, 0.0010, 0.0020), u, v - 0.003)
-    for way in (-1, 1):
-        board.fix(ring(rect(0.010, 0.012, 0.002), rect(0.006, 0.008, 0.001), 0.0070, 0.0085, paints.METAL),
-                  u + way * 0.024, v)
-    board.fix(prism(circle(0.0022, 10), 0.0095, 0.0105, paints.METAL), u, v - 0.003)

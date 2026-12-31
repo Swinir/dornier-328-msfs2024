@@ -88,8 +88,7 @@ pub struct Supply {
     pub feather: [bool; 2],
     /// The test of the overspeed governor.
     pub governor_test: [bool; 2],
-    /// The torque signal, which has two feeds. The right one's first is behind the seats, on a bus that the list of
-    /// breakers does not tell for us: bus 2 is an estimate.
+    /// The torque signal, which has two feeds.
     pub torque: [bool; 2],
     /// The synchrophaser.
     pub sync: bool,
@@ -109,7 +108,7 @@ impl Supply {
             turning: [0, 1].map(|i| electrics.generators[i].starting),
             feather: aft("D14", "D22"),
             governor_test: [on(Extra1, "I2"), on(Extra2, "R5")],
-            torque: [on(Bus1, "D6") || on(Essential, "D12"), electrics.live(Bus2) || on(Essential, "D24")],
+            torque: [on(Bus1, "D6") || on(Essential, "D12"), on(Bus2, "W1") || on(Essential, "D24")],
             sync: on(Essential, "D18"),
         }
     }

@@ -7,8 +7,10 @@ use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
 
 mod air;
+mod cabin;
 mod engines;
 mod fuel;
+mod gust_lock;
 mod hydraulics;
 mod lines;
 mod places;
@@ -16,7 +18,9 @@ mod reads;
 mod resets;
 mod supplies;
 mod tablet;
+mod trims;
 pub mod vars;
+mod warnings;
 mod writes;
 use vars::Vars;
 
@@ -37,6 +41,10 @@ struct Running {
     engines: engines::Link,
     fuel: fuel::Link,
     air: air::Link,
+    warnings: warnings::Link,
+    cabin: cabin::Link,
+    trims: trims::Trims,
+    gust_lock: gust_lock::GustLock,
 }
 
 impl Running {
@@ -57,6 +65,10 @@ impl Running {
             engines: engines::Link::new(vars),
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
+            warnings: warnings::Link::new(vars),
+            cabin: cabin::Link::new(vars),
+            trims: trims::Trims::new(vars),
+            gust_lock: gust_lock::GustLock::new(vars),
         }
     }
 
@@ -65,6 +77,10 @@ impl Running {
         let due = self.clock.due(seconds);
         if due == 0 {
             self.hydraulics.hold(vars, seconds);
+            // not before the first step, which puts the levers where the flight begins
+            if self.steps > 0.0 {
+                self.gust_lock.hold(vars);
+            }
             return;
         }
         let found = self.engines.take_over(vars);
@@ -72,6 +88,7 @@ impl Running {
             self.fuel.take_over();
         }
         self.places.step(vars, found);
+        self.gust_lock.hold(vars);
         self.resets.step(vars);
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
@@ -88,6 +105,9 @@ impl Running {
         self.tablet.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
+        self.warnings.steps(vars, due, &self.electrics, &inputs.pulled);
+        self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
+        self.trims.step(vars, due, &self.electrics, &inputs.pulled);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }

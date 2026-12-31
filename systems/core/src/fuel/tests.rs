@@ -96,7 +96,20 @@ fn before_the_start_auto_runs_the_electric_pumps_and_an_engine_takes_over() {
 }
 
 #[test]
-fn an_engine_with_no_pump_starves() {
+fn an_engine_with_no_pump_sucks_what_it_can() {
+    // QRH, PDF page 141: the crew flies on, with care
+    let alone = || Scene::cruise().with(|i| i.automatic[L] = false).fail(Fault::JetPump1).run(60.0);
+    let scene = alone();
+    assert!(!scene.now.delivers(L) && scene.now.feeds(L));
+    assert!(!alone().with(|i| i.flow[L] = 1100.0).run(2.0).now.feeds(L), "too much for its own pump");
+    let scene = scene.with(|i| i.tanks[L] = [0.0; 3]).run(2.0);
+    assert!(!scene.now.feeds(L) && scene.now.feeds(R), "an empty tank");
+    assert!(!Scene::cruise().with(|i| i.wanted[L] = false).run(8.0).now.feeds(L), "a closed valve");
+    assert!(!alone().with(|i| i.speed[L] = 20.0).run(2.0).now.feeds(L), "no start without a pump");
+}
+
+#[test]
+fn an_engine_with_no_pump_has_low_pressure() {
     let scene = Scene::cruise().with(|i| i.automatic[L] = false).fail(Fault::JetPump1);
     assert!(scene.now.inlet[L] < LOW_INLET && scene.now.inlet[R] > LOW_INLET);
     assert_eq!((scene.told().jet_fail, scene.told().pressure_low), ([true, false], [true, false]));

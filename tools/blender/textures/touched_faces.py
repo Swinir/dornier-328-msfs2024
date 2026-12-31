@@ -9,7 +9,7 @@ from blender import kit
 from blender.materials import MATERIALS
 
 NAME = "TOUCHED"
-WANTED = re.compile(r"COCKPIT_(YOKE_[LR]|YOKE_SWITCHES_[LR]|COLUMN_[LR]|TILLER|SEAT_[LR]_HARNESS|PEDAL_[LR]_[A-Z]+)$|"
+WANTED = re.compile(r"COCKPIT_(YOKE_[LR]|YOKE_(SWITCHES|TRIM|AP_DISC|TCS)_[LR]|COLUMN_[LR]|TILLER|SEAT_[LR]_HARNESS|PEDAL_[LR]_[A-Z]+)$|"
                     r"PANELS_(LEVER_.*|DRUM|PUMP_COVER)$")
 SOFT = ("BELT", "FABRIC", "SHEEPSKIN", "LEATHER", "CARPET", NAME)    # cloth keeps its repeating pictures, and so does
 THREAD = ("PLASTIC_GREY", "HARNESS")     # the thread in the belts: this material on things with that name

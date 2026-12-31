@@ -7,8 +7,12 @@ use crate::electrics::breakers::Pulled;
 
 #[path = "tests/aircraft.rs"]
 mod aircraft;
+#[path = "tests/beacons.rs"]
+mod beacons;
 #[path = "tests/flights.rs"]
 mod flights;
+#[path = "tests/radio.rs"]
+mod radio;
 
 /// An aircraft that takes the attitude it is told, as fast as `FOLLOWS` degrees a second, and turns with its bank.
 struct Scene {

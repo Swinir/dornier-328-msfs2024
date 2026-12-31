@@ -2,13 +2,13 @@
 
 Layout, names and amperes are those of the turboprop's operating manual, AOM volume 2, PDF pages 231 to 235; the sizes
 follow its drawings, measured with the breakers' usual distance of 20.5 mm (an estimate). ceiling.py builds the panel
-over the pilots' heads.
+over the pilots' heads, rear.py the one behind the first officer's seat.
 """
 from blender import kit
 from blender.panels import breaker_names, fasteners, paints
 from blender.panels.board import Board, write_down
 from blender.panels.places import SIDE_LEFT, SIDE_RIGHT, SIDE_SIZE, Frame
-from blender.panels.solids import block, extruded, level, loft, rect
+from blender.panels.solids import Solid, bar, block, extruded, level, loft, rect
 
 PITCH = 0.0205
 RAISED = 0.0020
@@ -18,36 +18,75 @@ WALL_WIDE, WALL_HIGH, STEP, FACE, OUT = 0.212, 0.367, 0.054, 0.028, 0.0125
 WALL_FIRST = -0.076
 WALLS = {"L": ("FGHIKL", "NON-ESSENTIAL BUS 1", SIDE_LEFT), "R": ("MNOPQR", "NON-ESSENTIAL BUS 2", SIDE_RIGHT)}
 
+# The figures on the black caps as strokes, one height tall. As geometry of the button they cost no draw call of their
+# own, which lettering does: every button is an own object.
+STROKES = {
+    "0": ((-0.25, -0.5, -0.25, 0.5), (-0.25, 0.5, 0.25, 0.5), (0.25, 0.5, 0.25, -0.5), (0.25, -0.5, -0.25, -0.5)),
+    "1": ((0.0, -0.5, 0.0, 0.5), (0.0, 0.5, -0.2, 0.3)),
+    "2": ((-0.25, 0.5, 0.25, 0.5), (0.25, 0.5, 0.25, 0.05), (0.25, 0.05, -0.25, -0.5), (-0.25, -0.5, 0.27, -0.5)),
+    "3": ((-0.25, 0.5, 0.25, 0.5), (0.25, 0.5, 0.25, -0.5), (0.25, 0.0, -0.12, 0.0), (0.25, -0.5, -0.25, -0.5)),
+    "5": ((0.25, 0.5, -0.25, 0.5), (-0.25, 0.5, -0.25, 0.05), (-0.25, 0.05, 0.25, 0.05), (0.25, 0.05, 0.25, -0.5),
+          (0.25, -0.5, -0.25, -0.5)),
+    "7": ((-0.25, 0.5, 0.25, 0.5), (0.25, 0.5, -0.1, -0.5)),
+    "/": ((-0.2, -0.5, 0.2, 0.5),),
+}
+FIGURE = 0.0028
+
+
+def figures(amperes, height=FIGURE):
+    """The amperes in white strokes, their middle at the origin; a half is written small, as 1/2."""
+    signs = [(sign, 1.0) for sign in amperes.rstrip("\u00bd")]
+    signs += [(sign, 0.62) for sign in "1/2" if "\u00bd" in amperes]
+    wide = [height * 0.80 * size for _, size in signs]
+    solid, left = Solid(), -sum(wide) / 2
+    for (sign, size), room in zip(signs, wide):
+        middle, tall = left + room / 2, height * size
+        for x0, y0, x1, y1 in STROKES[sign]:
+            solid = solid + bar((middle + x0 * tall, y0 * tall, 0), (middle + x1 * tall, y1 * tall, 0), 0.00042, 0.0,
+                                paints.WHITE, 0.0001)
+        left += room
+    return solid
+
 
 def breaker(board, name, u, v, place, spot, plain=False):
     """What stands at one place: a breaker with its own clip (0 is in, 100 is popped out), or a blank plug. `plain`
-    breakers have about half the detail."""
+    breakers have about half the detail, and their amperes as strokes."""
     words, amperes, collar = place
     if not amperes:
         board.fix(fasteners.breaker_blank(), u, v)
         return
     board.fix(fasteners.breaker_base(plain), u, v)
     button = fasteners.breaker_button(6 if plain else 10)
-    made = board.thing("PANELS_" + name, button + fasteners.breaker_collar() if collar else button, u, v)
+    if collar:
+        button = button + fasteners.breaker_collar()
+    if plain:
+        button = button + figures(amperes).moved(z=0.0110)
+    made = board.thing("PANELS_" + name, button, u, v)
     made["detail"] = 1
-    board.text(amperes, u, v, 0.0026, 0.0110, made, "PANELS_FACE_" + name, "plain")
+    if not plain:
+        board.text(amperes, u, v, 0.0026, 0.0110, made, "PANELS_FACE_" + name, "plain")
     kit.moves(made, "CTL_" + name, [[0, {}], [100, {"slide": (0, 0, PULL)}]])
     sure = spot not in breaker_names.UNSURE
     write_down("CTL_" + name, made, "button", "%s %s" % (spot, words.replace("\n", " ")), {"IN": 0, "OUT": 100}, sure,
                collar=collar, amperes=float(amperes.replace("\u00bd", ".5")),
-               note="AOM 2, PDF pages 231-235" + ("" if sure else "; the name was read at the scan's limit"))
+               note="AOM 2, PDF pages 231-236" + ("" if sure else "; the name was read at the scan's limit"))
 
 
 def foot(board, start, count, numbers, line, buses, style="plain"):
     """The column numbers and the lines that name the buses."""
     for j in range(count):
         board.text(str(j + 1), start + PITCH * j, numbers, 0.0020, style=style)
+    groups(board, start, line, buses, style)
+
+
+def groups(board, start, line, buses, style="plain", tall=0.0017):
+    """Lines over some columns, each with words in its middle: (words, first column, last column)."""
     for words, first, last in buses:
         left, right = start + PITCH * (first - 1.35), start + PITCH * (last - 0.65)
-        middle, half = (left + right) / 2, 0.0006 * len(words) + 0.0012
+        middle, half = (left + right) / 2, tall * 0.353 * len(words) + 0.0012
         board.line([(left, line), (middle - half, line)], 0.0004)
         board.line([(middle + half, line), (right, line)], 0.0004)
-        board.text(words, middle, line, 0.0017, style=style)
+        board.text(words, middle, line, tall, style=style)
 
 
 def housing(frame, wide, high, deep, name, into):

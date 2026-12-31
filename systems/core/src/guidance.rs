@@ -5,23 +5,27 @@
 //! marks what is known from the training manual ATA 22 of the 328-300 alone: a first guess for the turboprop.
 //!
 //! Signs: nose up and right are positive. So far it has the panel, what takes the autopilot on and off, the basic modes,
-//! HDG, VS, FLCH, ALT and the capture of an altitude (ASEL). The radios' modes, take-off, go-around and the FMS follow.
+//! HDG, VS, FLCH, ALT, the capture of an altitude (ASEL) and the radios' modes: VOR, localizer, back course and
+//! glideslope. Take-off, go-around and the FMS follow.
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
+pub mod beam;
 pub mod engage;
 pub mod feel;
+pub mod glide;
 pub mod inputs;
 pub mod lateral;
 pub mod laws;
 pub mod limits;
 pub mod modes;
 pub mod panel;
+pub mod rate;
 pub mod vertical;
 pub mod words;
 pub use engage::{Autopilot, Warning};
 use engage::{Engage, Servos};
-pub use inputs::{Button, Inputs};
+pub use inputs::{Button, Inputs, Radio, Source};
 pub use modes::Modes;
 use panel::Panel;
 
@@ -102,12 +106,25 @@ impl Guidance {
         if !self.alive || !self.engage.on && self.modes.standby() {
             return [""; 2];
         }
-        [self.modes.lateral.mode.word(), self.modes.vertical.mode.word()]
+        [self.modes.roll_word(), self.modes.vertical.mode.word()]
     }
 
-    /// The word of the mode in pitch that is armed.
+    /// The word of the mode in roll that is armed. A VOR approach has its star only once it is flown (PDF page 162).
+    pub fn armed_roll(&self) -> &'static str {
+        match self.modes.lateral.armed {
+            Some(lateral::Mode::VorApproach) => lateral::Mode::Vor.word(),
+            armed => armed.map_or("", lateral::Mode::word),
+        }
+    }
+
+    /// The word of the mode in pitch that is armed: an altitude, a glideslope or both.
     pub fn armed(&self) -> &'static str {
-        if self.modes.vertical.armed { vertical::Mode::Capture.word() } else { "" }
+        match (self.modes.vertical.armed, self.modes.glide.as_ref().is_some_and(|glide| !glide.flown)) {
+            (true, true) => "AL-GS",
+            (true, false) => vertical::Mode::Capture.word(),
+            (false, true) => vertical::Mode::Glide.word(),
+            (false, false) => "",
+        }
     }
 
     /// The flight director's bars: a mode in roll shows both, one in pitch alone only its own.

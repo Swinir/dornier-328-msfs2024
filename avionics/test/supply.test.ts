@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DISPLAYS } from "../src/displays.ts";
-import { fed, ours, running } from "../src/kit/supply.ts";
+import { fed, guided, ours, running } from "../src/kit/supply.ts";
+import { SIGNALS } from "../src/kit/trim.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const RUNS = { "L:DO328_SYSTEMS_STEPS": 100 };
 const in_ = (world: Record<string, number>) => (name: string) => world[name] ?? 0;
 const fedBy = (supply: string, volts: Record<string, number>, pulled: string[] = []) => fed(supply, in_({ ...RUNS,
-  ...Object.fromEntries(Object.entries(volts).map(([bus, value]) => [`L:DO328_DC_${bus}_VOLTS`, value])),
+  ...Object.fromEntries(Object.entries(volts).map(([bus, value]) =>
+    [`L:DO328_${bus.startsWith("INV_") ? bus : "DC_" + bus}_VOLTS`, value])),
   ...Object.fromEntries(pulled.map(one => [`L:DO328_BREAKER_${one}`, 1])) }));
 
 test("a screen lives on its bus and its breaker", () => {
@@ -23,6 +25,17 @@ test("one with two feeds lives on either", () => {
   const radio = "BUS_1:A07 ESS:A23";
   assert.deepEqual([fedBy(radio, { ESS: 24 }), fedBy(radio, { BUS_1: 24 }), fedBy(radio, { ESS: 24 }, ["A23"]),
     fedBy(radio, { ESS: 24, BUS_1: 24 }, ["A23"])], [1, 1, 0, 1]);
+});
+
+test("the button COM 1 HOT keeps the clearance head alive on battery 2", () => {
+  const head = DISPLAYS.clearance(1).power![0];
+  assert.deepEqual([fedBy(head, { HOT_2: 24 }), fedBy(head, { HOT_2: 24, COM1_HOT: 24 })], [0, 1]);
+});
+
+test("what hangs behind an inverter lives on its 26 volts", () => {
+  const trim = "INV_BUS_1_LOW:REAR_S1";
+  assert.deepEqual([fedBy(trim, { INV_BUS_1_LOW: 26 }), fedBy(trim, { INV_BUS_1_LOW: 0, BUS_1: 28 }),
+    fedBy(trim, { INV_BUS_1_LOW: 26 }, ["REAR_S1"])], [1, 0, 0]);
 });
 
 test("without our systems the simulator's circuit decides", () => {
@@ -47,14 +60,19 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
     .filter((one: any) => one.clip?.startsWith("CTL_BREAKER_")).map((one: any) => [one.clip.slice(12), one.label]));
   const words: Record<string, string> = { pfd: "PFD", mfd: "MFD", eicas: "EICAS", rmu: "RMU", fms: "FMS", clock: "CLOCK",
     clearance: "CLR DLY", landing: "PRSS", standby: "STBY ATT" };
-  const written = readFileSync(new URL("../../systems/sim/src/writes.rs", import.meta.url), "utf8");
+  const written = ["writes", "supplies"].map(file =>
+    readFileSync(new URL(`../../systems/sim/src/${file}.rs`, import.meta.url), "utf8")).join();
+  const signals: string[] = Object.values(SIGNALS).map(([feed]) => feed);
+  const trims = signals.map(feed => labels[feed.split(":")[1]]);
+  assert.deepEqual(trims, ["S2 AIL TRIM IND", "T2 RUDDER TRIM IND", "S1 ELV TRIM IND LH", "T1 ELV TRIM IND RH"]);
   for (const { display, side } of read("../screens.json").screens) {
     const shown = DISPLAYS[display](side), supplies = [shown.power, ...Object.values(shown.sources)]
-      .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0]);
-    assert.equal(supplies.length, 1, display);
+      .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0]).filter(one => !signals.includes(one));
+    assert.equal(supplies.length, display === "altimeter" ? 0 : 1, display);           // that one works with air alone
+    if (!supplies.length) continue;
     for (const feed of supplies[0].split(" ")) {
       const [bus, breaker] = feed.split(":");
-      assert.ok(written.includes(`"${bus}"`) || written.includes(`"DC_${bus}_VOLTS"`), bus);
+      assert.ok(written.includes(`"${bus}"`) || written.includes(`DC_${bus}_VOLTS"`), bus);
       if (breaker) assert.ok(labels[breaker]?.includes(words[display]), `${display}: ${breaker} ${labels[breaker]}`);
     }
   }
@@ -63,4 +81,6 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
 test("a value of ours names what is read of the simulator while our systems do not run", () => {
   const heat = ours("ENG_ITT_LH", "TURB ENG ITT:1", "celsius");
   assert.deepEqual(heat, ["L:DO328_ENG_ITT_LH", "number", [["TURB ENG ITT:1", "celsius"]]]);
+  assert.deepEqual(guided("FGC_VS", "AUTOPILOT VERTICAL HOLD VAR", "feet per minute"),
+    ["L:DO328_FGC_VS", "guidance", [["AUTOPILOT VERTICAL HOLD VAR", "feet per minute"]]]);
 });

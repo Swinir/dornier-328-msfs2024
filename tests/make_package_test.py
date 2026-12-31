@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import pathlib
+import posixpath
 import re
 import sys
 import tempfile
@@ -16,6 +17,8 @@ import cfg  # noqa: E402
 import datasheet  # noqa: E402
 import make_package  # noqa: E402
 import package_cameras  # noqa: E402
+import package_checklists  # noqa: E402
+import package_performance  # noqa: E402
 import package_values  # noqa: E402
 from model import reader  # noqa: E402
 
@@ -62,8 +65,12 @@ class Files(unittest.TestCase):
             self.assertTrue(used or how, name + " neither comes from the data sheet nor says how it was made")
 
     def test_every_file_names_the_tool_that_wrote_it(self):
+        made = {package_cameras.NAME: "tools/package_cameras.py",  # without a template
+                package_checklists.LIBRARY: "tools/package_checklists.py",
+                package_checklists.NORMAL: "tools/package_checklists.py",
+                package_performance.NAME: "tools/package_performance.py"}
         for name, text in make_package.files().items():
-            source = "tools/package_cameras.py" if name == package_cameras.NAME else "tools/package/" + name
+            source = made.get(name, "tools/package/" + name)
             self.assertIn("Written by tools/make_package.py from " + source, text)
 
     def test_the_eyes_are_where_the_cockpit_was_built_round_them(self):
@@ -79,6 +86,18 @@ class Files(unittest.TestCase):
         self.assertEqual(look((0, 5, 1), (0, 2, 1)), (0, 0))            # towards the nose
         self.assertEqual([round(value) for value in look((0, 5, 1), (3, 5, 1))], [0, 90])   # to the right
         self.assertEqual([round(value) for value in look((0, 5, 1), (0, 4, 0))], [-45, 0])  # down
+
+    def test_the_sounds_are_borrowed_by_path_and_none_is_copied(self):
+        config = cfg.read(make_package.AIRCRAFT / "common/config/aircraft.cfg")
+        # put behind the path of a preset's own sound folder, it leads to the King Air's, as heard in the sim
+        path = config.get("FLTSIM.0", "sound")
+        self.assertTrue(path.startswith("\\..\\"))
+        for preset in (make_package.AIRCRAFT / "presets").glob("*/*"):
+            here = preset.relative_to(make_package.AIRCRAFT.parent).as_posix()
+            self.assertEqual(posixpath.normpath(here + "/sound" + path.replace("\\", "/")),
+                             "asobo_kingair350/common/sound")
+        self.assertEqual([path.name for path in (ROOT / "project").rglob("*")
+                          if path.suffix.lower() in (".pck", ".bnk", ".wem")], [])
 
     def test_check_says_what_is_out_of_date_and_writes_nothing(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as temp, contextlib.redirect_stdout(io.StringIO()) as said:

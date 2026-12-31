@@ -1,0 +1,11 @@
+do328_click_switch.wav, do328_click_button.wav, do328_click_knob.wav
+
+From "UI SFX set" by Kenney Vleugels (www.kenney.nl): switch2.wav, switch29.wav and switch13.wav, with the silence
+before and after each cut off.
+https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/
+The readme of the set: "You may use these sounds in personal and commercial projects. Credit (www.kenney.nl) would be
+nice but is not mandatory."
+
+The other sounds in this folder are written by tools/make_sounds.py and are our own.

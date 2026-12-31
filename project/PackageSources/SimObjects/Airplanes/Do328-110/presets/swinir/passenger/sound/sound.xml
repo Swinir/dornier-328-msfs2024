@@ -1,4 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Written by tools/make_package.py from tools/package/presets/swinir/passenger/sound/sound.xml and the data sheet. Do not edit by hand. -->
 <SoundInfo Version="1.0" AutoMerge="1">
+    <!-- Plain WAV files beside this one, in the free slots that the sim keeps for them (SDK: Wave Data Sounds).
+         Engines, gear, flaps and wheels are not ours: aircraft.cfg says where they come from. -->
+    <SimVarSounds>
+        <!-- the module holds each variable at 1 for as long as its alarm is to be heard, one at a time -->
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_01" FileName="do328_stick_shaker" LocalVar="DO328_SOUND_STICK_SHAKER" Continuous="true" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_02" FileName="do328_fire_bell" LocalVar="DO328_SOUND_FIRE_BELL" Continuous="true" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_03" FileName="do328_takeoff_horn" LocalVar="DO328_SOUND_TAKEOFF_HORN" Continuous="true" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_04" FileName="do328_overspeed" LocalVar="DO328_SOUND_OVERSPEED" Continuous="true" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_05" FileName="do328_gear_horn" LocalVar="DO328_SOUND_GEAR_HORN" Continuous="true" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_06" FileName="do328_triple_chime" LocalVar="DO328_SOUND_TRIPLE_CHIME" Continuous="false" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_07" FileName="do328_single_chime" LocalVar="DO328_SOUND_SINGLE_CHIME" Continuous="false" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_08" FileName="do328_clock_alarm" LocalVar="DO328_SOUND_CLOCK_ALARM" Continuous="true" ViewPoint="Inside">
+            <Range LowerBound="0.5"/>
+        </Sound>
+        <!-- the behaviour code of a control turns its variable over at each click: any change plays -->
+        <Sound WwiseData="false" WwiseEvent="custom_sound_01" FileName="do328_click_switch" LocalVar="DO328_CLICK_SWITCH" Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_02" FileName="do328_click_button" LocalVar="DO328_CLICK_BUTTON" Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_03" FileName="do328_click_knob" LocalVar="DO328_CLICK_KNOB" Continuous="false" ViewPoint="Inside"/>
+    </SimVarSounds>
 </SoundInfo>

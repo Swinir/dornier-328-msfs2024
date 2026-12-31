@@ -40,15 +40,13 @@ def arm(top, wide=0.0075, deep=0.0170, foot=0.265):
 
 
 def power_lever(way):
-    """One power lever: a thick grip across that almost touches the other one, a button at its outer end, and an arm
-    with a knee that sweeps back under it."""
-    inner, outer = -0.0255 * way, 0.0195 * way
+    """One power lever: a thick grip across that almost touches the other one, and an arm with a knee that sweeps back
+    under it. The button at its outer end is power_button()."""
+    inner = -0.0255 * way
     profile = [(0.0, 0.0170), (0.0006, 0.0198), (0.0022, 0.0208), (0.0330, 0.0208), (0.0334, 0.0201), (0.0340, 0.0208),
                (0.0425, 0.0208), (0.0436, 0.0205), (0.0444, 0.0198), (0.0449, 0.0186), (0.0450, 0.0170)]
     grip = lathe([(radius, along) for along, radius in profile], paints.LEVER, 48, True, True)
     grip = grip.turned("Y", 90 * way).moved(inner, 0, GRIP)
-    button = lathe([(0.0065, 0.0), (0.0065, 0.0035), (0.0050, 0.0045)], paints.KNOB, 16)
-    button = button.turned("Y", 90 * way).moved(outer, 0, GRIP + 0.002)
     low = limb([(0, 0, 0.2650, 0.0075, 0.0150, 0), (0, 0, 0.3020, 0.0075, 0.0150, 0),
                 (0, -0.0060, 0.3230, 0.0085, 0.0130, 0)])
     high = limb([(0, -0.0070, 0.3180, 0.0090, 0.0130, 0), (0, -0.0055, 0.3300, 0.0085, 0.0120, 0),
@@ -56,7 +54,13 @@ def power_lever(way):
     knee = lathe([(0.0060, -0.0092), (0.0072, -0.0082), (0.0072, 0.0082), (0.0060, 0.0092)], paints.KNOB, 16, True,
                  True).turned("Y", 90).moved(0, -0.0070, 0.3230)
     pin = lathe([(0.0024, -0.0100), (0.0024, 0.0100)], paints.METAL, 10, True, True)
-    return total([low, high, knee, pin.turned("Y", 90).moved(0, -0.0070, 0.3230), grip, button])
+    return total([low, high, knee, pin.turned("Y", 90).moved(0, -0.0070, 0.3230), grip])
+
+
+def power_button(way):
+    """The go-around button on a power lever's outer end, in the lever's axes."""
+    button = lathe([(0.0065, 0.0), (0.0065, 0.0035), (0.0050, 0.0045)], paints.KNOB, 16)
+    return button.turned("Y", 90 * way).moved(0.0195 * way, 0, GRIP + 0.002)
 
 
 def rib(wide, high, deep):

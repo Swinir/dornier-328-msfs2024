@@ -22,7 +22,10 @@ def tie(name, u, v):
     return (name, "button", u, v, {"label": "TIE", "at": (0, -13), "wide": 17.0, "legends": crossing(WHITE)})
 
 
+# The essential bus's two green lights stand at the ends of its bar.
 ELECTRIC = [
+    *(("ESS_BUS_%d" % n, "lamp", u, 114.4, {"radius": 1.7, "paint": "LIGHT_GREEN", "says": "ESSENTIAL BUS", "page": 229})
+      for n, u in ((1, -89), (2, -39))),
     source("ELEC_NON_ESS_1", -140, 114.4, "NON-ESS 1", at=(0, 20), legends=flow(1)),
     source("ELEC_NON_ESS_2", 12.5, 114.4, "NON-ESS 2", at=(0, 20), legends=flow(-1)),
     tie("ELEC_DC_TIE", -64, 60.9),
@@ -30,7 +33,7 @@ ELECTRIC = [
     source("ELEC_EXT_DC", -78, 22.7, "EXT", ("AVAIL", "ON"), GREEN, says="EXT power DC"),
     source("ELEC_GEN_APU", -47, 22.7, "GEN-APU", page=None, note="photo 036; with the APU option only"),
     source("ELEC_BAT_2", -16, 22.7, "BAT 2"), source("ELEC_GEN_RH", 15.5, 22.7, "GEN-RH"),
-    source("ELEC_ALT_LH", 62, 113.3, "ALT LH"), source("ELEC_ALT_RH", 131, 113.3, "ALT RH"),
+    source("ELEC_ALT_LH", 62, 113.3, "ALT-LH"), source("ELEC_ALT_RH", 131, 113.3, "ALT-RH"),
     ("ELEC_TRU", "toggle", 97, 110, {"places": ["LH", "NORM", "RH"], "rest": "NORM", "sideways": True, "label": "TRU",
                                      "at": (0, -22), "cover": True, "oval": False}),
     source("ELEC_EXT_AC", 61, 73.2, "EXT", ("AVAIL", "ON"), GREEN, says="EXT power AC"),

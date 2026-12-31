@@ -4,6 +4,7 @@ import { AIR_EACH, AIR_ONE } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { ours } from "../kit/supply.ts";
+import { SIGNALS } from "../kit/trim.ts";
 import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 
 type Two = 1 | 2;
@@ -82,6 +83,7 @@ export const ONE = {
   aileronTrim: ["AILERON TRIM PCT", "percent"],
   rudderTrim: ["RUDDER TRIM PCT", "percent"],
   elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"],            // of each way: kit/trim.ts
+  ...SIGNALS,
   flapLeft: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flapRight: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"],
   flapLever: ["FLAPS HANDLE INDEX", "number"],
@@ -108,7 +110,9 @@ export const ONE = {
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],
   beacon: ["ELT ACTIVATED", "bool"],
   steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), rudderFree: own("RUDDER_LIMIT"),
-  testConfig: own("TEST_TO_CONF"),
+  // the take-off configuration and phase: systems/sim/src/warnings/results.rs
+  takeoffPhase: own("PHASE_TAKEOFF"), wrongFlaps: own("TO_CONF_FLAPS"), wrongTrim: own("TO_CONF_TRIM"),
+  wrongProps: own("TO_CONF_PROPS"), wrongBrake: own("TO_CONF_BRAKE"), wrongFeather: own("TO_CONF_FEATHER"),
   crossFeed: own("FUEL_XFEED_FLOW_LEVEL"), crossFail: own("FUEL_XFEED_FAIL"), connected: own("FUEL_CONN_VLV"),
   hydMainOff: own("HYD_MAIN"), hydStandby: own("HYD_STBY_PUMP"), // 0 OFF, 1 AUTO, 2 MAN
   hydValve: own("HYD_VALVE"),                                    // 0 ALL, 1 AUTO, 2 ROLL
@@ -117,6 +121,7 @@ export const ONE = {
   iceSingle: own("ICE_SINGLE"), iceTest: own("ICE_DETECTOR_TEST"),
   cabinManual: own("PRESS_AUTO_MAN"), crossBleed: own("AIR_XBLEED"), // 1 LEVEL is open, PDF page 961
   oxygenOff: own("OXY_PAX_SUPPLY"),
+  test1: own("TEST_MFD1"), test2: own("TEST_MFD2"),               // see self_test.ts
   sourceSg: own("SOURCE_SG"), sourceAtt: own("SOURCE_ATT_HDG"),  // 1 is NORM
   sourceDau: own("SOURCE_DAU"), sourceAdc: own("SOURCE_ADC"),
 } as const satisfies Readonly<Record<string, Source>>;

@@ -92,6 +92,26 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | wing loading mtow | 349.8 kg/m2 | estimate | estimate: max take-off weight 13,990 kg / wing area 40.00 m2 |  |
 | power loading mtow | 4.3 kg/kW | estimate | estimate: max take-off weight 13,990 kg / (2 x 1,625 kW) | 7.07 lb/shp. |
 
+## Payload
+
+| What | Value | Confidence | Source | Notes |
+|---|---|---|---|---|
+| passenger winter | 85.7 kg (188.9 lb) | manufacturer | `aom-1` | 189 lb, in winter. PDF page 384. |
+| passenger summer | 83.5 kg (184.1 lb) | manufacturer | `aom-1` | 184 lb, in summer. PDF page 384. |
+| rows 1 2 seats | 5 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 3 4 seats | 6 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 5 8 seats | 12 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 9 11 seats | 7 count | manufacturer | `aom-1` | PDF page 384. |
+| rows 12 seats | 2 count | manufacturer | `aom-1` | PDF page 384. Only with 32 seats. |
+| jump seat arm | 4.633 m (15.2 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft. |  |
+| rows 1 2 arm | 6.187 m (20.3 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft. |  |
+| rows 3 4 arm | 7.833 m (25.7 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft. |  |
+| rows 5 8 arm | 10.119 m (33.2 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to nothing: the disc's zero. |  |
+| rows 9 11 arm | 12.832 m (42.1 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft. |  |
+| rows 12 arm | 14.783 m (48.5 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft. |  |
+| baggage front arm | 15.758 m (51.7 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft. |  |
+| baggage rear arm | 16.947 m (55.6 ft) | estimate | estimate: Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft. |  |
+
 ## Fuel
 
 | What | Value | Confidence | Source | Notes |
@@ -144,6 +164,8 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | normal takeoff power flat rated to | 48 degC | type certificate | `easa-engine-tcds` |  |
 | max continuous power | 1380 kW (1850.6 hp) | type certificate | `easa-engine-tcds` | 1,851 shp. Wikipedia's 1,941 equivalent shp for the PW119B seems to be this rating with the jet thrust added. |
 | max continuous power flat rated to | 48 degC | type certificate | `easa-engine-tcds` |  |
+| max climb power | 1293 kW (1733.9 hp) | manufacturer | `pwc-training` | 1,734 shp: the most for climb and for cruise. PDF page 143. |
+| max climb power flat rated to | 54.8 degC | manufacturer | `pwc-training` | PDF page 143. |
 | length | 2.046 m (6.7 ft) | type certificate | `easa-engine-tcds` |  |
 | width | 0.635 m (2.1 ft) | type certificate | `easa-engine-tcds` |  |
 | dry mass | 411.4 kg (907 lb) | type certificate | `easa-engine-tcds` |  |
@@ -191,7 +213,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | nh 100 percent | 33300 rpm | estimate | estimate: HP spool limit 34,200 rpm / 102.7 % |  |
 | nl 100 percent | 27680 rpm | estimate | estimate: LP spool limit 28,900 rpm / 104.4 % |  |
 | gearbox ratio | 15.38 ratio | manufacturer | `pwc-training` | Page 4.2, for the PW118 and PW119: two stages, 4.01 and 3.85 to 1. So the power turbine turns at 20,000 rpm at 100 % NP. |
-| sfc takeoff | 0.332 kg/kWh | manufacturer | `aom-1` | 1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C. |
+| sfc takeoff | 0.332 kg/kWh | manufacturer | `aom-1` | 1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C. The PW119B's own figure is for the test bed, without the aircraft's bleed: 0.490 lb per equivalent shp and hour at 2,288 eshp, PDF page 143 of the engine maker's training manual. 0.313 kg/kWh according to `pwc-training`. |
 | torque ground idle | 5 percent | secondary | `flight-1995` | After start. |
 | np ground idle | 66 percent | secondary | `flight-1995` | After start. |
 | itt ground idle | 465 degC | secondary | `flight-1995` | After start. |
@@ -236,9 +258,9 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | rpm 100 percent | 1300 rpm | type certificate | `easa-tcds` | The propeller's maximum speed; the flight test's 1,100 rpm as 84.6 % confirms it is 100 % Np. |
 | max power | 1677.8 kW (2250 hp) | type certificate | `easa-tcds` | 2,250 shp, max continuous. |
 | np max feathered | 26.9 percent | type certificate | `easa-tcds` | On the ground. |
-| np avoid band 1 low | 26.9 percent | type certificate | `easa-tcds` | On the ground, no steady running inside the two bands when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind. |
+| np avoid band 1 low | 26.9 percent | type certificate | `easa-tcds` | On the ground. No steady running in this band, whatever the wind: AOM volume 1, PDF page 86. The certificate's wording can be read to tie it to the wind as well. |
 | np avoid band 1 high | 46.2 percent | type certificate | `easa-tcds` |  |
-| np avoid band 2 low | 57.7 percent | type certificate | `easa-tcds` |  |
+| np avoid band 2 low | 57.7 percent | type certificate | `easa-tcds` | On the ground, no steady running in this band when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind. |
 | np avoid band 2 high | 71.2 percent | type certificate | `easa-tcds` |  |
 | np avoid band wind | 25 kt | type certificate | `easa-tcds` |  |
 | np min governing | 80.7 percent | secondary | `flight-1995` | Condition levers at their lowest governing position: 1,050 rpm. The NTSB report says about 80 %. |
@@ -271,20 +293,25 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | tyre speed max | 165 kt | type certificate | `easa-tcds` | Ground speed; 190 mph. |
 | wiper speed max | 166 kt | type certificate | `faa-tcds` |  |
 | max operating altitude | 9448.8 m (31000 ft) | type certificate | `easa-tcds` | 31,000 ft. The flight test calls it an optional ceiling on the -110; older summaries give 25,000 ft as standard. |
+| max operating altitude long flight | 8229.6 m (27000 ft) | manufacturer | `aom-1` | FL270, for flights of 3 hours or more. PDF page 68. |
 | all weather | Approaches down to Category II. | type certificate | `easa-tcds` |  |
 | steep approach | Certified for steep approaches. | type certificate | `easa-tcds` | Shown on a 6 deg approach in the flight test. |
 | runway surface | The manufacturer advertises operation from grass and gravel; no certified limit was found. | manufacturer | `deutsche-aircraft` |  |
 | touchdown pitch max | 8 deg | manufacturer | `aom-1` | The most that the crew may use, or the tail may touch. PDF page 175. |
 | tail strike pitch | 9 deg | secondary | `flight-1995` | The tail strikes at this attitude. |
 | takeoff landing altitude max | 3657.6 m (12000 ft) | manufacturer | `aom-1` | 12,000 ft pressure altitude; the lowest is -1,000 ft. The page says it of the take-off. PDF page 68. |
+| takeoff temperature min | -40 degC | manufacturer | `aom-1` | For take-off. PDF page 68. |
+| takeoff temperature max above isa | 35 degC | manufacturer | `aom-1` | For take-off: this far above the standard atmosphere. PDF page 68. |
 | gear flap altitude max | 5486.4 m (18000 ft) | manufacturer | `aom-1` | 18,000 ft, for gear operation and flaps extended. PDF pages 67 and 82. |
 | tailwind max | 10 kt | manufacturer | `aom-1` | Take-off and landing. PDF page 66. |
 | crosswind demonstrated | 21 kt | manufacturer | `aom-1` | Dry and wet runway. PDF page 66. |
+| taxi wind demonstrated | 40 kt | manufacturer | `aom-1` | The most wind shown in taxiing. PDF page 67. |
+| taxi gust max without gust lock | 52 kt | manufacturer | `aom-1` | Above gusts of this, taxi only with the gust lock. PDF page 67. |
 | runway slope max | 2 percent | manufacturer | `aom-1` | Up or down. PDF page 66. |
-| load factor max flaps up | 2.7 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| load factor min flaps up | -1 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| load factor max flaps extended | 2 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| load factor min flaps extended | 0 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
+| load factor max flaps up | 2.7 g | manufacturer | `aom-1` | PDF page 67. |
+| load factor min flaps up | -1 g | manufacturer | `aom-1` | PDF page 67. |
+| load factor max flaps extended | 2 g | manufacturer | `aom-1` | PDF page 67. |
+| load factor min flaps extended | 0 g | manufacturer | `aom-1` | PDF page 67. |
 
 ## Performance
 
@@ -349,23 +376,26 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | wheels per leg | 2 count | type certificate | `easa-tcds` |  |
 | main tyre diameter | 0.61 m (2 ft) | type certificate | `easa-tcds` | Nominal: tyre 24 x 7.7, 14 ply rating, 10 in rim, tubeless. |
 | main tyre width | 0.196 m (0.6 ft) | type certificate | `easa-tcds` | Nominal: 7.7 in. |
+| main tyre pressure | 122 psi | manufacturer | `aom-1` | Loaded. PDF page 82. |
 | nose tyre diameter | 0.495 m (1.6 ft) | type certificate | `easa-tcds` | Nominal: tyre 19.5 x 6.75-8, 10 ply rating, 8 in rim, tubeless. |
 | nose tyre width | 0.171 m (0.6 ft) | type certificate | `easa-tcds` | Nominal: 6.75 in. |
+| nose tyre pressure | 65 psi | manufacturer | `aom-1` | Loaded. PDF page 82. |
 | wheelbase | 7.413 m (24.3 ft) | manufacturer | `aom-2` | The FAA database's figure is rounded. 7.62 m according to `faa-acdb`. |
 | main gear width outer | 4.54 m (14.9 ft) | secondary | `faa-acdb` | 14.9 ft, between the outer edges of the main tyres. One source only. |
 | track | 3.22 m (10.6 ft) | manufacturer | `aom-2` | Between the middles of the two main legs' wheel pairs. The flight test's is an about. 4 m according to `flight-1995`. |
 | main wheels behind nose | 9.275 m (30.4 ft) | estimate | estimate: solved from side views of parked aircraft; the nose wheels, measured by themselves, agree to 0.03 m |  |
 | cockpit to main gear | 7.62 m (25 ft) | secondary | `faa-acdb` | 25 ft. One source only. |
-| wingtip turning radius | 15 m (49.2 ft) | secondary | `flight-1995` | 14.78 m according to `airport-technology`. |
-| min pavement width 180 turn | 14.5 m (47.6 ft) | secondary | `flight-1995` |  |
-| nose steering pedals | 10 deg | secondary | `aaib-gbwir` | Each way, through the rudder pedals. |
-| nose steering tiller | 60 deg | secondary | `aaib-gbwir` | Each way, through the tiller. |
-| nose steering towing | 100 deg | secondary | `aaib-gbwir` | Each way, when towed with the steering arm connected. |
+| wingtip turning radius | 14.78 m (48.5 ft) | manufacturer | `aom-1` | A circle of 97 ft across. PDF page 49. 15 m according to `flight-1995`. 14.78 m according to `airport-technology`. |
+| min pavement width 180 turn | 14.48 m (47.5 ft) | manufacturer | `aom-1` | 47.5 ft. PDF page 49. 14.5 m according to `flight-1995`. |
+| nose wheel turning radius | 8.53 m (28 ft) | manufacturer | `aom-1` | 28 ft. PDF page 49. |
+| nose steering pedals | 10 deg | manufacturer | `aom-2` | Each way, through the rudder pedals. PDF page 727. |
+| nose steering tiller | 60 deg | manufacturer | `aom-2` | Each way, through the tiller. PDF page 727. |
+| nose steering towing | 100 deg | manufacturer | `aom-2` | Each way, when towed with the steering arm connected. PDF page 727. |
 | nose steering enable delay | 0.5 s | secondary | `aaib-gbwir` | After the nose leg takes weight. |
 | nose steering | Hydraulic. The tiller, on the left side console, is pushed forward and down to engage. It works only with the condition levers at HIGH TAXI or further back and is cut off with them at MAX. Steering is off with the gear up or after a fault, which the EICAS reports. | secondary | `aaib-gbwir` |  |
 | standby extension | Free fall, released with a telescopic lever under a cover at the rear of the centre pedestal. | secondary | `flight-1995` |  |
 | antiskid min speed | 30 kt | secondary | `flight-1995` | Anti-skid works above this. |
-| brake overheat warning | 135 degC | secondary | `flight-1995` | The EICAS warns above this. The source says 135 deg without the scale; Celsius is assumed. |
+| brake overheat warning | 135 degC | manufacturer | `aom-2` | The EICAS warns above this. PDF pages 713 and 714. |
 | parking brake | The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled. | secondary | `bfu-dctob` |  |
 
 ## Autopilot
@@ -437,9 +467,10 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | flaps | Hydraulic trailing-edge flaps. The aircraft balloons as they go to 12 deg; the nose drops about 3 deg at 20 deg and 3 deg more at 32 deg. | secondary | `flight-1995` |  |
 | pitch and yaw | Direct mechanical linkages without power, from the columns to the elevators and from the pedals to the rudder; a spring tab helps the rudder at low speed. | secondary | `aaib-gbwir` |  |
 | roll | The columns move the ailerons directly; hydraulic roll spoilers, outboard on the wing, help once an aileron is far enough up. | secondary | `aaib-gbwir` |  |
-| roll spoiler aileron threshold | 4 deg | secondary | `flight-1995` | A roll spoiler opens once its aileron is more than this up. |
+| roll spoiler aileron threshold | 4 deg | manufacturer | `aom-2` | A roll spoiler opens once its aileron is more than this up. PDF page 353. |
+| roll spoiler max | 68 deg | manufacturer | `aom-2` | Reached at full aileron, with hydraulic power. Only one side works at a time. PDF page 353. |
 | tabs | Ailerons and rudder have servo tabs. | secondary | `jetav` | Described for the 328-120. |
-| rudder limiter speed | 160 kt | secondary | `flight-1995` | Above this a limiter cuts the largest rudder deflection. |
+| rudder limiter speed | 160 kt | manufacturer | `aom-2` | Above this the rudder's spring tab is locked: the pilot moves the rudder without help and gets less of it. No stop comes in. Below 155 kt the tab helps. PDF page 355. |
 | trim | Pitch trim with a double rocker switch on the control wheel; electric rudder trim with two coaxial knobs on the centre console. | secondary | `flight-1995` |  |
 | stall protection | A stick shaker with a bell-like sound, then a stick pusher. The autopilot disconnects at the shaker. | secondary | `flight-1995` |  |
 | ground spoilers | An option on the -110: the inboard pairs of spoilers on each wing open fully when the power levers pass ground idle towards reverse. | secondary | `bfu-dctob` |  |
@@ -576,6 +607,20 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | fleet in service 2019 | 58 count | secondary | `wikipedia-en` | Turboprops, August 2019. |
 | fleet stored 2019 | 19 count | secondary | `wikipedia-en` | Turboprops, August 2019. |
 
+## Planner
+
+| What | Value | Confidence | Source | Notes |
+|---|---|---|---|---|
+| cruise normal fuel | {'ft': [17000, 21000, 25000, 29000, 31000], 'lb/h': [1313, 1170, 1065, 983, 953]} lb/h | estimate | estimate: Worked out from the trip tables, PDF pages 326 to 330: both engines, at about 25,000 lb, standard day; good to about 2 %. The speed is performance.typical_cruise_speed at every height. |  |
+| cruise weight growth | {'ft': [17000, 31000], 'percent': [0.6, 2.0]} percent | estimate | estimate: What the cruise burns more for each 1,000 lb, from the 600 nm trips at 24,000 and 31,000 lb, PDF pages 326 to 330. Straight between the two heights. |  |
+| climb | {'ft': [10000, 17000, 21000, 25000, 29000, 31000], 'lb': [24000, 28000, 30843], 'min': [[4.4, 7.8, 9.8, 12.3, 15.5, 17.3], [5.3, 9.5, 12.0, 15.3, 19.7, 22.1], [6.1, 10.9, 13.8, 17.8, 23.4, 26.7]], 'fuel_lb': [[143, 245, 298, 353, 411, 440], [174, 298, 364, 435, 515, 557], [198, 341, 418, 504, 607, 663]]} min | estimate | estimate: No table in the manual. From sea level, worked out with the model of tools/performance/, its two proposed values of issue #10 and the manual's fuel by height. The 1995 flight test took up to a fifth longer. |  |
+| descent fuel | {'ft': [17000, 21000, 25000, 29000, 31000], 'lb': [340, 380, 425, 460, 480]} lb | estimate | estimate: What is left of the trip tables, PDF pages 326 to 330, after climb and cruise; good to about 50 lb. |  |
+| descent rate | 1500 ft/min | estimate | estimate: A 3 degree path is 1,590 ft/min at 300 kt and 1,330 at 250 kt. |  |
+| descent speed above fl100 | 265 kt | manufacturer | `aom-1` | PDF pages 321 to 330. |
+| descent mach | 0.57 mach | manufacturer | `aom-1` | PDF pages 321 to 330. |
+| trips | {'nm': [150, 300, 600, 1000], 'ft': [17000, 25000, 25000, 31000], 'lb': [900, 1430, 2500, 3630], 'min': [34, 65, 125, 207]} lb | manufacturer | `aom-1` | Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption. |
+| landing distance flaps 32 | {'kg': [10000, 12000, 13000, 13600], 'sea level': [610, 655, 690, 715], '4000 ft': [645, 710, 755, 780]} m | manufacturer | `aom-1` | From 50 ft, no wind, level, not factored: curves on PDF pages 368 and 369, read to 10 m. |
+
 ## Operators
 
 Of the turboprop, past and present. A year is one in which a source shows the operator flying it.
@@ -670,12 +715,9 @@ Links only: nothing is copied from them.
 - Fuselage outer width and height: measured from photos, data/airframe-shape.json.
 - Door positions by frame or station: to be taken from photos and the side view.
 - A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.
-- The specific fuel consumption of the PW119B itself: the fuel flow is fitted to the flight test's figures.
-- Tables of take-off torque: volume 1 of the operating manual or the flight manual should have them.
+- Tables of take-off torque for the PW119B: those of volume 1 of the operating manual (PDF pages 280 to 294) are the PW119C's, so upper bounds for ours.
 - The time limits and the duty cycle of the engine start.
 - Long-range cruise speed and fuel flow tables, single-engine rate of climb and ceiling, take-off speeds by weight and landing distance tables: to be worked out from the few measured points.
-- Max tailwind, max demonstrated crosswind and runway slope for the turboprop: the 328JET's figures stand in.
 - The working pressure of the hydraulics between its two amber limits.
 - The order and place of the EICAS gauges, the names of the guidance panel's buttons, the keys of the display controllers and the RMUs and the sections of the overhead panel: to be read off the cockpit photos.
-- Volume 1 of the operating manual and the quick reference handbook, with the checklists.
 - The manufacturer's data sheet of the 328-100 (behind a contact form on the manufacturer's page) and the 1991 Flight International description: the owner can ask the manufacturer for the first.

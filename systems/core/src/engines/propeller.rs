@@ -20,11 +20,14 @@ const DRAWS: f64 = 15.0;
 /// Percent NP that the overspeed governor holds, and in its test.
 const GOVERNOR: f64 = 104.0;
 const GOVERNOR_TEST: f64 = 75.0;
+/// Percent NP to which it brings a propeller that was too fast, and where the simulator's own governor gets the blades
+/// back: that one has no say while the blades are held, and would leave them at the 104 % for good. Estimates.
+const CALM: (f64, f64) = (100.0, 101.0);
 /// Degrees of flight idle, and of feather.
 const FLIGHT_IDLE: f64 = 15.5;
 const FEATHERED: f64 = 77.0;
 /// Degrees a second that the overspeed governor turns the blades for each percent too fast, and at the most. Estimates.
-const TURNS: (f64, f64) = (0.8, 5.0);
+const TURNS: (f64, f64) = (2.0, 10.0);
 
 /// Degrees a second to feather. Estimate, as `feathering_prop_pitch_rate` of `engines.cfg`.
 const FEATHERS: f64 = 20.0;
@@ -141,7 +144,14 @@ impl Propeller {
             return (one.np > 20.0).then(|| self.blade.unwrap_or(one.blade));
         }
         let testing = one.governor_test && around.tests;
-        let limit = if testing { GOVERNOR_TEST } else { GOVERNOR };
+        if !testing && one.np < CALM.1 {
+            self.floor = None;
+        }
+        let limit = match self.floor {
+            _ if testing => GOVERNOR_TEST,
+            Some(_) => CALM.0,
+            None => GOVERNOR,
+        };
         if one.np > limit || self.floor.is_some() {
             // it only ever makes the blades coarser than they were
             let floor = *self.floor.get_or_insert(one.blade);

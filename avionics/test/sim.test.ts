@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { display } from "../src/kit/display.ts";
+import { GUIDES, guided } from "../src/kit/supply.ts";
 import { fake } from "./fake.ts";
 
 const world: Record<string, unknown> = { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_DC_ESS_VOLTS": 28, SPEED: 100,
@@ -31,7 +32,7 @@ test("values that are not there count as nothing", () => {
 
 test("a screen reads, remembers, sends and goes dark without supply", () => {
   const seen: unknown[] = [], fuels: unknown[] = [], styles: string[] = [];
-  register("test", side => display({
+  register("test", { test: (side: number) => display({
     width: 100, height: 50, rate: 1e6, samples: { one: { speed: 1, fuel: 1 } },
     sources: {
       speed: ["SPEED", "knots"], fuel: ["L:DO328_FUEL", "number", [["TANK:1", "pounds"], ["TANK:2", "pounds"]]],
@@ -41,7 +42,7 @@ test("a screen reads, remembers, sends and goes dark without supply", () => {
     step: (now, memory) => ({ side, speed: now.speed, fuel: now.fuel, steps: ++memory.steps,
       send: memory.steps === 2 ? [["K:X", "number", 3]] as const : [] }),
     draw: (_pen, picture) => { fuels.push(picture.fuel); seen.push([picture.side, picture.speed, picture.steps]); },
-  }));
+  }) });
   const screen = new Made(), wait = () => { const until = Date.now() + 2; while (Date.now() < until); };
   assert.equal(screen.templateID, "DO328_TEST");
   for (const volts of [28, 14.1, 3, 28]) {
@@ -58,5 +59,41 @@ test("a screen reads, remembers, sends and goes dark without supply", () => {
   wait();
   screen.Update();
   assert.equal(fuels.pop(), 50);
+  // the guidance has a switch of its own: our systems run without it until it is linked to the simulator
+  const bugs: unknown[] = [];
+  Object.assign(world, { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_HDG_BUG_L": 45, "HEADING LOCK": 270 });
+  register("bug", { bug: () => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: { bug: 1 } }, start: () => 0, draw: () => {},
+    sources: { bug: guided("HDG_BUG_L", "HEADING LOCK", "degrees") }, step: now => { bugs.push(now.bug); },
+  }) });
+  const other = new Made();
+  for (const runs of [undefined, 0, 1]) {
+    world[GUIDES] = runs;
+    wait();
+    other.Update();
+  }
+  assert.deepEqual(bugs, [270, 270, 45]);
   styles.forEach((style, i) => assert.notEqual(style, styles[i - 1] ?? "", "each picture, a dark one too, has to show"));
+});
+
+test("a screen shows another one's picture when its knob says so, on its own supply", () => {
+  const seen: string[] = [];
+  sent.length = 0;
+  const made = (name: string, supply: string, stands?: any) => (side: number) => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: {} }, sources: {}, power: [supply, "supply"], stands,
+    start: () => ({ steps: 0 }),
+    step: (_now, memory) => ({ words: name + side + ++memory.steps, send: [["K:" + name, "number", 1]] as const }),
+    draw: (_pen, picture) => { seen.push(picture.words); },
+  });
+  register("map", { map: made("map", "ESS:A12", { variable: "L:DO328_SOURCE", places: { 0: ["speed", 1] } }),
+    speed: made("speed", "BUS_2:A27") });
+  const screen = new Made(), wait = () => { const until = Date.now() + 2; while (Date.now() < until); };
+  Object.assign(world, { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_DC_ESS_VOLTS": 28, "L:DO328_DC_BUS_2_VOLTS": 28 });
+  for (const [place, volts] of [[1, 28], [0, 28], [0, 0], [1, 28]]) {
+    Object.assign(world, { "L:DO328_SOURCE": place, "L:DO328_DC_BUS_2_VOLTS": volts });
+    wait();
+    screen.Update();
+  }
+  assert.deepEqual(seen, ["map21", "speed11", "speed12", "map21"]);
+  assert.deepEqual(sent.map((one: any) => one[0]), ["K:map", "K:speed", "K:map"]);
 });

@@ -10,12 +10,10 @@ pub const AT: f64 = 28.0;
 
 /// What flows through a breaker, as a share of the amperes at which it opens.
 pub const USED: f64 = 0.3;
-/// The sizes of the breakers behind the seats together, from the same list: they cannot be pulled.
-pub const BEHIND: [(Bus, f64); 2] = [(Bus::Bus2, 122.0), (Bus::Extra2, 4.0)];
 /// Amperes of the buses that have no breakers of their own.
 pub const LOADS: [(Bus, f64); 4] = [(Bus::Hot1, 0.05), (Bus::Hot2, 0.05), (Bus::Backup, 1.0), (Bus::Hydraulic, 3.0)];
-/// Amperes an inverter takes with both of its buses loaded, and with none. Estimate; its breaker has 15 A.
-pub const INVERTER: f64 = 10.0;
+/// Amperes an inverter takes for itself. Estimate; with all buses on one it then takes 9 of its breaker's 15 A.
+pub const INVERTER: f64 = 1.4;
 
 /// Ampere hours of a main battery. Training manual, chapter 24, page 24-32.
 pub const BATTERY: f64 = 40.0;

@@ -1,5 +1,6 @@
 /** Alternating current: the alternators and their buses, the transformer rectifier unit that turns it into direct
  * current for the essential bus, and the inverters, which go the other way. */
+import { plugs } from "../../kit/breakers.ts";
 import { amps, type Contact, hertz, mains, on, type Part, type Reading, type Wire } from "../../kit/scheme.ts";
 import { type Side, SIDES } from "../../kit/sides.ts";
 import { breaker } from "./direct.ts";
@@ -40,7 +41,8 @@ const inverter = (number: 1 | 2): Part => ({
 const inverterBus = (number: 1 | 2): Part => ({
   id: "invBus" + number, name: "Inv bus " + number, kind: "bus", at: [number + 2, 5],
   span: number === 1 ? [2.57, 3.34] : [3.66, 4.43],
-  about: "Two buses in one frame, 115 V and 26 V, for instruments and avionics.",
+  about: "Two buses in one frame, 115 V and 26 V, for instruments and avionics.", breakers: "INV_BUS_" + number,
+  pulled: now => now(`INV_BUS_${number}_BREAKERS_OUT`),
   read: (now): Reading => ({ power: on(now(`INV_BUS_${number}_VOLTS`)) ? "live" : "dead",
     values: [mains(now(`INV_BUS_${number}_VOLTS`)), mains(now(`INV_BUS_${number}_LOW_VOLTS`))] }),
   rows: [["High voltage", now => mains(now(`INV_BUS_${number}_VOLTS`))],
@@ -59,7 +61,7 @@ export const parts: readonly Part[] = [
     about: "The ground unit for alternating current. It feeds both buses, and only while the other ground unit is on.",
     read: (now): Reading => on(now("ELEC_EXT_AC_ON")) ? { power: "live", values: ["On"] }
       : on(now("ELEC_EXT_AC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["Unplugged"] },
-    rows: [["Feeds the buses", now => on(now("ELEC_EXT_AC_ON")) ? "Yes" : "No"]] },
+    rows: [["Feeds the buses", now => on(now("ELEC_EXT_AC_ON")) ? "Yes" : "No"], ...plugs("Z1")] },
   alternator(1), inverter(1), inverter(2), mainsBus(1),
   { id: "acTie", name: "AC tie", kind: "unit", at: [1, 5],
     about: "Joins both buses when only one has power, with the TIE button in. Two alternators never work on one bus.",

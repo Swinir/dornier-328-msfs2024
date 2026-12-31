@@ -45,6 +45,10 @@ pub struct Inputs {
     pub steering: bool,
     /// A condition lever stands above HIGH TAXI: the tiller is dead, the pedals still steer.
     pub above_taxi: bool,
+    /// The button on the tiller is held: the pedals do not steer.
+    pub pedals_off: bool,
+    /// How far the tiller is turned, 0 to 1.
+    pub tiller: f64,
     /// Percent of the way up of the left and the right aileron.
     pub ailerons: [f64; 2],
     /// The cover of the hand pump is open.

@@ -33,6 +33,10 @@ pub struct Aircraft {
     pub speed: f64,
     /// Degrees.
     pub path: f64,
+    /// Feet east and north.
+    pub at: [f64; 2],
+    /// Knots that the air moves east and north.
+    pub wind: [f64; 2],
 }
 
 /// Density as a part of that at sea level, and the speed of sound, on a standard day.
@@ -45,8 +49,19 @@ impl Aircraft {
     /// Level at an altitude and at this many knots indicated, with the power for it.
     pub fn level(mass: f64, altitude: f64, airspeed: f64) -> Self {
         let speed = airspeed * KNOT / air(altitude).0.sqrt();
-        let mut new =
-            Aircraft { mass, power: 0.0, lag: 0.7, pitch: 0.0, bank: 0.0, heading: 0.0, altitude, speed, path: 0.0 };
+        let mut new = Aircraft {
+            mass,
+            power: 0.0,
+            lag: 0.7,
+            pitch: 0.0,
+            bank: 0.0,
+            heading: 0.0,
+            altitude,
+            speed,
+            path: 0.0,
+            at: [0.0; 2],
+            wind: [0.0; 2],
+        };
         let lift = mass * GRAVITY / new.pressure();
         new.pitch = (lift - LIFT.0) / LIFT.1;
         new.power = new.drag(lift) * speed / POWER;
@@ -89,6 +104,10 @@ impl Aircraft {
         self.heading = self.heading.rem_euclid(360.0);
         self.speed += push / self.mass * seconds;
         self.altitude += self.climb() / 60.0 * seconds;
+        let (way, along) = (self.heading.to_radians(), self.speed * self.path.to_radians().cos());
+        for (i, air) in [along * way.sin(), along * way.cos()].into_iter().enumerate() {
+            self.at[i] += (air + self.wind[i] * KNOT) / 0.3048 * seconds;
+        }
     }
 
     /// What its sensors tell.

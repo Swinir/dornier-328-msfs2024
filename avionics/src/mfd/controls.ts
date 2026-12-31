@@ -29,6 +29,7 @@ export class Controls {
   private readonly keys = [0, 1, 2, 3, 4, 5].map(() => new Press());
   private readonly knob = new Turn(CLICK);
   private readonly alert = new Press();
+  private test: number | undefined;                         // what the other screens were last told
 
   constructor(side: number, page?: Page) {
     this.side = side;
@@ -46,6 +47,9 @@ export class Controls {
       else this.key(at, now)?.press(now, chosen, send);
     });
     this.hold(downs, now, seconds, send);
+    const test = chosen.menu === "TEST" && chosen.held && this.key(chosen.held, now) ? chosen.held : 0;
+    if (test !== this.test) send.push([`L:DO328_TEST_MFD${this.side}`, "number", test]);
+    this.test = test;
     const clicks = this.knob.clicks(now.knob);
     if (clicks) this.turn(clicks, now, send);
     if (this.alert.pressed(now.alert)) {

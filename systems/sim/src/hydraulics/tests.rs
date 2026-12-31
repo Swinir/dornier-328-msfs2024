@@ -26,6 +26,7 @@ impl Flight {
             ("BRAKE RIGHT POSITION", 0.0),
             ("BRAKE PARKING POSITION", 0.0),
             ("NOSEWHEEL MAX STEERING ANGLE", 1.047),
+            ("STEER INPUT CONTROL", 0.0),
             ("AILERON LEFT DEFLECTION PCT", 0.0),
             ("AILERON RIGHT DEFLECTION PCT", 0.0),
             ("GEAR EMERGENCY HANDLE POSITION", 0.0),
@@ -140,7 +141,7 @@ fn the_pump_s_own_lever_and_cover_work_too() {
     let mut flight = Flight::new(false, &[]).run(20.0).dead().own("HANDPUMP_COVER", 1.0);
     flight = flight.given("GEAR HANDLE POSITION", 1.0);
     for stroke in 0..30 {
-        flight = flight.own("HANDPUMP_LEVER", f64::from(stroke % 2)).run(1.0);
+        flight = flight.own("HANDPUMP_LEVER", f64::from(1 + stroke % 2)).run(1.0);
     }
     assert!(flight.leg("RIGHT") > 0.99);
 }
@@ -182,7 +183,7 @@ fn a_leaking_accumulator_lets_the_parking_brake_go_and_a_full_one_sets_it_again(
     assert_eq!(flight.sim.given["BRAKE PARKING POSITION"], 0.0);
     flight.faults = Faults::default();
     let flight = flight.own("HANDPUMP_COVER", 1.0).own("HANDPUMP_SELECTOR", 1.0);
-    let flight = (0..60).fold(flight, |flight, n| flight.own("HANDPUMP_LEVER", f64::from(n % 2)).run(0.5));
+    let flight = (0..60).fold(flight, |flight, n| flight.own("HANDPUMP_LEVER", f64::from(1 + n % 2)).run(0.5));
     assert_eq!(flight.sim.given["BRAKE PARKING POSITION"], 1.0);
 }
 
@@ -206,6 +207,21 @@ fn above_high_taxi_only_the_pedals_steer() {
     assert!((angle(&flight) - 10.0).abs() < 1.0, "one lever is enough");
     let flight = flight.own("NWS", 1.0).run(1.0);
     assert_eq!(angle(&flight), 0.0);
+}
+
+/// The button on the tiller, same page: the wheel hears the tiller alone.
+#[test]
+fn the_tillers_button_parts_the_pedals_from_the_wheel() {
+    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"].to_degrees();
+    let flight = Flight::new(true, &[]).own("CONDITION_L", 39.5).own("CONDITION_R", 39.5).run(20.0);
+    let flight = flight.own("TILLER_BUTTON", 1.0).run(1.0);
+    assert_eq!(angle(&flight), 0.0);
+    let flight = flight.given("STEER INPUT CONTROL", -0.5).run(1.0);
+    assert!((angle(&flight) - 60.0).abs() < 1.0);
+    let flight = flight.own("CONDITION_L", 100.0).run(1.0);
+    assert_eq!(angle(&flight), 0.0, "the tiller is dead above HIGH TAXI");
+    let flight = flight.own("TILLER_BUTTON", 0.0).run(1.0);
+    assert!((angle(&flight) - 10.0).abs() < 1.0);
 }
 
 /// Our button is the only one that counts: the SDK names no key that gives an aircraft its anti-skid.

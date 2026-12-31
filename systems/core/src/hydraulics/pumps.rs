@@ -9,6 +9,9 @@ pub const AUTO: [f64; 2] = [1958.0, 2886.0];
 const NOMINAL: (f64, f64) = (3010.0, 150.0);
 /// Where it stops when its regulator is broken, estimate: above the 3,191 psi of HYD MAIN PRSS HIGH.
 const RUNAWAY: f64 = 3600.0;
+/// Where the standby pump stops at MAN: above the 3,191 psi of HYD MAIN PRSS HIGH, which QRH, PDF pages 164 and 165,
+/// tells the crew to expect then. How far above is an estimate, under the relief valve.
+const MANUAL: f64 = 3300.0;
 /// Litres a second of the main and of the standby pump. Estimates: the main one moves the gear without the pressure
 /// falling much, the standby one cannot (AOM volume 2, PDF page 413).
 const MOST: [f64; 2] = [0.35, 0.06];
@@ -64,7 +67,8 @@ impl Pumps {
 
     /// Litres a second that each gives against a pressure.
     pub fn give(&self, psi: f64) -> [f64; 2] {
-        let stops = [if self.runaway { RUNAWAY } else { NOMINAL.0 }, NOMINAL.0];
+        let manual = self.standby == Reason::Manual;
+        let stops = [if self.runaway { RUNAWAY } else { NOMINAL.0 }, if manual { MANUAL } else { NOMINAL.0 }];
         [0, 1].map(|i| MOST[i] * self.speed[i] * ((stops[i] - psi) / NOMINAL.1).clamp(0.0, 1.0))
     }
 

@@ -48,9 +48,10 @@ def racks(solid, side):
     faces = [(i, i + 1, i + 5, i + 4) for i in range(3)]
     solid.add(points, faces if side > 0 else [face[::-1] for face in faces], LINING)
     middle = side * 0.625
+    # on the right the upper door is narrow: the breaker panel (panels/rear.py) hangs between it and the doorway
+    wide_upper, aside = (0.400, 0.045) if side < 0 else (0.160, -0.065)
     for z0, z1, name in ((-0.985, -0.560, BLUE), (-0.540, -0.060, LINING), (-0.040, 0.330, LINING)):
-        wide = 0.500 if z1 < 0.2 else 0.400
-        shift = 0.0 if z1 < 0.2 else -side * 0.045
+        wide, shift = (0.500, 0.0) if z1 < 0.2 else (wide_upper, -side * aside)
         ring = fit.rounded([(-wide / 2, z0), (wide / 2, z0), (wide / 2, z1), (-wide / 2, z1)], 0.022, 4)
         at = frame((middle + shift, RACK_Y, 0), FORWARD)
         solid.plate(inset(ring, -0.003), 0.002, "BLACK", at @ place((0, 0, 0.0005)))
