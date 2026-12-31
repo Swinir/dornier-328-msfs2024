@@ -105,10 +105,12 @@ def groups(table, clips, lamps, nodes, cockpit):
                 "\t\t\t</UseTemplate>"])
     for number, code in part_lights.dimming(table, nodes):
         found.setdefault("LAMPS", []).extend(dimmed(number, code))
-    for node in sorted(node for node in nodes if node.endswith(table["dirt"]["nodes"])):
-        found.setdefault("DIRT", []).extend([
-            '\t\t\t<UseTemplate Name="ASOBO_GT_Component_Visibility_Template">', controls.tag("NODE_ID", node, 4),
-            controls.tag("VISIBILITY_CODE", controls.escaped(table["dirt"]["code"]), 4), "\t\t\t</UseTemplate>"])
+    dirty = ({"group": "DIRT", "nodes": ".*" + table["dirt"]["nodes"], "code": table["dirt"]["code"]},)
+    for row in (*dirty, *table["hidden"]["rows"]):
+        for node in sorted(node for node in nodes if re.fullmatch(row["nodes"], node)):
+            found.setdefault(row.get("group", "HIDDEN"), []).extend([
+                '\t\t\t<UseTemplate Name="ASOBO_GT_Component_Visibility_Template">', controls.tag("NODE_ID", node, 4),
+                controls.tag("VISIBILITY_CODE", controls.escaped(row["code"]), 4), "\t\t\t</UseTemplate>"])
     for row in table["propellers"]:
         if row["slow"] in nodes and row["fast"] in nodes:
             found.setdefault("PROPELLER_VISIBILITY", []).extend([

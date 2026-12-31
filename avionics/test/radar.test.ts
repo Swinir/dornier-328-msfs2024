@@ -108,8 +108,12 @@ test("a scope binds one map, moves it once a second and rests when hidden", asyn
   assert.equal(image.src, "right");
   show({ ...beam, ground: true }, 3);
   assert.equal(image.style.transform, "rotate(-90deg)");
+  const before = calls.length;
   show(undefined, 4);
-  assert.deepEqual([sent("SHOW_MAP").at(-1), image.style.display], [["SHOW_MAP", 7, false], "none"]);
+  show(undefined, 9);
+  assert.deepEqual([calls.length, image.style.display], [before, "none"], "the simulator's map must not be hidden");
+  show(beam, 10);
+  assert.deepEqual([image.src, image.style.display], ["right", ""]);
 });
 
 /** The primary display on its arc or its full compass, with the radar as given. */

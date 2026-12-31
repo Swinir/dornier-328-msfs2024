@@ -191,6 +191,13 @@
     "nodes": "_WORN",
     "code": "(L:DO328_DIRT) 0.94 * 0.06 +"
   },
+  "hidden": {
+    "about": "What can be put out of sight, so that it does not cover the screens: the nodes whose whole name fits, and when they show. Each node by itself, as the documentation does not say that a node takes those on it along.",
+    "rows": [
+      {"nodes": "COCKPIT_(COLUMN|YOKE(_TRIM|_AP_DISC|_TCS)?)_L", "code": "(L:DO328_YOKE_HIDDEN_L) !"},
+      {"nodes": "COCKPIT_(COLUMN|YOKE(_TRIM|_AP_DISC|_TCS)?)_R", "code": "(L:DO328_YOKE_HIDDEN_R) !"}
+    ]
+  },
   "propellers": [
     {"engine": 1, "slow": "PROP_L", "fast": "PROP_L_FAST"},
     {"engine": 2, "slow": "PROP_R", "fast": "PROP_R_FAST"}

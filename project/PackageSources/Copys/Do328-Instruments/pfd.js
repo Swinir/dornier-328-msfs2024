@@ -3696,8 +3696,6 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       if (!beam && !this.image) return;
       const { style } = (_a = this.image) != null ? _a : this.image = make();
       if (!beam) {
-        if (this.told) this.tell("SHOW_MAP", false);
-        this.told = "";
         style.display = "none";
         return;
       }
@@ -3730,6 +3728,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         from.on("MapBinded", (one, map2) => {
           if ((one == null ? void 0 : one.friendlyName) !== this.name || this.map !== void 0) return;
           this.map = map2;
+          this.tell("SHOW_MAP", true);
           this.tell("SET_MAP_RESOLUTION", SHARP, SHARP);
           this.tell("SET_MAP_CLEAR_COLOR", 0);
         });
@@ -3748,7 +3747,6 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       if (wanted === this.told) return;
       this.told = wanted;
       this.at = -AGAIN;
-      this.tell("SHOW_MAP", true);
       this.tell("SET_MAP_HEIGHT_COLORS", ground4 ? GROUND2.map(colour) : [0, 0]);
       this.tell("SET_MAP_ALTITUDE_RANGE", -STEP4, STEP4 * (GROUND2.length - 1));
       this.tell("SET_MAP_WEATHER_RADAR_COLORS", RAIN.map(([hex]) => colour(hex)), rates(gain));

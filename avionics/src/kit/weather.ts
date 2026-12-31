@@ -85,8 +85,8 @@ export class Scope {
     if (!beam && !this.image) return;
     const { style } = this.image ??= make();
     if (!beam) {
-      if (this.told) this.tell("SHOW_MAP", false);
-      this.told = "";
+      // Only our image goes. A map that the simulator was told to hide never sent a picture again, seen there on
+      // 2026-12-31; the framework does not hide its own either.
       style.display = "none";
       return;
     }
@@ -114,6 +114,7 @@ export class Scope {
       from.on("MapBinded", (one: { friendlyName?: string }, map: number) => {
         if (one?.friendlyName !== this.name || this.map !== undefined) return;
         this.map = map;
+        this.tell("SHOW_MAP", true);
         this.tell("SET_MAP_RESOLUTION", SHARP, SHARP);
         this.tell("SET_MAP_CLEAR_COLOR", 0);
       });
@@ -133,7 +134,6 @@ export class Scope {
     if (wanted === this.told) return;
     this.told = wanted;
     this.at = -AGAIN;
-    this.tell("SHOW_MAP", true);
     this.tell("SET_MAP_HEIGHT_COLORS", ground ? GROUND.map(colour) : [0, 0]);
     this.tell("SET_MAP_ALTITUDE_RANGE", -STEP, STEP * (GROUND.length - 1));
     this.tell("SET_MAP_WEATHER_RADAR_COLORS", RAIN.map(([hex]) => colour(hex)), rates(gain));

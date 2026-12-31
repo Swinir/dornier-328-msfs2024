@@ -37,7 +37,9 @@ const TURNS: f64 = 20.0;
 /// Percent NH that it may add or take to hold the propeller's speed, how much of the error in a second, and how much of it
 /// at once. Estimates.
 const HOLDS: f64 = 8.0;
-const GAIN: (f64, f64) = (0.05, 0.12);
+const GAIN: (f64, f64) = (0.05, 0.2);
+/// The most of both together. With 8 a propeller took a minute to its speed in the simulator, and the alternators as long.
+const BOTH: f64 = 14.0;
 /// A surge: it comes above this percent of the power lever, for the handbook ends it with flight idle, where the latch
 /// holds the lever at 10.5 in the air (quick reference handbook, PDF page 36); each lasts so many seconds and costs this much NH. Estimates.
 const SURGES: (f64, f64, f64) = (15.0, 0.9, 10.0);
@@ -104,7 +106,7 @@ impl Control {
         // in any case, the control does not go under that meanwhile
         let least = if error == 0.0 { -HOLDS / 2.0 } else { (fast(one) - 1.0) * HOLDS / 2.0 };
         self.held = self.held.clamp(least, HOLDS);
-        let holds = (self.held + error * GAIN.1).clamp(least, HOLDS);
+        let holds = (self.held + error * GAIN.1).clamp(least, BOTH);
 
         let lever = if one.power < 0.0 { -one.power * REVERSE } else { one.power };
         let schedule = IDLE + (FULL - IDLE) * lever / 100.0;

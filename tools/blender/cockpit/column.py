@@ -82,18 +82,19 @@ def boot(solid, x, y):
 
 def build(into):
     """Both columns with their wheels. The column carries the pitch (0 = pulled back, as the elevator's clip), the
-    wheel on it the roll (0 = left)."""
-    boots = Solid()
+    wheel on it the roll (0 = left). A click on a column's boot puts the column out of sight and brings it back."""
     for side in SIDES:
         x, y, z = side * HUB[0], HUB[1] + 0.018, HUB[2]
         high = z - yoke.DROP - HINGE - 0.022
-        solid = Solid()
+        solid, half = Solid(), "L" if side < 0 else "R"
         post(solid, high)
         plug(solid, side, high)
         slider(solid)
-        made = solid.thing("COCKPIT_COLUMN_%s" % ("L" if side < 0 else "R"), into, None, (x, y, HINGE), sharp=45)
+        made = solid.thing("COCKPIT_COLUMN_" + half, into, None, (x, y, HINGE), sharp=45)
         kit.moves(made, "CTL_YOKE_PITCH", [(0, {"turn": ((1, 0, 0), BACK)}), (50, {}),
                                            (100, {"turn": ((1, 0, 0), -FORWARD)})])
         yoke.build(into, side, made, (0, -0.018, z - HINGE))
-        boot(boots, x, y)
-    boots.thing("COCKPIT_COLUMN_BOOTS", into)
+        foot = Solid()
+        boot(foot, 0.0, 0.0)
+        made = foot.thing("COCKPIT_BOOT_" + half, into, None, (x, y, 0.0))
+        kit.moves(made, "CTL_YOKE_HIDE_" + half, [(0, {}), (100, {"slide": (0, 0, -0.003)})])

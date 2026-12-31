@@ -6,6 +6,8 @@
     {"clip": "CTL_ARM_REST_R_LEFT", "object": "COCKPIT_SEAT_R_ARM_LEFT", "kind": "lever", "label": "Arm rest", "positions": [["folded behind the seat", 0.0], ["down", 100.0]]},
     {"clip": "CTL_ARM_REST_R_RIGHT", "object": "COCKPIT_SEAT_R_ARM_RIGHT", "kind": "lever", "label": "Arm rest", "positions": [["folded behind the seat", 0.0], ["down", 100.0]]},
     {"clip": "CTL_TILLER_BUTTON", "object": "COCKPIT_TILLER_BUTTON", "kind": "button", "label": "Pedals off the steering", "positions": []},
+    {"clip": "CTL_YOKE_HIDE_L", "object": "COCKPIT_BOOT_L", "kind": "button", "label": "Control column away or back", "positions": []},
+    {"clip": "CTL_YOKE_HIDE_R", "object": "COCKPIT_BOOT_R", "kind": "button", "label": "Control column away or back", "positions": []},
     {"clip": "CTL_TABLET", "object": "COCKPIT_TABLET_BUTTON", "kind": "button", "label": "Tablet away or back", "positions": []},
     {"clip": "CTL_AP_DISC_L", "object": "COCKPIT_YOKE_AP_DISC_L", "kind": "button", "label": "AP DISC", "positions": []},
     {"clip": "CTL_TCS_L", "object": "COCKPIT_YOKE_TCS_L", "kind": "button", "label": "TCS", "positions": []},
@@ -674,6 +676,8 @@
     {"clip": "CTL_BREAKER_REAR_Z8", "object": "PANELS_BREAKER_REAR_Z8", "kind": "button", "label": "Z8 SMOKE DET LAVAT", "positions": [["IN", 0.0], ["OUT", 100.0]]}
   ],
   "sim": {
+    "YOKE_HIDE_L": {"variable": "L:DO328_YOKE_HIDDEN_L", "set": "(L:DO328_YOKE_HIDDEN_L) ! (>L:DO328_YOKE_HIDDEN_L)", "once": true},
+    "YOKE_HIDE_R": {"variable": "L:DO328_YOKE_HIDDEN_R", "set": "(L:DO328_YOKE_HIDDEN_R) ! (>L:DO328_YOKE_HIDDEN_R)", "once": true},
     "TABLET": {"variable": "L:1:XMLVAR_3D_EFB_Hidden", "set": "(L:1:XMLVAR_3D_EFB_Hidden) ! (>L:1:XMLVAR_3D_EFB_Hidden)", "once": true},
     "LIGHT_NAV": {"variable": "A:LIGHT NAV, bool", "set": "(>K:NAV_LIGHTS_SET)"},
     "LIGHT_ANTICOLL": {"variable": "A:LIGHT BEACON, bool", "set": "(>K:BEACON_LIGHTS_SET)"},

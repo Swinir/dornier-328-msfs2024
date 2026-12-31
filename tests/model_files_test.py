@@ -383,6 +383,15 @@ class LooksTest(unittest.TestCase):
         self.assertEqual(text.count("ASOBO_GT_Component_Visibility_Template"), 1)
         self.assertIn("(L:DO328_DIRT)", text)
 
+    def test_a_column_goes_out_of_sight_with_all_that_is_on_it_and_leaves_its_boot(self):
+        names = [row["object"] for row in controls.load()["controls"]]
+        mine = sorted({name for name in names if re.search("COLUMN|YOKE|BOOT", name)} | {"COCKPIT_YOKE_L", "COCKPIT_COLUMN_L"})
+        text = "\n".join(behaviours.code("interior", [], nodes=mine))
+        for name in mine:
+            self.assertEqual("<NODE_ID>%s</NODE_ID>" % name in text, "BOOT" not in name, name)
+        self.assertIn("COCKPIT_BOOT_L", mine)
+        self.assertIn("(L:DO328_YOKE_HIDDEN_L) !", text)
+
     def test_the_simulator_s_templates_are_those_of_the_library_that_is_included(self):
         # all names of ASOBO_EX1 end so; those of the older library, which the package tool then does not find, do not
         text = "\n".join(behaviours.code("exterior", [], nodes=["BODY_STATIC_WORN"]))

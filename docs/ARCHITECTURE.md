@@ -947,6 +947,10 @@ it hangs on a node. Three files share its place, `TABLET` in `tools/blender/cock
 - `CTL_TABLET`, the button on the tab above the glass, puts the tablet away and brings it back. It turns the
   simulator's own variable over, the one its templates for the tablet use.
 
+A click on the rubber boot at the foot of a control column puts that column with its wheel out of sight, or back, so
+that it does not cover the screens: `L:DO328_YOKE_HIDDEN_L` and `_R`. The rows `hidden` in `data/model-behaviours.json`
+say which nodes go.
+
 The view "Tablet" looks at it (`tools/package_cameras.py`). In the simulator the tablet is
 there and its pages work by touch. The place and the button are new since and have not been tried there yet.
 

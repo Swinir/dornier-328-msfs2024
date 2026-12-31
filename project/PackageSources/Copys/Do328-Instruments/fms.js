@@ -1975,17 +1975,16 @@ ALONE=Object.assign({},...Object.keys(OTHERS).map(key=>({[key]:0})));var RAIN=[[
 AGAIN=1,METRES2=1852,colour=hex=>hex.match(/../g).reduce((sum,part,i)=>sum+parseInt(part,16)*256**i,0),rates=gain=>RAIN.map(([,most])=>most*GAIN**((50-(gain!=null?
 gain:50))/50)),place2=(lat,lon)=>typeof LatLong=="undefined"?{__Type:"LatLong",lat,long:lon}:new LatLong(lat,lon),Scope=class{constructor(name,listen,call){this.
 asked=!1;this.told="";this.at=0;this.name=name,this.listen=listen,this.call=call}show(beam,make,wide,high,now){var _a;if(!beam&&!this.image)return;let{style}=(_a=
-this.image)!=null?_a:this.image=make();if(!beam){this.told&&this.tell("SHOW_MAP",!1),this.told="",style.display="none";return}this.asked||this.bind();let{x,y,radius,
-ground,heading:heading2}=beam,share=(part,all)=>`${part/all*100}%`;Object.assign(style,{display:"",position:"absolute",left:share(x-radius,wide),top:share(y-radius,
-high),width:share(radius*2,wide),height:share(radius*2,high),transform:ground?`rotate(${-heading2}deg)`:""}),this.map!==void 0&&(this.choose(beam),!(Math.abs(now-
-this.at)<AGAIN)&&(this.at=now,this.tell("SET_MAP_PARAMS",place2(beam.lat,beam.lon),beam.miles*METRES2)))}tell(name,...given){this.call(name,this.map,...given)}bind(){
-this.asked=!0,this.listen().then(from=>{var _a;from.on("MapBinded",(one,map)=>{(one==null?void 0:one.friendlyName)!==this.name||this.map!==void 0||(this.map=map,
-this.tell("SET_MAP_RESOLUTION",SHARP,SHARP),this.tell("SET_MAP_CLEAR_COLOR",0))}),from.on("MapUpdated",(map,address)=>{map===this.map&&this.image&&this.image.src!==
-address&&(this.image.src=address)}),(_a=from.trigger)==null||_a.call(from,"JS_BIND_BINGMAP",this.name,0)}).catch(wrong=>{this.asked=!1,console.warn("DO328 radar\
-: "+wrong)})}choose({ground,gain,open:open2,miles}){let wanted=[ground,gain,open2,miles].join();wanted!==this.told&&(this.told=wanted,this.at=-AGAIN,this.tell("\
-SHOW_MAP",!0),this.tell("SET_MAP_HEIGHT_COLORS",ground?GROUND.map(colour):[0,0]),this.tell("SET_MAP_ALTITUDE_RANGE",-STEP,STEP*(GROUND.length-1)),this.tell("SET\
-_MAP_WEATHER_RADAR_COLORS",RAIN.map(([hex])=>colour(hex)),rates(gain)),this.tell("SHOW_MAP_WEATHER",ground?LOOKS.off:LOOKS.ahead,open2*Math.PI/90))}},LOOKS={off:"\
-Off",ahead:"Horizontal"};function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
+this.image)!=null?_a:this.image=make();if(!beam){style.display="none";return}this.asked||this.bind();let{x,y,radius,ground,heading:heading2}=beam,share=(part,all)=>`${part/
+all*100}%`;Object.assign(style,{display:"",position:"absolute",left:share(x-radius,wide),top:share(y-radius,high),width:share(radius*2,wide),height:share(radius*
+2,high),transform:ground?`rotate(${-heading2}deg)`:""}),this.map!==void 0&&(this.choose(beam),!(Math.abs(now-this.at)<AGAIN)&&(this.at=now,this.tell("SET_MAP_PA\
+RAMS",place2(beam.lat,beam.lon),beam.miles*METRES2)))}tell(name,...given){this.call(name,this.map,...given)}bind(){this.asked=!0,this.listen().then(from=>{var _a;
+from.on("MapBinded",(one,map)=>{(one==null?void 0:one.friendlyName)!==this.name||this.map!==void 0||(this.map=map,this.tell("SHOW_MAP",!0),this.tell("SET_MAP_RE\
+SOLUTION",SHARP,SHARP),this.tell("SET_MAP_CLEAR_COLOR",0))}),from.on("MapUpdated",(map,address)=>{map===this.map&&this.image&&this.image.src!==address&&(this.image.
+src=address)}),(_a=from.trigger)==null||_a.call(from,"JS_BIND_BINGMAP",this.name,0)}).catch(wrong=>{this.asked=!1,console.warn("DO328 radar: "+wrong)})}choose({
+ground,gain,open:open2,miles}){let wanted=[ground,gain,open2,miles].join();wanted!==this.told&&(this.told=wanted,this.at=-AGAIN,this.tell("SET_MAP_HEIGHT_COLORS",
+ground?GROUND.map(colour):[0,0]),this.tell("SET_MAP_ALTITUDE_RANGE",-STEP,STEP*(GROUND.length-1)),this.tell("SET_MAP_WEATHER_RADAR_COLORS",RAIN.map(([hex])=>colour(
+hex)),rates(gain)),this.tell("SHOW_MAP_WEATHER",ground?LOOKS.off:LOOKS.ahead,open2*Math.PI/90))}},LOOKS={off:"Off",ahead:"Horizontal"};function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
 ()=>done(one),2e3)}).catch(wrong=>{throw made=void 0,wrong})}var ROUTES=listener("JS_LISTENER_PLANNEDROUTE"),[PLANS2,PLACES3,TRAFFIC,MAPS]=["FLIGHTPLAN","FACILI\
 TY","AIR_TRAFFIC","MAPS"].map(one=>listener("JS_LISTENER_"+one)),routeOf=unit=>new Route([...unit?[]:[{number:1,name:"GET_EFB_ROUTE",ask:planned(async()=>(await ROUTES()).
 call("GET_EFB_ROUTE"),new Facilities2(PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS2()).call("GET_FLIGHTPLAN"))}]),SELDOM=.5,
