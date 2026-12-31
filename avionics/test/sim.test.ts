@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { display } from "../src/kit/display.ts";
+import { pack } from "../src/kit/flown.ts";
 import { GUIDES, guided } from "../src/kit/supply.ts";
 import { fake } from "./fake.ts";
 
@@ -23,11 +24,18 @@ Object.assign(globalThis, {
   BaseInstrument, registerInstrument: (_tag: string, made: unknown) => { Made = made; },
   SimVar: { GetSimVarValue: (name: string) => world[name], SetSimVarValue: (...all: unknown[]) => { sent.push(all); } },
 });
-const { clean, register } = await import("../src/kit/sim.ts");
+const { brightness, clean, register } = await import("../src/kit/sim.ts");
 
 test("values that are not there count as nothing", () => {
   assert.deepEqual([clean(undefined, "feet"), clean(null, "string"), clean(true, "bool"), clean(NaN, "feet")],
     [0, "", 1, 0]);
+});
+
+test("a picture is bright in the sun and dim at night, and its knob works in both", () => {
+  assert.equal(brightness(100, 1), 1);
+  assert.ok(brightness(50, 1) > 0.7 && brightness(50, 0) < 0.3);
+  assert.ok(brightness(100, 0) > brightness(50, 0) && brightness(0, 0) > 0);
+  assert.equal(brightness(50, 7), brightness(50, 1), "the sensor tells 0 to 1 only");
 });
 
 test("a screen reads, remembers, sends and goes dark without supply", () => {
@@ -96,4 +104,89 @@ test("a screen shows another one's picture when its knob says so, on its own sup
   }
   assert.deepEqual(seen, ["map21", "speed11", "speed12", "map21"]);
   assert.deepEqual(sent.map((one: any) => one[0]), ["K:map", "K:speed", "K:map"]);
+  // the panel with the knobs has failed: they do nothing
+  Object.assign(world, { "L:DO328_SOURCE": 0, "L:DO328_DC_BUS_2_VOLTS": 28, "L:DO328_FAIL_REV_CTRL": 1 });
+  wait();
+  screen.Update();
+  assert.equal(seen.pop(), "map22");
+  delete world["L:DO328_FAIL_REV_CTRL"];
+});
+
+test("supplies and failures are read twice in a second, the rest with each picture", async () => {
+  const seen: unknown[] = [];
+  register("slow", { slow: () => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: { fed: 1, fail: 0, speed: 0 } }, start: () => 0, draw: () => {},
+    sources: { fed: ["ESS:A15", "supply"], fail: ["L:DO328_FAIL_ADC_1", "number"], speed: ["SPEED", "knots"] },
+    step: now => { seen.push([now.fed, now.fail, now.speed]); },
+  }) });
+  const screen = new Made(), wait = (time: number) => new Promise(done => setTimeout(done, time));
+  Object.assign(world, { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_DC_ESS_VOLTS": 28, "L:DO328_FAIL_ADC_1": 0, SPEED: 100 });
+  screen.Update();
+  Object.assign(world, { "L:DO328_DC_ESS_VOLTS": 0, "L:DO328_FAIL_ADC_1": 1, SPEED: 101 });
+  await wait(20);
+  screen.Update();
+  await wait(550);
+  screen.Update();
+  assert.deepEqual(seen, [[1, 0, 100], [1, 0, 101], [0, 1, 101]]);
+  world["L:DO328_DC_ESS_VOLTS"] = 28;
+});
+
+test("the plan of the flight management unit goes before the simulator's, and its active leg while it leads", () => {
+  const seen: any[] = [], sources = { route: ["", "route"], id: ["GPS WP NEXT ID", "string"],
+    distance: ["GPS WP DISTANCE", "nautical miles"] } as const;
+  const made = (dark: object) => () => display({ width: 100, height: 50, rate: 1e6, start: () => 0, draw: () => {},
+    samples: { one: { route: [], id: "", distance: 0 } }, sources, ...dark,
+    step: ({ route, id, distance }) => { seen.push([route.map(one => one.ident), id, distance]); } });
+  Object.assign(world, { "GPS WP NEXT ID": "SIM", "GPS WP DISTANCE": 9, "L:DO328_FMS_DIST": 4,
+    "L:DO328_FMS_NEXT": pack("FRI") });
+  const run = (dark: object) => {
+    register("led", { led: made(dark) });
+    const until = Date.now() + 2;
+    while (Date.now() < until);
+    new Made().Update();
+    return seen.pop();
+  };
+  assert.deepEqual(run({}), [[], "SIM", 9]);
+  Object.assign(world, { "L:DO328_FMS_PLAN": 1, "L:DO328_FMS_COUNT": 2, "L:DO328_FMS_NAME_0": pack("LSZB"),
+    "L:DO328_FMS_NAME_1": pack("FRI") });
+  assert.deepEqual(run({}), [["LSZB", "FRI"], "SIM", 9], "the simulator's GPS flies the same plan");
+  world["L:DO328_FMS_LEADS"] = 1;
+  assert.deepEqual(run({}), [["LSZB", "FRI"], "FRI", 4]);
+  // the unit itself reads the simulator, or it would follow its own tail
+  assert.deepEqual(run({ dark: () => [] }), [[], "SIM", 9]);
+  Object.assign(world, { "L:DO328_FMS_PLAN": 0, "L:DO328_FMS_LEADS": 0 });
+});
+
+test("a screen says which source gave its flight plan, and missing listeners do not stop it", async () => {
+  const seen: number[] = [], wait = (time: number) => new Promise(done => setTimeout(done, time));
+  register("plan", { plan: () => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: { route: [] } }, sources: { route: ["", "route"] },
+    start: () => 0, draw: () => {}, step: now => { seen.push(now.route.length); },
+  }) });
+  sent.length = 0;
+  const lines: string[] = [], { info } = console;
+  console.info = (line: string) => { lines.push(line); };
+  try {
+    const old = new Made();                                 // RegisterViewListener is not there at all
+    for (let i = 0; i < 3; i++) { await wait(3); old.Update(); }
+    assert.deepEqual(sent,
+      [["L:DO328_ROUTE_SOURCE_PLAN_2", "number", 0], ["L:DO328_ROUTE_PLACES_PLAN_2", "number", 0]]);
+    const made: string[] = [];
+    Object.assign(globalThis, { RegisterViewListener: (name: string, ready?: () => void) => {
+      made.push(name);
+      ready?.();
+      return { on: () => {}, call: async (asked: string) => {
+        if (asked === "GET_EFB_ROUTE") throw new Error("not in this simulator");
+        return { waypoints: [1, 2, 3].map(lat => ({ ident: "P" + lat, lla: { lat, long: 7 } })) };
+      } };
+    } });
+    const now = new Made();
+    for (let i = 0; i < 15; i++) { await wait(3); now.Update(); }
+    assert.deepEqual([seen.at(-1), made], [3, ["JS_LISTENER_PLANNEDROUTE", "JS_LISTENER_FLIGHTPLAN"]]);
+    assert.deepEqual(sent.slice(-2),
+      [["L:DO328_ROUTE_SOURCE_PLAN_2", "number", 2], ["L:DO328_ROUTE_PLACES_PLAN_2", "number", 3]]);
+    assert.equal(lines.at(-1), "DO328 PLAN_2 flight plan: GET_FLIGHTPLAN, 3 places");
+  } finally {
+    console.info = info;
+  }
 });

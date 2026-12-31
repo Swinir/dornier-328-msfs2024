@@ -4,7 +4,8 @@ Sizes: cross-section and plan of the support sheet, one seat 0.44 m wide, 0.655 
 Grey leather with sewn seams, a slim back with a round head and a soft cover folded over it: photo of a 328-110 built
 in 1999. The bent frame that carries the armrest beside the aisle, the slanted legs, and that only the front seats have
 closed sides and a shoulder belt: photos of three others (all in .local/parts/research/photos_inside). The struts to
-the wall and the lean of the back are estimates."""
+the wall and the lean of the back are estimates. The front pair has no armrest in the middle, and the tables of the front
+seats fold away in their armrests: operating manual 2, 02-04-00 page 1."""
 import math
 
 import bpy
@@ -16,6 +17,7 @@ from blender.cabin.places import (ARMS_LAST, ARMS_LEFT, ARMS_RIGHT, CENTRES_LAST
                                   SEATS_LAST, SEATS_LEFT, SEATS_RIGHT)
 from blender.cabin.seat_back import LEAN, back, front_of_back, over, skin
 
+RAIL = 0.055    # from the middle of the armrest beside the aisle to the rail that the inner legs stand on
 FRAME, ARM, COVER, STRAP = "PLASTIC_GREY", "PLASTIC_GREY", "LEATHER", "FABRIC"
 PAD, SEAM = "PLASTIC_BLACK", "PLASTIC_BLACK"
 # Side view of the cushion: metres ahead of the back's foot line, height.
@@ -72,6 +74,11 @@ def arm(parts, x, aisle, closed):
             field = soft([(-0.525 + edge, 0.255 + edge), (-0.095 - edge, 0.255 + edge), (-0.075 - edge, 0.600 - edge),
                           (-0.525 + edge, 0.600 - edge)], 0.070)
             parts.plate([(x + shift, y, z) for y, z in field], (thick, 0, 0), material)
+        # the table stands folded in it: the seam of its lid on both sides and the latch at its front
+        for way in (-1, 1):
+            seam = [[(x + way * 0.0192, y, z) for y in (-0.500, -0.110)] for z in (0.556, 0.560)]
+            parts.band(*seam, (way, 0, 0), SEAM)
+        parts.lid((x, -0.525, 0.578), (0.016, 0.006, 0.024), "STEEL", (0, -1, 0))
     elif aisle:
         side = ((-0.030, 0.325), (-0.020, 0.385), (-0.060, 0.395), (-0.375, 0.375), (-0.425, 0.415), (-0.440, 0.574),
                 (-0.165, 0.574), (-0.165, 0.604), (-0.490, 0.604), (-0.528, 0.570), (-0.515, 0.385), (-0.465, 0.305),
@@ -90,7 +97,7 @@ def legs(parts, aisle, wall):
     """The frame below: on the rail beside the aisle a steep front leg and a long slanted one, two tubes across, and
     struts to the side wall."""
     way = 1 if wall > aisle else -1
-    foot = aisle + way * 0.055
+    foot = aisle + way * RAIL
     for line in (((-0.085, 0.020), (-0.140, 0.285)), ((-0.190, 0.285), (-0.505, 0.020))):
         (y0, z0), (y1, z1) = line
         parts.plate([(foot - 0.014, y0 - 0.020, z0), (foot - 0.014, y0 + 0.020, z0), (foot - 0.014, y1 + 0.017, z1),
@@ -109,8 +116,8 @@ def seat_mesh(name, centres, arms, into, at, front):
         for piece in (back, cushion, rear, belt):
             piece(parts, x)
     order = sorted(arms, key=abs)
-    for x in arms:
-        arm(parts, x, x == order[0], front and (x == order[0] or len(arms) == 2))
+    for x in (order[0], order[-1]) if front else arms:
+        arm(parts, x, x == order[0], front)
     if front:  # a shoulder belt hangs over the back beside the aisle
         x = min(centres, key=abs)
         way = -1 if x > 0 else 1

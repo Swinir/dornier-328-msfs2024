@@ -11,7 +11,8 @@ const PUMP: (f64, f64) = (1000.0, 45.0);
 /// Those of the feathering pump, which has oil of its own, and the seconds it runs.
 const AUXILIARY: f64 = 800.0;
 const RUNS: f64 = 20.0;
-/// Below this pressure the message PROP OIL PRSS comes, above this speed of the propeller.
+/// Below this pressure the message PROP OIL PRSS comes, above this speed of the propeller: AOM volume 2, PDF pages 657
+/// and 87, which holds it back under 64 % NP.
 const LOW: (f64, f64) = (720.0, 64.0);
 /// Below this one the blades stay where they are: the pitch lock. Estimate.
 const MOVES: f64 = 200.0;
@@ -31,6 +32,12 @@ const TURNS: (f64, f64) = (2.0, 10.0);
 
 /// Degrees a second to feather. Estimate, as `feathering_prop_pitch_rate` of `engines.cfg`.
 const FEATHERS: f64 = 20.0;
+/// Without a governor the blades run this many degrees finer, so many a second, until the pitch lock stops them. Estimates:
+/// in cruise it makes the propeller about half as fast again, more than the 110 % NP of the handbook's drill.
+const RUNS_FINE: (f64, f64) = (10.0, 4.0);
+/// Without the flight idle stop the blades slip to this many degrees, once they are finer than the second figure, as they
+/// are at low power and low speed only. Estimates.
+const SLIPS: (f64, f64) = (11.0, 22.0);
 
 /// One propeller.
 #[derive(Debug, Clone)]
@@ -51,6 +58,8 @@ pub struct Propeller {
     asked: bool,
     guarding: bool,
     floor: Option<f64>,
+    /// Where the pitch lock will stop blades that nothing governs.
+    lock: Option<f64>,
 }
 
 impl Default for Propeller {
@@ -67,6 +76,7 @@ impl Default for Propeller {
             asked: false,
             guarding: false,
             floor: None,
+            lock: None,
         }
     }
 }
@@ -88,6 +98,12 @@ pub struct Around {
     pub lever_dead: bool,
     /// It feathers though nobody asks for it.
     pub by_itself: bool,
+    /// The pump on the gearbox gives no oil.
+    pub dry: bool,
+    /// Neither governor has a say.
+    pub loose: bool,
+    /// The flight idle stop does not hold.
+    pub unstopped: bool,
     /// Psi of the engine's oil.
     pub oil: f64,
     /// The aircraft stands on its wheels.
@@ -118,7 +134,7 @@ impl Propeller {
         self.pumps = (self.pumps - seconds).max(0.0);
         self.solenoid = around.powered && !around.barred && (pressed || lever);
 
-        let own = if around.oil > DRAWS { PUMP.0 * (one.np / PUMP.1).clamp(0.0, 1.0) } else { 0.0 };
+        let own = if around.oil > DRAWS && !around.dry { PUMP.0 * (one.np / PUMP.1).clamp(0.0, 1.0) } else { 0.0 };
         let goal = if self.pumping { own.max(AUXILIARY) } else { own };
         self.pressure = towards(self.pressure, goal, 0.5, seconds);
         self.low = self.pressure < LOW.0 && one.np >= LOW.1;
@@ -136,12 +152,19 @@ impl Propeller {
         if self.feathered || !moves {
             self.floor = None;
         }
+        if self.feathered || !around.loose {
+            self.lock = None;
+        }
         if self.feathered {
             // the simulator's feather switch alone left them near 8 degrees on the ground, where its lever has a say
             return Some((self.blade.unwrap_or(one.blade) + FEATHERS * seconds).min(FEATHERED));
         }
         if !moves {
             return (one.np > 20.0).then(|| self.blade.unwrap_or(one.blade));
+        }
+        if around.loose && one.np > 20.0 {
+            let lock = *self.lock.get_or_insert((one.blade - RUNS_FINE.0).max(FLIGHT_IDLE).min(one.blade));
+            return Some((self.blade.unwrap_or(one.blade) - RUNS_FINE.1 * seconds).max(lock));
         }
         let testing = one.governor_test && around.tests;
         if !testing && one.np < CALM.1 {
@@ -162,6 +185,12 @@ impl Propeller {
                 return Some(angle);
             }
             self.floor = None;
+        }
+        let slips = around.unstopped && !around.on_ground && one.np > 20.0 && one.blade < SLIPS.1;
+        if slips {
+            // the overspeed governor above brings them back each time, so speed and torque swing
+            self.guarding = false;
+            return Some((self.blade.unwrap_or(one.blade) - RUNS_FINE.1 * seconds).max(SLIPS.0.min(one.blade)));
         }
         // the solenoid drives the blades out of the ground range while the lever is above flight idle
         let flies = !around.on_ground && one.power > levers::BETA && one.np > 20.0;

@@ -23,7 +23,12 @@ def supply_fault(values):
     if kind not in tables.SUPPLIER_KEYS:
         return "SType: found %s, wanted one of %s" % (values["stype"], ", ".join(tables.SUPPLIER_KEYS))
     missing = [key for key in tables.SUPPLIER_KEYS[kind] if not values.get(key.lower())]
-    return "found no %s, wanted one for a supplier of the type %s" % (" and no ".join(missing), kind) if missing else None
+    if missing:
+        return "found no %s, wanted one for a supplier of the type %s" % (" and no ".join(missing), kind)
+    if kind == "AC" and not any(values.get(key.lower()) for key in tables.SUPPLIER_TURNS) and \
+            sum(bool(values.get(key.lower())) for key in tables.SUPPLIER_POLES) < 2:
+        return "found no %s, wanted one, or two of %s" % (tables.SUPPLIER_TURNS[0], ", ".join(tables.SUPPLIER_POLES))
+    return None
 
 
 def load_fault(values):

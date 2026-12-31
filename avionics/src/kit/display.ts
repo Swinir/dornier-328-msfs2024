@@ -15,7 +15,9 @@ export type Values<S extends Sources> = {
     : S[K] extends readonly [string, "route"] ? readonly Fix[] : number;
 };
 
-/** What a picture may ask the simulator to do, in a field `send`: an event ("K:COM_STBY_RADIO_SET_HZ", "Hz", ...), a
+/** In a field `under` a picture may ask for the simulator's radar picture beneath it: weather.ts.
+ *
+ * What a picture may ask the simulator to do, in a field `send`: an event ("K:COM_STBY_RADIO_SET_HZ", "Hz", ...), a
  * variable of ours or one of the simulator's that can be set. Only when something changed, never all the time. */
 export type Orders = readonly (readonly [name: string, unit: string, value: number])[];
 
@@ -28,6 +30,9 @@ export interface Display<S extends Sources = Sources, M = unknown, P = unknown> 
   readonly rate: number;
   /** Its supply (supply.ts): the screen is dark without. Left out, it is always drawn. */
   readonly power?: readonly [supply: string, unit: "supply"];
+  /** What goes on behind the glass while it is dark: for the flight management unit, whose computer is elsewhere. A
+   * display that has this is where the plan comes from, so it reads the simulator's own (flown.ts). */
+  dark?(values: Values<S>, seconds: number): Orders;
   /** Its dimmer, 0 to 100: a variable of ours. */
   readonly dimmer?: string;
   /** A knob of ours, `variable`, that lets it show another screen's picture: by the knob's value the name of that

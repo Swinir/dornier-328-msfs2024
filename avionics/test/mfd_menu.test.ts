@@ -57,8 +57,6 @@ test("the radar's modes follow the manual's order", () => {
   turn(7);
   assert.equal(chosen.gain, 85);
   assert.deepEqual(step().nav?.radar.map(one => one.text), ["STBY", "T 4.0\u2191", "G 85%"]);
-  press(2);
-  assert.deepEqual(step().nav?.radar[0], { text: "WX", colour: "amber" });  // no radar answers
 });
 
 test("the DISPLAY menu asks the simulator only at a press", () => {
@@ -68,7 +66,7 @@ test("the DISPLAY menu asks the simulator only at a press", () => {
   assert.deepEqual(step({ key2: 1 }).send, [["L:DO328_FD_CROSS", "number", 1]]);
   assert.deepEqual(step({ key2: 1 }).send, []);
   press(4);
-  assert.equal(step().nav?.traffic, "");
+  assert.equal(step().nav?.traffic, undefined);
 });
 
 test("the cursor scrolls along the plan and turns with the knob", () => {

@@ -2,11 +2,14 @@
  * 685 to 688, 790 to 793, 880 to 882). The simulator's own radios keep the frequencies: the unit only asks for
  * changes. */
 import type { Orders } from "../kit/display.ts";
+import { held, holding } from "../kit/dme.ts";
+import { works } from "../kit/health.ts";
 import { circle, clamp } from "../kit/numbers.ts";
 import { type Field, Memory, type Page, SLOTS } from "./rmu_memory.ts";
 import * as send from "./rmu_send.ts";
-import { type Key, type Now, of } from "./rmu_sources.ts";
+import { type Key, type Now, of, there } from "./rmu_sources.ts";
 import { tuned, tunedAdf } from "./rmu_tuning.ts";
+import { dark } from "./rmu_watch.ts";
 
 type Order = Orders[number];
 /** The boxes that a line key puts the cursor in; pushed again it goes to the next one. */
@@ -21,6 +24,8 @@ const MENU: Partial<Record<Key, Page>> = {
 };
 /** Seconds until the second engine page and the course cursor go back, and that altitudes stay absolute. */
 const BACK = 20, ABSOLUTE = 25;
+/** Seconds in which a frequency that this unit has asked for must arrive: estimate. */
+const ARRIVES = 2;
 
 export function hands(now: Now, memory: Memory, seconds: number): Order[] {
   const { pressed, long, outer, inner } = memory.hands(now, seconds), orders: Order[] = [];
@@ -35,13 +40,36 @@ export function hands(now: Now, memory: Memory, seconds: number): Order[] {
     if (memory.page === "engine2") memory.page = "engine1";
     if (memory.page === "navigation") memory.cursor = "course";
   }
+  automatic(now, memory);
+  listen(now, memory, seconds);
+  memory.watch.step(now, seconds, memory.page);
   memory.absolute = now.absolute > 0.5 ? memory.absolute + seconds : 0;
   if (memory.absolute > ABSOLUTE) {
     memory.absolute = 0;
-    orders.push(...send.absolute(false));
+    orders.push(...send.absolute(memory.side, false));
   }
   if (send.modeOf(now)) memory.mode = send.modeOf(now);
   return orders;
+}
+
+/** Unit 2 shows the engines by itself while the engine screen is dark, again 20 seconds after the last key, and goes
+ * back to the radios when that screen is well: PDF page 685. */
+function automatic(now: Now, memory: Memory): void {
+  const wanted = memory.side === 2 && dark(now), engines = memory.page === "engine1" || memory.page === "engine2";
+  if (wanted && (!memory.automatic || memory.idle > BACK) && !engines) open(memory, "engine1");
+  if (!wanted && memory.automatic && engines) open(memory, "radios");
+  memory.automatic = wanted;
+}
+
+/** Whether somebody else has tuned what the navigation page shows: PDF page 219. */
+function listen(now: Now, memory: Memory, seconds: number): void {
+  for (const kind of ["nav", "adf"] as const) {
+    const one = memory.tuning[kind], value = of(now, kind, 1), { last = value } = one;
+    one.own += seconds;
+    if (memory.page !== "navigation" || one.own <= ARRIVES) one.foreign = false;
+    else if (Math.abs(value - last) > 0.0005) one.foreign = true;
+    one.last = value;
+  }
 }
 
 function open(memory: Memory, page: Page): void {
@@ -75,7 +103,7 @@ function push(key: Key, now: Now, memory: Memory): Order[] {
       return [];
     }
     case "traffic":
-      if (key === "L1") return send.absolute(!(now.absolute > 0.5));
+      if (key === "L1") return send.absolute(memory.side, !(now.absolute > 0.5));
       if (key === "L2") memory.manualTraffic = !memory.manualTraffic;
       break;
     case "setup":
@@ -96,23 +124,33 @@ function radios(key: Key, now: Now, memory: Memory): Order[] {
   if (key === "R1") return send.swap(now, "nav", memory.radio("nav"));
   if (key === "1_2") {
     const box = cursor.startsWith("adf") ? "adf" : /^(com|nav)/.test(cursor) ? kind : "code";
-    if (box !== "code" || send.modeOf(now)) memory.cross[box] = !memory.cross[box];
+    if (box !== "code" || send.modeOf(now) || !send.answers(now, memory)) memory.cross[box] = !memory.cross[box];
   }
   if (key === "STO" && /^(com|nav)/.test(cursor)) {
     const mhz = of(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
     if (place >= 0 && memory.place(kind, mhz) < 0) memory.stored[kind][place] = mhz;
   }
-  if (key === "DME") memory.dmeHeld = memory.dmeHeld ? undefined : of(now, "nav", memory.radio("nav"));
+  if (key === "DME") return distance(now, memory);
   const boxes = BOXES[key];
   if (!boxes || !memory.trafficShown && (key === "L5" || key === "L6")) return [];
   const at = boxes.indexOf(cursor);
   memory.cursor = boxes[(at + 1) % boxes.length];
   if (at < 0) return [];
+  if (key === "L4" && !send.answers(now, memory)) return [];
   if (key === "L4") return send.mode(send.modeOf(now) ? 0 : memory.mode);
-  if (key === "L5") return send.absolute(!(now.absolute > 0.5));
-  if (key === "L6") return send.view(now, 1);
+  if (key === "L5") return send.absolute(memory.side, !(now.absolute > 0.5));
+  if (key === "L6") return send.view(now, memory.side, 1);
   if (key === "R4") memory.adfMode = (memory.adfMode + 1) % 4;
   return [];
+}
+
+/** DME HOLD: the first push keeps the DME on the channel of its NAV receiver and shows it as a frequency, the second one
+ * as a TACAN channel, the third one lets it go: PDF pages 186 and 218. */
+function distance(now: Now, memory: Memory): Order[] {
+  const n = memory.radio("nav"), mhz = of(now, "nav", n);
+  if (!works(now, "dme", n) || !held(now, n) && !(mhz > 0)) return [];
+  memory.tacan = held(now, n) && !memory.tacan;
+  return !held(now, n) ? holding(n, mhz) : memory.tacan ? [] : holding(n, 0);
 }
 
 /** STO held two seconds stores the code or the ADF frequency, its line key held two seconds brings it back. */
@@ -121,7 +159,7 @@ function hold(key: Key, now: Now, memory: Memory): Order[] {
   const n = memory.radio("adf");
   if (key === "STO" && memory.cursor === "code") memory.code = now.code;
   if (key === "STO" && memory.cursor === "adf") memory.adf = of(now, "adf", n);
-  if (key === "L3" && memory.code !== undefined) return send.code(memory.code);
+  if (key === "L3" && memory.code !== undefined && send.answers(now, memory)) return send.code(memory.code);
   if (key === "R3" && memory.adf !== undefined) return send.adf(now, n, memory.adf);
   return [];
 }
@@ -134,12 +172,13 @@ function knobs(now: Now, memory: Memory, outer: number, inner: number): Order[] 
     return [];
   }
   if (memory.page !== "navigation") return [];
-  const n = memory.side;
+  const n = 1;                                              // on both units: PDF pages 219 and 614
+  if (memory.cursor === "nav" || memory.cursor === "adf") memory.tuning[memory.cursor].own = 0;
   if (memory.cursor === "nav") {
     return send.active(now, "nav", n, tuned(send.band(now, "nav", n), of(now, "nav", n), outer, inner));
   }
   if (memory.cursor === "adf") return send.adf(now, n, tunedAdf(of(now, "adf", n), outer, inner));
-  return of(now, "navThere", n) > 0.5
+  return there(now, "nav", n)
     ? send.course(n, circle(Math.round(of(now, "course", n)) + outer * 10 + inner)) : [];
 }
 

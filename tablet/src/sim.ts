@@ -2,7 +2,12 @@
  * for the ground names, orders, and the settings that the simulator stores for apps. */
 import type { Now } from "./kit/scheme.ts";
 import { DIRT, type Dirt } from "./pages/aircraft.ts";
+import { RATE } from "./pages/failures.ts";
+import type { Desk } from "./pages/brief.ts";
 import { GIVEN, type Order } from "./pages/ground.ts";
+import { LOADED } from "./pages/load.ts";
+import { AROUND } from "./pages/runway.ts";
+import { address } from "./simbrief.ts";
 
 declare const SimVar: {
   GetSimVarValue(name: string, unit: string): number | null;
@@ -11,20 +16,35 @@ declare const SimVar: {
 declare function GetStoredData(key: string): string | null;
 declare function SetStoredData(key: string, value: string): unknown;
 
-/** The key of the choice between clean and dirty. */
-const KEY = "do328.dirt";
+/** What the simulator stores for the next flights, by variable: clean or dirty, and the failures by chance. */
+const KEPT: Readonly<Record<string, string>> = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures" };
 
 export const now: Now = name => {
-  const [variable, unit] = GIVEN[name] ?? ["L:DO328_" + name, "number"];
+  const [variable, unit] = GIVEN[name] ?? LOADED[name] ?? AROUND[name] ?? ["L:DO328_" + name, "number"];
   return SimVar.GetSimVarValue(variable, unit) || 0;
 };
 
-export const storedDirt = (): Dirt => GetStoredData(KEY) === "1" ? 1 : 0;
+export const storedDirt = (): Dirt => GetStoredData(KEPT["L:" + DIRT]) === "1" ? 1 : 0;
 export function setDirt(dirt: Dirt): void {
   void SimVar.SetSimVarValue("L:" + DIRT, "number", dirt);
 }
-/** Gives the simulator an order. The choice between clean and dirty is also kept for the next flights. */
+/** Sets what was kept from the last flight, also when nobody opens the app. */
+export function setKept(): void {
+  setDirt(storedDirt());
+  void SimVar.SetSimVarValue("L:" + RATE, "number", Number(GetStoredData(KEPT["L:" + RATE])) || 0);
+}
+/** Gives the simulator an order, and keeps it for the next flights if it is a choice. */
 export function give({ variable, unit, value }: Order): void {
-  if (variable === "L:" + DIRT) SetStoredData(KEY, String(value));
+  if (KEPT[variable]) SetStoredData(KEPT[variable], String(value));
   void SimVar.SetSimVarValue(variable, unit, value);
 }
+
+/** Milliseconds to wait for SimBrief, and where the pilot's number is kept. */
+const PATIENCE = 20000, PILOT = "do328.simbrief";
+export const desk: Desk = {
+  pilot: () => (GetStoredData(PILOT) || "").replace(/\D/g, ""),
+  keep: pilot => { SetStoredData(PILOT, pilot); },
+  // an unknown number comes with status 400, and its reason in the answer as always
+  ask: pilot => Promise.race([fetch(address(pilot)).then(answer => answer.json() as Promise<unknown>),
+    new Promise((_, late) => { setTimeout(() => late(new Error("late")), PATIENCE); })]),
+};

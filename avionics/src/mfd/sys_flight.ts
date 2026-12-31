@@ -1,8 +1,10 @@
 /** The FLIGHT CONTROL page: surfaces, trims, roll spoilers and flaps. AOM volume 2, PDF pages 333 to 336 and 587. */
 import type { Colour } from "../kit/colours.ts";
-import { told } from "../kit/hydraulics.ts";
+import { flapsApart, told } from "../kit/hydraulics.ts";
 import { clamp } from "../kit/numbers.ts";
 import { polar } from "../kit/pen.ts";
+import { percentOf } from "../kit/trim.ts";
+import type { Choices } from "./choices.ts";
 import { box, line, note, notes, type Parts, ring, shape, tip, value, words } from "./parts.ts";
 import { type Now, on, pair } from "./sources.ts";
 
@@ -10,8 +12,6 @@ import { type Now, on, pair } from "./sources.ts";
 const FULL = 34;
 /** Flap positions in degrees, and pixels for a degree. PDF page 336. */
 const FLAPS = [0, 12, 20, 32], DEGREE = 4.4, HINGE = 617;
-/** Knots at which the rudder limiter works, PDF page 335. */
-const LIMITED = 160;
 /** Aileron degrees at which its roll spoiler starts, and at its stop; the spoiler's own stop. PDF page 353. */
 const START = 4, STOP = 30, SPOILER = 68;
 
@@ -20,29 +20,41 @@ const block = (x: number, wide: number, hinge: number, up: number, colour: Colou
   box(x, Math.min(hinge, hinge - up), wide, Math.abs(up), { colour, fill: colour, width: 1 });
 
 function surfaces(now: Now): Parts {
-  const lift = clamp(now.elevator, -100, 100) / 100 * FULL, turn = clamp(now.rudder, -100, 100) / 100 * 48;
+  const way = (up: number) => clamp(up, -100, 100) / 100 * FULL, turn = clamp(now.rudder, -100, 100) / 100 * 48;
   // the simulator's left aileron is up when negative, its right one when positive: data/model-behaviours.json
-  const [left, right] = [-now.aileron1, now.aileron2].map(up => clamp(up, -100, 100) / 100 * FULL);
+  const rolls = on(now.aileronsParted), lifts = on(now.elevatorsParted);
+  const [left, right] = (rolls ? pair(now, "aileronUp") : [-now.aileron1, now.aileron2]).map(way);
+  const [lift, other] = (lifts ? pair(now, "elevatorUp") : [now.elevator, now.elevator]).map(way);
+  const joined = (parted: boolean) => ({ width: 6, colour: parted ? "amber" : "white" } as const);
   const stops = (xs: readonly number[], y: number): Parts => xs.map(x => [-1, 1].map(way =>
     line([[x - 7, y + way * (FULL + 4)], [x + 7, y + way * (FULL + 4)]])));
   return [
     words("LH", 52, 48), words("RH", 678, 48),
-    block(222, 92, 103, lift), block(370, 92, 103, lift), stops([214, 470], 103),
-    line([[196, 103], [488, 103]]), line([[314, 103], [370, 103]], { width: 6 }),
+    block(222, 92, 103, lift), block(370, 92, 103, other), stops([214, 470], 103),
+    line([[196, 103], [488, 103]]), line([[314, 103], [370, 103]], joined(lifts)),
     words("ELEVATOR", 188, 103, { align: "right" }),
     box(Math.min(342, 342 + turn), 168, Math.abs(turn), 88, { colour: "cyan", fill: "cyan", width: 1 }),
     line([[342, 60], [342, 316]]), words("RUDDER", 280, 212, { align: "right" }),
     [-1, 1].map(way => line([[342 + way * 52, 256], [342 + way * 52, 268]])),
     block(68, 130, 292, left), block(494, 130, 292, right), stops([60, 632], 292),
-    line([[52, 292], [640, 292]]), line([[198, 292], [494, 292]], { width: 6 }), words("AILERON", 130, 240),
+    line([[52, 292], [640, 292]]), line([[198, 292], [494, 292]], joined(rolls)), words("AILERON", 130, 240),
   ];
+}
+
+/** The speed of the elevator's trim: fast up to 200 kt, slow above, amber when it is the wrong one. PDF page 330. */
+function trimSpeed(now: Now): { readonly text: string; readonly colour: Colour } {
+  const wrong = on(now.trimFast) || on(now.trimSlow), fast = wrong ? on(now.trimFast) : now.ias < 200;
+  return { text: fast ? "TRIM SPEED FAST" : "TRIM SPEED SLOW", colour: wrong ? "amber" : "cyan" };
 }
 
 function trims(now: Now): Parts {
   const x = 234, y = 468, [roll, turn] = [now.aileronTrim * 0.4, now.rudderTrim * 0.74].map((way, i) =>
     clamp(way, i ? -74 : -40, i ? 74 : 40));
   // 25 % to each tick
-  const nose = 440 - clamp(now.elevatorTrim, -100, 100) * 0.68;
+  // both pointers amber while the tabs stand apart, else one white one for both: PDF page 332
+  const apart = on(now.tabsApart), colour = apart ? "amber" : "white", tabs = pair(now, "tab").map(percentOf);
+  const [nose, right] = (apart ? tabs : [now.elevatorTrim, now.elevatorTrim]).map(at =>
+    440 - clamp(at, -100, 100) * 0.68);
   const curve = (radius: number) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map(angle => polar(x, y, angle, radius));
   return [
     words("TRIM", 118, 386), shape([...curve(102), ...curve(92).reverse()], { width: 2 }),
@@ -54,7 +66,8 @@ function trims(now: Now): Parts {
     words("RUD", x, 500),
     box(363, 372, 9, 136, { width: 2 }), box(364, 412, 7, 40, { colour: "green", fill: "green", width: 1 }),
     [...'ELEV'].map((letter, i) => words(letter, 332, 404 + i * 26)), words("NU", 408, 382), words("ND", 408, 500),
-    on(now.elevatorSignal1) && tip(361, nose, 90), on(now.elevatorSignal2) && tip(374, nose, 270),
+    on(now.elevatorSignal1) && tip(361, nose, 90, colour),
+    on(now.elevatorSignal2) && tip(374, right, 270, colour),
   ];
 }
 
@@ -79,17 +92,17 @@ function flaps(now: Now): Parts {
   ];
 }
 
-export function flightControl(now: Now): Parts {
-  const { ias } = now, free = on(now.rudderFree), [left, right] = pair(now, "flap");
+export function flightControl(now: Now, { limiter }: Choices): Parts {
+  const [left, right] = pair(now, "flap"), apart = flapsApart(now, left, right), { told: rudder } = limiter;
+  const speed = trimSpeed(now);
   return [
     surfaces(now), trims(now), flaps(now),
-    notes(560, 172, 230, [
-      [free, "RUDDER MAN UNLIMIT", "cyan"],
-      [free && ias >= LIMITED, "RUDDER NOT LIMITED", "amber"],
-      [!free && ias >= LIMITED, "RUDDER LIMITED", "cyan"],
-    ]),
-    on(now.flapApart) || Math.abs(left - right) > 3 ? note("FLAP ASYM", 347, 560, "amber", 150)
-      : on(now.flapFail) && note("FLAP CTRL FAIL", 347, 560, "amber", 180),
+    on(now.elevatorsParted) && note("ELEV DISCONNECT", 560, 146, "amber", 230),
+    note(rudder.text, 560, 172, rudder.colour, 230),
+    on(now.aileronsParted) && note("AIL DISCONNECT", 560, 198, "amber", 230),
+    on(now.tabsApart) && note("PITCH TRIM ASYM", 347, 346, "amber", 180), note(speed.text, 556, 412, speed.colour, 190),
+    // PDF page 587 has a line for each; the second comes with the first: page 652
+    notes(347, 546, 180, [[apart, "FLAP ASYM", "amber"], [apart || on(now.flapFail), "FLAP CTRL FAIL", "amber"]]),
     ring(342, 292, 3, { fill: "white" }),
   ];
 }

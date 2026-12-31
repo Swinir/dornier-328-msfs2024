@@ -5,8 +5,10 @@ from mathutils import Vector
 from blender.body import openings, surface
 from blender.cabin import section
 from blender.cabin.parts import Parts
-from blender.cabin.places import (AISLE, AISLE_FLOOR, FRONT, GALLEY, HOLD, HOLD_FLOOR, LAVATORY, PLATFORM,
-                                  RAISED, REAR, SEATS_LAST, STEP, WINDBREAK)
+from blender.cabin.places import (AISLE, AISLE_FLOOR, ARMS_LEFT, ARMS_RIGHT, FRONT, GALLEY, HOLD, HOLD_FLOOR, LAVATORY,
+                                  PLATFORM, RAISED, REAR, SEAT_DEPTH, SEATS_LAST, SEATS_LEFT, SEATS_RIGHT, STEP,
+                                  WINDBREAK)
+from blender.cabin.seats import RAIL
 
 UP = Vector((0, 0, 1))
 SILL_DEPTH = 0.063  # so far inside the skin the sill plates begin: just behind the body's door frames
@@ -40,6 +42,16 @@ def step(parts, x, start, end, towards):
         parts.band(lines[0], lines[1], UP, "BARE_METAL")
         parts.band(lines[1], lines[2], UP, "PLASTIC_BLACK")
         parts.band(lines[0], [(a, b, c - 0.012) for a, b, c in lines[0]], (towards, 0, 0), "BARE_METAL")
+
+
+def rail(parts, x, start, end):
+    """The rail in the floor that holds the inner legs of the seats: bright, with a dark groove along its middle.
+    Operating manual 2, 02-04-00 page 1; its width is an estimate."""
+    count = max(1, round((end - start) / 2.6))
+    ends = [-(start + (end - start) * i / count) for i in range(count + 1)]
+    lines = [[(x + across, y, PLATFORM + 0.0025) for y in ends] for across in (-0.019, -0.006, 0.006, 0.019)]
+    for one, other, material in zip(lines, lines[1:], ("BARE_METAL", "BLACK", "BARE_METAL")):
+        parts.band(one, other, UP, material)
 
 
 def skirting(parts, start, end, side):
@@ -106,6 +118,8 @@ def build(into):
     step(high, right, FRONT, GALLEY[0], -1)
     step(high, left, WINDBREAK[1], SEATS_LAST - 0.03, 1)
     step(high, right, SEATS_LAST - 0.03, REAR, 1)
+    rail(high, ARMS_RIGHT[0] + RAIL, SEATS_RIGHT[0] - 0.10, SEATS_RIGHT[-1] + SEAT_DEPTH + 0.10)
+    rail(high, ARMS_LEFT[0] - RAIL, SEATS_LEFT[0] - 0.10, SEATS_LEFT[-1] + SEAT_DEPTH + 0.10)
     high.face([(left, -SEATS_LAST + 0.03, AISLE_FLOOR), (right, -SEATS_LAST + 0.03, AISLE_FLOOR),
                (right, -SEATS_LAST + 0.03, PLATFORM), (left, -SEATS_LAST + 0.03, PLATFORM)], (0, 1, 0), "PLASTIC_GREY")
     sill(low, "ENTRANCE", AISLE_FLOOR + 0.003, 0.22)

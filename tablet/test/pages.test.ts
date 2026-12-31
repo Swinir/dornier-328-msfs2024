@@ -109,8 +109,22 @@ test("on the batteries the main buses hang together and the non-essential ones a
 
 test("on both generators everything is live but the tie, the rectifier and the ground units", () => {
   const dead = subjects(PAGES[0].scheme!).map(one => one.id).filter(id => part("generators", id)[0] === "dead");
-  assert.deepEqual(dead, ["extDc", "tru", "extAc", "acTie"]);
+  assert.deepEqual(dead, ["extDc", "apu", "tru", "extAc", "acTie"]);
   assert.match(pressable(view("generators"), "tie").attributes.class, /stops/);
+});
+
+test("the auxiliary power unit feeds main bus 2, the tie the other one, and its air both packs", () => {
+  assert.deepEqual(part("apu", "apu").slice(0, 1), ["live"]);
+  const state = (page: string, id: string) =>
+    pressable(view("apu", ["page-" + page]), id).attributes.class.split(" ").slice(2, 4).join(" ");
+  assert.deepEqual(["apuRelay1", "apuRelay2", "tie"].map(id => state("electrics", id)),
+    ["stops", "passes live", "passes live"]);
+  assert.deepEqual(["apuValve", "cross"].map(id => state("air", id)), ["passes live", "passes live"]);
+  const find = (id: string) => PAGES.find(one => one.id === "air")!.scheme!.parts.find(one => one.id === id)!;
+  const read = (id: string, more: Record<string, number> = {}) =>
+    find(id).read(name => more[name] ?? (scenes.apu as Record<string, number>)[name] ?? 0);
+  assert.deepEqual([read("apu").power, read("pack0").power, read("pack1").power], ["live", "live", "live"]);
+  assert.equal(read("apu", { APU_MASTER_FAIL: 1 }).fault, "Shut itself down");
 });
 
 test("a fault is told in words, and pulled breakers are counted and named", () => {
@@ -149,8 +163,8 @@ test("clean or dirty: the present one is marked, and a tap changes it", () => {
     "dirt1"].map(name => pressable(view("cold", ["page-aircraft", ...taps]), name).attributes["aria-pressed"]);
   assert.deepEqual(chosen([]), ["true", "false"]);
   assert.deepEqual(chosen(["dirt1"]), ["false", "true"]);
-  assert.deepEqual(new Frame().press("dirt1", () => 0), { variable: "L:DO328_DIRT", unit: "number", value: 1 });
-  assert.equal(new Frame().press("gen1", () => 0), undefined);
+  assert.deepEqual(new Frame().press("dirt1", () => 0), [{ variable: "L:DO328_DIRT", unit: "number", value: 1 }]);
+  assert.deepEqual(new Frame().press("gen1", () => 0), []);
 });
 
 /** A row of the page about the ground: the state's word and the button, with a mark when it is off. */
@@ -160,7 +174,7 @@ const thing = (scene: string, name: string, taps: string[] = []) => {
   const button = row.children[3] as Node;
   return [words(row)[2], words(row)[3] + (button.attributes["data-press"] ? "" : " (off)")];
 };
-const told = (scene: string, name: string) => new Frame().press("do-" + name, key => scenes[scene][key] ?? 0);
+const told = (scene: string, name: string) => new Frame().press("do-" + name, key => scenes[scene][key] ?? 0)[0];
 
 test("ground: doors say how they stand, and their buttons what they do next", () => {
   assert.deepEqual(thing("shut", "Passenger door"), ["Shut", "Open"]);

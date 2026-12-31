@@ -51,6 +51,7 @@ fn air(now: &Found, all: &mut Vec<(String, f64)>) {
             (format!("PACK_{side}_OPEN"), sign(pack.valve.open())),
             (format!("PACK_{side}_FLOW"), pack.flow),
             (format!("PACK_{side}_OVHT"), sign(pack.overheat)),
+            (format!("PACK_{side}_NO_APU"), sign(pack.starved)),
             (format!("PACK_{side}_FAN_FAIL"), sign(pack.fan_failed)),
             (format!("PACK_{side}_HEAT"), pack.compressor),
         ]);
@@ -63,6 +64,11 @@ fn air(now: &Found, all: &mut Vec<(String, f64)>) {
         ("AIR_AVIONIC_FAN_FAIL".into(), sign(packs.cooling_failed[1])),
         // for the tablet: the APU's air is in the ducts, the recirculation fans that run, the air from the packs
         ("BLEED_APU".into(), sign(bleed.apu)),
+        ("BLEED_APU_FLOW".into(), bleed.apu_taken),
+        ("BLEED_APU_VALVE".into(), part(bleed.apu_valve.open(), bleed.apu_valve.failed())),
+        // for the messages of the screens
+        ("BLEED_APU_LEAK".into(), sign(bleed.apu_leak)),
+        ("BLEED_APU_OPEN".into(), sign(bleed.apu_open)),
         ("FAN_REAR_RUNS".into(), sign(packs.mixing[0])),
         ("FAN_FRONT_RUNS".into(), sign(packs.mixing[1])),
         ("CABIN_SUPPLY_TEMP".into(), now.air.rooms.supply[0]),

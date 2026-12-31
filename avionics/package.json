@@ -8,5 +8,5 @@
     "test": "node --test \"test/*.test.ts\"",
     "picture": "node tools/picture.mjs"
   },
-  "devDependencies": { "esbuild": "0.28.2", "typescript": "7.1.2" }
+  "devDependencies": { "@microsoft/msfs-sdk": "2.3.3", "esbuild": "0.28.2", "typescript": "7.1.2" }
 }

@@ -97,7 +97,7 @@ def tyre_slides(made):
 def build(tree, texture_folder, inside=False, moving=True):
     """The tree as a document.Document. Without `moving` nothing in it is animated."""
     made, numbers = document.Document(texture_folder), {}
-    lay(made, tree, None, Setting(inside, textures.file_name(tree.name, "AO")), numbers)
+    lay(made, tree, None, Setting(inside, textures.shade(tree.name)), numbers)
     if moving:
         found, slides = clips.collect(tree.every()), tyre_slides(made)
         for name in sorted(set(found) | set(slides)):

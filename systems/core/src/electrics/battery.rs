@@ -37,6 +37,11 @@ impl Battery {
         Battery { size, charge: 1.0, heat: 15.0, ohms }
     }
 
+    /// Its volts without a load.
+    pub fn rest(&self) -> f64 {
+        on(&REST, self.charge)
+    }
+
     /// The battery as a part of the circuit.
     pub fn source(&self, at: usize) -> Source {
         let (give, take) = (on(&REST, self.charge), on(&CHARGING, self.charge));

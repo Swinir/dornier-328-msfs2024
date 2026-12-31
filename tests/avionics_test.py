@@ -10,6 +10,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import cfg  # noqa: E402
+from blender.export import textures  # noqa: E402
 from blender.materials import SCREENS  # noqa: E402
 from model import panel_cfg  # noqa: E402
 
@@ -22,7 +24,8 @@ def sources():
     """The same sum as sources() in avionics/tools/shared.mjs."""
     names = [path.relative_to(HOME).as_posix() for path in (HOME / "src").rglob("*") if path.is_file()]
     done = hashlib.sha256()
-    for name in sorted(names + ["package.json", "screens.json", "tools/build.mjs"]):
+    for name in sorted(names + ["package.json", "screens.json", "tools/build.mjs", "tools/framework.mjs",
+                                "tools/framework_licence.txt"]):
         text = (HOME / name).read_bytes().replace(b"\r\n", b"\n")
         done.update(name.encode() + b"\n" + text)
     return done.hexdigest()
@@ -54,6 +57,15 @@ class Avionics(unittest.TestCase):
                          ["Copy", "PackageSources\\Copys\\Do328-Instruments\\",
                           "html_ui\\Pages\\VCockpit\\Instruments\\%s\\" % panel_cfg.FOLDER])
 
+    def test_the_simulator_writes_the_registration_on_a_material_of_the_body(self):
+        config = cfg.parse(panel_cfg.registration("written by a tool"))
+        painting = {name: config.get("VPainting01", name) for name in ("size_mm", "texture", "location", "painting00")}
+        self.assertEqual(textures.pictures(painting["texture"]), {"ALBD": "DO328_DECAL_REGISTRATION_ALBD.PNG"})
+        self.assertEqual(painting["location"], "exterior")
+        page, *place = painting["painting00"].split(", ")
+        self.assertTrue(page.startswith("Registration/Registration.html?font_color="))
+        self.assertEqual(place, ["0", "0", *painting["size_mm"].split(", ")])
+
     def test_panel_cfg(self):
         text = panel_cfg.text([{"material": "SCREEN_A", "display": "a", "side": 2, "size": [10, 20], "sharp": 1.5},
                                {"material": "SCREEN_B", "display": "b", "side": 1, "size": [4, 4], "sharp": 1}], "me")
@@ -62,7 +74,19 @@ class Avionics(unittest.TestCase):
         self.assertIn("htmlgauge00 = Do328/a.html?Index=2, 0, 0, 10, 20\n", text)
 
     def test_no_dependency_reaches_the_simulator(self):
-        self.assertNotIn("dependencies", json.loads((HOME / "package.json").read_text()))
+        """Everything a page needs is in its script. The one with parts of Microsoft's framework says so and has its
+        licence with it; no other page has any."""
+        package = json.loads((HOME / "package.json").read_text())
+        self.assertNotIn("dependencies", package)
+        for name, version in package["devDependencies"].items():
+            self.assertRegex(version, r"^\d+\.\d+\.\d+$", name + ": the version is not one exact version")
+        licence = (HOME / "tools/framework_licence.txt").read_text().split()
+        for path in PAGES.glob("*.js"):
+            head = [line[2:] for line in path.read_text().splitlines() if line.startswith("//")]
+            words = " ".join(head).split()
+            holds = any(words[i:i + len(licence)] == licence for i in range(len(words)))
+            self.assertEqual((path.stem, holds, "FacilityLoader" in path.read_text()),
+                             (path.stem, path.stem == "fms", path.stem == "fms"))
 
 
 if __name__ == "__main__":

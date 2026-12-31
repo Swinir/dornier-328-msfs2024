@@ -34,6 +34,12 @@ pub struct Gear {
     pub steering: f64,
     /// The steering does not work though it should.
     pub steering_failed: bool,
+    /// The steering is on although it should let the wheel turn freely, or could not do so.
+    pub bypass_failed: bool,
+    /// The control unit has not passed its test.
+    pub start_failed: bool,
+    /// The hand pump has opened the uplocks since the gear was last up.
+    pub freed: bool,
     released: f64,
     ground: f64,
 }
@@ -41,7 +47,17 @@ pub struct Gear {
 impl Default for Gear {
     /// Down.
     fn default() -> Self {
-        Gear { at: [1.0; 3], rate: [0.0; 3], steering: 0.0, steering_failed: false, released: 0.0, ground: 0.0 }
+        Gear {
+            at: [1.0; 3],
+            rate: [0.0; 3],
+            steering: 0.0,
+            steering_failed: false,
+            bypass_failed: false,
+            start_failed: false,
+            freed: false,
+            released: 0.0,
+            ground: 0.0,
+        }
     }
 }
 
@@ -52,22 +68,30 @@ impl Gear {
     }
 
     /// Moves the legs with the pressure of their line, and by hand with the litres from the hand pump. Gives the litres
-    /// that it took from the line.
-    pub fn step(&mut self, inputs: &Inputs, supply: &Supply, psi: f64, hand: f64, faults: Faults, seconds: f64) -> f64 {
+    /// that it took from the line. The two marks are that the aircraft is told to stand, and that the proximity switch
+    /// unit is dead: then the normal way may fail (QRH, PDF page 172), and that it does fail is an estimate.
+    pub fn step(
+        &mut self,
+        (inputs, supply, (stands, dead), faults): (&Inputs, &Supply, (bool, bool), Faults),
+        psi: f64,
+        hand: f64,
+        seconds: f64,
+    ) -> f64 {
         let before = self.at;
         if inputs.cover {
             self.fall(hand, seconds);
         } else {
             self.released = 0.0;
             let coil = if inputs.lever_down { supply.extend } else { supply.retract };
-            if coil && !faults.has(Fault::GearValve) {
+            if coil && !dead && !faults.has(Fault::GearValve) {
                 let speed = ((psi - PRESSURE[0]) / (PRESSURE[1] - PRESSURE[0])).clamp(0.0, 1.0) / WAY;
                 let goal = f64::from(u8::from(inputs.lever_down));
                 self.at = self.at.map(|at| toward(at, goal, speed * seconds));
             }
         }
+        self.freed = (self.freed || self.released >= RELEASE) && self.at != [0.0; 3];
         self.rate = [0, 1, 2].map(|i| (self.at[i] - before[i]) / seconds);
-        self.steer(inputs, supply, psi, faults, seconds);
+        self.steer(inputs, supply, (psi, stands), faults, seconds);
         if inputs.cover { 0.0 } else { (0..3).map(|i| LITRES[i] * (self.at[i] - before[i]).abs()).sum() }
     }
 
@@ -86,11 +110,18 @@ impl Gear {
         }
     }
 
-    fn steer(&mut self, inputs: &Inputs, supply: &Supply, psi: f64, faults: Faults, seconds: f64) {
-        self.ground = if inputs.on_ground && self.at[0] >= 1.0 { self.ground + seconds } else { 0.0 };
+    /// It needs the weight on the wheels: PDF page 728.
+    fn steer(&mut self, inputs: &Inputs, supply: &Supply, (psi, stands): (f64, bool), faults: Faults, seconds: f64) {
+        self.ground = if stands && self.at[0] >= 1.0 { self.ground + seconds } else { 0.0 };
+        // the unit gets its power, and tests itself, when the nose gear is down and locked: PDF page 717
+        let awake = supply.steering && inputs.steering && self.at[0] >= 1.0;
+        self.start_failed = awake && faults.has(Fault::SteeringStart);
+        // a valve that stays shut shows itself with the button out too: PDF page 707
+        self.bypass_failed = faults.has(Fault::SteeringBypass);
         let able = supply.steering && !faults.has(Fault::Steering) && psi > STEER_PRESSURE;
         self.steering_failed = inputs.steering && self.at[0] >= 1.0 && !able;
-        self.steering = if able && inputs.steering && self.ground > STEER[0] {
+        let wanted = (inputs.steering || self.bypass_failed) && !self.start_failed;
+        self.steering = if able && wanted && self.ground > STEER[0] {
             (self.steering + seconds / (STEER[1] - STEER[0])).min(1.0)
         } else {
             0.0

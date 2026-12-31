@@ -11,6 +11,7 @@ use crate::faults::{Fault, Faults};
 
 pub mod autofeather;
 pub mod control;
+pub mod gauges;
 pub mod levers;
 pub mod oil;
 pub mod parts;
@@ -65,7 +66,8 @@ pub struct Engines {
     /// The synchrophaser.
     pub sync: Sync,
     begun: [bool; 2],
-    crossing: bool,
+    /// The engine that the COLD/CROSS button was pressed for.
+    crossed: Option<usize>,
 }
 
 const FLAME_OUT: [Fault; 2] = [Fault::FlameOut1, Fault::FlameOut2];
@@ -76,6 +78,10 @@ const LEAK: [Fault; 2] = [Fault::OilLoss1, Fault::OilLoss2];
 const STUCK: [Fault; 2] = [Fault::Feathering1, Fault::Feathering2];
 const LEVER: [Fault; 2] = [Fault::FeatherLever1, Fault::FeatherLever2];
 const ALONE: [Fault; 2] = [Fault::SelfFeather1, Fault::SelfFeather2];
+const SURGE: [Fault; 2] = [Fault::Surge1, Fault::Surge2];
+const DRY: [Fault; 2] = [Fault::PropellerOil1, Fault::PropellerOil2];
+const LOOSE: [Fault; 2] = [Fault::Overspeed1, Fault::Overspeed2];
+const LOW: [Fault; 2] = [Fault::LowPitch1, Fault::LowPitch2];
 
 impl Engines {
     /// One step. The electrics are those of the step before.
@@ -103,6 +109,9 @@ impl Engines {
                 stuck: faults.has(STUCK[i]),
                 lever_dead: faults.has(LEVER[i]),
                 by_itself: faults.has(ALONE[i]),
+                dry: faults.has(DRY[i]),
+                loose: faults.has(LOOSE[i]),
+                unstopped: faults.has(LOW[i]),
                 oil: engine.oil.pressure,
                 on_ground: inputs.on_ground,
             };
@@ -112,10 +121,13 @@ impl Engines {
             let cancelled = engine.propeller.cancels(one);
             let broken = faults.has(CONTROL[i]);
             engine.control.step(one, engine.start.burning, supply.control[i], broken, cancelled, hung, seconds);
+            engine.control.surge(one, faults.has(SURGE[i]) && engine.start.burning, seconds);
         }
         let feathered = self.each.iter().any(|engine| engine.propeller.feathered);
         self.sync.step(inputs, supply.sync, feathered, seconds);
-        self.crossing = inputs.cold_cross && self.each.iter().any(|engine| engine.start.cranking);
+        // it goes for one engine; before the other one it has to be put out and in again: AOM volume 1, PDF page 233
+        let first = self.each.iter().position(|engine| engine.start.cranking);
+        self.crossed = if inputs.cold_cross { self.crossed.or(first) } else { None };
     }
 
     /// The simulator has set this engine running, or a flight has begun: the next step takes it as it then is.
@@ -154,7 +166,7 @@ impl Engines {
     /// COLD/CROSS START while an engine starts: the control of the buses then joins the main buses and leaves both
     /// non-essential ones without power (training manual, chapter 24, pages 27 and 28).
     pub fn crossing(&self) -> bool {
-        self.crossing
+        self.crossed.is_some_and(|side| self.each[side].start.cranking)
     }
 }
 

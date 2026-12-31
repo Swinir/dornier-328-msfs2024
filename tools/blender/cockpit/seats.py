@@ -9,8 +9,8 @@ import math
 import numpy as np
 from mathutils import Matrix, Vector
 
-from blender import decals, kit
-from blender.cockpit import belts, cushions
+from blender import decals
+from blender.cockpit import arm_rests, belts, cushions
 from blender.cockpit.cushions import from_back
 from blender.cockpit.details import lay
 from blender.cockpit.names import LINING
@@ -82,8 +82,14 @@ def shell(solid):
     solid.tube(edge, [0.0042] * len(edge), "RUBBER", sides=12)
     pocket = smooth_path([(0.08, 0.190, -0.128), (0.18, 0.200, -0.142), (0.32, 0.180, -0.140), (0.45, 0.148, -0.132),
                           (0.56, 0.120, -0.120)], 9).tolist()
-    solid.loft([bent(wide - soft_end(high, pocket, 0.014), -0.094, rear + soft_end(high, pocket, 0.014), high, 0.024)
-                for high, wide, rear in pocket], "GLARESHIELD")
+    at, wides, rears = np.array(pocket).T
+    low, top, turn = at[0], at[-1], [0.014 * (1 - math.cos(math.pi / 2 * i / 8)) for i in range(9)]
+    near = [low + far for far in turn]      # the rounded ends have their own rows, close together
+    levels = near + [high for high in at if near[-1] + 0.004 < high < top - 0.018] + [low + top - high
+                                                                                    for high in near[::-1]]
+    solid.loft([bent(np.interp(high, at, wides) - soft_end(high, pocket, 0.014), -0.094,
+                     np.interp(high, at, rears) + soft_end(high, pocket, 0.014), high, 0.024) for high in levels],
+               "GLARESHIELD")
     dome = [(0.0042, 0), (0.0036, 0.0014), (0, 0.0024)]
     for i in range(21):
         high = 0.025 + i * 0.0287
@@ -110,40 +116,6 @@ def controls(solid, side):
     solid.tube([(side * 0.200, 0.31, 0.345), (side * 0.222, 0.312, 0.352)], [0.010, 0.010], "STEEL", sides=10)
 
 
-def rounder(rings, parts=3):
-    """The same loft with smooth curves through its points, along it and round it."""
-    lines = [smooth_path([ring[i] for ring in rings], parts) for i in range(len(rings[0]))]
-    made = []
-    for j in range(len(lines[0])):
-        ring = np.array([line[j] for line in lines])
-        made.append(smooth_path(np.vstack([ring, ring[:1]]), parts)[:-1])
-    return made
-
-
-def arm_rest(name, side, into, seat):
-    """An arm rest on its round hinge, padded on top, narrower in front. It rests folded up behind the edge of
-    the back, as in photos 033 to 035, and comes down with its clip."""
-    solid, rings = Solid(), []
-    for y, half, low, high in ((0.030, 0.015, -0.012, 0.012), (0.037, 0.021, -0.026, 0.024),
-                               (0.105, 0.023, -0.036, 0.028), (0.300, 0.023, -0.028, 0.029),
-                               (0.385, 0.022, -0.014, 0.028), (0.402, 0.019, -0.008, 0.024),
-                               (0.408, 0.012, -0.002, 0.018)):
-        mid, tall = (low + high) / 2, (high - low) / 2
-        rings.append([(x * half, y, mid + z * tall) for x, z in (
-            (0.7, -1), (1, -0.7), (1, 0.4), (0.75, 0.9), (0.4, 1), (-0.4, 1), (-0.75, 0.9), (-1, 0.4),
-            (-1, -0.7), (-0.7, -1))][::-1])
-    solid.loft(rounder(rings), "TRIM_LIGHT", uv=True)       # long pale pads: research photo img/fl_22788258265.jpg
-    solid.box((0.030, 0.330, 0.010), LINING, place((0, 0.190, -0.034), x=3), 0.004, 3)
-    solid.lathe([(0, -0.022), (0.030, -0.022), (0.032, -0.018), (0.032, 0.020), (0.028, 0.024), (0, 0.024)], LINING,
-                place(y=90 * side), 40)
-    up = place(x=90 + math.degrees(cushions.LEAN))
-    solid.points = [up @ point for point in solid.points]
-    made = solid.thing("%s_ARM_%s" % (name, "LEFT" if side < 0 else "RIGHT"), into, seat,
-                       from_back(side * 0.272, -0.135, 0.170))
-    clip = "CTL_ARM_REST_%s_%s" % (name[-1], "LEFT" if side < 0 else "RIGHT")
-    kit.moves(made, clip, [(0, {}), (100, {"turn": ((1, 0, 0), -88 - math.degrees(cushions.LEAN))})])
-
-
 def build(into, side, at):
     """A whole seat. `side` is -1 for the captain and 1 for the first officer, `at` the floor under y = 0."""
     name = "COCKPIT_SEAT_%s" % ("L" if side < 0 else "R")
@@ -155,7 +127,7 @@ def build(into, side, at):
     made = metal.thing(name, into, None, at)
     seat, back = cushions.build(name, into, made)
     for way in (-1, 1):
-        arm_rest(name, way, into, made)
+        arm_rests.build(name, way, into, made)
     belts.harness(name, seat, back, into, made)
     tree, cloth = belts.tree_of(back), Solid()
     corners = [Vector(from_back(-side * half, out, high)) for half, out, high in (

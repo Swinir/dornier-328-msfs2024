@@ -15,6 +15,7 @@ OVALS = {
     "TAIL_ROUND": (18.70, -0.040, 1, 0.150, 0.150, 0.0),  # 080; round and its size by eye from 8634856
     "OUTLET_L": (10.55, -1.410, -1, 0.200, 0.100, 0.0),  # 005: a grille low behind the gear doors
 }
+EXITS = ("ENTRANCE", "SERVICE", "EXIT_LEFT", "EXIT_RIGHT")  # the emergency exits, all doors but the baggage one
 SLOTS = {"TAIL_SLOT": (19.05, 0.115, 1, 0.115, 0.250)}  # 080, 8634856: rounded rectangle, length and height
 # name: (front end, height of its middle, side, length, width)
 INLETS = {"NACA_L": (6.62, 0.840, -1, 0.42, 0.155), "NACA_R": (6.62, 0.840, 1, 0.42, 0.155),  # 010, 015
@@ -119,6 +120,16 @@ def _inspect(name, outline, into):
     sheets.lay("BODY_%s_GLASS" % name, sheets.panel(glass, step=0.05), "LAMP_GLASS", into, 0.003)
 
 
+def _emergency(into):
+    """A small lamp beside each emergency exit, which lights the way outside: AOM volume 2, PDF page 758. No photo
+    shows one for certain, so place and size are estimates."""
+    lamps = Pieces()
+    for side, front, _, top, _, _ in (openings.DOORS[name] for name in EXITS):
+        foot, out = sheets.spot(sheets.at(front - 0.075, top - 0.080, side), -0.0005)
+        lamps.turned([(0.024, 0.0), (0.022, 0.004), (0.014, 0.007), (0.0, 0.008)], foot, out, "LIGHT_WHITE", 12)
+    lamps.made("BODY_EMERGENCY_LAMPS", into, detail=1)
+
+
 def build(into, holes):
     """What is in the holes; `holes` are the outlines as they were cut."""
     for name in OVALS:
@@ -128,6 +139,7 @@ def build(into, holes):
             _inspect(name, holes[name], into)
         else:
             _hole(name, holes[name], 0.090, "PAINT_GREY", "BLACK", into)
+    _emergency(into)
     for name in SLOTS:
         _hole(name, holes[name], 0.120, "PAINT_GREY", "BLACK", into)
     for name in INLETS:

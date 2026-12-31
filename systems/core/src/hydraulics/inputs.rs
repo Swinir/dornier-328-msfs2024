@@ -59,8 +59,12 @@ pub struct Inputs {
     pub hand: f64,
     /// The main wheels stand.
     pub on_ground: bool,
+    /// Feet of pressure altitude.
+    pub altitude: f64,
     /// Knots.
     pub airspeed: f64,
+    /// Knots over the ground.
+    pub rolling: f64,
     /// Degrees Celsius outside.
     pub outside: f64,
 }

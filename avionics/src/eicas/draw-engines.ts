@@ -2,7 +2,7 @@
  * volume 2 and from photos: estimates. */
 import type { Colour } from "../kit/colours.ts";
 import { type Pen, polar } from "../kit/pen.ts";
-import { type Engine, type Engines, type Flat, OIL_HEAT, OIL_PRESS } from "./engine.ts";
+import { type Band, type Engine, type Engines, type Flat, OIL_HEAT, OIL_PRESS } from "./engine.ts";
 import type { Gauge } from "./gauges.ts";
 
 const ACROSS = [122, 354], DOWN = [109, 256, 403, 550], RADIUS = 63, MIDDLE = 238;
@@ -23,7 +23,9 @@ function gauge(pen: Pen, x: number, y: number, seen: Gauge): void {
     pen.shape([polar(x, y, seen.bug, RADIUS + 3), polar(x, y, seen.bug - 6, RADIUS + 14),
       polar(x, y, seen.bug + 6, RADIUS + 14)], { colour: "green", fill: "green", width: 1 });
   }
-  pen.line([[x, y], polar(x, y, seen.pointer, RADIUS - 5)], { colour: seen.colour, width: 4 });
+  if (seen.pointer !== undefined) {
+    pen.line([[x, y], polar(x, y, seen.pointer, RADIUS - 5)], { colour: seen.colour, width: 4 });
+  }
   pen.box(x - 80, y - RADIUS - 14, 75, 27, { colour: "cyan", fill: "black", width: 2.5 });
   pen.text(seen.figure, x - 11, y - RADIUS - 0.5, { size: 17, align: "right", colour: seen.colour });
 }
@@ -43,21 +45,37 @@ const LONG = 132;
 type Ends = { low: number; high: number };
 const along = (x: number, value: number, { low, high }: Ends) => x + (value - low) / (high - low) * LONG;
 
-function oilHeat(pen: Pen, x: number, y: number, { at, colour }: Flat): void {
+const thick = (pen: Pen, x: number, y: number, ends: Ends, { from, to, colour }: Band) =>
+  pen.box(along(x, from, ends), y - 9, along(x, to, ends) - along(x, from, ends), 9, { colour, fill: colour });
+
+function oilHeat(pen: Pen, x: number, y: number, { at, colour, band }: Flat): void {
   const { cold, warm, hot } = OIL_HEAT, place = (value: number) => along(x, value, OIL_HEAT);
   pen.line([[x, y - 11], [x, y], [place(cold), y]], { colour: "amber" });
   pen.line([[place(warm), y], [place(hot), y]], { colour: "amber" });
   pen.line([[place(hot), y], [x + LONG, y], [x + LONG, y - 11]], { colour: "red" });
   pen.box(place(cold), y - 10, place(warm) - place(cold), 10);
-  under(pen, x + at * LONG, y, colour);
+  if (band) thick(pen, x, y, OIL_HEAT, band);
+  if (at !== undefined) under(pen, x + at * LONG, y, colour);
 }
 function oilPress(pen: Pen, x: number, y: number, { at, colour, band }: Flat): void {
   const { least, good, much } = OIL_PRESS, place = (value: number) => along(x, value, OIL_PRESS);
   pen.line([[x, y], [place(least), y]], { colour: "red" });
-  if (band) pen.box(x, y - 9, place(least) - x, 9, { colour: "red", fill: "red" });
   pen.line([[place(least), y], [x + LONG, y], [x + LONG, y - 11]]);
   pen.box(place(good), y - 10, place(much) - place(good), 10);
-  under(pen, x + at * LONG, y, colour);
+  if (band) thick(pen, x, y, OIL_PRESS, band);
+  if (at !== undefined) under(pen, x + at * LONG, y, colour);
+}
+
+/** The amber ? of the comparison monitor: over the pointer's middle, on the inner side of a flat scale, and at the left
+ * of the fuel (page 626). */
+function doubts(pen: Pen, x: number, inward: number, box: number, { doubts: found }: Engine): void {
+  const ask = (at: number, y: number, size: number) => pen.text("?", at, y, { size, colour: "amber" });
+  ["tq", "np", "itt", "nh"].forEach((key, i) => {
+    if (found.some(one => one === key)) ask(x, DOWN[i], 34);
+  });
+  if (found.includes("oilHeat")) ask(MIDDLE - inward * 41, 638, 20);
+  if (found.includes("oilPress")) ask(MIDDLE - inward * 41, 676, 20);
+  if (found.includes("fuel")) ask(box - 31, 746.5, 17);
 }
 
 function engine(pen: Pen, x: number, inward: number, seen: Engine): void {
@@ -72,8 +90,9 @@ function engine(pen: Pen, x: number, inward: number, seen: Engine): void {
   const box = MIDDLE - inward * 98;
   pen.box(box - 40, 706, 80, 27, { colour: "cyan", width: 2.5 });
   pen.box(box - 40, 733, 80, 27, { colour: "cyan", width: 2.5 });
-  pen.text(seen.flow, box + 32, 719.5, { size: 17, align: "right" });
+  pen.text(seen.flow, box + 32, 719.5, { size: 17, align: "right", colour: seen.flowColour });
   pen.text(seen.fuel, box + 32, 746.5, { size: 17, align: "right", colour: seen.fuelColour });
+  doubts(pen, x, inward, box, seen);
 }
 
 export function drawEngines(pen: Pen, { sides, sync }: Engines, rating?: string): void {

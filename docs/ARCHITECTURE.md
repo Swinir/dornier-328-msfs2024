@@ -50,9 +50,11 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/blender/export/` | The exporter: `scene.py` and `shapes.py` (read the scene), `clips.py` (movements), `looks.py`, `tints.py` and `textures.py` (materials and their pictures), `tiles.py` (texture coordinates), `levels.py` and `far.py` (levels of detail), `files.py` and `parts.py` (the glTF files). |
 | `tools/blender/close_ups.py` | Draws the finished cockpit from fixed places close by, by day and at night, to compare two states of the model. It shows Blender's light, not the sim's. |
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
-| `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
+| `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`, and the one that has the sim write the registration on the body. |
+| `tools/model/pack_livery.py` | Packs the pictures of a painted scheme as a livery beside the aircraft. See [A livery](#a-livery). |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
 | `tablet/` | The app for the sim's tablet, in TypeScript. See [The tablet](#the-tablet). |
+| `tools/make_tablet_loading.py` | Writes the figures of the app's load sheet, `tablet/src/pages/loading.json`, from `flight_model.cfg` and the data sheet. |
 | `tools/make_tablet_breakers.py` | Writes the app's list of circuit breakers, `tablet/src/pages/electrics/breakers.json`, from the systems and the 3D panels. |
 | `project/PackageSources/Copys/Do328Systems/` | The built app. Written by `npm run build` in `tablet/`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
@@ -71,7 +73,7 @@ This describes the files as they are now. When a pull request adds or moves file
 ## The aircraft package
 
 `project/` is the project the sim's Project Editor opens. It is a native Microsoft Flight Simulator 2024 aircraft in
-the modular layout: the sim merges `common/` with a preset. Nobody has built it in the sim yet: that is issue #7.
+the modular layout: the sim merges `common/` with a preset. The sim builds it, and it has flown there.
 
 ```
 project/
@@ -139,7 +141,7 @@ sheet (with its source), the guess in `tools/package_values.py` or the template,
 Positions are in feet from the type certificate's datum; `tests/make_package_test.py` checks that the wheels, nose
 and tail are where the 3D model has them. Passengers and baggage are payload stations that start empty; their places
 come from the airline's loading disc, and `tests/payload_test.py` holds the centre of gravity of a full cabin to the
-limits.
+limits. `tests/tanks_test.py` compares the tanks with the data sheet and does the same from full tanks to empty ones.
 
 Besides the wheels, the nose and the tail, `flight_model.cfg` has scrape points at the propeller tips, the wing tips
 and the belly between the main wheels, so that a leg that is up or a wing dipped too far ends on something.
@@ -179,10 +181,13 @@ cockpit's controls, and nothing is written while it finds something. A new or co
   sim's. By the documentation a checkpoint is validated by its test, and one without a test by itself, in every
   mode but manual. The research note in issue #18 says the EFB only shows the text: the sim has to tell.
 - The texts are written as they are, without a translation file.
-- Each item that points at a control names that panel's camera. Lighting up the control itself is not there yet
-  (issue #18, task 3), and nothing is done for the pilot by a copilot.
+- Each item that points at a control names that panel's camera and the control's `Instrument`: `DO328_` and the
+  control's name, which `tools/model/controls.py` gives the part in the model's code (`PART_ID`). An item may name
+  several; the documentation does not say whether the EFB lights up more than one.
+- Nothing is done for the pilot by a copilot.
 
 Nothing of this has been seen in the sim.
+
 ### The flight planner's file
 
 `common/config/flight_performance.cfg` is what the EFB and the sim's flight planner work out time and fuel from; it
@@ -218,19 +223,27 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
-| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes, nose wheel. `notes.rs` has the conditions of the messages with their times. |
-| `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `parts.rs` has the inputs and the breakers. |
+| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes with their heat (`heat.rs`), nose wheel. `weight.rs` is what the aircraft is told of the weight on its wheels. `notes.rs` has the conditions of the messages with their times. |
+| `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `gauges.rs` has what the gauges show of each engine. `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
+| `systems/core/src/apu.rs` | The auxiliary power unit: its control unit with the start and the automatic shutdowns, its fire, speed, exhaust gas and fuel. Its starter/generator is in `electrics/unit.rs`, its bleed air in `air/bleed.rs`. |
+| `systems/core/src/fire.rs` | Fires in the engines, the loops that find them, the extinguishers and the fire panel, also for the auxiliary power unit. |
 | `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
 | `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance, not linked to the sim yet: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
 | `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
 | `systems/core/src/warnings.rs` and `systems/core/src/warnings/` | The crew warnings: the red words and the MASTER buttons (`master.rs`), the take-off configuration (`configuration.rs`) and phase (`phase.rs`), the gear horn (`gear.rs`), the tests of stick shaker and pusher (`stall.rs`), and the one player for all sounds (`sounds.rs`). |
-| `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries; the button TRIM TEST. |
+| `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
+| `systems/core/src/smoke.rs` | Smoke and fire in the lavatory and the baggage compartment, their detectors, and the air that clears them. |
+| `systems/core/src/controls.rs` | The flight controls that fail: a jam with its disconnect unit, the two speeds and the two tabs of the elevator's trim. |
+| `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries (in the model: `tools/blender/cabin/emergency.py` and the lamps outside in `tools/blender/body/ports.py`); the button TRIM TEST. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
+| `systems/core/src/radios.rs` | Which radios and audio panels work, by bus, breaker, failure and the button COM 1 HOT. |
+| `systems/core/src/audio.rs` | The two audio panels: their keys, and what is heard of the radios in the player's seat. |
+| `systems/core/src/calls.rs` | The buttons EMG, CABIN and GND: calls from and to the cockpit, and the chimes in the cabin. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios, `audio.rs` sets their loudness by the audio panels, `calls.rs` has the call buttons. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -246,8 +259,15 @@ python tools/build_systems.py              # or with the kit's folder as its arg
 The systems read the switches and the sim's engines, and write variables of ours: `L:DO328_DC_ESS_VOLTS` and the like for
 the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting `L:DO328_FAIL_<NAME>` to 1, with a name
 from `faults.rs`, makes that part fail for good. At 2 it fails until the crew does the reset of the quick reference
-handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. The sim keeps a small electrical system of its own in `systems.cfg`, with one bus,
-for what it must know itself: its lights, its starters and its electric fuel pumps.
+handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. 3 to 6 are plans, which turn
+into 2 in five minutes, at 90 kt on the take-off run, at 1,000 ft above the ground or at 10,000 ft. By chance come
+`L:DO328_FAIL_RATE` failures in an hour in the air; never both of a pair, no hole in the cabin, no fire in the baggage and no engine that goes
+out or burns, no propeller that runs away and no jammed control, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
+handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
+cure it or make it safe.
+
+The sim keeps a small electrical system of its own in `systems.cfg`, with one bus, for what it must know itself: its
+lights, its starters, its electric fuel pumps and its radios.
 
 Each of the 224 breakers of the cockpit hangs on its real bus, and a pulled one takes its load off. Rows S and T hang
 behind the inverters (`Line::Inverter`), which take more the more hangs on them. Those of the inverters, of the
@@ -259,11 +279,64 @@ with the 3D panels and the screens.
 
 A dead bus or a pulled circuit breaker of ours darkens the
 screens (`avionics/src/kit/supply.ts`), and the lit words and lettering of the panels (`systems/sim/src/supplies.rs`).
-A trim whose signal has no power loses its pointer (`avionics/src/kit/trim.ts`), and a wiper stops
+A trim whose signal has no power loses its pointer (`avionics/src/kit/trim.ts`), a rudder limiter without power stays
+as it is (`avionics/src/kit/limiter.ts`), and a wiper stops
 (`data/model-behaviours.json`).
 For the lights that shine on something the module opens their line in the sim's own electrics with the event
 `ELECTRICAL_LINE_CONNECTION_SET` (`systems/sim/src/lines.rs`, by the numbers of `line.N` in `systems.cfg`). While the
 module does not run, the sim's circuit feeds them all.
+
+### The radios
+
+The frequencies are the sim's, and so are the signals. Which radio works is ours: `systems/core/src/radios.rs` has the
+bus, the breaker and the failure of each, and `systems/sim/src/radios.rs` opens the line of a dead one in `systems.cfg`.
+The screens ask the same buses, breakers and failures by themselves (`avionics/src/kit/health.ts`), so a radio
+management unit shows dashes and the EICAS its INOP line also if the sim should go on feeding a radio. The sim has one
+transponder, which works while either of the two units does.
+
+COM 1 hangs on a small bus of its own, for it has two ways to live: line 32 from the main bus, and line 41 from a source
+that stands for battery 2, closed while it lives by the button COM 1 HOT alone. The button also feeds the clearance
+delivery head and the first officer's audio panel, and drains battery 2 in a dark aircraft. Its word HOT has a supply of
+its own, `L:DO328_POWER_COM1_HOT`: the dimmer, or battery 2.
+
+Failures: `COM_1`, `NAV_1`, `ADF_1`, `DME_1`, `ATC_1`, `RMU_1`, `AUDIO_1`, and the same with 2.
+
+**The audio panels.** One rule says whose panel the player hears: that of the seat in which he sits, by the cockpit view
+that he has chosen; outside he stays in the last one. While that panel is dead he hears the other one by its loudspeaker,
+if that is on, and its microphone keys count for him. What he hears is a channel's knob times the headphone's or the
+loudspeaker's, the louder of the two. EMER leaves COM 1 alone, at the loudness of HEADPHONE, also on a dead panel. The
+cockpit's knobs cannot be pushed in, so 0 is off.
+
+| Variables | What they are |
+|---|---|
+| `L:DO328_VOL_<CHANNEL>_L`, `_R`, `L:DO328_SPEAKER_L`, `L:DO328_HEADPHONE_L` and so on | The knobs from 0 to 100. The module puts them where the COM radios are heard and the stations' morse code is not. |
+| `L:DO328_AUDIO_HEARD` | Whose panel is heard: 0 nobody's, 1 the captain's, 2 the first officer's. |
+| `L:DO328_AUDIO_KEY_L`, `_R` | The microphone key that is in: 0 VHF 1, 1 VHF 2, 2 AUX, 3 HF, 4 INT, 5 PA, 6 EMER. AUX, HF, INT and PA leave the sim without a transmitter. |
+| `L:DO328_CLEARANCE_NAV_AUDIO` | NAV AUDIO of the clearance delivery head: NAV 1 is heard whatever its knob says. |
+
+The sim has no loudness for the marker beacons and for a DME that is not held, so their knobs switch only: the DME knob has DME 1 on its
+left half and DME 2 on its right. It does not split a station's speech from its morse code, so the selector ID, BOTH,
+VOICE has no filter: VOICE takes the morse code away, and that is all. It does not say when somebody transmits, so the
+sidetone is not lowered then. AUX, HF and MLS are not in the aircraft: their knobs only turn. MUTE takes the sound of one
+marker beacon away.
+
+**DME HOLD.** The sim measures distances by its NAV receivers alone. So `systems.cfg` has a third and a fourth one, which
+the aircraft does not have: they stand for DME 1 and DME 2 while the key DME of a radio management unit holds these on a
+channel of their own. `L:DO328_DME_HOLD_1` and `_2` are the frequencies in MHz, 0 for none; `avionics/src/kit/dme.ts` has
+the orders, and gives every screen the right distance. The PFD and the MFD put an amber H beside it.
+
+**The calls.** EMG, CABIN and GND call the cabin or the ground crew. The first push lights the button and sounds a chime
+there, a second one ends the call. The simulator has nobody in the cabin, so the module answers after some seconds, the
+ground crew only on the ground. A call to the cockpit flashes in its button with a chime, and a push connects. The
+attendant calls on EMG when smoke has been found in the lavatory. Nothing of this works without the breaker of the
+passenger address system. All times are estimates.
+
+| Variables | What they are |
+|---|---|
+| `L:DO328_CALL_EMERGENCY_CALL`, `L:DO328_CALL_CABIN_CALL`, `L:DO328_CALL_GROUND_CALL` | The lights in the buttons. |
+| `L:DO328_CALL_REQUEST` | Set it to 1 (EMG), 2 (CABIN) or 3 (GND), and somebody calls the cockpit there. The module takes it back to 0. |
+| `L:DO328_CALL_ANSWER` | The line on which somebody speaks to the crew now, 1 to 3, or 0. **There are no recordings yet.** |
+| `L:DO328_SOUND_CALL_CHIME`, `_CABIN_CHIME`, `_GROUND_CALL` | 1 for a second: a call to the cockpit; one to the cabin, a sign that comes on, or the key PA; the sounder outside. **There are no recordings yet, so `sound.xml` does not play them.** |
 
 ### The crew warnings
 
@@ -271,18 +344,64 @@ They run after the other systems and read their red words. `systems/sim/src/warn
 
 | Variables | What they are |
 |---|---|
-| `L:DO328_WARN_<LAMP>` | The words of the red panel, named as its lamps. The systems that own BAT OVHT, OXYGEN and CAB ALT write those themselves. LAV FIRE, CARG FIRE and GAL FIRE have no cause yet. |
+| `L:DO328_WARN_<LAMP>` | The words of the red panel, named as its lamps. The systems that own BAT OVHT, OXYGEN and CAB ALT write those themselves. GAL FIRE has no cause yet. |
+| `L:DO328_SMOKE_LAV`, `_CARGO`, `L:DO328_FIRE_LAV`, `_CARGO`, `L:DO328_SMOKE_LAV_FAIL`, `_CARGO_FAIL` | Smoke found in the lavatory or the baggage compartment, a fire there, and a detector that does not work. |
 | `L:DO328_MASTER_WARNING` | 1 while the red halves of the MASTER buttons flash. A button sets `L:DO328_MASTER_PRESSED` to 1, and the module takes that back. |
 | `L:DO328_SOUND_STICK_SHAKER`, `_FIRE_BELL`, `_TAKEOFF_HORN`, `_OVERSPEED`, `_GEAR_HORN`, `_TRIPLE_CHIME`, `_SINGLE_CHIME` | 1 for as long as the sound should be heard, in the order of their importance; never two at a time. `sound.xml` plays a file for each. |
 | `L:DO328_SOUND_CLOCK_ALARM` | The alarm of the captain's clock, while the clock has power and no other sound is heard. The clock sets `L:DO328_CLOCK_ALARM_L`. |
 | `L:DO328_CLICK_SWITCH`, `_BUTTON`, `_KNOB` | Turned over by the behaviour code at each click of such a control (guards are switches, knobs include the endless ones); any change plays the click. Levers and knobs without positions are silent. |
+| `L:DO328_TEST_BAT`, `L:DO328_TEST_BACKUP_LAMP` | 1 while TEST BAT is held, and 1 when BACK UP shines for it: both power packs hold 24 V and the aircraft has no other power. |
 | `L:DO328_LAMP_GEAR_LEVER` | The lamp in the gear lever flashes, with the gear horn. |
 | `L:DO328_PHASE_TAKEOFF`, `L:DO328_TO_CONF_FLAPS`, `_TRIM`, `_PROPS`, `_BRAKE`, `_FEATHER` | The take-off phase and what is wrong for a take-off, for the engine display's messages. |
+| `L:DO328_GPWS_VOICE` | What the ground proximity warning says now, 0 for nothing: 1 sink rate, 2 whoop whoop pull up, 3 terrain, 4 don't sink, 5 too low gear, 6 too low terrain, 7 too low flaps, 8 glideslope (soft), 9 glideslope (loud), 10 one thousand, 11 five hundred, 12 minimum. It gives way to the stick shaker and the fire bell, and no other sound is heard with it. **There are no recordings yet, so `sound.xml` does not play it.** |
+| `L:DO328_GPWS_WARNING`, `_BELOW_GLIDE`, `_FAIL` | The ground proximity warning's red word, its amber one, and that it has failed. |
+| `L:DO328_GPWS_FLAPS_OVERRIDE` | The lamp in the button FLAPS OVRR: it is pressed in and has power. |
+| `L:DO328_GS_CNCL_L`, `_R` | The two GS CNCL buttons and their lamps. A push turns one over; the module sees the difference, and gives both the state that the computer holds. |
 | `L:DO328_SHAKER_LH`, `_RH`, `L:DO328_PUSHER` | The stall warning's test on the ground; the pusher from 0 to 1. |
+
+The ground proximity warning reads the decision heights of the primary flight displays, `L:DO328_DH_SET_L` and `_R` (0
+for none), and the key GPWS of the TEST menu, `L:DO328_TEST_MFD1` or `2` at 5.
 
 The engine display sets `L:DO328_NEW_CAUTION` to 1 with each new amber message, for the single chime. Without power of
 the red panel or of the tone generators nothing flashes or sounds, and what is there when the power comes is new.
 `tests/warnings_test.py` compares the limits with the data sheet and the names with the panel's lamps.
+
+### The traffic warning
+
+The simulator tells of its traffic only to pages in JavaScript. The captain's multifunction display asks once a second,
+also while its screen is dark (`avionics/src/kit/traffic.ts`), and passes on up to twelve others. The module follows
+them, decides who is a danger and gives the commands (`systems/core/src/traffic.rs`). When it does so follows the
+public booklet of the FAA on TCAS II; what is seen and heard is that of the operating manual.
+
+| Variables | What they are |
+|---|---|
+| `L:DO328_TCAS_<1 to 12>_ID`, `_LAT`, `_LON`, `_ALT` | One of the others: a number of our own (0 for nobody), degrees, and feet over the sea. |
+| `L:DO328_TCAS_TIME` | The simulator's time of these, written last: a new one is news. Without news for 10 seconds the warning fails. |
+| `L:DO328_TCAS_<1 to 12>_SEEN` | What the module makes of it: 0 not shown, 1 other, 2 near, 3 traffic advisory, 4 resolution advisory; plus 0 when it descends, 10 when it does neither, 20 when it climbs. |
+| `L:DO328_TCAS_STATE` | 0 TCAS OFF, 1 TA ONLY, 2 it works in full, 3 TCAS TEST, 4 TCAS FAIL. |
+| `L:DO328_TCAS_RED_LOW`, `_RED_HIGH`, `_GREEN_LOW`, `_GREEN_HIGH` | The bands on the vertical speed scale in feet a minute; both ends 0 for none. |
+| `L:DO328_TCAS_ALERT_L_TCAS`, `_R_TCAS` | The lamps in the TCAS ALERT buttons. |
+| `L:DO328_TCAS_VOICE` | What it says now, 0 for nothing: 1 traffic traffic, 2 monitor vertical speed, 3 climb, 4 descend, 5 climb crossing climb, 6 descend crossing descend, 7 reduce climb, 8 reduce descent, 9 climb climb now, 10 descend descend now, 11 increase climb, 12 increase descent, 13 clear of conflict, 14 TCAS test, 15 TCAS test pass, 16 TCAS test fail. It is silent while the ground proximity warning speaks. **There are no recordings yet, so `sound.xml` does not play it.** |
+
+It reads the transponder's mode, `L:DO328_TCAS_MODE` (0 no traffic, 1 TA ONLY, 2 TA/RA), and the key TCAS of the TEST
+menu, `L:DO328_TEST_MFD1` or `2` at 3.
+
+### The weather radar
+
+`systems/core/src/radar.rs` is the box in the nose: its breaker F5, 45 seconds of warm-up, the forced standby on the
+ground, and its failure. It tells `L:DO328_WXR_STATE`. The pilots choose on their multifunction displays
+(`avionics/src/mfd/radar.ts`), which draw the words and the test picture (`avionics/src/kit/test_pattern.ts`) and tell
+`L:DO328_WXR_MODE_1`, `RANGE`, `GAIN`, `SECTOR`, `TARGET` and `REACT`. The arc of the primary display of the same side
+shows what these say (`avionics/src/pfd/radar.ts`).
+
+The picture is the simulator's own (`avionics/src/kit/weather.ts`). It draws a map with rain, or with colours for the
+height of the ground, into an image; the image lies under the canvas, and the canvas is cut open there. So the screens
+have no black background of their own under the radar. What this cannot do:
+
+- The tilt changes the figure and not the picture: the simulator's calls for a screen know no antenna. Those for a WASM
+  module do (`fsMapViewSetWeatherRadarTiltInRadians`), so a radar with a tilt would have to be drawn there.
+- It does not tell how strong an echo is. So TGT can be armed but never finds a target.
+- GMAP shows the height of the ground, not what sends much back.
 
 ### The autopilot's buttons and knobs
 
@@ -297,7 +416,7 @@ their code.
 | `TCS_L`, `TCS_R` | 1 while the button on that wheel is held. |
 | `TRIM_L`, `TRIM_R` | The pitch trim switch on that wheel: 0 nose up, 1 neutral, 2 nose down. It moves the sim's trim one step, unless breaker B9 is out. |
 | `PITCH_WHEEL` | Clicks of the wheel, counted up for nose up. |
-| `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`. |
+| `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`, as they tell the ground proximity warning the decision height in `DH_SET_L` and `DH_SET_R`. |
 
 While `L:DO328_FGC_RUNS` is 0, which is until the guidance flies the aircraft, the buttons also send the sim's events and
 the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also
@@ -320,14 +439,43 @@ the flaps still move. It treats these variables of the sim so:
 |---|---|
 | `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
 | `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
-| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, or the BRAKE selector is at MAX |
+| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, the BRAKE selector is at MAX, or a wheel slides because the anti-skid is off or has failed |
 | `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
+Two failures last longer than their cause, as in the handbook: a tripped flap control unit and flaps locked apart are
+reset only once the aircraft stands on the ground. `HYD_SENSOR` is a dead pressure sensor: the gauge reads 0, both pumps
+look failed and the flap control unit stops, while the pressure is there.
+
+The sim has no switch for its own anti-skid. So without ours a wheel locks in the module when the pedal goes beyond a
+limit (less above 80 kt than under it), and brakes half until the pedal is let go. The sim's own brake temperatures are
+not used while the module runs: `L:DO328_BRAKE_HEAT_1` to `_4` (left outer, left inner, right inner, right outer) and
+`L:DO328_BRAKE_TREND_1` to `_4`, the change in a minute that the HYDR page draws in magenta. `BRAKE_PROBE_FAIL_1` to
+`_4` say that a probe is dead. The standby pump's motor loads the electrics while it turns.
+
 The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
-`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read
-them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
-model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `NWS_BYPASS_FAIL`, `NWS_PWR_UP_FAIL`,
+`PROXI_LEV_FAIL`, `PROXI_LOCK_FAIL`, `PROXI_WOW_FAIL`, `PROXI_BYPASS_FAIL`, `PROXI_SYS_FAIL`, `WOW_1_INOP`,
+`WOW_2_INOP`, `WOW_WRONG`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read them through
+`avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The model's roll
+spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+
+Whether the aircraft stands is not the same for all. `systems/core/src/hydraulics/weight.rs` says what it is told by the
+two systems of switches at the wheels and the proximity switch unit. `FAIL_WOW_1` and `_2` leave a system at what it tells
+when it fails, `FAIL_PROXI_WOW` breaks one switch, and `FAIL_PSEU` kills the unit. The aircraft counts as standing only if
+both systems say so and no switch has failed. While `L:DO328_WOW_WRONG` is 1, that is not the truth:
+
+| What | When it is told to fly on the ground |
+|---|---|
+| Brakes, steering | with the anti-skid on the pedals do nothing, and the nose wheel does not steer |
+| Cabin | the controller holds the schedule of the flight, so on a high field some pressure stays until CAB DUMP |
+| Take-off configuration, stall tests, messages and menus for the ground | not there |
+| Ground proximity and traffic warning, guidance | they keep the truth, as no manual shows what they would do |
+
+While either system tells the ground in flight, the module puts the gear lever back to DN, until ten seconds after
+DN LCK REL (`L:DO328_GEAR_LOCK_RELEASE`). A dead unit also takes the gear's normal way, its lamps and horn, the priority
+valve's AUTO and all its other messages. Estimates: that a dead unit tells the air, that it stops the normal way for sure
+(the handbook says that it may), that one failed switch counts for more than the brakes, and the ten seconds.
 
 The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
 (1 pulled up: it charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 stowed, 1 left, 2 right; each click is a
@@ -337,6 +485,21 @@ stroke). The cover closes only over a stowed lever and a selector that is pushed
 `L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. The gust lock, `L:DO328_GUST_LOCK`, is in
 `systems/sim/src/gust_lock.rs`: it holds the sim's ailerons in the middle and its elevators down once the crew has
 brought them there, and the throttles at flight idle or below.
+
+`systems/sim/src/controls.rs` stands between the pilot's stick and the sim, but sets nothing while all is well. A jam
+(`JAM_AILERON`, `JAM_ELEVATOR`, `JAM_RUDDER`) holds `AILERON POSITION`, `ELEVATOR POSITION` or `RUDDER POSITION` where it
+stood. As the real aircraft has no handle for it, the disconnect unit of ailerons and elevators opens when the stick is
+held far from there for a second: `L:DO328_AIL_DISCONNECT`, `L:DO328_ELEV_DISCONNECT`. While the module holds a control,
+the sim's variable does not show the stick, so `systems/sim/src/stick.rs` hears the stick's own key events. Then the sim's control stands in
+the middle between the free surface and the stuck one, as the sim has one place for both. The model shows both at that
+place too; the FLIGHT CONTROL page reads each one, percent of the way up, in `L:DO328_AIL_UP_LH`, `_RH`, `ELEV_UP_LH` and
+`_RH`. The unit closes when the failure is gone and the aircraft stands. A roll spoiler that runs out or is stuck
+(`SPOILER_RUN_LH`, `SPOILER_JAM_LH`, `_RH`) moves the ailerons' place by an estimated part of its roll.
+
+The cockpit's trim switches move the sim's trims themselves. `trims.rs` puts one back whose normal motor has failed,
+unless its standby switches have taken over. It halves or doubles a movement of the elevator's trim for `TRIM_SPEED`, and
+halves it for `TRIM_ELEV_ASYM`, whose tabs are `L:DO328_TRIM_TAB_LH` and `_RH`. The messages read `L:DO328_TRIM_ASYM`,
+`TRIM_FAST`, `TRIM_SLOW` and `PUSHER_DISARMED`.
 
 ### The engines and propellers
 
@@ -353,9 +516,18 @@ something else, and again after a second if nothing came of it (`systems/sim/src
 | Fuel on, once the engine has lit, and off | `TURB ENG CONDITION LEVER POSITION`, written; the sim takes no notice of `CONDITION_LEVER_1_SET`. The fuel valve is not touched |
 | Feather and back | `TOGGLE_FEATHER_SWITCH_1` |
 | NH, only while it is not what the sim's linear law gives | `TURB ENG COMMANDED N1 OVERRIDE ACTIVE` and `TURB ENG COMMANDED N1` |
-| Blade angle, only for the pitch lock, the overspeed governor and the guard against low pitch in flight | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
+| Blade angle, only for the pitch lock, the overspeed governor, the guard against low pitch in flight and the failures of these | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
 | Both propellers at one speed | `TOGGLE_PROP_SYNC` |
 | Power lever, only in the air below flight idle, where its latch stops it | `GENERAL ENG THROTTLE LEVER POSITION` |
+
+The two engines read a little differently, as real ones do: `gauges.rs` takes a small fixed amount from the left one's
+torque, NH, ITT, oil pressure and fuel flow and adds some to its oil temperature. Only the shown values differ, in
+`L:DO328_ENG_TORQUE_LH`, `_NH_`, `_ITT_`, `_OIL_HEAT_`, `_OIL_PRESS_` and `L:DO328_FUEL_BURN_LH_PPH` and `_KGH`. So
+everything that shows one of them, or warns by it, has to read these and not the sim's; `avionics/test/supply.test.ts`
+holds the screens to that. Thrust, the engine control and autofeather use the true values, and NP is equal.
+
+With a start selector at VENT the start button turns the engine only while it is held: `release` in the button's row of
+`data/cockpit-controls.json`.
 
 While `L:DO328_SYSTEMS_STEPS` is 0 the condition levers, the feather and fire buttons and the start selectors in
 `data/cockpit-controls.json` send the sim's events themselves, so the engines start without the module too. A condition
@@ -404,9 +576,13 @@ What other systems get and give:
 |---|---|
 | `L:DO328_BLEED_LH_FLOW`, `_RH_FLOW`; `taken` in `systems/core/src/air/bleed.rs` | Air taken from each engine in kg/s, for engine control. One pack takes 0.17 in the economy mode. |
 | `speed` in the inputs of `systems/core/src/air.rs` and `systems/core/src/ice.rs` | Percent of each gas generator's speed. `bleed::ports` makes pressure and heat of both bleed ports from it, until engine control gives them. |
-| `apu_speed` | The sim's auxiliary power unit, until ours is there. |
+| `apu_ready` in the inputs of `systems/core/src/air.rs`, `apu_taken` in `systems/core/src/air/bleed.rs` | Our auxiliary power unit can give air, and how much is taken from it in kg/s. |
 | `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
-| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen. |
+| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen, and NO VALID LAND ELEV goes. After a loss of power the window shows them again. |
+
+A pilot breathes from the bottle while MIC / MASK on his audio panel stands at MASK (`L:DO328_MIC_MASK_L` and `_R` at 0).
+That is an estimate: the cockpit has no masks to put on, and no separation valve between the crew's oxygen and the
+passengers' either.
 
 `systems/sim/src/air/results.rs` lists every variable that they write. The screens read them through
 `avionics/src/kit/air.ts`; while the module does not run, they estimate from the switches as before.
@@ -433,7 +609,11 @@ open valve reaches it.
 | The core | Which pump has pressure and which valve is open, by switches, buses, breakers, engine speed and failures. |
 | `systems/sim/src/fuel.rs` | Tells the sim's pumps 3 and 4 (electric) and valves 1 to 5 (jet pumps, shut-off, crossfeed) with `FUELSYSTEM_PUMP_SET` and `FUELSYSTEM_VALVE_SET`, only when one is not as the core has it. Nothing else may switch them. The numbers are those of `flight_model.cfg`; `tests/systems_test.py` compares them. |
 
-Only refuelling on the ground writes into the sim's tanks. The panel under the wing is not in the 3D model yet; its
+Three things write into the sim's tanks: refuelling on the ground, a leak (`FUEL_LEAK_WING_LH`, `FUEL_LEAK_ENG_LH` and
+the right ones of `faults.rs`), and once a second what the auxiliary power unit has burnt, out of the feeder that feeds
+it. A leak in a nacelle ends with the shut-off valve, one in a wing goes on. While the low level sensors of a side have
+failed and its feeder tank is low, `L:DO328_FUEL_VMO_LOW` is 1: the overspeed clacker then starts at 225 KIAS or
+Mach 0.49. The panel under the wing is not in the 3D model yet; its
 switches are the variables `L:DO328_REFUEL_MASTER`, `L:DO328_REFUEL_TRUCK` (a truck is coupled), `L:DO328_REFUEL_VALVE_LH`
 and `_RH` (1 refuel, 2 defuel) and `L:DO328_REFUEL_TRANSFER` (1 to the left wing, 2 to the right one). The amount is set
 with the cockpit's REFUEL QTY switch.
@@ -447,6 +627,42 @@ Seen in the sim (1.9.37.0): the pumps and valves obey the two events, the electr
 the start, and an engine without fuel pressure goes out. Not tried yet: whether fuel runs from tank to tank as fast as the
 lines say.
 
+### The fire panel
+
+`systems/core/src/fire.rs` runs it for both engines and the auxiliary power unit. The sim lets nobody light its engine
+fire from outside, so ours comes from `L:DO328_FAIL_FIRE_ENG_LH` and `_RH`; a fire that the sim lights itself starts ours
+as well, and is put out in the sim when ours is.
+
+| What | Where |
+|---|---|
+| Switches | `L:DO328_FIRE_LH`, `_RH`, `_APU` (1 is out), `L:DO328_FIRE_BOTTLE_1_LH` and so on (set to 1, the module takes them back), `L:DO328_FIRE_TEST_LH` and so on (0 FAIL AGN, 1 OFF, 2 FIRE SQUIB). |
+| Buttons | Out, a button arms the extinguishers, shuts the fuel, the bleed air and the generator off and feathers the propeller. Back in, the fuel stays shut until the condition lever has been at FUEL OFF, and generator and bleed air stay off until their own buttons are pressed. |
+| Extinguishers | Two for each engine, one for the unit. Most fires end with the first, some with the second, a few go on; with fuel still flowing none ends. The shares are estimates. |
+| Loops | One break in a loop still finds a fire, and only the test shows it. A short circuit lights LOOP FAIL by itself and finds no fire. |
+| Breakers | C17, C21 and C19 for the loops, C18, C22 and C20 for the extinguishers. |
+| Results | `L:DO328_FIRE_ALARM_LH` and so on for the red words and the bell, `L:DO328_ENG_FIRE_LH` and `_RH` while it burns, and the words of the buttons by the names of their lamps. |
+| Failures | `FIRE_ENG_LH`, `FIRE_SHORT_LH`, `FIRE_OPEN_LH`, the same for `_RH`, `APU_FIRE`, `FIRE_SHORT_APU`, `FIRE_OPEN_APU`, `BOTTLE_LH_1`, `_LH_2`, `_RH_1`, `_RH_2` and `BOTTLE_APU`. A repair fills the extinguishers again. |
+
+### The auxiliary power unit
+
+Our core runs it (`systems/core/src/apu.rs`), and the sim's own unit, `[AUXILIARY POWER UNIT]` in `systems.cfg`, only
+follows it: for its sound, and for whatever else asks the sim. Nothing of ours reads the sim's unit but to see whether
+it follows.
+
+| What | Where |
+|---|---|
+| Switches | `L:DO328_APU_MASTER` (1 on), `_APU_START_PRESSED` and `_APU_STOP_PRESSED` (set to 1, the module takes them back), `_ELEC_GEN_APU` (1 is OFF), `_AIR_BLEED_APU` (1 on), `_FIRE_APU`, `_FIRE_BOTTLE_APU`. |
+| Control | It needs bus 2 with breaker Y2, fuel pressure from the right electric pump and an altitude within its limits. It starts, watches speed, heat, oil and the time of the start, and shuts the unit down by itself. MASTER off and on again clears that. |
+| Electricity | Its starter/generator starts it from main bus 2. With GEN APU in, it feeds a main bus that no engine generator feeds, the right one first, and closes the tie when neither has one. Ground power and the engines' generators go before it. |
+| Air | With BLEED APU in and the unit up to speed it fills the right duct, when the right engine does not; the left one gets it through the crossbleed valve. |
+| Fuel | Out of the right side, through a shut-off valve of its own. |
+| Results | `systems/sim/src/apu.rs` lists them: `L:DO328_APU_STATE` is 0 off, 1 starts, 2 runs, 3 runs down. |
+| Failures | `APU_OIL`, `APU_OVERSPEED`, `APU_HOT_START`, `APU_NO_LIGHT`, `APU_FIRE`, `FUEL_SOV_APU`, `GEN_APU`, `GEN_APU_HOT`, `BLEED_SOV_APU`, `BLEED_LEAK_APU`. |
+
+While its generator is on a bus, the module closes line 40 of `systems.cfg`, which joins a third generator to the bus of
+the sim's small electrical system. No manual that we have tells the times of a normal start, the heat at idle, the fuel
+flow or which generator goes first: these are estimates, marked in the code. Nobody has tried any of this in the sim yet.
+
 ## The screens
 
 The fourteen glasses of the cockpit are pages that the sim's JavaScript engine draws. `avionics/` holds them:
@@ -454,9 +670,10 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts`, `planned.ts`, `facilities.ts`, `geo.ts` and `flown.ts` (the flight plan, see below), `hydraulics.ts` (what the hydraulics tell), `health.ts` (which avionics unit works), `apart.ts` (when two units disagree), `limiter.ts` (the rudder limiter), `cross.ts` (the X over what has no data), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
+| `avionics/tools/framework.mjs` | Cuts out of Microsoft's framework what the flight management unit needs, see below. `avionics/tools/framework_licence.txt` is its licence, which the build writes at the head of `fms.js`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
 | `avionics/test/` | The tests, for Node's test runner. `avionics/test/fake.ts` is a canvas that only writes down what it is told. |
 
@@ -464,7 +681,176 @@ A screen has two halves. `step` turns the sim's values into a plain picture, and
 picture on a canvas. So the first is tested without a sim or a browser. `sim.ts` alone knows the sim: it reads the
 values a screen lists in `sources`, calls `step` and `draw`, sends what `step` asks for, dims the picture by the
 cockpit's knob and leaves the glass dark without supply. A variable that our systems write may name others that are read
-while they do not run.
+while they do not run. Supplies and failures are many and seldom change, so `sim.ts` reads them twice a second.
+
+**The avionics units** behind the screens can be gone. `kit/health.ts` names them, with the bus, the breaker and the
+failure of each: air data computers, attitude units, radio altimeters, the channels of the data acquisition units, the
+symbol generators and warning computers in the two avionics computers, display controllers, radios. The sim has one set
+of values, so `pfd/sensed.ts` and `mfd/sensed.ts` give each side those of the units that its reversion knobs choose,
+with what is gone taken away. Only the screens know these failures, but for those of the radios; the autopilot and the
+stick shaker do not.
+
+| What is gone | What shows it |
+|---|---|
+| An air data computer | Red X on the tapes of its side, dashes for SAT and TAS on its MFD. |
+| An attitude unit | ATT FAIL and HDG FAIL on the screens of its side; radio unit pages use the first one. |
+| A symbol generator or its avionics computer | A red X over the whole of its screens, the EICAS screen too for the first. |
+| A channel of a data acquisition unit | Amber dashes for its engine until the DAU knob takes the other channel; both units: no messages, trims, flaps or cabin, and an amber X on the MFD's system pages (estimate). |
+| The warning computer in use | An amber X in the message window. |
+| A radio | Dashes for its frequencies, and its keys and knobs do nothing. |
+| A radio management unit | It is dark and its keys are dead; the 1/2 key of the other one tunes its radios. |
+| Both display controllers | Dashes for all that is chosen there; the EICAS menu keeps its last choices. |
+
+**The comparison monitor**: `L:DO328_FAIL_ADC_WRONG_1` and its like let a unit answer wrongly, by an offset a little
+beyond the limit of the manual (`kit/apart.ts`, the offsets are estimates). Both PFDs then flash and hold ATT, HDG, IAS,
+ALT, LOC, GS, RA or ENG in amber (`Comparison` in `pfd/sensed.ts`). On the EICAS screen channel B of a data acquisition
+unit is channel A until `L:DO328_FAIL_DAU_DIFF_...` adds to it: an amber ? at the value and a MISCMP line
+(`eicas/monitor.ts`; the limits of ITT and fuel are estimates). With `L:DO328_FAIL_FWC_DIFF` the engine screen's window
+lacks the cautions while FWC2 MSG on the right MFD still lists them, and both PFDs show FWC, from `L:DO328_FWC_APART`.
+Which of the two computers has lost them, and where the word stands, are estimates.
+
+**The air temperature** comes from a double probe, one sensor for each air data computer. `L:DO328_FAIL_TAT_PROBE_1` or
+`_2` takes the temperature, the true airspeed and the Mach number from the pilot who reads that computer; with both gone
+the oxygen's quantity and the automatic torque go too.
+
+**The messages** of the EICAS screen are tables in `eicas/cautions.ts`, `advisories.ts` and `messages_*.ts`.
+`eicas/holds.ts` has the manual's tables of what keeps a message away while an engine stands or a bus is dead, so that a
+dead bus makes one line. Lines added there without a page are marked as estimates. Radio unit 2 opens its engine page by
+itself when the EICAS screen has lost its picture or its data (`dark` in `small/rmu_watch.ts`).
+
+**The screens talk to each other** by variables of ours:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_PAGE_CALL` | From the EICAS screen: a warning was answered with the master button, or the APU starts or stops. The key SYSTEM of both MFDs gets a frame in the warning's colour and opens its page (`eicas/calls.ts`). |
+| `L:DO328_FWC2_1` to `_3` | From the EICAS screen: the 12 highest messages, for FWC2 MSG on the right MFD (`mfd/second.ts`). |
+| `L:DO328_INHIBIT_CANCEL` | From an MFD: stopped engines and dead buses keep no message away. |
+| `L:DO328_SYSTEM_MAINT` | From an MFD: a line on SYS MAINT that nobody has looked at (`mfd/sys_maint.ts`). |
+
+Each MFD records by itself when an engine value turns red, and shows the last event with EXCEED on the ground
+(`mfd/exceed.ts`). The APU page (`mfd/sys_apu.ts`) has no picture in the manual: its look is an estimate.
+
+**The flight plan** of the maps is that of the flight management unit, when it has one, else the sim's. For the sim's
+`kit/route.ts` asks every five
+seconds, first for the route of the 2024 sim's flight bag (`GET_EFB_ROUTE` of `JS_LISTENER_PLANNEDROUTE`), and when that
+gives nothing the older `GET_FLIGHTPLAN`. The first one has names only, so `kit/planned.ts` works out the places of its
+procedures, airways and approach from the sim's navigation data (`kit/facilities.ts`). Whatever goes wrong there leaves
+the map without legs, and nothing else. Two variables a screen say which source answered:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_ROUTE_SOURCE_MFD_1`, `_MFD_2`, `_FMS_1` | 1 the flight bag's route, 2 the older call, 3 the flight management unit, 0 none. The unit itself shows 2 or 0: it takes the flight bag's route by its own way. |
+| `L:DO328_ROUTE_PLACES_MFD_1`, `_MFD_2`, `_FMS_1` | How many places the plan has. |
+
+The page's console has the same in a line, `DO328 MFD_1 flight plan: GET_EFB_ROUTE, 12 places`, when it changes. The
+legs are magenta on the arc, the compass rose and the north-up plan. The manual has none on the rose: that is our wish.
+When neither the unit nor the sim's GPS flies the route, the maps take the leg nearest to the aircraft as the active one
+(`nearest` in `kit/route.ts`).
+
+**The flight management unit** holds a plan of its own and lets the pilot enter and change it (`avionics/src/small/`):
+
+| File | What it does |
+|---|---|
+| `avionics/src/small/fms.ts`, `avionics/src/small/fms_pad.ts`, `avionics/src/small/fms_page.ts`, `avionics/src/small/fms_draw.ts` | The keys, the scratch pad with its stack of messages, what a page is, and how it is drawn. |
+| `avionics/src/small/fms_plan_page.ts`, `avionics/src/small/fms_choose.ts`, `avionics/src/small/fms_pages.ts`, `avionics/src/small/fms_more.ts` | The pages: the plan; the lists, review and `ACTIVATE` of departure, arrival and approach; progress; all others. |
+| `avionics/src/small/fms_brain.ts` | Owns the plan: takes entries and routes, decides whose plan counts, follows the legs. It goes on while the unit's screen is dark. |
+| `avionics/src/small/fms_base.ts` | What a plan, a leg and the navigation data are, and the words of refusal. |
+| `avionics/src/small/fms_route.ts` | Every change of a plan: insert, delete, gaps, procedures, alternate. Pure functions. |
+| `avionics/src/small/fms_entry.ts` | The forms of an entry (`FRI`, `Z55.SPR`, `FRI/090/10`, `FRI/360/WIL/270`, `N4630.0E00700.0`, `120/7000A`) and what they mean. |
+| `avionics/src/small/fms_procs.ts` | The runways and procedures of an airport and their legs. |
+| `avionics/src/small/fms_tablet.ts`, `avionics/src/small/fms_load.ts` | The route of the sim's tablet: asking for it, and turning it into a plan and back. |
+| `avionics/src/small/fms_steer.ts`, `avionics/src/small/fms_send.ts`, `avionics/src/small/fms_plan.ts` | Where the aircraft is on the plan, what goes to the other screens, and the figures of the pages. |
+| `avionics/src/small/fms_perf.ts`, `avionics/src/small/fms_perf_pages.ts`, `avionics/src/kit/airspeed.ts` | Speeds, times, fuel and the top of the descent, the pages `PERF INIT` and `PERF DATA`, and the sums between indicated, true and Mach speed. |
+| `avionics/src/small/fms_stored.ts`, `avionics/src/small/fms_offset.ts` | Plans that are kept between flights with their pages, and flying beside the plan. |
+| `avionics/src/small/fms_hold.ts`, `avionics/src/kit/holds.ts` | Holding patterns: their page and the way out of them, and the racetrack that the map draws. |
+| `avionics/src/small/fms_msfs.ts`, `avionics/src/small/fms_paper.ts` | The two worlds behind the brain: Microsoft's framework in the sim, a few made-up places for tests and pictures. |
+
+`avionics/src/small/fms_msfs.ts` alone uses **Microsoft's avionics framework**, the npm package `@microsoft/msfs-sdk` in the exact version
+of `avionics/package.json`; its source is https://github.com/microsoft/msfs-avionics-mirror. Its flight planner holds
+the legs and its facility loader reads the navigation data. The licence (MIT with an addendum) allows its use in
+Microsoft Flight Simulator only. The package is not in git: `npm ci` fetches it for the build. `avionics/tools/framework.mjs`
+keeps the parts that are needed, and they go into `fms.js` alone. Left out is the calculator of flown paths, which the
+guidance of issue 16 may want. For another version: change the number, build, and let `avionics/test/fms_page.test.ts`
+run, which works the built page in a made-up sim.
+
+**Two plans** can be there at once, the unit's and the one that the sim's GPS flies. Which one counts:
+
+| The unit has | The list of places | The active leg, distances and needles |
+|---|---|---|
+| no plan (fewer than two places) | the sim's | the sim's GPS, or else the nearest leg |
+| the sim's route, its places unchanged, and the sim's GPS flies to one of them | the unit's | the sim's GPS; the unit goes along with it |
+| any other plan: entered, changed, or not known to the sim's GPS | the unit's | the unit's own |
+
+A route comes into the unit in three ways. The one planned in the tablet is looked at every five seconds and taken
+while the pilot has entered nothing. One that the pilot sends from the tablet to the avionics always replaces the plan.
+A plan that only the sim's GPS knows is taken place by place. In the air a route from outside starts at the leg nearest
+to the aircraft. In the other direction the tablet gets the unit's plan when its pilot asks for it. An entry that
+changes the active leg in the air waits for a yes.
+
+**In the third case the sim's autopilot does not follow the unit.** In `NAV` on the FMS it goes on along the sim's own
+route, or nowhere, while maps and needles show the unit's plan. That stays so until our guidance flies the plan (issue
+16).
+
+**Performance** works by the pilot's speeds and fuel flow, the second of the real unit's three ways. After `PERF INIT`,
+where only the cruise altitude has to be typed, times and fuel come from the table of trips in volume 1 of the
+operating manual (`avionics/test/fms_perf.test.ts` flies that table: fuel within 1 percent, time within 3). Before it,
+and in the mode `CURRENT GS/FF`, they come from the speed and the fuel flow of the moment. `SPD CMD` on the first page of
+the plan shows what the unit asks for in each part of the flight, or `SPD INTV` with a speed that was typed over it.
+Nothing flies these speeds yet (issue 16). The approach speeds with flaps, step climbs, the way to the alternate and the
+real unit's learned table are missing.
+
+**Stored plans** are kept by the simulator's own store for scripts, whose calls come with `/JS/dataStorage.js`; the page
+of the unit loads it. A closed plan can be saved on the ground under a name of 6 to 10 letters, without procedures and
+limits, and recalled from `FPL LIST` and `FPL SEL`, also the other way round. Where several places have the name that was
+typed, `WAYPOINT SELECT` shows the three nearest. `PROGRESS` 3 takes an offset such as `R5`; the needle then leads beside
+the plan, until one of the rules in `fms_offset.ts` ends it.
+
+**Holding patterns** begin with `HOLD` on the page PATTERNS and the line key of a place. The unit then leads: at that
+place the plan stops, and the inbound course and the miles stay until EXIT is chosen. The way round and the way in are
+the pilot's to fly, by the heading; the map shows the racetrack.
+
+The other screens read the plan as plain numbers, with names packed into them by `pack` in `kit/flown.ts`:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_FMS_PLAN` | Counts up with each change of the list, 0 without a plan. |
+| `L:DO328_FMS_LEADS` | 1 in the third case above: the values below stand for those of the sim's GPS. |
+| `L:DO328_FMS_COUNT`, `L:DO328_FMS_ACTIVE` | How many places are told, 16 at most, and which is flown to. The first one is behind the aircraft. |
+| `L:DO328_FMS_NAME_n`, `_LAT_n`, `_LON_n`, `_FEET_n`, `_LIMIT_n`, `_GAP_n`, `_HOLD_n` | Place n from 0: name, degrees, height and its kind (1 at, 2 above, 3 below), 1 when no leg leads there; tenths of a mile times 1000 plus the true course of a holding pattern, negative for left turns. |
+| `L:DO328_FMS_TOC`, `_TOD` | Miles along the plan to the end of the climb and the start of the descent, 0 for none; the maps mark both. |
+| `L:DO328_FMS_NEXT`, `_PREV`, `_NEXT_LAT`, `_NEXT_LON`, `_NEXT_FEET` | The active place and the one before it. |
+| `L:DO328_FMS_DIST`, `_ETE`, `_DTK`, `_BRG`, `_XTK`, `_CDI` | Miles, seconds, magnetic track and bearing, miles to the right of the leg, needle from -127 to 127. |
+| `L:DO328_FMS_CURSOR`, `_CURSOR_LAT`, `_CURSOR_LON` | From a display: the key `XFER` counts up and gives the place under the cursor, which the unit writes into its scratch pad (that it goes there is an estimate). |
+| `L:DO328_LAMP_FMS1_MSG`, `L:DO328_LAMP_FMS1_OFFSET` | The lamps `MSG`, a message waits in the scratch pad, and `OFFSET`. |
+
+The needle's full scale (2, 1 and 0.3 miles), the lead of a turn, the names of the pilot's own places, the page of a
+gap, of the alternate and of the choice of procedures are estimates, marked in the code. Nobody has tried the unit in
+the sim yet.
+
+**The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
+say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, as those of
+the avionics are:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_FAIL_RUDDER_LIMIT_STUCK` | The limiter stays as it is: amber words below 155 or above 160 knots. |
+| `L:DO328_FAIL_RUDDER_LIMIT` | It stops halfway: RUDDER LIMIT FAIL. |
+| `L:DO328_FAIL_DOOR_SWITCH` | The switch of a door is broken: DOOR SWITCH FAIL, once airborne. |
+
+**The reference data** chosen on the EICAS menu (`eicas/refs.ts`) goes to the other screens by variables, beside the
+speeds (`L:DO328_V1` and so on). The flight displays colour their speed bugs by them:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_REF_RATING` | The part of the flight: 0 none, 1 take-off, 2 climb, 3 cruise, 4 landing, 5 single engine. |
+| `L:DO328_REF_FLAPS` | The flaps chosen for the take-off or the landing in degrees, else 0. |
+| `L:DO328_REF_TORQUE` | The torque it asks for in percent, 0 for none. |
+
+**The radio management units** both show NAV 1, ADF 1 and heading 1 on their navigation page, as the manual has it. What
+one of them watches on any page stands in `small/rmu_watch.ts`: the engine colours and cautions, and whether the EICAS
+is dark, for then unit 2 shows the engines by itself. How each shows the traffic is for the map of its own side:
+`L:DO328_TCAS_VIEW_1` and `_2` (0 normal, 1 above, 2 below), `L:DO328_TCAS_ABSOLUTE_1` and `_2` (1 for flight levels).
+No map reads them yet.
 
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
@@ -492,23 +878,31 @@ paint on a canvas does not count, so `kit/sim.ts` changes a style after each pic
 ## The tablet
 
 The app "Do 328 systems" shows on the sim's own tablet (EFB) what the systems do. It works nothing out itself: every
-state and number is a variable that `systems/sim/` writes. Only the page for the ground shows states of the simulator's
-own (`GIVEN` in `ground.ts`).
+state and number is a variable that `systems/sim/` writes. Only the pages for the ground, the load and the runway show
+states of the simulator's own (`GIVEN` in `ground.ts`, `LOADED` in `load.ts`, `AROUND` in `runway.ts`). The load sheet changes the simulator's stations and
+tanks at once, and only while the aircraft is parked. The simulator's own tablet page of the weights is known not to
+follow such a change ([its forum](https://devsupport.flightsimulator.com/t/17939)).
+
+**The page Runway** says what speeds a take-off or a landing has and how much runway it needs. Its sums are in
+`tablet/src/runway.ts`, the torque in `avionics/src/kit/torque.ts`, which the torque bug of the engine screen uses too.
+The landing is read off the charts of the operating manual. For the take-off no chart was found: the sum is fitted to the
+one known distance and to the manual's example of an airport table, which it gives back within 2.5 %. The speeds between
+the few known ones are estimates, and so is that VREF of flaps 20 is 8 kt over that of flaps 32.
 
 | Path | What it holds |
 |---|---|
 | `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
 | `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
 | `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `letters.ts` (what fits into a box), `breakers.ts` (the breakers, and what has power), `sides.ts` (left and right as in a mirror), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
-| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `aircraft.ts` is the choice between clean and dirty. |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `load.ts` with its picture `load_picture.ts` is the load sheet, `brief.ts` with `src/simbrief.ts` its load from SimBrief, `runway.ts` with `src/runway.ts` works out take-off and landing, `failures.ts` with its list `failure_list.ts` breaks and repairs parts, `aircraft.ts` is the choice between clean and dirty. |
 | `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
-| `tablet/test/` | The tests. `stands.ts` has made-up stands for the page about the ground, `scenes.json` made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
+| `tablet/test/` | The tests. `stands.ts` has made-up stands for the page about the ground, `answers.ts` a made-up answer of SimBrief, `scenes.json` made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
 
 **A new page** is a schematic as data: parts with their place on a grid, wires with their corners, and for each the
 variables that tell its state. Write it as `tablet/src/pages/fuel.ts` does and give it to its page in
 `tablet/src/pages/index.ts` as `scheme`. The tests then check it for wires without an end, boxes that cover each other,
 words that do not fit, and variables that the module does not write. What the page needs and the module does not write
-yet goes into that system's `results.rs` in `systems/sim/src/`: the app must not work it out.
+yet goes into that system's `results.rs` in `systems/sim/src/`: the app must not work out what a system does.
 
 **States** have a colour, a sign and a word each: live, ready, dead, fault. Each page has its own words for the first
 three (`words`). In fuel, oil and air (`flows`) a line is live only when something moves through it. What has no
@@ -539,23 +933,26 @@ The app keeps to the
 [public contract](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/electronic-flight-bag-api/) of
 the tablet's app class and uses the two globals that the tablet has; it brings no library along.
 
-**The tablet in the cockpit** is not there yet; until then the app is in the tablet's window. By the
+**The tablet in the cockpit** is the simulator's own, the 8.3 inch one, on a holder at the captain's side wall. By the
 [documentation](https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/cockpit/adding-an-efb/)
-it takes a support and a node in the 3D model, and the sim's own tablet attached to the node:
+it hangs on a node. Three files share its place, `TABLET` in `tools/blender/cockpit/places.py`:
 
-1. A support and a node `ATTACH_POINT_EFB` in a new file in `tools/blender/cockpit/`, listed in its `build.py`. A free
-   place, by the places of the other parts and not yet looked at in a picture: the captain's window belt between the lamp
-   box (y -2.025) and the headset hook (y -2.462), with the middle of the glass near (-0.80, -2.28, 0.07) in the axes of
-   `places.py`, turned towards the eye at (-0.455, -2.480, 0.300). That is some 0.46 m from the eye. The glass of 10.9
-   inches is about 0.25 m by 0.18 m with its frame (estimate). The hatch below it (its upper edge is at z -0.056) and the
-   wheel at full deflection have to stay free.
-2. A section more in `attached()` of `tools/model/modular.py`:
-   `attachment = "SimAttachments\Instruments\Asobo_Tablet_Generic\model\TABLET_Generic_10_9.xml"`,
-   `attach_to_node = "ATTACH_POINT_EFB"`, `attach_to_model = "interior"`, `attach_to_model_minsize = 1`, and an `alias`.
-   There is a smaller `TABLET_Generic_8_3.xml`.
-3. The behaviour templates `ASOBO_IT_EFB_Visibility_Template` for the support and `..._Toggle_Template` for a place to
-   click that shows and hides it, through `data/model-behaviours.json`.
-4. A row in `CAMERAS` of `tools/package_cameras.py`, of the kind `PANEL`. The sim has no view of its own for the tablet.
+- `tools/blender/cockpit/tablet.py` builds the holder. It is 5 cm from the wheel at any travel and 3 cm from what else
+  is there. The tablet stands upright, about 140 by 198 mm.
+- `tools/model/tablet.py` puts the node `ATTACH_POINT_EFB` into the base model and the section into
+  `attached_objects.cfg`. `TURN` and `MOVE` there change its place; run `python tools/model/modular.py` after that. No
+  new model is needed. The library's folder is `Asobo_Tablet_Generic_8_3`, not `Asobo_Tablet_Generic` as the page has
+  it. A name that the simulator does not know makes it leave out the whole aircraft, though the build says "0 failed":
+  search the console for "SimAttachment".
+- `CTL_TABLET`, the button on the tab above the glass, puts the tablet away and brings it back. It turns the
+  simulator's own variable over, the one its templates for the tablet use.
+
+A click on the rubber boot at the foot of a control column puts that column with its wheel out of sight, or back, so
+that it does not cover the screens: `L:DO328_YOKE_HIDDEN_L` and `_R`. The rows `hidden` in `data/model-behaviours.json`
+say which nodes go.
+
+The view "Tablet" looks at it (`tools/package_cameras.py`). In the simulator the tablet is
+there and its pages work by touch. The place and the button are new since and have not been tried there yet.
 
 ## Numbers of the real aircraft
 
@@ -697,8 +1094,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   closed shapes that are inside out (`tools/blender/look.py`); open sheets it cannot judge.
 - **One model per part.** The sim picks a level of detail by its number of vertices, so a heavy aircraft in one file
   would show its best level only when it fills the screen. Each part (body, wing, tail, nacelle, propeller, gear,
-  cockpit, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
-  `attached_objects.cfg` hangs them on an empty base model.
+  cockpit, seats, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
+  `attached_objects.cfg` hangs them on an empty base model. The seats are apart from the cockpit's room only because
+  one file may hold 250,000 vertices; both share the room's picture of baked shade.
 - **Levels of detail.** `levels.py` leaves out small objects and decals and thins the rest; `far.py` makes the last
   level, a few smooth lumps of at most 100 triangles. `modular.py` works out from the vertices at which height on
   screen a level may show.
@@ -707,8 +1105,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   to pressed in the second. **Tyres** stay still and their texture slides.
 - **Drawn on the finished scene.** Livery, lettering, the panes' vertex colours and the baked shade of gear and cockpit
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
-  coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the
-  build runs for those that are missing or older than its scripts.
+  coordinates, in the nearest level only; `textures/bake.py` keeps its pieces apart and evens out where they
+  meet. All other pictures come from `tools/blender/textures/make.py`, which the build runs for those that are missing or
+  older than its scripts.
 - **What hands touch.** Yokes, columns, tiller, pedals, levers, the lever drum, the hand pump's cover and the belts'
   buckles share one picture `TOUCHED`, on which each of their faces has a place of its own. `textures/touched.py` lays it
   out and bakes edges and corners, `touched_look.py` paints wear, grease and dirt where they belong. Its grain is drawn
@@ -726,6 +1125,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   a node `<NODE>_WORN` in the three nearest levels, farther off on large parts only. `L:DO328_DIRT` says how much of
   it shows: 0 clean, 1 dirty (`dirt` in `data/model-behaviours.json`). The pictures have 4096 pixels a side, about
   4 mm each. `livery.py --fine` draws the colour in 8192 for computers with much video memory.
+- **The registration is the sim's.** On each side of the rear body lies an empty piece (`marks.py`) of the material
+  `DECAL_REGISTRATION`, on which the sim writes the registration that its user has chosen. No livery has marks painted
+  in. The exact place and size are an estimate.
 - **Few materials.** Every material costs the sim time, and the documentation allows 65 for the whole interior. `JOINED`
   and `JOINED_INSIDE` in `looks.py` list those that are painted as another of nearly the same colour. Inside, a material
   that covers little of a part has no baked shade, so that it is one with that of the panels and the cabin.
@@ -748,12 +1150,25 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   place to potentiometers 1 to 13. Lettering glows by our own variable of the knob; the light that it throws hangs on
   the potentiometer. The lamps on the nose leg and in the steps move, so the part brings their `lightdef` in a
   `systems.cfg` of its own, with the node it hangs on: `part_lights` in `data/model-behaviours.json`. Potentiometers 14
-  and 15 put them out while the gear is up or the door is shut.
+  to 16 put them out while the gear is up or the door is shut. The two on the nose leg share the simulator's one taxi
+  circuit, but each asks for its own breaker's feed: `L:DO328_POWER_TAXI_LH` and `_RH`.
 - **Doors inside.** A click on the leaf of the cockpit's or the lavatory's door turns `L:DO328_DOOR_COCKPIT` or
   `L:DO328_DOOR_LAVATORY` over: `click` in the row of the animation.
 - **Checks.** `python tools/model/model_files.py <folder> [texture folder]` lists what does not agree between glTF,
   XML and textures. It knows the documentation, not the sim: `check` in the table and `CHECK` in `looks.py` mark what
   a person has to look at in the sim.
+
+### A livery
+
+1. Add a scheme to `SCHEMES` in `tools/blender/textures/design.py`: a function that gives the colour of each place on
+   the aircraft. A real operator's name or colours need the owner's yes in an issue first.
+2. Draw it on the saved scene:
+   `blender -b FILE.blend -P tools/blender/textures/livery.py -- --scheme house --out FOLDER`
+3. Pack it into the project: `python tools/model/pack_livery.py FOLDER house "House colours"`
+
+The livery stands in `liveries/swinir/<name>/` of the aircraft with its `livery.cfg`, its two colour pictures and three
+thumbnails, which are the aircraft's own until `FOLDER` has some of these names. All other pictures come from
+`common/texture/`. The simulator has not shown one yet.
 
 ## How the real shape is measured
 

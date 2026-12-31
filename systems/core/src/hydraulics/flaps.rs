@@ -10,7 +10,8 @@ const SPEED: f64 = 1.6;
 const PRESSURE: [f64; 2] = [2600.0, 1445.0];
 /// The pressure that lets them go out again after a low one has stopped them: QRH, PDF page 120.
 const AGAIN: f64 = 2900.0;
-/// Degrees between the two sides at which it locks them: PDF page 327.
+/// Degrees between the two sides at which it locks them: PDF page 327. The QRH, PDF page 121, has 3.5 for the message
+/// FLAP ASYM, which the lock brings here too.
 const APART: f64 = 3.0;
 /// Litres for a degree of one side, estimate.
 const LITRES: f64 = 0.0125;
@@ -36,25 +37,32 @@ pub struct Flaps {
     pub apart: bool,
     /// The control unit does not move them though the lever asks for it.
     pub failed: bool,
+    tripped: bool,
     waiting: f64,
     stopped: bool,
 }
 
 impl Flaps {
-    /// Moves them and gives the litres that this took.
-    pub fn step(&mut self, inputs: &Inputs, power: bool, psi: f64, faults: Faults, seconds: f64) -> f64 {
+    /// Moves them and gives the litres that this took. `felt` is the pressure that the control unit is told.
+    pub fn step(&mut self, inputs: &Inputs, power: bool, psi: [f64; 2], faults: Faults, seconds: f64) -> f64 {
+        let [psi, felt] = psi;
         let (before, goal) = (self.at, STOPS[inputs.flaps.min(3)]);
-        let (jammed, broken) = (faults.has(Fault::FlapJam), !power || faults.has(Fault::FlapControl));
+        let jammed = faults.has(Fault::FlapJam);
+        // a unit that has tripped can only be reset on the ground, by its button in the avionics rack: QRH, PDF page 120
+        // over the ground, for the wind alone gives an airspeed
+        let stands = inputs.on_ground && inputs.rolling < 1.0;
+        self.tripped = faults.has(Fault::FlapControl) || self.tripped && !stands;
+        let broken = !power || self.tripped;
         if (self.at[0] - self.at[1]).abs() > APART {
             self.apart = true;
         }
-        if self.apart && !jammed && inputs.on_ground && inputs.airspeed < 1.0 {
+        if self.apart && !jammed && stands {
             // the mechanics have set both alike and reset the unit
             (self.apart, self.at[1]) = (false, self.at[0]);
         }
         let ways = self.at.map(|at| goal - at);
         let out = if self.stopped { AGAIN } else { PRESSURE[0] };
-        let enough = |way: f64| way == 0.0 || psi >= if way > 0.0 { out } else { PRESSURE[1] };
+        let enough = |way: f64| way == 0.0 || felt >= if way > 0.0 { out } else { PRESSURE[1] };
         let weak = !ways.into_iter().all(enough);
         self.stopped = weak;
         self.waiting = if weak { self.waiting + seconds } else { 0.0 };
@@ -70,15 +78,22 @@ impl Flaps {
     }
 }
 
-/// Moves the roll spoilers after the ailerons, percent up of left and right. Without pressure the air pushes them down.
-/// Gives the litres that this took.
-pub fn spoil(at: &mut [f64; 2], ailerons: [f64; 2], psi: f64, seconds: f64) -> f64 {
+/// How far out a roll spoiler belongs, 0 to 1, at this percent of its aileron's way up.
+pub fn asked(up: f64) -> f64 {
+    ((up / 100.0 * AILERON[1] - AILERON[0]) / (AILERON[1] - AILERON[0])).clamp(0.0, 1.0)
+}
+
+/// Moves the roll spoilers after the ailerons, percent up of left and right. Without pressure the air pushes them down,
+/// one that has run out too: QRH, PDF page 113. Gives the litres that this took.
+pub fn spoil(at: &mut [f64; 2], ailerons: [f64; 2], psi: f64, faults: Faults, seconds: f64) -> f64 {
+    let runs = [Fault::SpoilerRuns1, Fault::SpoilerRuns2].map(|fault| faults.has(fault));
+    let jams = [Fault::SpoilerJam1, Fault::SpoilerJam2].map(|fault| faults.has(fault));
     let speed = SPOILER_SPEED.0 * (psi / SPOILER_SPEED.1).clamp(0.0, 1.0) * seconds;
     let mut litres = 0.0;
-    for (at, up) in at.iter_mut().zip(ailerons) {
-        let part = (up / 100.0 * AILERON[1] - AILERON[0]) / (AILERON[1] - AILERON[0]);
+    for (i, at) in at.iter_mut().enumerate().filter(|&(i, _)| !jams[i]) {
+        let part = if runs[i] { 1.0 } else { asked(ailerons[i]) };
         let before = *at;
-        *at = toward(*at, part.clamp(0.0, 1.0) * SPOILER, speed);
+        *at = toward(*at, part * SPOILER, speed);
         litres += (*at - before).abs() * SPOILER_SPEED.2;
         if psi < 200.0 {
             *at = toward(*at, 0.0, 30.0 * seconds); // degrees a second, estimate

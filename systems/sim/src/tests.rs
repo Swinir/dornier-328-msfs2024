@@ -32,6 +32,8 @@ impl Scene {
         ] {
             sim.given.extend((1..=2).map(|n| (format!("{name}:{n}"), value)));
         }
+        sim.given.extend((1..=2).map(|n| (format!("ENG ANTI ICE:{n}"), 0.0)));
+        sim.given.extend((1..=3).map(|n| (format!("PITOT HEAT SWITCH:{n}"), 1.0)));
         sim.given.extend((1..=6).map(|n| (format!("FUELSYSTEM TANK QUANTITY:{n}"), 28.0)));
         sim.given.extend((0..=2).map(|n| (format!("INTERACTIVE POINT OPEN:{n}"), 0.0)));
         sim.own.insert("DO328_FUEL_XFEED".into(), 1.0);
@@ -41,16 +43,29 @@ impl Scene {
             ("AIRSPEED MACH", 0.5),
             ("PRESSURE ALTITUDE", 25_000.0),
             ("AMBIENT PRESSURE", 376.0),
+            ("TOTAL AIR TEMPERATURE", -20.0),
             ("RADIO HEIGHT", 20_000.0),
             ("TOTAL WEIGHT", 13_000.0),
             ("G FORCE", 1.0),
             ("ELEVATOR TRIM PCT EX2", 50.0),
             ("BRAKE PARKING POSITION", 0.0),
+            ("BRAKE LEFT POSITION", 0.0),
+            ("BRAKE RIGHT POSITION", 0.0),
+            ("GROUND VELOCITY", 300.0),
+            ("AUTOPILOT MASTER", 0.0),
+            ("AILERON POSITION", 0.0),
+            ("ELEVATOR POSITION", 0.0),
+            ("RUDDER POSITION", 0.0),
+            ("ELEVATOR TRIM POSITION", 5.0),
+            ("AILERON TRIM PCT", 0.0),
+            ("RUDDER TRIM PCT", 0.0),
             ("YOKE Y POSITION", 0.0),
             ("APU ON FIRE DETECTED", 0.0),
             ("TRAILING EDGE FLAPS LEFT ANGLE", 0.0),
             ("TRAILING EDGE FLAPS RIGHT ANGLE", 0.0),
+            ("FLAPS HANDLE INDEX", 0.0),
             ("GEAR HANDLE POSITION", 0.0),
+            ("PRESSURIZATION DUMP SWITCH", 0.0),
             ("GEAR CENTER POSITION", 0.0),
             ("GEAR LEFT POSITION", 0.0),
             ("GEAR RIGHT POSITION", 0.0),
@@ -154,6 +169,20 @@ fn lit_words_and_lettering_live_on_their_buses_and_breakers() {
     assert_eq!(after(&mut sim, &[("BREAKER_C08", 1.0), ("BREAKER_A03", 1.0)]), [1.0, 1.0, 0.0]);
     assert_eq!(after(&mut sim, &[("BREAKER_C09", 1.0), ("BREAKER_D03", 1.0)]), [0.0, 1.0, 0.0]);
     assert_eq!(after(&mut sim, &[("FAIL_SHORT_BUS_2", 1.0)]), [0.0, 0.0, 0.0]);
+}
+
+#[test]
+fn each_taxi_lamp_has_a_breaker_of_its_own() {
+    let mut sim = cruise();
+    let mut running = Running::new(&mut sim);
+    let mut after = |sim: &mut vars::Fake, pulled: &[(&str, f64)]| {
+        sim.own.extend(pulled.iter().map(|&(name, value)| (format!("DO328_BREAKER_WALL_{name}"), value)));
+        (0..100).for_each(|_| running.update(sim, 0.05));
+        ["LH", "RH"].map(|side| sim.own[&format!("DO328_POWER_TAXI_{side}")])
+    };
+    assert_eq!(after(&mut sim, &[]), [1.0, 1.0]);
+    assert_eq!(after(&mut sim, &[("L_K2", 1.0)]), [0.0, 1.0]);
+    assert_eq!(after(&mut sim, &[("L_K2", 0.0), ("R_Q3", 1.0)]), [1.0, 0.0]);
 }
 
 #[test]

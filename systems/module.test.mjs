@@ -81,6 +81,21 @@ test("it holds the gear up while there is no pressure, and lets it be while ther
   assert.ok(given["GEAR LEFT POSITION"] > 0.99 && own.DO328_HYD_PSI > 2800);
 });
 
+test("a jammed control opens its disconnect unit when the stick's key event says a hard push", () => {
+  const { own, given, hearers, press, init, update, kill } = load({ "SIM ON GROUND": 0, "AMBIENT TEMPERATURE": 15,
+    "AILERON POSITION": 0, "ELEVATOR POSITION": 0, "RUDDER POSITION": 0, "ELECTRICAL MASTER BATTERY:1": 1 });
+  init(1n, 0);
+  assert.equal(hearers.size, 1);
+  const run = seconds => { for (let i = 0; i < seconds * 20; i++) update(1n, 0.05); };
+  run(1), own.DO328_FAIL_JAM_AILERON = 1, run(3);
+  assert.equal(own.DO328_AIL_DISCONNECT, 0);
+  press(0x10000 + 159, -16383), run(2);
+  assert.equal(own.DO328_AIL_DISCONNECT, 1);
+  assert.ok(given["AILERON POSITION"] > 0.3, String(given["AILERON POSITION"]));
+  kill(1n);
+  assert.equal(hearers.size, 0);
+});
+
 test("it switches the simulator's fuel pumps and valves, and fills its tanks", () => {
   const given = { "ELECTRICAL MASTER BATTERY:1": 1, "ELECTRICAL MASTER BATTERY:2": 1, "SIM ON GROUND": 1,
     "FUEL WEIGHT PER GALLON": 6.7 };

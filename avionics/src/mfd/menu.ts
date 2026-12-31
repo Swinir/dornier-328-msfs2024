@@ -1,13 +1,16 @@
-/** The tree of menus over the five keys. AOM volume 2, PDF pages 479 to 500 and 610. The APU page is left out: it is an
- * option, and the manual at hand does not show it. */
+/** The tree of menus over the five keys. AOM volume 2, PDF pages 479 to 500 and 610. */
 import { left } from "./fuel.ts";
 import { on, pair } from "./sources.ts";
-import type { Choices, Format, Key, Menu, MenuName, Page, Send } from "./choices.ts";
+import { CURSOR } from "../kit/flown.ts";
+import { stands } from "../kit/hydraulics.ts";
+import { spotOf } from "./map.ts";
+import type { Page } from "../kit/pages.ts";
+import type { Choices, Format, Key, Menu, MenuName, Send } from "./choices.ts";
 
 const FORMATS: readonly Format[] = ["arc", "rose", "plan"];
-/** Nothing in the simulator answers these keys, so they do nothing. */
+/** This key does nothing: its test needs more equipment. */
 const nothing = (): void => {};
-const ground: NonNullable<Key["there"]> = now => on(now.ground);
+const ground: NonNullable<Key["there"]> = now => stands(now);
 
 /** Turns a variable of ours over. */
 const flip = (send: Send, name: string, value: number): void => {
@@ -17,6 +20,10 @@ const opens = (words: string, menu: MenuName): Key => ({ words, press: (_now, ch
 type Switch = "radar" | "tcas" | "sector" | "target" | "react" | "idents" | "stations";
 const toggle = (words: string, key: Switch): Key => ({
   words, press: (_now, chosen) => { chosen[key] = !chosen[key]; }, mark: chosen => chosen[key] ? "*" : "",
+});
+/** The same key, which also puts the radar's gain back to its preset one. */
+const preset = (key: Key): Key => ({
+  ...key, press: (now, chosen, send) => { key.press?.(now, chosen, send); chosen.fixed = true; },
 });
 const system = (words: string, page: Page, more: Partial<Key> = {}): Key => ({
   words, page, press: (_now, chosen) => { chosen.page = page; },
@@ -45,13 +52,28 @@ const cool = (words: string, which: 0 | 1 | 2 | 3): Key =>
   ({ words, press: (_now, chosen) => { chosen.hottest[which] = -Infinity; } });
 
 const NEXT = (menu: MenuName) => opens("NEXT", menu);
+/** The menu whose key opens a page. */
+export function menuOf(page: Page): MenuName {
+  const names = Object.keys(MENUS) as MenuName[];
+  return names.find(name => MENUS[name].keys.some(key => key?.page === page)) ?? "SYSTEM 1/3";
+}
+/** It opens the page of a warning that the crew has just answered: eicas/calls.ts. */
+const SYSTEM: Key = {
+  words: "SYSTEM",
+  press(_now, chosen) {
+    chosen.page = chosen.armed?.page ?? chosen.page;
+    chosen.menu = chosen.armed ? menuOf(chosen.armed.page) : "SYSTEM 1/3";
+    chosen.armed = undefined;
+  },
+  mark: chosen => chosen.armed ? "*" : "", colour: chosen => chosen.armed?.colour,
+};
 const RADAR_KNOB = (chosen: Choices) => chosen.turns;
 
 export const MENUS: Readonly<Record<MenuName, Menu>> = {
   "MAIN 1/2": {
     back: "MAIN 2/2",                                       // the manual does not say how to get there: estimate
     keys: [
-      opens("DISPLAY", "DISPLAY"), opens("RADAR", "RADAR"), opens("SYSTEM", "SYSTEM 1/3"),
+      opens("DISPLAY", "DISPLAY"), opens("RADAR", "RADAR"), SYSTEM,
       // only with the arc and the plan, PDF page 490
       { words: "FMS", press: (_now, chosen) => { if (chosen.format !== "rose") chosen.menu = "FMS"; } },
       { words: "MFD\nFORMAT", press(_now, chosen) {
@@ -66,8 +88,11 @@ export const MENUS: Readonly<Record<MenuName, Menu>> = {
       { words: "EXCEED", press: (_now, chosen) => { chosen.exceed = !chosen.exceed; },
         mark: chosen => chosen.exceed ? "*" : "", there: ground },
       { words: "GND\nMAINT", press: nothing, there: ground },
-      { words: "FWC2\nMSG", press: nothing, there: (_now, side) => side === 2 },
-      { words: "INHIBIT\nCANCEL", press: nothing },
+      { words: "FWC2\nMSG", press: (_now, chosen) => { chosen.second = !chosen.second; },
+        mark: chosen => chosen.second ? "*" : "", there: (_now, side) => side === 2 },
+      // a second push takes it back, estimate
+      { words: "INHIBIT\nCANCEL", press: (now, _chosen, send) => flip(send, "INHIBIT_CANCEL", now.uninhibited),
+        mark: (_chosen, now) => on(now.uninhibited) ? "*" : "" },
     ],
   },
   DISPLAY: {
@@ -98,7 +123,9 @@ export const MENUS: Readonly<Record<MenuName, Menu>> = {
   },
   "RADAR SUB": {
     back: "RADAR",
-    keys: [toggle("SECTOR", "sector"), toggle("TGT", "target"), undefined, toggle("RCT", "react"), undefined],
+    // both put the gain back to its preset one: PDF pages 859 and 860
+    keys: [toggle("SECTOR", "sector"), preset(toggle("TGT", "target")), undefined, preset(toggle("RCT", "react")),
+      undefined],
   },
   FMS: {
     back: "MAIN 1/2",
@@ -108,7 +135,14 @@ export const MENUS: Readonly<Record<MenuName, Menu>> = {
   CURSOR: {
     back: "FMS", knob: chosen => chosen.aims || "RNG",
     keys: [
-      { words: "XFER", press: nothing },
+      // the unit gets it in its scratch pad: estimate, the manual only says that it is sent
+      { words: "XFER", press(now, { cursor }, send) {
+        const at = cursor && !on(now.failHeading) && !on(now.failNav) && spotOf(now, cursor);
+        if (at) {
+          send.push([CURSOR.lat, "number", at.lat], [CURSOR.lon, "number", at.lon],
+            [CURSOR.count, "number", now.handed + 1]);
+        }
+      } },
       { words: "CLEAR",
         press: (_now, chosen) => { Object.assign(chosen, { cursor: undefined, aims: "", scroll: 0 }); } },
       scroll("SCROLL\nFORE", 1), scroll("SCROLL\nBACK", -1),
@@ -129,7 +163,7 @@ export const MENUS: Readonly<Record<MenuName, Menu>> = {
   },
   "SYSTEM 2/3": {
     back: "MAIN 1/2", knob: "",
-    keys: [system("ELECTR", "ELECTR"), system("ECS", "ECS"), system("ICE\nPROTECT", "ICE PROTECT"), undefined,
+    keys: [system("ELECTR", "ELECTR"), system("ECS", "ECS"), system("ICE\nPROTECT", "ICE PROTECT"), system("APU", "APU"),
       NEXT("SYSTEM 3/3")],
   },
   "SYSTEM 3/3": {

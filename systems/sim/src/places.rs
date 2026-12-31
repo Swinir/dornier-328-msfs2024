@@ -7,7 +7,7 @@ use crate::vars::{Given, Own, Vars};
 
 /// Our switches, `L:DO328_<NAME>`: parked, ready on the runway, in the air. The cockpit leaves them to us: `placed` in
 /// `data/cockpit-controls.json`.
-pub const PLACES: [(&str, [f64; 3]); 17] = [
+pub const PLACES: [(&str, [f64; 3]); 20] = [
     ("NWS", [1.0, 0.0, 0.0]),
     ("ANTI_SKID", [1.0, 0.0, 0.0]),
     ("AIR_PACK_LH", [1.0, 0.0, 0.0]),
@@ -15,6 +15,10 @@ pub const PLACES: [(&str, [f64; 3]); 17] = [
     // the right one stays on for the APU, which has its fuel from there
     ("FUEL_ELPMP_AUTO_LH", [1.0, 0.0, 0.0]),
     ("FUEL_ELPMP_AUTO_RH", [0.0, 0.0, 0.0]),
+    // all of the APU is off, its generator too, until the crew has started it
+    ("APU_MASTER", [0.0; 3]),
+    ("ELEC_GEN_APU", [1.0; 3]),
+    ("AIR_BLEED_APU", [0.0; 3]),
     ("HYD_STBY_PUMP", [0.0, 1.0, 1.0]),
     ("EMERGENCY_LIGHTS", [0.0, 1.0, 1.0]),
     // ON before the start; AUTO in the air is an estimate
@@ -32,11 +36,15 @@ pub const PLACES: [(&str, [f64; 3]); 17] = [
     ("CONDITION_R", [0.0, 100.0, 100.0]),
 ];
 
+/// Feet over the ground under which a flight begins on the runway, and not in the air. Estimate.
+const HANGS: f64 = 50.0;
+
 /// The link.
 pub struct Places {
     ours: Vec<Own>,
     burns: [Option<Given>; 2],
     ground: Option<Given>,
+    height: Option<Given>,
     caged: Option<Given>,
     probes: [Option<Given>; 3],
     autopilot: Option<Given>,
@@ -51,6 +59,7 @@ impl Places {
             ours: PLACES.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
             burns: [1, 2].map(|n| vars.given("GENERAL ENG COMBUSTION", "bool", Some(n))),
             ground: vars.given("SIM ON GROUND", "bool", None),
+            height: vars.given("RADIO HEIGHT", "feet", None),
             caged: vars.given("ATTITUDE CAGE", "bool", None),
             probes: [1, 2, 3].map(|n| vars.given("PITOT HEAT SWITCH", "enum", Some(n))),
             autopilot: vars.given("AUTOPILOT MASTER", "bool", None),
@@ -60,15 +69,18 @@ impl Places {
     }
 
     /// At the first step an aircraft that stands with cold engines is parked. Once in a flight, when its engines are
-    /// `found` running, it is made ready.
-    pub fn step(&mut self, vars: &mut impl Vars, found: bool) {
+    /// `found` running, it is made ready. Gives whether that has just been done to one on the ground.
+    pub fn step(&mut self, vars: &mut impl Vars, found: bool) -> bool {
         let on = |vars: &_, given: Option<Given>| given.is_some_and(|given| Vars::given_value(vars, given) > 0.5);
         let first = !std::mem::replace(&mut self.begun, true);
         let burns = self.burns.iter().any(|&one| on(vars, one));
         let stands = on(vars, self.ground);
+        let mut begins = false;
         if !self.ready && (found || (first && burns)) {
             self.ready = true;
-            self.put(vars, if stands { 1 } else { 2 });
+            // the simulator lets the wheels down onto the runway from just above it
+            begins = stands || self.height.is_some_and(|height| vars.given_value(height) < HANGS);
+            self.put(vars, if begins { 1 } else { 2 });
         } else if first && stands {
             self.put(vars, 0);
         }
@@ -77,6 +89,7 @@ impl Places {
         if stands && on(vars, self.autopilot) {
             vars.event("AUTOPILOT_OFF", &[]);
         }
+        begins
     }
 
     /// Puts all of them to the place with this number, the simulator's own switches with them.

@@ -8,14 +8,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 import bpy  # noqa: E402
 
 from blender import kit, look  # noqa: E402
-from blender.cabin import (ends, entrance, floor, galley, hold, lavatory, lining, overhead, seats,  # noqa: E402
+from blender.cabin import (emergency, ends, entrance, floor, galley, hold, lavatory, lining, overhead, seats,  # noqa: E402
                            signs)
 
 
 def build():
     """The whole cabin in place on the aircraft."""
     into = kit.collection("cabin")
-    for part in (lining, floor, overhead, seats, entrance, ends, galley, lavatory, signs, hold):
+    for part in (lining, floor, overhead, seats, entrance, ends, galley, lavatory, signs, emergency, hold):
         part.build(into)
     return into
 

@@ -146,7 +146,7 @@ export class Menus {
       : { key: i + 1, words: "" });
     if (page === "T/O") words.push({ key: 5, words: "T/O\nTQ" });
     if (!TORQUED.includes(page) || !refs.rating) return { title: page, knob, words };
-    const auto = refs.computed(refs.rating).toFixed(1);
+    const auto = refs.computed(refs.rating)?.toFixed(1) ?? "---";
     return { title: page, knob, words, torque: {
       left: auto, right: auto, byHand: Boolean(refs.byHand[refs.rating]),
       manual: page === "CRUISE" ? undefined : refs.manual[refs.rating].toFixed(1),

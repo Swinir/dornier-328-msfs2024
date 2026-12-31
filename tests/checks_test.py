@@ -392,7 +392,7 @@ class Electrics(Fixture):
 supplier.1 = Name:Cells #SType:Battery #BatteryType:NiCd
 consumer.1 = Name:Charge #CType:Battery #Capacity:40 #Voltage:24 #Amperage:4
 battery.1 = Name:Battery #SupplierCfg:Cells #ConsumerCfg:Charge
-generator.1 = Name:Generator #Vrms:28 #PowerRating:11 #GovernedRPM:2000
+generator.1 = Name:Generator #Vrms:28 #PowerRating:11 #GovernedRPM:2000 #TensionDropRPM:300
 externalpower.1 = Name:Plug #SType:DC #Voltage:28
 externalpower.2 = Name:Other #SupplierCfg:Cells
 bus.1 = Name:Main
@@ -417,6 +417,12 @@ line.2 = Name:Two #Connection:Diode(Main,Lamp)
     def test_alternating_current_is_what_a_source_without_a_type_gives(self):
         self.one(self.found(" #GovernedRPM:2000", ""), "generator.1: found no GovernedRPM", "type AC")
         self.one(self.found("SType:DC", "SType:Direct"), "SType: found Direct")
+
+    def test_alternating_current_says_how_its_voltage_follows_its_rpm(self):
+        drop = " #TensionDropRPM:300"
+        self.one(self.found(drop, ""), "generator.1: found no TensionDropRPM, wanted one, or two of ReferenceRPM")
+        self.one(self.found(drop, " #ReferenceRPM:2000"), "generator.1: found no TensionDropRPM")
+        self.assertEqual(self.found(drop, " #ReferenceRPM:2000 #NumberOfPoles:12"), [])
 
     def test_a_load_needs_two_numbers(self):
         self.one(self.found(" #Wattage:50", ""), "circuit.2: found Voltage, wanted two of")

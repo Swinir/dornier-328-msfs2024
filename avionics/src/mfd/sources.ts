@@ -2,13 +2,19 @@
  * L:DO328_... are held by the model's knobs, keys and switches, data/cockpit-controls.json: a lit button is 1 when its
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
 import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
+import { CALL, REDS } from "../eicas/calls.ts";
 import type { Source, Values } from "../kit/display.ts";
-import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { CURSOR, START, TOP } from "../kit/flown.ts";
+import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
+import { LIMITER } from "../kit/limiter.ts";
 import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
+import { told } from "../kit/weather.ts";
+import { UNITS } from "./sensed.ts";
+import { OTHERS } from "../kit/traffic.ts";
 
-/** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
+/** One variable for each engine, side or radio: np1 and np2 for "PROP MAX RPM PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
   return { [key + 1]: [name + ":1", unit], [key + 2]: [name + ":2", unit] } as unknown as
     { readonly [P in `${K}${1 | 2}`]: readonly [string, U] };
@@ -41,12 +47,13 @@ const FLIGHT = {
   vertical: ["VERTICAL SPEED", "feet per minute"], ground: ["SIM ON GROUND", "bool"],
   flight: ["ATC FLIGHT NUMBER", "string"], tail: ["ATC ID", "string"],
   selAltitude: guided("ALT_SELECT", "AUTOPILOT ALTITUDE LOCK VAR", "feet"),
-  attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],                                       // 1 is NORM
+  ...UNITS,                                                 // with the source knobs of the pedestal
   failHeading: ["PARTIAL PANEL HEADING", "enum"], failNav: ["PARTIAL PANEL NAV", "enum"],
 } as const;
 
 const PLAN = {
   route: ["GET_FLIGHTPLAN", "route"], wpIndex: ["GPS FLIGHT PLAN WP INDEX", "number"],
+  handed: [CURSOR.count, "number"], toc: [TOP, "number"], tod: [START, "number"],
   wpId: ["GPS WP NEXT ID", "string"], wpLat: ["GPS WP NEXT LAT", "degrees"], wpLon: ["GPS WP NEXT LON", "degrees"],
   wpAltitude: ["GPS WP NEXT ALT", "feet"], wpDistance: ["GPS WP DISTANCE", "nautical miles"],
   wpTime: ["GPS WP ETE", "seconds"], wpTrack: ["GPS WP DESIRED TRACK", "degrees"],
@@ -66,12 +73,12 @@ const RADIOS = {
 } as const;
 
 const ENGINES = {
-  ...both("tq", "TURB ENG MAX TORQUE PERCENT", "percent"), ...both("np", "PROP MAX RPM PERCENT", "percent"),
-  ...engine("itt", "ITT", "TURB ENG ITT", "celsius"), ...both("nh", "TURB ENG N1", "percent"),
+  ...engine("tq", "TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"), ...both("np", "PROP MAX RPM PERCENT", "percent"),
+  ...engine("itt", "ITT", "TURB ENG ITT", "celsius"), ...engine("nh", "NH", "TURB ENG N1", "percent"),
   ...engine("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
   ...engine("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
   ...engine("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
-  ...both("blade", "PROP BETA", "degrees"), ...both("flow", "ENG FUEL FLOW PPH", "pounds per hour"),
+  ...both("blade", "PROP BETA", "degrees"), ...twice("flow", n => burn(n, "pounds per hour")),
   ...both("used", "GENERAL ENG FUEL USED SINCE START", "kilograms"),
   // the fuel system is ours: systems/sim/src/fuel/results.rs
   ...twice("valve", shutOff), ...twice("valveFail", n => result("SOV_#_FAIL", n)), ...twice("feed", inlet),
@@ -87,7 +94,20 @@ const ENGINES = {
   crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"], crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
   chosen: ["L:DO328_FUEL_PRESEL_KG", "number"],
   ...sides("jetOff", "FUEL_JETPMP"), crossFeed: ["L:DO328_FUEL_XFEED", "number"],        // 0 LH, 1 OFF, 2 RH
-  apu: ["APU SWITCH", "bool"],
+  // the auxiliary power unit: systems/sim/src/apu.rs. Its two valves: 0 shut, 1 open, 2 failed
+  apu: ours("APU_FUEL_SOV", "APU SWITCH", "bool"), apuState: ["L:DO328_APU_STATE", "number"],
+  apuSpeed: ours("APU_SPEED", "APU PCT RPM", "percent"), apuHeat: ["L:DO328_APU_EGT", "number"],
+  apuFlow: ["L:DO328_APU_FLOW", "number"], apuFail: ["L:DO328_APU_FAIL", "number"],
+  apuAmps: ["L:DO328_GEN_APU_AMPS", "number"], apuOnline: ["L:DO328_GEN_APU_ONLINE", "number"],
+  apuGenFail: ["L:DO328_ELEC_GEN_APU_FAIL", "number"], apuGenHot: ["L:DO328_GEN_APU_OVHT", "number"],
+  apuAir: ["L:DO328_BLEED_APU", "number"], apuAirValve: ["L:DO328_BLEED_APU_VALVE", "number"],
+  apuLeak: ["L:DO328_BLEED_APU_LEAK", "number"],
+  ...twice("transfer", n => result("TRANSFER_#", n)),
+  // the switch TREND / EXCEED: 0 is EXCEED, 1 its rest; and the time of the recorder
+  exceedSwitch: ["L:DO328_REFUEL_TREND", "number"], time: ["E:ZULU TIME", "seconds"],
+  day: ["E:ZULU DAY OF MONTH", "number"], month: ["E:ZULU MONTH OF YEAR", "number"], year: ["E:ZULU YEAR", "number"],
+  // what the EICAS menu has chosen: eicas/refs.ts
+  rating: ["L:DO328_REF_RATING", "number"], torqueAsked: ["L:DO328_REF_TORQUE", "number"],
   // ours, sent by the FUEL SET menu and shared by both screens: see menu.ts
   ...sides("usedFrom", "FUEL_USED_FROM"), ...sides("counted", "FUEL_COUNTED"),
   calculated: ["L:DO328_FUEL_CALCULATED", "number"],
@@ -95,7 +115,8 @@ const ENGINES = {
 
 const POWER = {
   // ours, from systems/sim/src/writes.rs: volts, amperes, and 1 for a closed relay or a part that works
-  ...sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"]), ...sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"]),
+  ...sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"]), ...sides("genHot", "GEN", ["_LH_OVHT", "_RH_OVHT"]),
+   ...sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"]),
   ...sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"]), ...sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"]),
   ...sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"]), ...sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"]),
   ...sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"]), essential: ["L:DO328_DC_ESS_VOLTS", "number"],
@@ -111,9 +132,14 @@ const SURFACES = {
   elevator: ["ELEVATOR DEFLECTION PCT", "percent"], aileron1: ["AILERON LEFT DEFLECTION PCT", "percent"],
   aileron2: ["AILERON RIGHT DEFLECTION PCT", "percent"], rudder: ["RUDDER DEFLECTION PCT", "percent"],
   aileronTrim: ["AILERON TRIM PCT", "percent"], rudderTrim: ["RUDDER TRIM PCT", "percent"],
+  // with an open disconnect unit each surface has its own place: systems/sim/src/controls.rs
+  aileronsParted: ["L:DO328_AIL_DISCONNECT", "number"], elevatorsParted: ["L:DO328_ELEV_DISCONNECT", "number"],
+  ...sides("aileronUp", "AIL_UP"), ...sides("elevatorUp", "ELEV_UP"), ...sides("tab", "TRIM_TAB"),
+  tabsApart: ["L:DO328_TRIM_ASYM", "number"], trimFast: ["L:DO328_TRIM_FAST", "number"],
+  trimSlow: ["L:DO328_TRIM_SLOW", "number"],
   elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"], lever: ["FLAPS HANDLE INDEX", "number"],
-  rudderFree: ["L:DO328_RUDDER_LIMIT", "number"], ...SIGNALS,
+  ...LIMITER, ...SIGNALS,
 } as const;
 
 const PRESSURE = {
@@ -139,16 +165,23 @@ const AIR = {
   iceCycle: ["L:DO328_ICE_CYCLE", "number"], iceSingle: ["L:DO328_ICE_SINGLE", "number"], // 0 SLOW, 1 OFF, 2 FAST
   door0: ["INTERACTIVE POINT OPEN:0", "percent"], door1: ["INTERACTIVE POINT OPEN:1", "percent"],
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],                                        // entrance, cargo, service
+  doorSwitch: ["L:DO328_FAIL_DOOR_SWITCH", "number"], trimMotor: ["L:DO328_FAIL_TRIM_ELEVATOR", "number"],
   exit1: ["L:DO328_DOOR_EXIT_LEFT", "number"], exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"],
 } as const;
 
 export function sources(side: number) {
   const mfd = side === 2 ? "MFD2" : "MFD1", place = side === 2 ? "R" : "L";
   return {
-    ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...PRESSURE, ...AIR,
+    ...REDS, call: [CALL, "number"],                         // what the engine display tells: eicas/calls.ts, alerts.ts
+    second1: ["L:DO328_FWC2_1", "number"], second2: ["L:DO328_FWC2_2", "number"],
+    second3: ["L:DO328_FWC2_3", "number"], uninhibited: ["L:DO328_INHIBIT_CANCEL", "number"],
+    ...told(side), ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...PRESSURE, ...AIR,
     key0: [`L:DO328_${mfd}_KEY_0`, "number"], key1: [`L:DO328_${mfd}_KEY_1`, "number"],
     key2: [`L:DO328_${mfd}_KEY_2`, "number"], key3: [`L:DO328_${mfd}_KEY_3`, "number"],
     key4: [`L:DO328_${mfd}_KEY_4`, "number"], key5: [`L:DO328_${mfd}_KEY_5`, "number"],
+    ...OTHERS, trafficState: ["L:DO328_TCAS_STATE", "number"], trueAltitude: ["PLANE ALTITUDE", "feet"],
+    pressureAltitude: ["PRESSURE ALTITUDE", "feet"], trafficView: [`L:DO328_TCAS_VIEW_${side === 2 ? 2 : 1}`, "number"],
+    trafficLevels: [`L:DO328_TCAS_ABSOLUTE_${side === 2 ? 2 : 1}`, "number"],
     knob: [`L:DO328_${mfd}_KNOB`, "number"], alert: [`L:DO328_TCAS_ALERT_${place}`, "number"],
     bearing1: [`L:DO328_BRG_1_${place}`, "number"], bearing2: [`L:DO328_BRG_2_${place}`, "number"],
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],

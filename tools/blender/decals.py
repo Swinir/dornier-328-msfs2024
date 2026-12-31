@@ -107,6 +107,14 @@ def label(name, text, height, place, facing, up, onto, into, material="DECAL_LAB
     lines = text.split("\n")
     high = height * (1.45 * len(lines) + 0.35)
     wide = width or height * (0.78 * max(map(len, lines)) + 0.7)
+    made = patch(name, wide, high, place, facing, up, onto, into, material, parent)
+    made["label"] = json.dumps({"text": text, "height": height, "size": (wide, high), "colour": colour, "style": style})
+    return made
+
+
+def patch(name, wide, high, place, facing, up, onto, into, material, parent=None):
+    """A piece `wide` by `high` metres that lies on a surface, its texture coordinates from 0 to 1. For the rest see
+    label()."""
     out, top = Vector(facing).normalized(), Vector(up)
     top = (top - out * top.dot(out)).normalized()
     side = top.cross(out)
@@ -118,6 +126,9 @@ def label(name, text, height, place, facing, up, onto, into, material="DECAL_LAB
             spot = Vector(place) + side * wide * (i / across - 0.5) + top * high * (j / down - 0.5)
             if tree:
                 near, normal, _, _ = tree.find_nearest(spot)
+                aside = near - spot
+                if (aside - normal * aside.dot(normal)).length > 0.01:
+                    raise ValueError("%s reaches over the end of what it lies on" % name)
                 spot = near + normal * LIFT
             else:
                 spot += out * LIFT
@@ -127,9 +138,7 @@ def label(name, text, height, place, facing, up, onto, into, material="DECAL_LAB
             a = j * (across + 1) + i
             faces.append((a, a + 1, a + across + 2, a + across + 1))
             uv += [((i + x) / across, (j + y) / down) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
-    made = _placed(name, corners, faces, uv, material, into, parent)
-    made["label"] = json.dumps({"text": text, "height": height, "size": (wide, high), "colour": colour, "style": style})
-    return made
+    return _placed(name, corners, faces, uv, material, into, parent)
 
 
 def _placed(name, corners, faces, uv, material, into, parent):

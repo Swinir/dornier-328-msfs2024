@@ -52,6 +52,9 @@ const WETTEST: f64 = 0.6;
 pub const HANGS: f64 = 48.0;
 /// Seconds in which the turbine takes the temperature, and those of the wash of unburnt fuel. Estimates.
 const LAG: f64 = 2.0;
+/// Seconds in which an engine that runs down cools by two thirds: the hot metal warms the air that still goes through.
+/// Estimate.
+const COOLS: f64 = 15.0;
 const WASH: f64 = 4.0;
 /// Percent NH between which the simulator's own temperature takes over.
 const HANDS_OVER: (f64, f64) = (60.0, 72.0);
@@ -140,7 +143,13 @@ impl Start {
             * (1.0 + (self.puddle * WET).min(WETTEST));
         let goal = if self.burning { outside + (HEAT.0 / air + HEAT.1) * more } else { outside };
         // what stands still keeps its heat for long
-        let lag = if self.burning || one.nh > PUMPS { LAG } else { 200.0 };
+        let lag = if self.burning {
+            LAG
+        } else if one.nh > PUMPS {
+            COOLS
+        } else {
+            200.0
+        };
         self.itt = towards(self.itt, goal, lag, seconds);
         if self.burning && one.burns {
             let part = ((one.nh - HANDS_OVER.0) / (HANDS_OVER.1 - HANDS_OVER.0)).clamp(0.0, 1.0);

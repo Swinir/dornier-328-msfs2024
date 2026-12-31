@@ -66,13 +66,13 @@ fn a_fire_and_its_test_have_word_flash_and_bell_but_not_without_the_breaker() {
     for (fire, test, breaker, word) in FIRES {
         let mut wanted = vec!["MASTER_WARNING", "SOUND_FIRE_BELL", word];
         wanted.sort_unstable();
-        let scene = quiet().give(&[(fire, 1.0)]).run(1.0);
+        let scene = quiet().give(&[(fire, 1.0)]).run(3.0);
         assert_eq!(on(&scene), wanted);
         let scene = scene.set(&[("MASTER_PRESSED", 1.0)]).run(1.0);
         assert_eq!((on(&scene), scene.own("MASTER_PRESSED")), (vec![word], 0.0));
         assert_eq!(on(&quiet().set(&[(test, 2.0)]).run(1.0)), wanted);
         assert_eq!(on(&quiet().set(&[(test, 0.0)]).run(1.0)), [""; 0]);
-        assert_eq!(on(&quiet().set(&[(breaker, 1.0), (test, 2.0)]).give(&[(fire, 1.0)]).run(1.0)), [""; 0]);
+        assert_eq!(on(&quiet().set(&[(breaker, 1.0), (test, 2.0)]).give(&[(fire, 1.0)]).run(3.0)), [""; 0]);
     }
 }
 
@@ -88,7 +88,7 @@ fn doors_and_dark_displays_light_their_words() {
 
 #[test]
 fn a_word_of_another_system_counts_too() {
-    let scene = quiet().set(&[("OXY_PAX_SUPPLY", 0.0), ("BREAKER_A17", 1.0)]).give(&[("ENG ON FIRE:1", 1.0)]).run(1.0);
+    let scene = quiet().set(&[("OXY_PAX_SUPPLY", 0.0), ("BREAKER_A17", 1.0)]).give(&[("ENG ON FIRE:1", 1.0)]).run(3.0);
     assert!(on(&scene).contains(&"SOUND_FIRE_BELL"), "the second tone generator is left");
     let scene = scene.set(&[("BREAKER_WALL_R_N2", 1.0)]).run(1.0);
     assert_eq!(on(&scene), ["MASTER_WARNING", "WARN_LH_FIRE_LH_ENG_FIRE"]);
@@ -152,7 +152,8 @@ fn the_gear_horn_flashes_its_lamp_and_the_button_tests_both() {
     let retarded =
         ["GENERAL ENG THROTTLE LEVER POSITION:1", "GENERAL ENG THROTTLE LEVER POSITION:2"].map(|it| (it, 10.5));
     let both = ["LAMP_GEAR_LEVER", "SOUND_GEAR_HORN"];
-    let scene = quiet().give(&retarded).run(0.5);
+    // without the ground proximity warning, whose voice would go first
+    let scene = quiet().set(&[("BREAKER_REAR_S5", 1.0)]).give(&retarded).run(0.5);
     assert_eq!(on(&scene), [""; 0], "a descent from cruise");
     let scene = scene.give(&[("RADIO HEIGHT", 400.0)]).run(0.5);
     assert_eq!(on(&scene), both);

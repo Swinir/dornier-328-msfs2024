@@ -5,6 +5,7 @@ import type { Ball } from "./attitude.ts";
 import type { Deviations } from "./deviation.ts";
 import { BALL, FLAT } from "./layout.ts";
 import type { Mode } from "./modes.ts";
+import type { Caution } from "./sensed.ts";
 
 const { x: X, y: Y, r: R } = BALL;
 /** From dot to dot of the two scales, and where they stand. */
@@ -50,13 +51,26 @@ export function drawAround(pen: Pen, ball: Ball, mode: Mode, sources: { attitude
   pen.text(sources.attitude, 222, 88, { colour: "amber", size: 17 });
   pen.text(sources.air, 478, 88, { colour: "amber", size: 17 });
   if (ball.alert) boxed(pen, ball.alert, X - 108, Y - 58, "amber");
+  // "in blue": the light one of the tubes, for the sky is blue too; the box is an estimate
+  if (ball.pushes) boxed(pen, "PUSHER", X - 98, Y - 100, "cyan", 16);
   if (ball.marker) boxed(pen, ball.marker.letter, X - 122, Y + 62, ball.marker.colour, 21);
-  if (ball.glide) boxed(pen, "BELOW\nGLIDE", X + 98, Y - 62, "amber", 16);
+  if (ball.ground) boxed(pen, "GPWS", X + 98, Y - 62, "red", 18);
+  else if (ball.glide) boxed(pen, "BELOW\nGLIDE", X + 98, Y - 62, "amber", 16);
   if (ball.radio) pen.text(ball.radio.text, X, Y + 122, { colour: ball.radio.colour, size: 23 });
   if (!ball.minimum) return;
   const { text, label, colour } = ball.minimum;
   pen.text(text, 506, 506, { colour, size: 18, align: "right" });
   pen.text(label, 516, 506, { colour: text[0] === "-" ? "cyan" : colour, size: 18, align: "left" });
+}
+
+/** Where the comparison's words stand: PDF page 548, measured in its figure. FWC is not in it: estimate. */
+const APART: Readonly<Record<Caution, readonly [x: number, y: number]>> = {
+  ATT: [X + 104, Y - 100], HDG: [430, 526], IAS: [76, Y - 94], ALT: [652, Y - 94], LOC: [X + 112, BELOW - 16],
+  GS: [BESIDE, Y + 98], RA: [652, Y + 94], ENG: [X - 104, Y + 104],
+  FWC: [X - 86, Y + 133],
+};
+export function drawApart(pen: Pen, words: readonly Caution[]): void {
+  for (const one of words) boxed(pen, one, ...APART[one], "amber", one === "ALT" || one === "RA" ? 18 : 16);
 }
 
 /** The pointers have their tip cut off, but for the flight management's, PDF page 519. */

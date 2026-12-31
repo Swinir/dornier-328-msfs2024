@@ -3,9 +3,15 @@
 import { AIR_EACH, AIR_ONE } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
+import { LIMITER } from "../kit/limiter.ts";
 import { ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
-import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { REDS } from "./calls.ts";
+import { APU } from "./messages_apu.ts";
+import { AVIONICS } from "./messages_avionics.ts";
+import { CONTROLS } from "./messages_controls.ts";
+import { SMOKE } from "./messages_smoke.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
@@ -21,10 +27,10 @@ export const EACH = {
   tq: engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"),
   np: numbered("PROP MAX RPM PERCENT", "percent"),
   itt: engine("ITT", "TURB ENG ITT", "celsius"),
-  nh: numbered("TURB ENG N1", "percent"),                        // the model's gas generator is this engine's NH
+  nh: engine("NH", "TURB ENG N1", "percent"),                    // the model's gas generator is this engine's NH
   oilHeat: engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
   oilPress: engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
-  flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
+  flow: (n: Two) => burn(n, "pounds per hour"),
   // the fuel system is ours: systems/sim/src/fuel/results.rs
   fuel: (n: Two) => quantity(n, "pounds"),
   feeder: (n: Two) => tank("feeder", n, "pounds"),
@@ -34,7 +40,9 @@ export const EACH = {
   feed: inlet, valve: shutOff, valveFail: (n: Two) => result("SOV_#_FAIL", n),
   pump: electric, pumpFail: (n: Two) => result("ELPMP_#_FAIL", n), pumpAcross: (n: Two) => result("ELPMP_#_XFEED", n),
   jetFail: (n: Two) => result("JETPMP_#_FAIL", n), jetAcross: (n: Two) => result("JETPMP_#_XFEED", n),
+  pumpStays: (n: Two) => result("ELPMP_#_STAYS", n), jetStays: (n: Two) => result("JETPMP_#_STAYS", n),
   transfer: (n: Two) => result("TRANSFER_#", n), filter: (n: Two) => result("FILTER_#", n),
+  dirty: (n: Two) => result("CONTAMIN_#", n),
   tankHeat: (n: Two) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
   feedHeat: (n: Two) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
   blade: numbered("PROP BETA", "degrees"),
@@ -44,6 +52,7 @@ export const EACH = {
   power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
   // the electrics are ours: systems/sim/src/writes.rs
   generatorFail: (n: Two): Source => [`L:DO328_ELEC_GEN_${HAND[n - 1]}_FAIL`, "number"],
+  generatorHot: (n: Two): Source => [`L:DO328_GEN_${HAND[n - 1]}_OVHT`, "number"],
   alternatorFail: (n: Two): Source => [`L:DO328_ELEC_ALT_${HAND[n - 1]}_FAIL`, "number"],
   batteryFail: (n: Two): Source => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],
   inverter: (n: Two): Source => [`L:DO328_INV_${n}_ONLINE`, "number"],
@@ -101,15 +110,13 @@ export const ONE = {
   autopilot: ["AUTOPILOT MASTER", "bool"],
   yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
   director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
-  apu: ["APU SWITCH", "bool"],
-  apuSpeed: ["APU PCT RPM", "percent"],
-  apuGenerator: ["APU GENERATOR SWITCH:1", "bool"],
-  apuGenerating: ["APU GENERATOR ACTIVE:1", "bool"],
+  ...APU,
   door0: ["INTERACTIVE POINT OPEN:0", "percent"],                // entrance, cargo, service
   door1: ["INTERACTIVE POINT OPEN:1", "percent"],
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],
   beacon: ["ELT ACTIVATED", "bool"],
-  steeringOff: own("NWS"), pusherOff: own("STICK_PUSHER"), rudderFree: own("RUDDER_LIMIT"),
+  steeringOff: own("NWS"), ...LIMITER, ...CONTROLS,
+  doorSwitch: own("FAIL_DOOR_SWITCH"),                           // a failure to set: a switch of a door is broken
   // the take-off configuration and phase: systems/sim/src/warnings/results.rs
   takeoffPhase: own("PHASE_TAKEOFF"), wrongFlaps: own("TO_CONF_FLAPS"), wrongTrim: own("TO_CONF_TRIM"),
   wrongProps: own("TO_CONF_PROPS"), wrongBrake: own("TO_CONF_BRAKE"), wrongFeather: own("TO_CONF_FEATHER"),
@@ -122,8 +129,11 @@ export const ONE = {
   cabinManual: own("PRESS_AUTO_MAN"), crossBleed: own("AIR_XBLEED"), // 1 LEVEL is open, PDF page 961
   oxygenOff: own("OXY_PAX_SUPPLY"),
   test1: own("TEST_MFD1"), test2: own("TEST_MFD2"),               // see self_test.ts
-  sourceSg: own("SOURCE_SG"), sourceAtt: own("SOURCE_ATT_HDG"),  // 1 is NORM
-  sourceDau: own("SOURCE_DAU"), sourceAdc: own("SOURCE_ADC"),
+  groundFail: own("GPWS_FAIL"),
+  ...SMOKE,
+  ...REDS,
+  uninhibited: own("INHIBIT_CANCEL"), maintained: own("SYSTEM_MAINT"), // from the other screens: mfd/menu.ts
+  ...AVIONICS,                                                   // the reversion knobs too
 } as const satisfies Readonly<Record<string, Source>>;
 
 export type EachKey = keyof typeof EACH;

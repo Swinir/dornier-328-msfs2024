@@ -70,7 +70,7 @@ fn the_simulator_s_pumps_and_valves_follow_the_core() {
     assert_eq!((sim.own["DO328_FUEL_XFEED_FLOW_LEVEL"], sim.own["DO328_FUEL_XFEED_FLOW_BAR"]), (1.0, 0.0));
     sim.own.insert("DO328_FUEL_XFEED".into(), 1.0);
     sim.own.insert("DO328_CONDITION_L".into(), 0.0);
-    sim.own.insert("DO328_FIRE_RH".into(), 1.0);
+    aircraft.link.cut[1] = true;
     aircraft.run(&mut sim, 8);
     assert_eq!(state(&sim), (vec![], vec![1, 2]));
     assert_eq!((sim.own["DO328_FUEL_FLOW_LH_BAR"], sim.own["DO328_FUEL_FLOW_LH_LEVEL"]), (0.0, 1.0));
@@ -104,7 +104,7 @@ fn levers_that_are_not_there_yet_do_not_stop_a_running_engine() {
 }
 
 #[test]
-fn only_refuelling_writes_into_the_tanks() {
+fn without_a_leak_only_refuelling_writes_into_the_tanks() {
     let mut sim = cruise();
     let mut aircraft = Aircraft::new(&mut sim);
     aircraft.run(&mut sim, 8);
@@ -123,6 +123,17 @@ fn only_refuelling_writes_into_the_tanks() {
     let sum: f64 = (1..=6).map(|n| sim.given[&format!("FUELSYSTEM TANK QUANTITY:{n}")] * 6.7).sum();
     assert!((sum - 4000.0).abs() < 20.0, "{sum}");
     assert!(sim.given["FUELSYSTEM TANK QUANTITY:3"] > 170.0 && sim.given["FUELSYSTEM TANK QUANTITY:1"] < 110.0);
+}
+
+#[test]
+fn a_leak_empties_one_wing_in_flight() {
+    let mut sim = cruise();
+    let mut aircraft = Aircraft::new(&mut sim);
+    aircraft.faults.set(Fault::WingLeak2, true);
+    aircraft.run(&mut sim, 60);
+    let gallons = |sim: &Fake, n: u32| sim.given[&format!("FUELSYSTEM TANK QUANTITY:{n}")];
+    assert!((gallons(&sim, 2) - (100.0 - 48.0 / 6.7)).abs() < 0.1, "{}", gallons(&sim, 2));
+    assert_eq!([1, 3, 4, 5, 6].map(|n| gallons(&sim, n)), [100.0, 100.0, 100.0, 28.0, 28.0]);
 }
 
 #[test]

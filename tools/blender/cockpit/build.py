@@ -9,18 +9,15 @@ import bpy  # noqa: E402
 
 from blender import kit, look  # noqa: E402
 from blender.cockpit import (bulkhead, cards, ceiling, column, compass, consoles, controls, dirt,  # noqa: E402
-                             door, equipment, floor, helpers, jump_seat, lining, masks, pedals, places, posts, roof,
-                             seats, tiller, walls)
+                             door, equipment, floor, helpers, lining, masks, pedals, posts, roof, tablet, tiller, walls)
 
 
 def build():
-    """Every part of the room."""
+    """Every part of the room but the seats: they are a part of their own, ../seats/."""
     into = kit.collection("cockpit")
-    for part in (lining, walls, cards, posts, roof, ceiling, compass, consoles, tiller, masks, floor, pedals, column,
-                 bulkhead, door, dirt, jump_seat, equipment, helpers):
+    for part in (lining, walls, cards, posts, roof, ceiling, compass, consoles, tiller, tablet, masks, floor, pedals,
+                 column, bulkhead, door, dirt, equipment, helpers):
         part.build(into)
-    for side in places.SIDES:
-        seats.build(into, side, (side * places.SEAT[0], places.SEAT[1], places.FLOOR))
     into["controls"] = json.dumps(controls.listed())
     return into
 

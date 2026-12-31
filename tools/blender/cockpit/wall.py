@@ -19,6 +19,8 @@ BELT = 0.045            # how much further in the belt of window panels stands
 SHELF = 0.050           # how much further still its lip stands in front, over the main panel's ends (photo 035)
 REAR = 3.56             # the lining runs a little past the front wall of the cabin (plan drawing in the crew manual)
 FRONT = 1.08
+EDGE, EASY = 0.021, 0.060   # metres from a pane where the lining begins to leave the skin's folds, and how far it spans
+NET = 0.008             # metres from place to place on the net for that
 COVER, COVER_WIDE = 0.074, 0.044   # hides the frame that the body has round a pane: 50 mm deep, 42 mm wide
 # the lower lip of the belt and the edge where it meets the roof, right side: photo 035, 031, 032
 LIP = ((0.500, -1.560, 0.030), (0.553, -1.618, 0.004), (0.650, -1.690, -0.040), (0.757, -1.874, -0.013),
@@ -41,15 +43,49 @@ def _beside_overhead(spot):
     return best if outside else 0.0
 
 
-PANE = np.array([surface.place(*spot) for spot in openings.pane("FRONT", 1)])
+PANES = {name: np.array([surface.place(*spot) for spot in openings.pane(name, 1)]) for name in ("FRONT", "SIDE")}
 
 
-def beside_pane(back, around):
-    """How far a place on the skin is from the edge of the front pane on its side."""
-    here = np.array(surface.place(back, abs(around)))
-    way = np.roll(PANE, -1, 0) - PANE
-    share = np.clip(((here - PANE) * way).sum(1) / (way * way).sum(1), 0, 1)
-    return float(np.linalg.norm(PANE + way * share[:, None] - here, axis=1).min())
+def beside_pane(back, around, name="FRONT"):
+    """How far a place on the skin is from the edge of the front pane, or the side one, on its side."""
+    here, pane = np.array(surface.place(back, abs(around))), PANES[name]
+    way = np.roll(pane, -1, 0) - pane
+    share = np.clip(((here - pane) * way).sum(1) / (way * way).sum(1), 0, 1)
+    return float(np.linalg.norm(pane + way * share[:, None] - here, axis=1).min())
+
+
+@functools.lru_cache(maxsize=None)
+def _spanned():
+    """The body's skin on a net of places with every fold evened out over EASY metres: (points, ways out)."""
+    backs, rounds = (np.arange(*ends, NET) for ends in ((FRONT - 0.2, REAR + 0.2), (-0.2, 0.75 * ROUND_METRES)))
+    net = np.array([[surface.place(back, around / ROUND_METRES) for around in rounds] for back in backs])
+    bell = np.exp(-(np.arange(-12, 13) * NET / EASY * 2) ** 2)
+    bell /= bell.sum()
+    for axis in (0, 1):
+        full = np.pad(net, [(12, 12) if one == axis else (0, 0) for one in range(3)], "edge")
+        net = np.apply_along_axis(np.convolve, axis, full, bell, "valid")
+    ways = np.cross(np.gradient(net, axis=0), np.gradient(net, axis=1))
+    ways /= np.linalg.norm(ways, axis=2)[..., None]
+    middle = len(backs) // 2, len(rounds) // 2
+    out = np.array(surface.facing(backs[middle[0]], rounds[middle[1]] / ROUND_METRES))
+    return net, ways * np.sign(ways[middle] @ out)
+
+
+@functools.lru_cache(maxsize=None)
+def skin(back, around):
+    """The body's skin and its way out, without the folds that run from the corners of the panes over its flats: a
+    moulded panel spans them. At the panes, where the reveals begin, it is the skin itself."""
+    here, out = surface.place(back, around), surface.facing(back, around)
+    i, j = (back - FRONT + 0.2) / NET, (abs(around) * ROUND_METRES + 0.2) / NET
+    net, ways = _spanned()
+    much = _ramp(min(beside_pane(back, around, name) for name in PANES), EDGE, EDGE + EASY)
+    if not (much > 0 and 13 < i < len(net) - 14 and j < len(net[0]) - 14):
+        return here, out
+    low, left, a, b = int(i), int(j), i % 1, j % 1
+    spots = [sum(table[low + m, left + n] * (a if m else 1 - a) * (b if n else 1 - b) for m in (0, 1) for n in (0, 1))
+             for table in (net, ways)]
+    place, way = (Vector((one[0] * (1 if around >= 0 else -1), one[1], one[2])) for one in spots)
+    return here.lerp(place, much), out.lerp(way, much).normalized()
 
 
 def recess(back, around):
@@ -115,7 +151,7 @@ def depth(back, around):
 def inward(back, around):
     """The way into the room at a place: towards the pilots' heads, so that edges round the windows, seen from
     there, neither gape nor close up. As long as it takes to get one metre away from the skin."""
-    here, out = surface.place(back, around), surface.facing(back, around)
+    here, out = skin(back, around)
     goal = Vector((here.x * 0.25, min(-back, -2.75), max(-0.45, min(here.z, 0.05))))
     way = (goal - here).normalized()
     return way / max(0.60, -way.dot(out))
@@ -123,7 +159,7 @@ def inward(back, around):
 
 def point(back, around, deep=None):
     """A point of the lining, or one at another depth inside the skin."""
-    return surface.place(back, around) + inward(back, around) * (depth(back, around) if deep is None else deep)
+    return skin(back, around)[0] + inward(back, around) * (depth(back, around) if deep is None else deep)
 
 
 def under(spot):

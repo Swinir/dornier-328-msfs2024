@@ -34,8 +34,8 @@ pub struct Inputs {
     pub cross: bool,
     /// The bleed air button of the auxiliary power unit.
     pub apu_bleed: bool,
-    /// Percent of the auxiliary power unit's speed. From issue 14 one day, now the simulator's.
-    pub apu_speed: f64,
+    /// The auxiliary power unit has air to give: [`crate::apu::Apu::ready`].
+    pub apu_ready: bool,
     /// FLOW MODE is out: the high flow.
     pub high: bool,
     /// CABIN and COCKPIT are in: the knob moves the mixing valve itself.
@@ -58,6 +58,8 @@ pub struct Inputs {
     pub landing: Option<f64>,
     /// The wheels are on the ground.
     pub on_ground: bool,
+    /// The switches at the wheels do not tell that they stand, so the controller believes that the aircraft flies.
+    pub air_mode: bool,
     /// A door or an emergency exit is open.
     pub door: bool,
     /// Knots indicated.
@@ -99,6 +101,11 @@ impl Air {
         let brings = self.packs.used().iter().sum();
         self.cabin.step(inputs, power, faults, (goal, brings, self.rooms.heat[rooms::CABIN]), seconds);
         self.backup.step(power, self.cabin.pressure, self.cabin.rate, seconds);
+    }
+
+    /// The next step is a first one: the aircraft has been put somewhere else.
+    pub fn begin_again(&mut self) {
+        self.begun = false;
     }
 
     /// The first step finds the aircraft parked with the doors just shut, or in flight as if it had come there by

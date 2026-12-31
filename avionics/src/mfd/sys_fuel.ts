@@ -1,5 +1,6 @@
 /** The FUEL page. AOM volume 2, PDF pages 373 to 379 and 593; places and colours by the photo of the lit page. */
 import type { Colour } from "../kit/colours.ts";
+import { TANK_HEAT } from "../kit/fuel.ts";
 import { clamp } from "../kit/numbers.ts";
 import { quantity, tanks as measured, TANKS, used } from "./fuel.ts";
 import { band, line, note, type Part, type Parts, shape, tip, value, valve, words } from "./parts.ts";
@@ -73,6 +74,7 @@ export function fuel(now: Now): Parts {
     line([[XS[0], CROSS], [XS[1], CROSS]], { colour: "green" }),
     line([[440, CROSS], [440, 262]], { colour: branch }), tip(440, 252, 0, branch, 18),
     words("APU", 440, 232), valve(440, 334, apu, "up", branch, 27),
+    now.apu > 1.5 && note("FAIL", 502, 334, "amber"),
     words("X-FEED", MIDDLE - 6, 390), valve(MIDDLE, CROSS, open, "level", stuck ? "amber" : "green", 27),
     stuck && note("FAIL", MIDDLE, CROSS + 44, "amber"),
     // closed the arrow points up, open to the side that gets the fuel: PDF page 379
@@ -85,6 +87,7 @@ export function fuel(now: Now): Parts {
     words("PRESEL QTY", 316, 721, { align: "right" }),
     value(now.chosen > 0 ? now.chosen.toFixed(0) : "----", MIDDLE, 721, 74, "KG"),
     words("TANK TEMP.", 316, 752, { align: "right" }),
-    value(heat.toFixed(0), MIDDLE, 752, 74, "\u00b0C", band(heat, [[-38, "amber"], [55, "white"]], "amber")),
+    value(heat.toFixed(0), MIDDLE, 752, 74, "\u00b0C",
+      band(heat, [[TANK_HEAT.low, "amber"], [TANK_HEAT.high, "white"]], "amber")),
   ];
 }

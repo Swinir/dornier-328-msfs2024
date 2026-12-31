@@ -29,8 +29,8 @@ const FEELS: f64 = 5.0;
 /// Degrees beside the duct at which a leak is told, and the share of the pressure and the kilograms a second that it
 /// costs: estimates.
 const LEAK: (f64, f64, f64) = (120.0, 0.35, 0.10);
-/// What the auxiliary power unit gives above this speed in percent: psi and degrees. Estimates.
-const APU: (f64, f64, f64) = (95.0, 30.0, 200.0);
+/// Psi and degrees of the air of the auxiliary power unit. Estimates.
+const APU: (f64, f64) = (30.0, 200.0);
 const LEAK_BREAKERS: [&str; SIDES] = ["E15", "E17"];
 
 /// Pressure over the outside in psi, and degrees Celsius.
@@ -71,12 +71,21 @@ pub struct Bleed {
     pub overpressure: [bool; SIDES],
     /// The loop beside the duct feels hot air.
     pub leak: [bool; SIDES],
-    /// The auxiliary power unit's air is in the ducts.
+    /// The auxiliary power unit's own valve.
+    pub apu_valve: Valve,
+    /// Its air is in the ducts.
     pub apu: bool,
+    /// Kilograms a second taken from it.
+    pub apu_taken: f64,
+    /// The loop beside its duct feels hot air.
+    pub apu_leak: bool,
+    /// Its valve is open while an engine's bleed air is selected: QRH, PDF page 60.
+    pub apu_open: bool,
     /// Kilograms a second taken from each engine for the cabin. For engine control.
     pub taken: [f64; SIDES],
     felt: [f64; SIDES],
     beside: [f64; SIDES],
+    apu_beside: f64,
 }
 
 impl Bleed {
@@ -84,16 +93,33 @@ impl Bleed {
     pub fn step(&mut self, inputs: &Inputs, power: Power, faults: Faults, used: [f64; SIDES], seconds: f64) {
         let mut own = [0, 1].map(|i| self.side(i, inputs, power, faults, seconds));
         // the auxiliary power unit joins the right duct: QRH, PDF pages 59 and 227
-        let apu = inputs.apu_bleed && power.fed("Y5") && inputs.apu_speed > APU.0 && own[1].pressure < APU.1;
+        let selected = inputs.apu_bleed && inputs.apu_ready;
+        self.apu_valve.step(selected, selected && power.fed("Y5"), faults.has(Fault::ApuBleedValve), seconds);
+        let leaks = faults.has(Fault::ApuBleedLeak);
+        let pressure = APU.0 * if leaks { 1.0 - LEAK.1 } else { 1.0 };
+        let apu = self.apu_valve.open() && inputs.apu_ready && own[1].pressure < pressure;
         if apu {
-            own[1] = Air { pressure: APU.1, heat: APU.2 };
+            own[1] = Air { pressure, heat: APU.1 };
         }
         self.apu = apu;
+        self.apu_open = self.apu_valve.open() && inputs.bleed.contains(&true);
         let fed = power.fed("X3") || power.fed("E16");
         self.cross.step(inputs.cross, inputs.cross, faults.has(Fault::BleedCross) || !fed, seconds);
         let joined = self.cross.open();
         let best = if own[1].pressure > own[0].pressure { own[1] } else { own[0] };
         self.ducts = if joined { [best; SIDES] } else { own };
+
+        // its duct is one with the right one, whose air leaks there too
+        let near = if leaks && self.ducts[1].pressure > 1.0 { self.ducts[1].heat } else { inputs.outside };
+        self.apu_beside += (near - self.apu_beside) * (seconds / FEELS).min(1.0);
+        self.apu_leak = self.apu_beside > LEAK.0 && power.fed("Y6");
+        self.apu_taken = match (apu, joined) {
+            (false, _) => 0.0,
+            (true, false) => used[1],
+            // the left engine's air has the higher pressure
+            (true, true) if own[0].pressure > pressure => 0.0,
+            (true, true) => used[0] + used[1],
+        };
 
         let leaks = [Fault::BleedLeak1, Fault::BleedLeak2].map(|fault| faults.has(fault));
         for i in 0..SIDES {

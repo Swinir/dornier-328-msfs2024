@@ -11,6 +11,11 @@ const MILD: (f64, [(f64, f64); 2]) = (72.0, [(0.0, 7.0), (36.0, 43.0)]);
 /// Percent of the propeller's speed that the heaters need, and degrees above which the cold setting is off: page 430.
 const TURNS: f64 = 46.0;
 const WARM: f64 = 10.0;
+/// On the ground in air above so many degrees the windshields' heat may show a failure until it was off: QRH, PDF page
+/// 296. That it takes so many seconds is an estimate, and that slower than so many knots is on the ground.
+const SUMMER: f64 = 35.0;
+const SOAKS: f64 = 120.0;
+const SLOW: f64 = 60.0;
 
 /// The heaters. Arrays are by side, left first. A heater that is `failed` is asked for and does not work.
 #[derive(Debug, Clone, Default)]
@@ -40,6 +45,7 @@ pub struct Heaters {
     /// The probe for the air temperature, on the button of the standby pitot probe.
     pub thermometer_failed: bool,
     clocks: [f64; SIDES],
+    soaked: [f64; SIDES],
 }
 
 impl Heaters {
@@ -63,7 +69,11 @@ impl Heaters {
 
             // each button warms its windshield and the side window across, from its own alternating current bus
             let far = 1 - i;
+            let hot = self.soaked[i] >= SOAKS || inputs.outside > SUMMER && inputs.airspeed < SLOW;
+            self.soaked[i] = if inputs.windshield[i] && hot { self.soaked[i] + seconds } else { 0.0 };
+            let cool = self.soaked[i] < SOAKS;
             let works = power.fed(["E24", "W5"][i]) && mains && !has([Fault::ScreenHeat1, Fault::ScreenHeat2]);
+            let works = works && cool;
             (self.front[i], self.front_failed[i]) = asked(inputs.windshield[i], works);
             let works = power.fed(["E8", "E25"][far]) && mains;
             (self.side[far], self.side_failed[far]) = asked(inputs.windshield[i], works);

@@ -11,13 +11,12 @@ from mathutils import Vector
 from blender import decals
 from blender.cabin import section
 from blender.cabin.parts import Parts, soft
-from blender.cabin.places import AISLE_FLOOR, DOORWAY, DOORWAY_CUT, DOORWAY_TOP, FRONT, WINDBREAK
+from blender.cabin.places import AISLE_FLOOR, BEAM, DOORWAY, DOORWAY_CUT, DOORWAY_TOP, FRONT, WINDBREAK
 
 WHITE, COVER, LIGHT, RED = "PLASTIC_WHITE", "FABRIC", "TRIM_LIGHT", (0.62, 0.015, 0.012)
 FOOT = AISLE_FLOOR - 0.01
 JAMB = 3.588   # the front partition's thickness begins here, level with the front of the cockpit's door
 SEAT = (-0.685, -0.345)  # the attendant's seat: between the passenger door and the cockpit's doorway
-BEAM = -0.655
 
 
 def board(parts, back, inner, gap, low, high, side, ahead, off=0.022):
@@ -98,7 +97,6 @@ def sign_box(into):
     for x, z, wide, high in ((-0.499, 0.578, 0.082, 0.026), (-0.411, 0.578, 0.082, 0.026),
                              (-0.455, 0.544, 0.170, 0.024)):
         tile(x, z, wide, high, "BLACK", 0.005)
-    tile(-0.455, 0.481, 0.170, 0.076, WHITE, 0.005)
     for way in (-1, 1):
         tip = -0.455 + way * 0.076
         parts.face([(tip, -face - 0.0055, 0.480), (tip - way * 0.018, -face - 0.0055, 0.500),
@@ -120,7 +118,6 @@ def beam(into):
     """The beam between the sign box and the windbreak, with the lit sign, and the curtain tied at its front end."""
     parts, end = Parts(), WINDBREAK[0]
     parts.box((BEAM, -(FRONT + end) / 2, 0.558), (0.034, end - FRONT, 0.076), WHITE)
-    parts.box((BEAM + 0.018, -4.020, 0.558), (0.014, 0.300, 0.066), LIGHT)
     parts.made("CABIN_ENTRANCE_BEAM", into)
     decals.label("CABIN_EXIT_ENTRANCE", "EXIT", 0.040, (BEAM + 0.0255, -4.020, 0.558), (1, 0, 0), (0, 0, 1), None, into,
                  colour=RED, width=0.150)

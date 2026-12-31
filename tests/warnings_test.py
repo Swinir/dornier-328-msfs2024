@@ -27,6 +27,9 @@ class Warnings(unittest.TestCase):
         core, gear = read(CORE.with_suffix(".rs")), read(CORE / "gear.rs")
         self.assertEqual([number(core, "VMO"), number(core, "MMO")],
                          [datasheet.get("limits.vmo", "kt"), datasheet.get("limits.mmo")])
+        slow = re.search(r"const SLOW: \[f64; 2\] = \[([\d.]+), ([\d.]+)\];", core)
+        self.assertEqual([float(one) for one in slow.groups()],
+                         [datasheet.get("limits.vmo_fuel", "kt"), datasheet.get("limits.mmo_fuel")])
         self.assertEqual([number(gear, "HEAVIEST"), number(gear, "ICE")],
                          [datasheet.get("weights.max_takeoff", "kg"),
                           datasheet.get("systems.stall_warning_shift_horn_heat", "kt")])
@@ -45,6 +48,26 @@ class Warnings(unittest.TestCase):
         band = re.search(r"PITCH = (.*)", read(ROOT / "avionics/src/eicas/flight.ts"))[1]
         self.assertRegex(band, r"4\.5.*10\.5")
 
+    def test_the_traffic_warning_and_the_screens_have_the_same_numbers(self):
+        link, kit = read(LINK.parent / "traffic.rs"), read(ROOT / "avionics/src/kit/traffic.ts")
+        key = re.search(r'test\("TCAS", (\d+), ground\)', read(ROOT / "avionics/src/mfd/menu.ts"))[1]
+        self.assertEqual(number(link, "KEY"), float(key))
+        core = read(CORE.parent / "traffic.rs")
+        self.assertEqual(re.search(r"MOST: usize = (\d+)", core)[1], re.search(r"MOST = (\d+)", kit)[1])
+        states = re.search(r"pub enum State \{(.*?)\n\}", core, re.S)[1]
+        self.assertEqual(re.findall(r"^    (\w+),", states, re.M), ["Off", "TrafficOnly", "Full", "Test", "Fail"])
+        self.assertIn("TESTS = 3, FAILS = 4", kit)
+
+    def test_the_ground_proximity_warning_and_the_screens_have_the_same_numbers(self):
+        link = read(LINK / "ground.rs")
+        key = re.search(r'test\("GPWS", (\d+), ground\)', read(ROOT / "avionics/src/mfd/menu.ts"))[1]
+        self.assertEqual(number(link, "KEY"), float(key))
+        told = read(ROOT / "avionics/src/pfd/sources.ts") + read(ROOT / "avionics/src/eicas/sources.ts")
+        lamps = read(ROOT / "data/model-behaviours.json")
+        for name in ("GPWS_WARNING", "GPWS_BELOW_GLIDE", "GPWS_FAIL", "GPWS_FLAPS_OVERRIDE"):
+            self.assertIn('"%s"' % name, link)
+            self.assertIn(name, told + lamps)
+
     def test_each_red_word_is_a_lamp_of_the_panel(self):
         panel = read(ROOT / "tools/blender/panels/main_panel.py")
         table = ast.literal_eval(re.search(r"^WARNINGS = (\(.*?\)\))$", panel, re.M | re.S)[1])
@@ -54,7 +77,7 @@ class Warnings(unittest.TestCase):
                 if word:
                     lamps.add("WARN_%s_%s" % (name, re.sub("[^A-Z0-9]+", "_", word)))
         written = set(re.findall(r'"(WARN_\w+)"', read(LINK / "results.rs") + read(LINK / "reads.rs")))
-        self.assertEqual(len(written), 12)
+        self.assertEqual(len(written), 14)
         self.assertEqual(written - lamps, set())
 
     def test_the_master_buttons_and_the_screens_tell_the_warnings(self):

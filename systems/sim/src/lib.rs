@@ -5,19 +5,33 @@ use std::collections::BTreeMap;
 
 use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
+use do328_core::power::Power;
 
 mod air;
+mod apu;
+mod audio;
 mod cabin;
+mod calls;
+mod controls;
+#[cfg(test)]
+mod drills;
 mod engines;
+mod failures;
+mod fire;
 mod fuel;
 mod gust_lock;
 mod hydraulics;
 mod lines;
 mod places;
+mod radar;
+mod radios;
 mod reads;
 mod resets;
+mod smoke;
+mod stick;
 mod supplies;
 mod tablet;
+mod traffic;
 mod trims;
 pub mod vars;
 mod warnings;
@@ -31,20 +45,30 @@ struct Running {
     steps: f64,
     places: places::Places,
     resets: resets::Resets,
+    failures: failures::Failures,
     reads: reads::Reads,
     writes: writes::Writes,
     tablet: tablet::Tablet,
     supplies: supplies::Supplies,
     lines: lines::Lines,
+    radar: radar::Link,
+    radios: radios::Link,
+    audio: audio::Link,
+    calls: calls::Link,
     electrics: Electrics,
     hydraulics: hydraulics::Link,
     engines: engines::Link,
+    fire: fire::Link,
     fuel: fuel::Link,
     air: air::Link,
+    apu: apu::Link,
+    smoke: smoke::Link,
     warnings: warnings::Link,
+    traffic: traffic::Link,
     cabin: cabin::Link,
     trims: trims::Trims,
     gust_lock: gust_lock::GustLock,
+    controls: controls::Controls,
 }
 
 impl Running {
@@ -55,20 +79,30 @@ impl Running {
             steps: 0.0,
             places: places::Places::new(vars),
             resets: resets::Resets::new(vars),
+            failures: failures::Failures::new(vars),
             reads: reads::Reads::new(vars),
             writes: writes::Writes::new(vars),
             tablet: tablet::Tablet::new(vars),
             supplies: supplies::Supplies::new(vars),
             lines: lines::Lines::new(vars),
+            radar: radar::Link::new(vars),
+            radios: radios::Link::new(vars),
+            audio: audio::Link::new(vars),
+            calls: calls::Link::new(vars),
             electrics: Electrics::default(),
             hydraulics: hydraulics::Link::new(vars),
             engines: engines::Link::new(vars),
+            fire: fire::Link::new(vars),
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
+            apu: apu::Link::new(vars),
+            smoke: smoke::Link::new(vars),
             warnings: warnings::Link::new(vars),
+            traffic: traffic::Link::new(vars),
             cabin: cabin::Link::new(vars),
             trims: trims::Trims::new(vars),
             gust_lock: gust_lock::GustLock::new(vars),
+            controls: controls::Controls::new(vars),
         }
     }
 
@@ -80,6 +114,7 @@ impl Running {
             // not before the first step, which puts the levers where the flight begins
             if self.steps > 0.0 {
                 self.gust_lock.hold(vars);
+                self.controls.hold(vars, seconds);
             }
             return;
         }
@@ -87,27 +122,50 @@ impl Running {
         if found {
             self.fuel.take_over();
         }
-        self.places.step(vars, found);
+        if self.places.step(vars, found) {
+            self.air.land();
+        }
         self.gust_lock.hold(vars);
         self.resets.step(vars);
+        self.failures.step(vars, due);
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
+        inputs.motor = self.hydraulics.draws();
+        self.fire.steps(vars, due, &self.electrics, &inputs.pulled, faults, self.fuel.feeds());
+        (self.fuel.unit, self.fuel.cut) = (self.apu.flow(&self.electrics), self.fire.cut());
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         let (feeds, bled) = (self.fuel.feeds(), self.air.bled());
         self.engines.read(vars, &inputs, [0, 1].map(|side| (feeds[side], bled[side])));
+        self.apu.read(vars, &mut inputs, self.fuel.delivers_unit(), self.air.taken_unit());
+        self.apu.agent(self.fire.agent());
         for _ in 0..due {
+            self.apu.step(&mut inputs, &self.electrics, faults, STEP);
             self.engines.step(&mut inputs, &self.electrics, faults, STEP);
             self.electrics.step(&inputs, faults, STEP);
         }
+        self.controls.step(vars, faults, self.hydraulics.spoilers());
+        self.controls.hold(vars, seconds);
+        self.hydraulics.ailerons = self.controls.ailerons();
         self.hydraulics.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.engines.send(vars, due);
+        self.apu.send(vars, &self.electrics, due);
+        let weight = self.hydraulics.weight();
+        (self.air.unit, self.air.stands) = (self.apu.ready(), weight.stands());
         self.air.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.writes.send(vars, &self.electrics, &inputs);
         self.tablet.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
-        self.warnings.steps(vars, due, &self.electrics, &inputs.pulled);
+        let power = Power { electrics: &self.electrics, pulled: &inputs.pulled };
+        self.radar.steps(vars, due, power, faults);
+        self.radios.steps(vars, due, power, faults);
+        self.audio.steps(vars, due, &self.radios.now);
+        self.smoke.steps(vars, due, power, faults);
+        self.calls.steps(vars, due, power, self.audio.announces());
+        self.warnings.weight = weight;
+        self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
+        self.traffic.steps(vars, due, power, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
-        self.trims.step(vars, due, &self.electrics, &inputs.pulled);
+        self.trims.step(vars, due, &self.electrics, &inputs.pulled, faults);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }
@@ -124,7 +182,12 @@ thread_local! {
 #[unsafe(no_mangle)]
 #[allow(non_snake_case)]
 pub extern "C" fn Do328_system_init(context: u64, _install: *const u8) -> bool {
-    AIRCRAFT.with_borrow_mut(|all| all.insert(context, Running::new(&mut vars::Sim)));
+    AIRCRAFT.with_borrow_mut(|all| {
+        if all.is_empty() {
+            stick::listen(true);
+        }
+        all.insert(context, Running::new(&mut vars::Sim))
+    });
     true
 }
 
@@ -145,7 +208,13 @@ pub extern "C" fn Do328_system_update(context: u64, seconds: f32) -> bool {
 #[unsafe(no_mangle)]
 #[allow(non_snake_case)]
 pub extern "C" fn Do328_system_kill(context: u64) -> bool {
-    AIRCRAFT.with_borrow_mut(|all| all.remove(&context)).is_some()
+    AIRCRAFT.with_borrow_mut(|all| {
+        let known = all.remove(&context).is_some();
+        if known && all.is_empty() {
+            stick::listen(false);
+        }
+        known
+    })
 }
 
 #[cfg(test)]

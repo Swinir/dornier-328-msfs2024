@@ -1,16 +1,23 @@
 /** The multifunction display: a map and the pages of the systems, chosen with the keys under the glass. */
+import { crossed } from "../kit/cross.ts";
 import { display, Press } from "../kit/display.ts";
 import { blink } from "../kit/numbers.ts";
 import { type Bearing, Source } from "../pfd/panel.ts";
-import type { Page } from "./choices.ts";
+import type { Page } from "../kit/pages.ts";
+import type { Format } from "./choices.ts";
 import { Controls } from "./controls.ts";
 import { drawMenu } from "./draw_menu.ts";
 import { drawNavigation } from "./draw_nav.ts";
 import { navigation, type Panel } from "./nav.ts";
 import { flat, paint } from "./parts.ts";
+import { picture, Teller } from "./radar.ts";
 import { SAMPLES } from "./samples.ts";
+import { sensed } from "./sensed.ts";
 import { type Now, on, sources } from "./sources.ts";
 import { system } from "./systems.ts";
+import { exceedance } from "./exceed.ts";
+import { second } from "./second.ts";
+import { lines, News } from "./sys_maint.ts";
 import { tested } from "./self_test.ts";
 
 const BEARINGS: readonly Bearing[] = ["VOR", "ADF", "FMS", "OFF"];
@@ -39,8 +46,17 @@ class Chosen {
   }
 }
 
-/** `page` opens the screen with that system page, for pictures and tests. In the cockpit it starts with the map. */
-export function mfd(side: number, page?: Page) {
+const FORMATS: readonly string[] = ["arc", "rose", "plan"] satisfies Format[];
+/** The keys and menus. They open with a system page or a navigation format, for pictures and tests. */
+function opened(side: number, first?: Page | Format): Controls {
+  if (!first || !FORMATS.includes(first)) return new Controls(side, first as Page | undefined);
+  const controls = new Controls(side);
+  controls.chosen.format = first as Format;
+  return controls;
+}
+
+/** In the cockpit the screen starts with the map: `first` is for pictures and tests. */
+export function mfd(side: number, first?: Page | Format) {
   return display({
     width: 730, height: 895, rate: 12, sources: sources(side), samples: SAMPLES,
     power: [side === 2 ? "BUS_2:A28 DISPLAY:A28" : "ESS:A12 DISPLAY:A12", "supply"],
@@ -48,18 +64,33 @@ export function mfd(side: number, page?: Page) {
     // the knobs of the reversionary controller: quick reference handbook, PDF pages 253 and 254
     stands: { variable: "L:DO328_SOURCE_MFD" + side,
       places: side === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] } },
-    start: () => ({ controls: new Controls(side, page), panel: new Chosen(side), clock: 0 }),
-    step(now: Now, memory, seconds) {
+    start: () => ({ controls: opened(side, first), panel: new Chosen(side), clock: 0, news: new News(),
+      teller: new Teller(side) }),
+    step(read: Now, memory, seconds) {
+      const { now, drawn, airless, cold, systems } = sensed(read, side);
       const { controls, panel } = memory, { chosen } = controls;
       memory.clock = (memory.clock + seconds) % 3600;
       const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
-      const parts = system(now, chosen);
-      return { send, menu, parts: parts && flat(parts),
-        nav: parts ? undefined : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock)) };
+      const parts = system(now, chosen), told = memory.news.step(lines(now, chosen), chosen.page === "SYS MAINT");
+      if (told !== undefined) send.push(["L:DO328_SYSTEM_MAINT", "number", told]);
+      send.push(...memory.teller.orders(chosen).map(one => [...one] as [string, string, number]));
+      chosen.recorder.step(now, seconds);
+      const { recorder: { last } } = chosen, main = chosen.menu === "MAIN 2/2" && !parts;
+      const over = main && chosen.second ? second(now) : main && chosen.exceed && last && exceedance(last);
+      return { send, menu, drawn, under: parts || !drawn ? undefined : picture(now, chosen).under, parts: parts && flat(parts), empty: !systems, over: over ? flat(over) : undefined,
+        nav: parts ? undefined
+          : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock), airless || cold) };
     },
-    draw(pen, { menu, parts, nav }) {
-      if (parts) paint(pen, parts);
+    draw(pen, { menu, drawn, parts, empty, nav, over }) {
+      if (!drawn) {
+        crossed(pen, 0, 0, 730, 895);
+        return;
+      }
+      // without the data acquisition units the pages of the systems have nothing to say: the cross is an estimate
+      if (parts && empty) crossed(pen, 20, 20, 690, 740, "amber");
+      else if (parts) paint(pen, parts);
       else if (nav) drawNavigation(pen, nav);
+      if (over) paint(pen, over);
       drawMenu(pen, menu);
     },
   });

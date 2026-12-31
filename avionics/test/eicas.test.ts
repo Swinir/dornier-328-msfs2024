@@ -89,8 +89,11 @@ test("NH is amber below 64 % and red over 102.7 %, and NL with it", () => {
   const { run } = start("cruise");
   assert.equal(run(0.1, { nh1: 63 }).engines.sides[0].low, "amber");
   assert.equal(run(0.1, { nh1: 80 }).engines.sides[0].low, undefined);
-  const fast = run(0.1, { nh1: 103 }).engines.sides[0];
-  assert.deepEqual([fast.low, fast.gauges[3].colour], ["red", "red"]);
+  assert.equal(run(0.1, { nh1: 103 }).engines.sides[0].gauges[3].colour, "red");
+  // NL may have 104.4 %, and up to 105.9 % for 20 seconds: here 103.7, 105.05 and 106.4 %
+  const lamp = (nh1: number, seconds: number) => start("cruise", { nh1 }).run(seconds).engines.sides[0].low;
+  assert.deepEqual([lamp(101.5, 30), lamp(102.5, 19), lamp(102.5, 21), lamp(103.5, 0.1)],
+    [undefined, undefined, "red", "red"]);
 });
 
 test("oil: temperature and pressure change colour at their limits", () => {
@@ -103,6 +106,20 @@ test("oil: temperature and pressure change colour at their limits", () => {
   assert.deepEqual(oil({ oilHeat1: 126, oilPress1: 50 }), ["red", "white"]);
   assert.deepEqual(oil({ oilPress1: 50 }, 21), ["white", "amber"]);
   assert.deepEqual(oil({ oilPress1: 50, nh1: 70 }, 21), ["white", "white"]);
+
+  const bands = (changed: Partial<Seen>, seconds = 0.1) => {
+    const { oilHeat, oilPress } = start("cruise", changed).run(seconds).engines.sides[0];
+    return [oilHeat.band, oilPress.band].map(one => one && `${one.from} ${one.to} ${one.colour}`);
+  };
+  assert.deepEqual(bands({}, 21), [undefined, undefined]);
+  assert.deepEqual([44, 116, 126].map(oilHeat1 => bands({ oilHeat1 })[0]),
+    ["-54 45 amber", "115 125 amber", "125 150 red"]);
+  assert.equal(bands({ oilHeat1: 116 }, 20 * 60 + 1)[0], "115 125 red");
+  // the pressure's range is empty for 20 seconds, but red at once while the engine turns slowly
+  assert.deepEqual([bands({ oilPress1: 39 }, 19)[1], bands({ oilPress1: 39, nh1: 74 })[1]], [undefined, "0 40 red"]);
+  assert.deepEqual([39, 50, 66].map(oilPress1 => bands({ oilPress1 }, 21)[1]),
+    ["0 40 amber", "40 55 amber", "65 70 amber"]);
+  assert.deepEqual([50, 66].map(oilPress1 => bands({ oilPress1, nh1: 74 }, 21)[1]), [undefined, "65 70 amber"]);
 });
 
 test("fuel in kilograms, amber when a wing runs low", () => {
@@ -119,16 +136,29 @@ test("a failed fuel gauge leaves the calculated figure or dashes", () => {
   assert.deepEqual([fuel, fuelColour], ["1000C", "amber"]);
   assert.equal(run(1, { fuelShown1: 2 }).engines.sides[0].fuel, "----");
   assert.ok(lines().includes("L FUEL QTY FAIL"));
+  assert.ok(!lines().includes("L FUEL CONTAMIN"));
+  assert.ok(start("cruise", { dirty2: 1 }).lines(1).includes("R FUEL CONTAMIN"));
 });
 
 test("the fuel system's own conditions become messages", () => {
   const told = (changed: Partial<Seen>, sample = "cruise") => start(sample, changed).lines(6);
   assert.deepEqual(told({ pumpFail2: 1, jetFail1: 1 }), ["FUEL JETPMP FAIL", "FUEL ELPMP FAIL", "END"]);
   assert.deepEqual(told({ crossFeed: 1, crossFail: 1 }), ["FUEL XFEED FAIL", "FUEL XFEED ACTIVE", "END"]);
-  assert.deepEqual(told({ feedHeat1: 2, tankHeat2: -39 }), ["FUEL TANK TEMP", "FUEL FEED TEMP", "END"]);
+  assert.deepEqual(told({ feedHeat1: 2, tankHeat2: -41 }), ["FUEL TANK TEMP", "FUEL FEED TEMP", "END"]);
+  assert.deepEqual([-39, 54, 56].map(tankHeat1 => told({ tankHeat1 }).length), [1, 1, 2]);
   assert.deepEqual(told({ feed1: 3, valveFail2: 1 }), ["L FUEL PRSS LOW", "R FUEL SOV FAIL", "END"]);
-  // page 87: a stopped engine's pumps are no news in flight
-  assert.ok(!told({ nh1: 5, jetFail1: 1, feed1: 0 }).some(text => /JETPMP|PRSS/.test(text)));
+  // page 87: in flight a stopped engine's fuel pressure is no news, its jet pump only once both stand
+  const jet = told({ nh1: 5, jetFail1: 1, feed1: 0 });
+  assert.deepEqual(jet.filter(text => /JETPMP|PRSS/.test(text)), ["FUEL JETPMP FAIL"]);
+  assert.ok(!told({ nh1: 5, nh2: 5, jetFail1: 1, feed1: 0 }).some(text => /JETPMP|PRSS/.test(text)));
+});
+
+test("the auxiliary power unit tells its start, its stop and its troubles", () => {
+  const told = (changed: Partial<Seen>) => start("cruise", changed).lines(6);
+  assert.deepEqual(told({ apuMoves: 1, apuValve: 1 }), ["APU START/STOP", "END"]);
+  assert.deepEqual(told({ apuFail: 1, apuValve: 2 }), ["APU FAIL", "FUEL APU SOV FAIL", "END"]);
+  assert.deepEqual(told({ apuGenFail: 1, apuGenHot: 1 }), ["APU GEN FAIL", "APU GEN OVHT", "END"]);
+  assert.deepEqual(told({ apuLeak: 1, apuOpen: 1 }), ["APU BLEED LEAK", "APU BLEED SOV OPEN", "END"]);
 });
 
 test("the message tables: 40 and more, short enough, each once, with a page", () => {
@@ -167,6 +197,33 @@ test("air, ice and oxygen: our systems tell the causes, and their silence is no 
   ] as const) assert.deepEqual(told(changed), [words, "END"]);
   // both buttons out at rest are a choice, not a failure
   assert.deepEqual(told({ iceLow1: 1, iceBleedOff1: 1 }), ["END"]);
+});
+
+test("flight controls: flaps apart, the rudder limiter, the door switches", () => {
+  const { run, lines } = start("cruise", { speed: 190 });
+  /** All that shows in two seconds: a new amber message flashes. */
+  const all = () => [...new Set(Array.from({ length: 20 }, () => lines(0.1)).flat())].filter(Boolean);
+  run(1, { flapLeft: 3.4 });
+  assert.deepEqual(all(), ["END"]);
+  run(1, { flapLeft: 3.6 });
+  assert.deepEqual(all(), ["FLAP ASYM", "FLAP CTRL FAIL", "END"]);
+  run(1, { flapLeft: 0, flapFail: 1 });
+  assert.deepEqual(all(), ["FLAP CTRL FAIL", "END"]);
+  // the limiter loses its power at speed: the message comes below 155 knots
+  run(1, { flapFail: 0, rudderFed: 0, speed: 156 });
+  assert.deepEqual(all(), ["END"]);
+  run(1, { speed: 154 });
+  assert.deepEqual(all(), ["RUDDER LIMITED", "END"]);
+  run(1, { rudderFree: 1 });
+  assert.deepEqual(all(), ["RUDDER MAN UNLIMIT", "END"]);
+  run(1, { speed: 161 });
+  assert.deepEqual(all(), ["RUDDER NOT LIMITED", "RUDDER MAN UNLIMIT", "END"]);
+  run(1, { rudderFree: 0, rudderFed: 1, rudderBroken: 1 });
+  assert.deepEqual(all(), ["RUDDER LIMIT FAIL", "END"]);
+
+  assert.deepEqual(start("cruise", { door1: 100 }).lines(6), ["END"], "an open door is on the red panel");
+  assert.deepEqual(start("cruise", { doorSwitch: 1 }).lines(6), ["DOOR SWITCH FAIL", "END"]);
+  assert.ok(!start("takeoff", { doorSwitch: 1, takeoffPhase: 1 }).lines(6).includes("DOOR SWITCH FAIL"));
 });
 
 test("a quiet cruise shows END alone; the parked aircraft its parking brake", () => {
@@ -239,9 +296,10 @@ test("the master caution light: on with a new amber message, off without any", (
   run(1, { oxygenOff: 1 });
   assert.deepEqual(sent.splice(0).filter(one => /MASTER|CAUTION/.test(one)), []);
   run(1, { inverter1: 0 });
-  assert.deepEqual(sent.splice(0), ["MASTER CAUTION ACKNOWLEDGED 0", "L:DO328_NEW_CAUTION 1", "MASTER CAUTION ACTIVE 1"]);
+  assert.deepEqual(sent.splice(0).filter(one => !one.includes("FWC2")), ["MASTER CAUTION ACKNOWLEDGED 0", "L:DO328_NEW_CAUTION 1",
+    "MASTER CAUTION ACTIVE 1"]);
   run(1, { inverter1: 1 });
-  assert.deepEqual(sent, ["MASTER CAUTION ACTIVE 0"]);
+  assert.deepEqual(sent.filter(one => !one.includes("FWC2")), ["MASTER CAUTION ACTIVE 0"]);
 });
 
 test("a long list scrolls with the knob, but only when every amber message is answered", () => {
@@ -314,6 +372,9 @@ test("electrics: a dead bus is told, and a standing engine's parts only where th
   for (const words of ["DC BUS 1 FAIL", "ESS BUS FAIL", "INV BUS 1 FAIL", "R DC GEN FAIL"]) {
     assert.ok(seen.includes(words), `${words} is not among ${seen}`);
   }
+  const hot = start("cruise");
+  hot.run(1, { generatorHot1: 1 });
+  assert.ok(hot.lines(4.5).includes("L DC GEN OVHT"));
   // on the ground with only the right engine running, and idle, so that no take-off phase holds anything back
   const taxi = start("cruise", { ground: 1, nh1: 20, np1: 0, power1: 0, power2: 0, speed: 5, height: 0,
     extraVolts1: 0, extraVolts2: 0 });
@@ -392,6 +453,8 @@ test("flaps and trims in take-off mode", () => {
   const wrong = run(0.1, { flapLeft: 5, flapRight: 5, elevatorTrim: 7 }).flight;
   assert.deepEqual([wrong.trims.band, wrong.trims.colour, wrong.flaps.colours[0]], [false, "white", "amber"]);
   assert.equal(wrong.flaps.asked, 12);
+  const colour = (it: number) => run(0.1, { flapLeft: it, flapRight: it }).flight.flaps.colours[0];
+  assert.deepEqual([11.4, 11.6, 12.4, 12.6].map(colour), ["amber", "cyan", "cyan", "amber"]);
   assert.equal(run(0.1, { ground: 0, altitude: 900 }).flight.flaps.colours[0], "cyan");
 });
 
@@ -424,15 +487,30 @@ test("the speeds of the chosen part of the flight go to the flight displays, onc
   assert.ok(sent.includes("L:DO328_V1 0"));
   sent.length = 0;
   press(1);
-  assert.deepEqual(sent.filter(one => one.includes("DO328_V")), ["L:DO328_V1 105", "L:DO328_VR 107", "L:DO328_V2 113"]);
+  assert.deepEqual(sent.filter(one => one.includes("DO328_V")), ["L:DO328_V1 105", "L:DO328_VR 107", "L:DO328_V2 113",
+    "L:DO328_VFSC 132"]);
+  assert.deepEqual(sent.filter(one => one.includes("DO328_REF")),
+    ["L:DO328_REF_RATING 1", "L:DO328_REF_FLAPS 12", "L:DO328_REF_TORQUE 100"]);
   sent.length = 0;
   run(1);
   assert.deepEqual(sent.filter(one => one.includes("DO328_V")), []);
+});
+
+test("the torque bug follows the table: less on a hot day and at a high field", () => {
+  const asked = (changes: Record<string, number>) => {
+    const { run, press, sent } = start("ground", changes);
+    run(1);
+    press(1);
+    return sent.filter(one => one.includes("REF_TORQUE")).pop();
+  };
+  // PDF page 281 of AOM volume 1
+  assert.equal(asked({ altitude: 0, outside: 35 }), "L:DO328_REF_TORQUE 90.6");
+  assert.equal(asked({ altitude: 6000, outside: 20 }), "L:DO328_REF_TORQUE 82.7");
 });
 
 test("the TEST menu of the other screens fills the message window while its key is held", () => {
   const words = shows(eicas(1), "cruise", { test2: 4 });
   assert.equal(words.filter(one => one === "CAS TEST").length, 13);
   assert.ok(words.includes("END") && !shows(eicas(1), "cruise").includes("CAS TEST"));
-  assert.ok(shows(eicas(1), "cruise", { test1: 5 }).includes("GPWS FAIL"));
+  assert.ok(shows(eicas(1), "cruise", { groundFail: 1 }).includes("GPWS FAIL"));
 });

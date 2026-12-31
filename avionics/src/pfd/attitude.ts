@@ -4,7 +4,6 @@ import { between, blink, clamp, nearest } from "../kit/numbers.ts";
 import { Flash } from "./flash.ts";
 import type { Mode } from "./modes.ts";
 import type { Panel } from "./panel.ts";
-import type { Guide } from "./radio.ts";
 import type { Now } from "./sources.ts";
 
 /** Marker beacons: letter, colour (PDF page 521) and flashes a second, those of the beacons' own signals. */
@@ -16,22 +15,25 @@ const MARKERS: readonly { letter: string; colour: Colour; rate: number }[] = [
 /** Too steep for the small print: PDF page 551. */
 export const steep = (pitch: number, bank: number): boolean => Math.abs(bank) > 65 || pitch > 30 || pitch < -20;
 
-/** Radio altitude as it is written: finer near the ground. The steps are estimates. */
-export const height = (feet: number): number => Math.max(0, nearest(feet, feet < 200 ? 5 : feet < 1500 ? 10 : 50));
+/** Radio altitude as it is written: steps of 5 ft below 200 ft and of 10 above, PDF page 861. */
+export const height = (feet: number): number => Math.max(0, nearest(feet, feet < 200 ? 5 : 10));
 
 export class Attitude {
   private readonly glide = new Flash();
+  private readonly ground = new Flash();
   private armed = false;                                    // the decision height counts once it was left behind
   private clock = 0;
 
-  update(now: Now, seconds: number, panel: Panel, mode: Mode, primary: Guide, below: boolean) {
+  update(now: Now, seconds: number, panel: Panel, mode: Mode, below: boolean, fed: boolean) {
     this.clock += seconds;
     // the simulator counts nose down and left wing down as positive
     const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
     const fail = now.failAttitude > 0.5, radio = height(now.radio), set = panel.set.DH;
-    const decision = panel.minimum === "DH" ? set : undefined, shown = now.radio <= 2500 && !declutter;
+    const decision = panel.minimum === "DH" && fed ? set : undefined;
+    const shown = now.radio <= 2500 && !declutter;
     if (decision === undefined || radio > decision + 50) this.armed = decision !== undefined;
     const low = this.armed && decision !== undefined && radio <= decision;
+    const amber = (text: string) => ({ text, colour: "amber" as Colour });
     const near = this.armed && decision !== undefined && !low && radio <= decision + 50;
     const marker = declutter ? undefined : MARKERS[Math.round(now.marker) - 1];
     return {
@@ -42,12 +44,18 @@ export class Attitude {
         up: clamp(mode.command.pitch - pitch, -20, 20), roll: mode.bars === "both",
         right: mode.bars === "both" ? clamp(between(bank, mode.command.bank), -30, 30) : 0,
       } : undefined,
-      radio: shown && !(near && !blink(this.clock))
-        ? { text: String(radio), colour: (low ? "amber" : "green") as Colour } : undefined,
+      // a failed radio altimeter: PDF page 550
+      radio: !fed ? declutter ? undefined : amber("RA") : !shown || near && !blink(this.clock) ? undefined
+        : low ? amber(String(radio)) : { text: String(radio), colour: "green" as Colour },
       minimum: declutter ? undefined : minimum(panel, now.radio, low, below),
       alert: low && shown ? "DH" : below && !declutter ? "MDA" : "",
       marker: marker && this.clock * marker.rate % 1 < 0.6 ? marker : undefined,
-      glide: this.glide.lit(!declutter && sinking(now, primary), seconds),
+      // the ground proximity warning, systems/core/src/ground_proximity.rs. Both words have the same place: PDF pages
+      // 517 and 550. The red one stays in a steep attitude: estimate
+      glide: this.glide.lit(!declutter && now.belowGlide > 0.5, seconds),
+      // the stick pusher, page 550; it matters most in a steep attitude, so it stays there: estimate
+      pushes: now.pushes > 0,
+      ground: this.ground.lit(now.groundWarning > 0.5, seconds),
     };
   }
 }
@@ -60,11 +68,4 @@ function minimum(panel: Panel, radio: number, low: boolean, below: boolean) {
   if (value === undefined) return { text: label === "DH" ? "----" : "-----", label, colour: "amber" as Colour };
   if (label === "DH" ? radio > 2500 && panel.sinceSet > 5 : value < 20) return undefined;
   return { text: String(value), label, colour: (low || below ? "amber" : "cyan") as Colour };
-}
-
-/** Below the glide slope with the gear down: BELOW GLIDE, PDF page 550. Estimate: 1.3 dots below 925 ft, the usual
- * limits of such a warning. The key GS CNCL stops it. */
-function sinking(now: Now, primary: Guide): boolean {
-  return now.radio < 925 && now.radio > 30 && now.gear > 0.5 && primary.slope !== undefined && !primary.fms
-    && primary.slope < -1.3 && !(now.cancelLeft > 0.5 || now.cancelRight > 0.5);
 }

@@ -60,7 +60,7 @@ export const parts: readonly Part[] = [
   { id: "extAc", name: "EXT AC", kind: "source", at: [1, 4],
     about: "The ground unit for alternating current. It feeds both buses, and only while the other ground unit is on.",
     read: (now): Reading => on(now("ELEC_EXT_AC_ON")) ? { power: "live", values: ["On"] }
-      : on(now("ELEC_EXT_AC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["Unplugged"] },
+      : on(now("ELEC_EXT_AC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["No plug"] },
     rows: [["Feeds the buses", now => on(now("ELEC_EXT_AC_ON")) ? "Yes" : "No"], ...plugs("Z1")] },
   alternator(1), inverter(1), inverter(2), mainsBus(1),
   { id: "acTie", name: "AC tie", kind: "unit", at: [1, 5],

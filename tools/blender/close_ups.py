@@ -2,6 +2,7 @@
 
   blender -b --factory-startup --python-exit-code 1 -t 12 -P tools/blender/close_ups.py -- FOLDER [views]
                                                           [--textures FOLDER] [--scene FILE] [--samples 48] [--scale 1]
+                                                          [--pose CLIP=PERCENT ...]
 
 It opens the scene that build_aircraft.py saved (.local/parts/aircraft.blend) and gives its materials the drawn
 pictures. Views are names of VIEWS, or the first letters of some; all of them without any. The light is Blender's, not
@@ -17,7 +18,7 @@ from mathutils import Vector
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from blender import look  # noqa: E402
+from blender import kit, look  # noqa: E402
 from blender.textures import pictures, preview  # noqa: E402
 
 # open: only the panels under the bare sky, for what the glass mirrors; feet: as by day, for an eye used to the dark
@@ -54,10 +55,19 @@ VIEWS = {  # name: (the eye, what it looks at, millimetres of the lens, light)
     "29_overhead": ((-0.15, -2.45, 0.22), (0.0, -2.20, 0.52), 28, DAY),
     "30_ceiling": ((0.0, -2.35, 0.20), (0.0, -2.95, 0.72), 22, DAY),
     "31_rear_breakers": ((0.42, -2.78, 0.27), (0.475, -3.03, 0.150), 18, DAY),
+    "32_arm_rest": ((0.07, -2.70, 0.22), (-0.183, -2.90, -0.12), 34, DAY),
+    "33_arm_rest_side": ((-0.02, -2.50, -0.02), (-0.183, -2.78, -0.30), 34, DAY),
+    "34_flap_lever": ((0.10, -2.56, -0.16), (0.113, -2.34, -0.33), 45, DAY),
+    "35_post_foot": ((-0.47, -2.52, 0.24), (-0.74, -2.13, 0.13), 45, DAY),
+    "36_side_seal": ((-0.60, -2.62, 0.20), (-1.00, -2.42, 0.06), 45, DAY),
+    "37_back_seam": ((-0.80, -2.52, 0.10), (-0.62, -2.72, -0.14), 40, DAY),
+    "38_pocket": ((-0.20, -3.05, 0.05), (-0.45, -2.86, -0.26), 34, DAY),
+    "39_hand_pump": ((0.0, -2.95, -0.08), (0.0, -2.72, -0.42), 32, DAY),
     "40_night_pilot": ((-0.455, -2.62, 0.30), (-0.20, -1.60, -0.06), 17, NIGHT),
     "41_night_levers": ((-0.10, -2.72, -0.06), (0.0, -2.30, -0.30), 34, NIGHT),
     "42_night_side": ((-0.52, -2.55, 0.05), (-0.95, -2.10, -0.17), 28, NIGHT),
     "43_night_breakers": ((-0.66, -2.66, -0.12), (-1.03, -2.75, -0.28), 30, NIGHT),
+    "44_night_breakers_foot": ((-0.66, -2.62, -0.22), (-1.03, -2.75, -0.42), 34, NIGHT),
 }
 
 
@@ -101,7 +111,7 @@ def light(kind):
     world.view_settings.view_transform = "AgX"
     world.view_settings.look = "AgX - Medium High Contrast"
     world.view_settings.exposure = {NIGHT: 0.9, OPEN: 0.0, DAY: 1.1, FEET: 3.6}[kind]
-    for name in ("cockpit", "body", "cabin"):
+    for name in ("cockpit", "seats", "body", "cabin"):
         if name in bpy.data.collections:
             bpy.data.collections[name].hide_render = kind == OPEN
     for material in bpy.data.materials:
@@ -137,12 +147,14 @@ def main(args):
     reader.add_argument("--scene", type=pathlib.Path, default=ROOT / ".local" / "parts" / "aircraft.blend")
     reader.add_argument("--samples", type=int, default=48)
     reader.add_argument("--scale", type=float, default=1.0)
+    reader.add_argument("--pose", nargs="*", default=[], help="CLIP=PERCENT: arm rests down, a cover open")
     asked = reader.parse_args(args)
     calm()
     bpy.ops.wm.open_mainfile(filepath=str(asked.scene.resolve()))
     pictures.folder = asked.textures.resolve()
     preview.dress()
     clear()
+    kit.pose({clip: float(percent) for clip, percent in (one.split("=") for one in asked.pose)})
     folder = asked.folder.resolve()
     folder.mkdir(parents=True, exist_ok=True)
     bpy.context.scene.render.use_persistent_data = True

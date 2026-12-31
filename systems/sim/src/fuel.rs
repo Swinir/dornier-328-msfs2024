@@ -53,6 +53,12 @@ impl Part {
 
 /// The fuel system with its variables.
 pub struct Link {
+    /// Pounds an hour that the auxiliary power unit burns. The simulator knows nothing of it.
+    pub unit: f64,
+    /// The shut-off valves that the fire panel holds shut.
+    pub cut: [bool; 2],
+    /// Pounds of it that are still to be taken out of the simulator's feeder tanks, and the steps until then.
+    owed: ([f64; 2], u32),
     fuel: Fuel,
     reads: Reads,
     results: Vec<Own>,
@@ -67,6 +73,9 @@ impl Link {
     pub fn new(vars: &mut impl Vars) -> Self {
         let names = results(&Fuel::default(), &Inputs::default());
         Link {
+            unit: 0.0,
+            cut: [false; 2],
+            owed: ([0.0; 2], 0),
             fuel: Fuel::default(),
             reads: Reads::new(vars),
             results: names.iter().map(|(name, _)| vars.own(&format!("DO328_FUEL_{name}"))).collect(),
@@ -88,12 +97,19 @@ impl Link {
         [0, 1].map(|side| self.fuel.feeds(side))
     }
 
+    /// Whether the auxiliary power unit has fuel.
+    pub fn delivers_unit(&self) -> bool {
+        self.fuel.delivers_unit()
+    }
+
     /// The steps that are due, and what comes of them.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
         let (mut inputs, supply) = (self.reads.inputs(vars, due), Supply::of(now, pulled));
+        (inputs.unit, inputs.fire) = (self.unit, self.cut);
         let mut moved = false;
         for _ in 0..due {
             self.fuel.step(&inputs, &supply, faults, STEP);
+            [0, 1].iter().for_each(|&i| self.owed.0[i] += self.fuel.unit[i] * STEP / 3600.0);
             if self.fuel.refuelling() {
                 inputs.tanks = self.fuel.filled(inputs.tanks);
                 moved = true;
@@ -101,6 +117,10 @@ impl Link {
         }
         if moved {
             self.reads.fill(vars, inputs.tanks);
+        }
+        self.owed.1 += due;
+        if self.owed.1 >= PATIENCE {
+            self.reads.draw(vars, std::mem::take(&mut self.owed).0);
         }
         for i in [0, 1] {
             let [jet, electric] = self.fuel.pumps[i].map(|pump| pump.head > LOW_INLET);

@@ -3,7 +3,7 @@
  * this keeps to what it asks of an app, and brings nothing with it. The contract:
  * https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/efb-api/classes/class-app/ */
 import { Screen } from "./screen.ts";
-import { give, now, setDirt, storedDirt } from "./sim.ts";
+import { desk, give, now, setDirt, setKept, storedDirt } from "./sim.ts";
 
 /** The folder, the script and the app must have the same name, or the tablet leaves the app out. */
 const NAME = "Do328Systems";
@@ -34,7 +34,7 @@ function make({ DisplayComponent, FSComponent, Subject }: Library): new () => ob
     }
     onAfterRender(node: Vnode): void {
       super.onAfterRender(node);
-      this.screen = new Screen(this.glass.instance, now, give);
+      this.screen = new Screen(this.glass.instance, now, give, desk);
       this.onResume();
     }
     onOpen(): void {
@@ -74,9 +74,9 @@ function make({ DisplayComponent, FSComponent, Subject }: Library): new () => ob
       await this.install();
       this.isReady = true;
     }
-    /** The choice of the last flight counts even when nobody opens the app. */
+    /** The choices of the last flight count even when nobody opens the app. */
     async install(): Promise<void> {
-      setDirt(storedDirt());
+      setKept();
       await window.EFB_API!.loadCss(HOME + NAME + ".css");
     }
     get unitsSettingsManager(): unknown {

@@ -134,7 +134,7 @@ def _girth(back, side):
     return Girth(back, side)
 
 
-def pane(name, side, grow=0.0, steps=5):
+def pane(name, side, grow=0.0, steps=5, longest=0.05):
     """A windscreen pane's outline on the sheet: straight edges between its corners, on the flat of flats.py."""
     corners = [Vector(corner) for corner in (flats.FRONT_PANE if name == "FRONT" else flats.SIDE_PANE)]
     middle = sum(corners, Vector()) / 4
@@ -142,7 +142,7 @@ def pane(name, side, grow=0.0, steps=5):
     up = across.cross((corners[1] - corners[0]).cross(across)).normalized()
     plan = [((corner - middle).dot(across), (corner - middle).dot(up)) for corner in corners]
     sheet, made = flats.FLATS[0 if name == "FRONT" else 1], []
-    for right, high in fine(rounded(grown(plan, grow), PANE_CORNER + grow, steps), 0.05):
+    for right, high in fine(rounded(grown(plan, grow), PANE_CORNER + grow, steps), longest):
         share, rise = 0.5, 0.5
         for _ in range(12):  # the place on the stretched sheet that lies over this point of the plan
             miss = middle + across * right + up * high - sheet.at(share, rise)

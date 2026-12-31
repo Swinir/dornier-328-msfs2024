@@ -15,8 +15,7 @@ pub struct Reads {
     propeller: Pair<Option<Given>>,
     bleed: Pair<Option<Given>>,
     intake: Pair<Option<Given>>,
-    apu_bleed: Option<Given>,
-    apu_speed: Option<Given>,
+    apu_bleed: Own,
     dump: Option<Given>,
     ground: Option<Given>,
     airspeed: Option<Given>,
@@ -48,6 +47,8 @@ pub struct Reads {
     test: Own,
     oxygen_off: Own,
     drop: Own,
+    /// MIC / MASK of both audio panels: 0 is MASK.
+    masks: [Own; 2],
 }
 
 impl Reads {
@@ -59,7 +60,6 @@ impl Reads {
         let probes = [1, 2, 3].map(|index| vars.given("PITOT HEAT SWITCH", "enum", Some(index)));
         let doors = [0, 1, 2].map(|index| vars.given("INTERACTIVE POINT OPEN", "percent", Some(index)));
         let mut one = |name: &str, unit: &str| vars.given(name, unit, None);
-        let (apu_bleed, apu_speed) = (one("BLEED AIR APU", "bool"), one("APU PCT RPM", "percent"));
         let (dump, ground) = (one("PRESSURIZATION DUMP SWITCH", "bool"), one("SIM ON GROUND", "bool"));
         let (airspeed, pressure) = (one("AIRSPEED INDICATED", "knots"), one("AMBIENT PRESSURE", "millibars"));
         let (outside, cloud) = (one("TOTAL AIR TEMPERATURE", "celsius"), one("AMBIENT IN CLOUD", "bool"));
@@ -73,6 +73,7 @@ impl Reads {
             by_hand: ["AIR_CABIN", "AIR_COCKPIT"].map(&mut own),
             knobs: ["AIR_TEMP_CABIN", "AIR_TEMP_COCKPIT"].map(&mut own),
             cross: own("AIR_XBLEED"),
+            apu_bleed: own("AIR_BLEED_APU"),
             high: own("AIR_FLOW_MODE"),
             recirculation_off: own("AIR_RECIRC"),
             efis_fan_off: own("AIR_EFIS_FAN"),
@@ -86,12 +87,11 @@ impl Reads {
             test: own("ICE_DETECTOR_TEST"),
             oxygen_off: own("OXY_PAX_SUPPLY"),
             drop: own("OXY_DROP_OUT"),
+            masks: ["MIC_MASK_L", "MIC_MASK_R"].map(&mut own),
             speed,
             propeller,
             bleed,
             intake,
-            apu_bleed,
-            apu_speed,
             dump,
             ground,
             airspeed,
@@ -122,8 +122,11 @@ impl Reads {
             bleed: self.bleed.map(on),
             pack: self.pack_off.map(dark),
             cross: lit(self.cross),
-            apu_bleed: on(self.apu_bleed),
-            apu_speed: value(self.apu_speed),
+            apu_bleed: lit(self.apu_bleed),
+            // the unit's own link tells it
+            apu_ready: false,
+            // the hydraulics know it
+            air_mode: false,
             high: lit(self.high),
             by_hand: self.by_hand.map(lit),
             knob: self.knobs.map(|own| vars.own_value(own)),
@@ -167,7 +170,10 @@ impl Reads {
             cloud: on(self.cloud),
             ice: value(self.ice),
         };
-        let oxygen = oxygen::Inputs { shut: lit(self.oxygen_off), drop: lit(self.drop), ..Default::default() };
+        // the crew that puts its masks on speaks through them: QRH, PDF page 218. That who speaks so wears one is an
+        // estimate, as the cockpit has no masks to take
+        let pilots = self.masks.into_iter().filter(|&own| dark(own)).count() as f64;
+        let oxygen = oxygen::Inputs { shut: lit(self.oxygen_off), drop: lit(self.drop), pilots, ..Default::default() };
         (air, ice, oxygen)
     }
 

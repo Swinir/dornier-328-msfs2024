@@ -2,13 +2,13 @@
 
 The signs' place in the front, over the service door and over the exit on the left: photos 124 to 127 and
 .local/parts/research/photos_inside/cabin.md, where the row plates are as well. The others are estimates."""
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 from blender import decals
 from blender.cabin import section
 from blender.cabin.parts import Parts
-from blender.cabin.places import (CENTRES_LAST, CENTRES_LEFT, CENTRES_RIGHT, LAVATORY, LAVATORY_SIDE, PLATFORM,
-                                  SEATS_LAST, SEATS_LEFT, SEATS_RIGHT, WINDBREAK)
+from blender.cabin.places import (BEAM, CENTRES_LAST, CENTRES_LEFT, CENTRES_RIGHT, FRONT, LAVATORY, LAVATORY_SIDE,
+                                  PLATFORM, SEATS_LAST, SEATS_LEFT, SEATS_RIGHT, WINDBREAK)
 from blender.cabin.seat_back import front_of_back
 
 RED, INK = (0.62, 0.015, 0.012), (0.05, 0.05, 0.06)
@@ -16,25 +16,30 @@ RED, INK = (0.62, 0.015, 0.012), (0.05, 0.05, 0.06)
 SIGNS = (("LEFT", (-0.640, -10.180, 0.400), (0.280, 0.022, 0.090), ((0, 1, 0), (0, -1, 0))),
          ("RIGHT", (0.420, -4.250, 0.436), (0.280, 0.022, 0.090), ((0, 1, 0), (0, -1, 0))))
 ROW_PLATE = 0.330  # height of the plates with the rows' numbers
+# The lit faces of the two at the entrance, on the beam and in the box over the attendant's seat: entrance.py.
+ENTRANCE = (((BEAM + 0.018, -4.020, 0.558), (0.014, 0.300, 0.066)),
+            ((-0.455, -FRONT - 0.0475, 0.481), (0.170, 0.005, 0.076)))
 SERVICE = (12.555, 0.560)  # the sign on the lining over the service door: metres behind the nose, height
 
 
+def service():
+    """The middle of the sign over the service door, and its axes: outwards, along the cabin, up."""
+    spot, out = section.at_angle(SERVICE[0], section.angle_at(*SERVICE, 1))
+    up = out.cross(Vector((0, 1, 0)))
+    return spot, (out, Vector((0, 1, 0)), up if up.z > 0 else -up)
+
+
 def exits(into):
-    plates = Parts()
+    """The words. The plates behind them are lamps: emergency.py."""
     for name, middle, size, ways in SIGNS:
-        plates.box(middle, size, "PLASTIC_WHITE")
         for number, way in enumerate(ways, 1):
             axis = 0 if way[0] else 1
             spot = [middle[k] + way[k] * (size[k] / 2 + 0.0004) for k in range(3)]
             wide = size[1 - axis] - 0.02
             decals.label("CABIN_EXIT_%s_%d" % (name, number), "EXIT", 0.056, spot, way, (0, 0, 1), None, into,
                          colour=RED, width=min(wide, 0.26))
-    spot, out = section.at_angle(SERVICE[0], section.angle_at(*SERVICE, 1))
-    up = out.cross(Vector((0, 1, 0)))
-    up = up if up.z > 0 else -up
-    plates.box(spot - out * 0.008, (0.020, 0.340, 0.100), "PLASTIC_WHITE", Matrix((out, (0, 1, 0), up)).transposed())
+    spot, (out, _, up) = service()
     decals.label("CABIN_EXIT_SERVICE", "EXIT", 0.056, spot - out * 0.0184, -out, up, None, into, colour=RED, width=0.26)
-    plates.made("CABIN_EXIT_SIGNS", into)
 
 
 def placards(into):

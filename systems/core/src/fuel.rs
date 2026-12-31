@@ -36,6 +36,9 @@ const RUNS: f64 = 64.0;
 const WAIT: f64 = 2.0;
 /// Pounds that one pump alone leaves in the feeder, and that stay in a wing without its transfer pumps, PDF page 391.
 const LEFT_BEHIND: [f64; 2] = [30.0, 200.0];
+/// Pounds a second that a leak loses, and the psi at the engine's inlet at which one in the nacelle loses as much.
+/// Estimates: FUEL ASYM comes after some four minutes.
+const LEAKS: (f64, f64) = (0.8, 10.0);
 /// Which sensors and parts are broken, left side first.
 #[derive(Debug, Default, Clone)]
 struct Broken {
@@ -43,6 +46,7 @@ struct Broken {
     sensor: [bool; 2],
     low: [bool; 2],
     filter: [bool; 2],
+    dirty: [bool; 2],
 }
 
 /// The state of the fuel system, left side first.
@@ -64,6 +68,10 @@ pub struct Fuel {
     pub sucks: [bool; 2],
     /// Pounds an hour drawn from each side's feeder tank.
     pub drawn: [f64; 2],
+    /// Pounds a second that each side loses by a leak.
+    pub leaks: [f64; 2],
+    /// What of it goes to the auxiliary power unit.
+    pub unit: [f64; 2],
     /// The shut-off valves.
     pub shut_off: [Valve; 2],
     /// The crossfeed valve.
@@ -96,6 +104,11 @@ impl Fuel {
         self.inlet[side] >= LOW_INLET
     }
 
+    /// Whether the auxiliary power unit has the pressure that it needs.
+    pub fn delivers_unit(&self) -> bool {
+        self.pipes[1] >= LOW_INLET
+    }
+
     /// Whether this side's engine still has fuel: what stands in its lines lasts a little longer than the pressure.
     pub fn feeds(&self, side: usize) -> bool {
         self.starved[side] < LINES
@@ -109,8 +122,11 @@ impl Fuel {
     /// One step.
     pub fn step(&mut self, inputs: &Inputs, supply: &Supply, faults: Faults, seconds: f64) {
         let pair = |one, two| [faults.has(one), faults.has(two)];
+        let (gauge, dirty) = (pair(Fault::Gauge1, Fault::Gauge2), pair(Fault::FuelDirty1, Fault::FuelDirty2));
         self.broken = Broken {
-            gauge: pair(Fault::Gauge1, Fault::Gauge2),
+            // in dirty fuel the sensors measure nothing: QRH, PDF page 152
+            gauge: [gauge[0] || dirty[0], gauge[1] || dirty[1]],
+            dirty,
             sensor: pair(Fault::Sensor1, Fault::Sensor2),
             low: pair(Fault::LowSensor1, Fault::LowSensor2),
             filter: pair(Fault::FuelFilter1, Fault::FuelFilter2),
@@ -118,11 +134,13 @@ impl Fuel {
         self.turn_valves(inputs, supply, faults, seconds);
         let transfer = pair(Fault::Transfer1, Fault::Transfer2);
         let dead = [pair(Fault::JetPump1, Fault::JetPump2), pair(Fault::ElectricPump1, Fault::ElectricPump2)];
+        // a relay or a valve that hangs: QRH, PDF pages 147 and 150
+        let stays = [pair(Fault::JetStays1, Fault::JetStays2), pair(Fault::ElectricStays1, Fault::ElectricStays2)];
         let (fed, mut dry) = (inputs.crossfeed.fed(), [false; 2]);
         for i in [0, 1] {
-            self.runs[i] = supply.electric[i] && (inputs.electric[i] || self.automatic[i]);
+            self.runs[i] = supply.electric[i] && (inputs.electric[i] || self.automatic[i] || stays[1][i]);
             // a spring holds the stream's valve open, and closing takes power: estimate
-            let shut = supply.motive[i] && (!inputs.jet[i] || fed == Some(i));
+            let shut = supply.motive[i] && !stays[0][i] && (!inputs.jet[i] || fed == Some(i));
             let mut pumps = [Pump::default(); 2];
             if !shut && !dead[0][i] {
                 pumps[0] = Pump::jet(inputs.speed[i]);
@@ -147,6 +165,14 @@ impl Fuel {
         self.warm(inputs, seconds);
         let pushes = self.electrics.map(|pressure| pressure > ELECTRIC_LEAST);
         self.refuel.step(inputs, supply, pushes, seconds);
+        let (wing, nacelle) =
+            (pair(Fault::WingLeak1, Fault::WingLeak2), pair(Fault::NacelleLeak1, Fault::NacelleLeak2));
+        for i in [0, 1] {
+            // behind the shut-off valve only what is pressed there runs out: QRH, PDF pages 156 to 158
+            let behind = if nacelle[i] { self.inlet[i] / LEAKS.1 } else { 0.0 };
+            self.leaks[i] = LEAKS.0 * (f64::from(u8::from(wing[i])) + behind.min(1.0));
+            self.refuel.came[i] -= self.leaks[i] * seconds;
+        }
         for i in [0, 1] {
             self.gauges[i].step(&Reading {
                 there: inputs.tanks[i].iter().sum(),
@@ -184,6 +210,8 @@ impl Fuel {
     /// Finds the pressures at which the pumps give what the engines take.
     fn share_pressure(&mut self, inputs: &Inputs) {
         let takes = [0, 1].map(|i| if self.shut_off[i].passes() { inputs.flow[i].max(0.0) } else { 0.0 });
+        // the auxiliary power unit's line begins before the right shut-off valve: estimate
+        let takes = [takes[0], takes[1] + inputs.unit];
         let [left, right] = self.pumps;
         let (pipes, gives) = if self.crossfeed.passes() {
             let (pipe, all) = pumps::meet([left[0], left[1], right[0], right[1]], takes[0] + takes[1]);
@@ -198,6 +226,11 @@ impl Fuel {
             self.electrics[i] = self.pumps[i][1].outlet(pipes[i]);
             self.inlet[i] = if self.shut_off[i].passes() { pipes[i] } else { 0.0 };
             self.drawn[i] = gives[i][0] + gives[i][1];
+        }
+        let all = if self.crossfeed.passes() { takes[0] + takes[1] } else { takes[1] };
+        for i in [0, 1] {
+            let part = if self.crossfeed.passes() || i == 1 { self.drawn[i] } else { 0.0 };
+            self.unit[i] = if all > 0.0 { inputs.unit * part / all } else { 0.0 };
         }
     }
 }

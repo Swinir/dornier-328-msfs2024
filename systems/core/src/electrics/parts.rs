@@ -1,6 +1,7 @@
 //! The buses by name, and the switches.
 use super::ac::Rectifier;
 use super::breakers::Pulled;
+use super::unit::Switches;
 
 /// The direct current buses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,10 +53,16 @@ pub struct Inputs {
     pub speed: [f64; 2],
     /// Percent of the propeller's speed.
     pub propeller: [f64; 2],
+    /// Amperes of the standby hydraulic pump's motor.
+    pub motor: f64,
     /// Degrees Celsius around the batteries.
     pub outside: f64,
-    /// The auxiliary power unit is on.
-    pub unit: bool,
+    /// TEST BAT is held.
+    pub test: bool,
+    /// The button COM 1 HOT is lit.
+    pub com_hot: bool,
+    /// The auxiliary power unit.
+    pub unit: Switches,
     /// The circuit breakers that are out.
     pub pulled: Pulled,
 }

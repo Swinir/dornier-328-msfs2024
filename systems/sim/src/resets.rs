@@ -12,14 +12,18 @@ use Switch::{Ours, Theirs};
 /// From and to which value the switch counts as out: 0 for the simulator's, lit for our buttons.
 const OFF: [f64; 2] = [-0.5, 0.5];
 const LIT: [f64; 2] = [0.5, 1.5];
-/// FUEL OFF on the way of a condition lever, and OFF on that of the crossfeed selector.
+/// FUEL OFF on the way of a condition lever.
 const FUEL_OFF: [f64; 2] = [-1.0, do328_core::engines::levers::CUT_OFF];
-const MIDDLE: [f64; 2] = [25.0, 75.0];
+/// OFF of the crossfeed selector, whose places count 0, 1 and 2.
+const MIDDLE: [f64; 2] = LIT;
 
 /// Each switch, where it is out, the failures that it clears and the PDF page of the handbook.
-const RESETS: [(Switch, [f64; 2], &[&str], u32); 19] = [
+const RESETS: [(Switch, [f64; 2], &[&str], u32); 21] = [
     (Theirs("ELECTRICAL GENERATOR SWITCH", 1), OFF, &["GEN_LH", "GCU_LH"], 90),
     (Theirs("ELECTRICAL GENERATOR SWITCH", 2), OFF, &["GEN_RH", "GCU_RH"], 90),
+    (Ours("ELEC_GEN_APU"), LIT, &["GEN_APU"], 58),
+    // MASTER is out while it is dark; the start after an automatic shutdown or a hot start
+    (Ours("APU_MASTER"), OFF, &["APU_OIL", "APU_OVERSPEED", "APU_HOT_START", "APU_NO_LIGHT"], 56),
     (Ours("ELEC_ALT_LH"), LIT, &["ALT_LH"], 91),
     (Ours("ELEC_ALT_RH"), LIT, &["ALT_RH"], 91),
     (Ours("ELEC_INV_1"), LIT, &["INV_1"], 107),
@@ -30,8 +34,8 @@ const RESETS: [(Switch, [f64; 2], &[&str], u32); 19] = [
     // an engine whose fire has gone out may be started again; the page for the shut-off valve is 142
     (Ours("CONDITION_L"), FUEL_OFF, &["ENG_FLAMEOUT_LH", "FUEL_SOV_LH"], 31),
     (Ours("CONDITION_R"), FUEL_OFF, &["ENG_FLAMEOUT_RH", "FUEL_SOV_RH"], 31),
-    // the button of the steering is the one for the anti-skid too, page 188
-    (Ours("NWS"), LIT, &["NWS", "ANTI_SKID"], 207),
+    // the button of the steering is the one for the anti-skid too, page 188; 205 and 209 for its other two
+    (Ours("NWS"), LIT, &["NWS", "ANTI_SKID", "NWS_BYPASS", "NWS_PWR_UP"], 207),
     (Ours("FUEL_XFEED"), MIDDLE, &["FUEL_XFEED"], 139),
     (Ours("FUEL_ELPMP_AUTO_LH"), LIT, &["ELPMP_AUTO_LH"], 146),
     (Ours("FUEL_ELPMP_AUTO_RH"), LIT, &["ELPMP_AUTO_RH"], 146),

@@ -19,9 +19,9 @@ ABOVE = 0.0003  # how far the shining lines are lifted, so that they do not flic
 
 def light(name, knob):
     """The night colour of what is printed on a board, None where it is the day's."""
-    if name.startswith("PANELS_BREAKERS"):
-        return STRIPS
-    return OVERHEAD if knob == "OVERHEAD" else None
+    if knob != "OVERHEAD":      # the breakers beside the seats have names of the same kind that nothing lights
+        return None
+    return STRIPS if name.startswith("PANELS_BREAKERS") else OVERHEAD
 
 
 def give(made, name, knob):

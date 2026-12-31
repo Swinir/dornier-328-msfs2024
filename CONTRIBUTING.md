@@ -201,7 +201,8 @@ On every pull request into `main`, and every push to it, `.github/workflows/` ru
 - Text files end lines with LF and are UTF-8.
 - A file that a tool writes is never edited by hand. Its first line, or the tool's own doc, names the tool; a
   test fails when it is out of date.
-- No script over 200 lines. Tests are exempt.
+- No script over 500 lines, comments and empty lines not counted; aim for under 300, so that several people can work
+  side by side. Tests are exempt.
 - Scripts in `tools/` and tests use the Python standard library only, unless an issue agrees a dependency.
 
 **Design**

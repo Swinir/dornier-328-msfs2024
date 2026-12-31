@@ -1,7 +1,7 @@
 /** The HYDR page. AOM volume 2, PDF pages 400 to 412, 589 and 712. Our systems work out what it shows; where they do not
  * run, pressure and temperature follow from the pumps' switches and their electricity, estimates. */
 import type { Colour } from "../kit/colours.ts";
-import { HOT, told } from "../kit/hydraulics.ts";
+import { type Brake, brakes, HOT, hot, told } from "../kit/hydraulics.ts";
 import { clamp } from "../kit/numbers.ts";
 import { band, box, line, note, notes, type Parts, tip, value, valve, words } from "./parts.ts";
 import { type Now, on } from "./sources.ts";
@@ -47,28 +47,30 @@ function users(now: Now): Parts {
   const ours = told(now), off = ours ? on(now.skidInop) : on(now.skidOff);
   return notes(572, 204, 230, [
     [on(now.skidFail), "ANTI SKID FAIL", "amber"], [off, "ANTI SKID INOP", "cyan"],
-    [on(now.steeringFail), "NWS FAIL", "amber"], [on(now.steeringOff), "NWS INOP", "cyan"],
-    [on(now.hydCover), "HANDPMP COVER OPEN", "amber"], [now.hydProxi > 0.5, "PROXI LEV FAIL", "amber"],
+    [on(now.bypassFail), "NWS BYPASS FAIL", "amber"], [on(now.steeringFail), "NWS FAIL", "amber"],
+    [on(now.steeringOff), "NWS INOP", "cyan"],
+    [on(now.hydCover), "HANDPMP COVER OPEN", "amber"], [on(now.levelSwitch), "PROXI LEV FAIL", "amber"],
+    [on(now.lockSwitch), "PROXI LOCK FAIL", "amber"], [on(now.weightSwitch), "PROXI WOW FAIL", "amber"],
+    [on(now.bypassSwitch), "PROXI BYPASS FAIL", "amber"], [on(now.switchUnit), "PROXI SYS FAIL", "amber"],
   ]);
 }
-
-/** The four brakes, estimates from the two of the simulator: the inner ones get a little less air and are warmer. */
-export const brakes = (now: Now): readonly [number, number, number, number] =>
-  [now.brake1, now.brake1 * 1.06, now.brake2 * 1.06, now.brake2].map(heat => clamp(heat, -60, 1200)) as
-    [number, number, number, number];
 
 /** What the system drives, in a cyan frame. */
 const user = (text: string, x: number, y: number, wide: number, high: number): Parts =>
   [box(x - wide / 2, y - high / 2, wide, high, { colour: "cyan", width: 2, fill: "black" }),
     words(text, x, y - (text.split("\n").length - 1) * 12)];
 
-function brake(x: number, heat: number, outside: -1 | 1): Parts {
+/** One brake: AOM volume 2, PDF page 714. The magenta line goes from the pointer to where it would be in a minute, and a
+ * probe without a signal has neither pointer nor figure; dashes for it are an estimate. */
+function brake(x: number, now: Brake, outside: -1 | 1): Parts {
   const y = (degrees: number): number => 742 - clamp(degrees / 250, 0, 1) * 102,
-    colour: Colour = heat >= HOT ? "amber" : "white";
+    { heat, trend, dead } = now, colour: Colour = hot(now) ? "amber" : "white", side = x + outside * 8;
   return [box(x - 6, 640, 12, 102, { width: 2 }),
     line([[x - 6, y(HOT)], [x + 6, y(HOT)]], { width: 2, colour: "amber" }),
-    tip(x + outside * 8, y(heat), outside < 0 ? 90 : 270, colour, 12),
-    value(clamp(heat, 0, 800).toFixed(0), x + outside * 80, 690, 52, "\u00b0C", colour)];
+    !dead && [tip(side, y(heat), outside < 0 ? 90 : 270, colour, 12),
+      Math.abs(y(heat) - y(heat + trend)) > 1
+        && line([[side, y(heat)], [side, y(heat + trend)]], { width: 4, colour: "magenta" })],
+    value(dead ? "---" : clamp(heat, 0, 800).toFixed(0), x + outside * 80, 690, 52, "\u00b0C", colour)];
 }
 
 export function hydr(now: Now): Parts {
@@ -104,7 +106,7 @@ export function hydr(now: Now): Parts {
     users(now),
     line([[32, 588], [698, 588]], { width: 2 }), words("LH", 48, 608), words("RH", 682, 608),
     words("BRAKE TEMP", 365, 608),
-    Math.max(...heats) >= HOT && note("BRK TEMP HIGH", 365, 638, "amber"),
+    heats.some(hot) && note("BRK TEMP HIGH", 365, 638, "amber"),
     brake(152, heats[0], -1), brake(188, heats[1], 1), brake(522, heats[2], -1), brake(558, heats[3], 1),
   ];
 }

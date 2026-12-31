@@ -2,7 +2,11 @@
  * waypoints and the flight are invented. */
 import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
+import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
+import { ALONE } from "../kit/traffic.ts";
+import { NO_REDS } from "../eicas/calls.ts";
+import { WHOLE } from "./sensed.ts";
 import type { Now } from "./sources.ts";
 
 /** Both of a pair, for the values that are alike. */
@@ -12,15 +16,16 @@ const twice = <K extends string>(key: K, left: number, right = left) =>
 const FLOWN = {
   lat: 47.9, lon: 9.4, heading: 312, trueHeading: 315, track: 318, groundSpeed: 286, ias: 205, tas: 298, windFrom: 235,
   wind: 34, outside: -21, altitude: 21000, vertical: 0, ground: 0, flight: "DO328", tail: "DO328", selHeading: 335,
-  selAltitude: 25000, attSource: 1, failHeading: 0, failNav: 0,
+  selAltitude: 25000, ...WHOLE, failHeading: 0, failNav: 0,
+  wxrState: 3, wxrMode: 0, wxrRange: 50, wxrGain: -1, wxrSector: 0, wxrTarget: 0, wxrReact: 1,
 };
 const LEGS = {
   route: [
-    { ident: "KELMO", lat: 47.7, lon: 9.72 }, { ident: "ALBEN", lat: 48.12, lon: 9.02 },
-    { ident: "RIVOX", lat: 48.36, lon: 8.96 }, { ident: "TANUS", lat: 48.52, lon: 8.3 },
+    { ident: "KELMO", lat: 47.7, lon: 9.72 }, { ident: "ALBEN", lat: 48.12, lon: 9.02, feet: 21000, limit: "at" as const },
+    { ident: "RIVOX", lat: 48.36, lon: 8.96, feet: 24000, limit: "above" as const }, { ident: "TANUS", lat: 48.52, lon: 8.3, feet: 12000, limit: "below" as const },
     { ident: "OSTIR", lat: 48.95, lon: 8.12 }, { ident: "BEVAN", lat: 49.32, lon: 7.4 },
   ],
-  wpIndex: 1, wpId: "ALBEN", wpLat: 48.12, wpLon: 9.02, wpAltitude: 21000, wpDistance: 20.2, wpTime: 254, wpTrack: 309,
+  handed: 0, toc: 0, tod: 0, wpIndex: 1, wpId: "ALBEN", wpLat: 48.12, wpLon: 9.02, wpAltitude: 21000, wpDistance: 20.2, wpTime: 254, wpTrack: 309,
   wpBearing: 308, wpCross: 0.3, gpsCdi: -12, gpsGsi: 0, gpsApproach: 0, gps: 1,
 };
 const TUNED = {
@@ -37,11 +42,14 @@ const ENGINES = {
   ...twice("outer", 633), ...twice("feeder", 85), ...twice("fuelInexact", 0), ...twice("fuelLow", 0),
   ...twice("filter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
   ...twice("pumpAcross", 0), ...twice("jetFail", 0), ...twice("jetAcross", 0), ...twice("tankHeat", -10),
-  ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0,
+  ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0, apuState: 0,
+  apuSpeed: 0, apuHeat: 0, apuFlow: 0, apuFail: 0, apuAmps: 0, apuOnline: 0, apuGenFail: 0, apuGenHot: 0, apuAir: 0,
+  apuAirValve: 0, apuLeak: 0, ...twice("transfer", 0), exceedSwitch: 1, time: 59460, day: 31, month: 12, year: 2026,
+  rating: 0, torqueAsked: 0,
   ...twice("usedFrom", 0), ...twice("counted", 0), calculated: 0,
 };
 const POWER = {
-  ...twice("genFail", 0), ...twice("amps", 200, 190), ...twice("battery", 1), ...twice("batFail", 0),
+  ...twice("genFail", 0), ...twice("genHot", 0), ...twice("amps", 200, 190), ...twice("battery", 1), ...twice("batFail", 0),
   ...twice("main", 28.3), ...twice("bus", 28.2), ...twice("extra", 28.2), essential: 28.2, hydraulicBus: 28.1, external: 0, dcTie: 0,
   ...twice("alternator", 1), acTie: 0, ...twice("phase", 115), ...twice("inverter", 1), ...twice("high", 115),
   ...twice("low", 26), truSwitch: 1, tru: 0,
@@ -49,22 +57,29 @@ const POWER = {
 const SYSTEMS = {
   ...SILENT, ...SILENT_ONE, ...SILENT_PAIRS,
   elevator: 8, ...twice("aileron", 12, 12), rudder: -4, aileronTrim: 5, rudderTrim: -10, elevatorTrim: 15, ...SIGNALLED,
-  ...twice("flap", 0), lever: 0, rudderFree: 0,
+  aileronsParted: 0, elevatorsParted: 0, ...twice("aileronUp", 0), ...twice("elevatorUp", 0), ...twice("tab", 0),
+  tabsApart: 0, trimFast: 0, trimSlow: 0,
+  ...twice("flap", 0), lever: 0, ...LIMITING,
   ...twice("brake", 40, 42), parking: 0, skidOff: 0, steeringOff: 0, mainOff: 0, standby: 1, priority: 1,
   ...twice("bleed", 1), ...twice("packOff", 0), crossBleed: 0, cabinManual: 0, cockpitManual: 0, cabinKnob: 50,
   cockpitKnob: 45, high: 0, cabinAltitude: 5200, cabinRate: 0, cabinPressure: 6.2, pressureManual: 0, oxygenOff: 0,
   masks: 0, ice: 0, iceTest: 0, ...twice("intake", 0), ...twice("screenOff", 0), ...twice("propHeat", 1),
   ...twice("bootsOff", 0), ...twice("horns", 0), iceCycle: 1, iceSingle: 0, door0: 0, door1: 0, door2: 0,
-  ...twice("exit", 0),
+  ...twice("exit", 0), doorSwitch: 0, trimMotor: 0,
 };
 const PRESSED = {
   key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, vlKey: 0,
-  fmsKey: 0, cross: 0, directorOff: 0,
+  fmsKey: 0, cross: 0, directorOff: 0, ...NO_REDS, call: 0, second1: 0, second2: 0, second3: 0, uninhibited: 0,
+  ...ALONE, trafficState: 2, trueAltitude: 21300, pressureAltitude: 21000, trafficView: 0, trafficLevels: 0,
 };
 
 const cruise: Now = { ...FLOWN, ...LEGS, ...TUNED, ...ENGINES, ...POWER, ...SYSTEMS, ...PRESSED };
 export const SAMPLES = {
   map: cruise,
+  /** Air data and attitude 1 have failed, one symbol generator draws both sides, and no systems' data arrive. */
+  units: { ...cruise, adcFail1: 1, adcFail2: 1, ahrsFail1: 1, ahrsFail2: 1, dauAFail1: 1, dauAFail2: 1, sourceSg: 2 },
+  /** The symbol generators of both sides are gone. */
+  crossed: { ...cruise, sgFail1: 1, iacFed2: 0 },
   approach: {
     ...cruise, heading: 58, trueHeading: 61, track: 61, groundSpeed: 128, ias: 125, tas: 131, wind: 14, windFrom: 110,
     outside: 9, altitude: 3400, vertical: -650, selHeading: 60, selAltitude: 5000, gps: 0, ...twice("loc", 1),
@@ -87,10 +102,21 @@ export const SAMPLES = {
     ...twice("packOff", 1), cabinAltitude: 1370, cabinPressure: 0, elevator: 0, ...twice("aileron", 0), rudder: 0,
     ...twice("brake", 180, 260), standby: 0, door0: 100, door1: 100, exit2: 1,
   },
+  /** A threat ahead, one to look out for beyond the edge, and two that only fly there. TCAS ALERT is pressed. */
+  traffic: {
+    ...cruise, alert: 1, otherLat1: 47.945, otherLon1: 9.33, otherAlt1: 21900, otherSeen1: 4, otherLat2: 48.03, otherLon2: 9.62,
+    otherAlt2: 20900, otherSeen2: 23, otherLat3: 47.93, otherLon3: 9.42, otherAlt3: 20500, otherSeen3: 12,
+    otherLat4: 47.915, otherLon4: 9.31, otherAlt4: 23000, otherSeen4: 1,
+  },
+  /** The auxiliary power unit gives power and air. */
+  apu: { ...cruise, apu: 1, apuState: 2, apuSpeed: 100, apuHeat: 560, apuFlow: 118, apuAmps: 210, apuOnline: 1, apuAir: 1,
+    apuAirValve: 1 },
   /** The main hydraulic system has lost its oil, and the hand pump's cover is open. */
   leak: {
     ...cruise, ...HEALTHY, hydPsi: 2880, hydBrakePsi: 1790, hydStandbyRuns: 3, hydRollOnly: 1, hydQtyLow: 1,
-    hydAccuLow: 1, hydCover: 1, hydProxi: 1, spoiler1: 60, steeringFail: 1, flapFail: 1,
+    hydAccuLow: 1, hydCover: 1, hydProxi: 1, levelSwitch: 1, spoiler1: 60, steeringFail: 1, flapFail: 1,
+    // the magenta line up, a hot one that cools, a dead probe and a cold one
+    brakeHeat1: 95, brakeTrend1: 60, brakeHeat2: 160, brakeTrend2: -40, brakeDead3: 1,
   },
   faults: {
     ...cruise, failHeading: 1, wpId: "", route: [], ...twice("genFail", 0, 1), ...twice("amps", 420, 0),
@@ -102,7 +128,8 @@ export const SAMPLES = {
     crossFeed: 0, ...twice("flap", 9, 14),
     lever: 1, mainOff: 1, skidOff: 1, steeringOff: 1, ...twice("brake", 310, 520), cabinManual: 1, crossBleed: 1,
     ...twice("bleed", 1, 0), cabinAltitude: 11200, cabinRate: 1400, cabinPressure: 3.1, pressureManual: 1, ice: 6,
-    ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1,
+    ...twice("screenOff", 0, 1), iceCycle: 0, rudderFree: 1, high: 1, aileronsParted: 1, elevatorsParted: 1, ...twice("aileronUp", 60, -15),
+    ...twice("elevatorUp", -40, 5), tabsApart: 1, ...twice("tab", 9, 3), trimFast: 1,
   },
   /** Our systems run, and much is wrong with the air. */
   air: {

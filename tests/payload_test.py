@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import cfg  # noqa: E402
 import datasheet  # noqa: E402
 import make_package  # noqa: E402
+from blender.cabin import places  # noqa: E402
 
 SEATS = {"Rows 1 and 2": "1_2", "Rows 3 and 4": "3_4", "Rows 5 to 8": "5_8", "Rows 9 to 11": "9_11",
          "Row 12": "12"}
@@ -73,6 +74,20 @@ class PayloadStations(unittest.TestCase):
     def test_there_is_a_station_seat_for_every_seat(self):
         seats = sum(datasheet.get("payload.rows_%s_seats" % rows) for rows in SEATS.values())
         self.assertEqual(seats, datasheet.get("cabin.seats"))
+
+    def test_the_seats_of_the_model_stand_at_their_stations(self):
+        """The single seats on the left begin beside the second pair. The seat plan and the doors do not agree by up to
+        0.3 m (tools/blender/cabin/places.py), nor do the loading disc's angles give more."""
+        seats = [(row, front) for row, front in enumerate(places.SEATS_RIGHT, 1) for _ in places.CENTRES_RIGHT]
+        seats += [(row, front) for row, front in enumerate(places.SEATS_LEFT, 2)]
+        seats += [(12, places.SEATS_LAST) for _ in places.CENTRES_LAST]
+        nose = datasheet.get("geometry.nose_station")
+        for name, rows in SEATS.items():
+            first, last = int(rows.split("_")[0]), int(rows.split("_")[-1])
+            middles = [front + places.SEAT_DEPTH / 2 for row, front in seats if first <= row <= last]
+            self.assertEqual(len(middles), datasheet.get("payload.rows_%s_seats" % rows), name)
+            arm = datasheet.get("payload.rows_%s_arm" % rows)
+            self.assertAlmostEqual(nose + sum(middles) / len(middles), arm, delta=0.32, msg=name)
 
     def test_a_full_cabin_and_full_baggage_are_inside_the_limits_with_and_without_fuel(self):
         for fuel in (True, False):

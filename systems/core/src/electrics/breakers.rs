@@ -5,11 +5,9 @@
 //! of rows U to Z has bus 2 under all of them, the list has X2 and X4 on non essential bus 2. The list leaves out the
 //! auxiliary power unit, row Y, and gives U3 no amperes: both are as drawn.
 //!
-//! Some carry their load and do nothing else, since we do not simulate what they feed. Of rows S to Z these are S5
-//! and U3 (ground proximity warning), S7 (traffic warning), T5, T6 and U5 (recorders and their accelerometer), U2 (the
-//! first officer's audio panel), V8 (a proximity switch whose use is not in our sources), Z4 (water and waste), Z8
-//! (smoke in the lavatory), and Y1 to Y4 and Y6: the simulator runs the auxiliary power unit by itself. T7, for the
-//! head-up display, is closed by a cap.
+//! Some carry their load and do nothing else, since we do not simulate what they feed. Of rows S to Z these are S7
+//! (traffic warning), T5, T6 and U5 (recorders and their accelerometer), V8 (a proximity switch whose use is not in our
+//! sources), Z4 (water and waste) and Z8 (smoke in the lavatory). T7, for the head-up display, is closed by a cap.
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
@@ -49,6 +47,10 @@ const UNIT: char = 'Y';
 pub const INVERTER: [&str; 2] = ["A22", "M9"];
 /// Those of the control units of generator 1 and 2, each on the other side's bus.
 pub const REGULATORS: [&str; 2] = ["Z2", "A6"];
+/// Those of the auxiliary power unit's generator control unit and of its starter.
+pub const UNIT_REGULATOR: &str = "Y3";
+/// See [`UNIT_REGULATOR`].
+pub const UNIT_START: &str = "Y1";
 /// That of the control of the ground unit for alternating current.
 pub const EXTERNAL_AC: &str = "Z1";
 /// Those of the bars in the buttons: DC TIE, and both of NON ESS.
@@ -127,11 +129,11 @@ pub(super) fn load(net: &mut Network<BUSES>, pulled: &Pulled, unit: bool) {
     let mut sizes = [0.0; BUSES];
     for breaker in ALL.iter().filter(|breaker| !pulled.has(breaker.place) && !passes(breaker.place)) {
         if let Line::Direct(bus) = breaker.line {
-            sizes[bus as usize] += breaker.size;
+            sizes[bus as usize] += breaker.size * loads::used(bus);
         }
     }
     for (bus, size) in sizes.into_iter().enumerate().filter(|&(_, size)| size > 0.0) {
-        net.load(bus, size * loads::USED, loads::AT);
+        net.load(bus, size, loads::AT);
     }
 }
 
@@ -140,7 +142,7 @@ pub(super) fn inverted(pulled: &Pulled) -> [f64; 2] {
     let watts = |one: &Breaker| one.size * if one.place[1..] < *"5" { ac::LOW } else { ac::MAINS };
     [0, 1].map(|i| {
         let mine = ALL.iter().filter(|one| one.line == Line::Inverter(i) && !pulled.has(one.place));
-        mine.map(watts).sum::<f64>() * loads::USED / loads::AT
+        mine.map(watts).sum::<f64>() * loads::INVERTED / loads::AT
     })
 }
 

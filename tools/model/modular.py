@@ -7,6 +7,7 @@ part, attachments/swinir/<Part>/model/, with the glTF files that tools/blender/b
   attachments/swinir/<Part>/attachment.cfg     the tag by which a livery finds the part
   attachments/swinir/<Part>/config/systems.cfg   the lights on a moving part of it, where there are any
   attachments/swinir/Panels/panel/panel.cfg    the pages of avionics/ that fill its screens
+  attachments/swinir/Body/panel/panel.cfg      where the simulator writes the registration
   common/model/model.cfg, exterior.xml, interior.xml, Do328_BASE.gltf   the empty base that carries the parts
   config/attached_objects.cfg of the preset    which parts hang on the base
 
@@ -20,14 +21,14 @@ import sys
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from model import behaviours, document, panel_cfg, part_lights  # noqa: E402
+from model import behaviours, document, panel_cfg, part_lights, tablet  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AIRCRAFT = ROOT / "project" / "PackageSources" / "SimObjects" / "Airplanes" / "Do328-110"
 COMPANY, PRESET, BASE, NODE = "swinir", "presets/swinir/passenger", "Do328_BASE", "Do328"
 PARTS = {  # part -> the model it hangs on
     "Body": "exterior", "Wing": "exterior", "Tail": "exterior", "Nacelle": "exterior", "Propeller": "exterior",
-    "Gear": "exterior", "Cockpit": "interior", "Panels": "interior", "Cabin": "interior"}
+    "Gear": "exterior", "Cockpit": "interior", "Seats": "interior", "Panels": "interior", "Cabin": "interior"}
 TEXTURES = "../../../../common/texture/"  # from a part's model folder to the shared textures
 # The sim's curve at the setting High: (vertices, smallest height on screen in % at which they may show). Page
 # models-and-textures/modeling/lods/lod-selection-system of the 2024 documentation.
@@ -97,13 +98,15 @@ def attached(parts):
                   'attachment_root = "SimObjects/Airplanes/Do328-110/attachments/%s/%s"' % (COMPANY, part),
                   'attachment_file = "model/%s.xml"' % part, 'attach_to_model = "%s"' % PARTS[part],
                   "attach_to_model_minsize = 0", 'attach_to_node = "%s"' % NODE, "attach_offset = 0, 0, 0"]
+    if "Cockpit" in parts:
+        lines += tablet.section(len(parts))
     return "\n".join(lines) + "\n"
 
 
 def base():
-    """The empty model on which the parts hang."""
+    """The empty model on which the parts hang, with the node for the captain's tablet."""
     made = document.Document()
-    made.node(NODE)
+    made.node(tablet.NODE, made.node(NODE), tablet.place(), tablet.turned())
     return made.finish(BASE + ".bin")
 
 
@@ -130,6 +133,8 @@ def files(aircraft):
                 found[home + "config/systems.cfg"] = lights
             if part == "Panels":
                 found[home + "panel/panel.cfg"] = panel_cfg.text(panel_cfg.screens(), behaviours.WRITTEN_BY)
+            if part == "Body":
+                found[home + "panel/panel.cfg"] = panel_cfg.registration(behaviours.WRITTEN_BY)
     for side in ("exterior", "interior"):
         found["common/model/%s.xml" % side] = xml([(BASE + ".gltf", None)])
     found["common/model/%s.gltf" % BASE] = json.dumps(base()[0], indent="\t") + "\n"

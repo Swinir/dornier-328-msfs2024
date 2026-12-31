@@ -36,8 +36,12 @@ pub struct Notes {
     pub standby_failed: bool,
     pub standby_off: bool,
     pub brakes_low: bool,
-    /// How many of the three proximity switches have failed.
+    /// The proximity switches of the levels, the locks, the weight on the wheels and the steering's bypass have failed.
+    pub proximity: [bool; 4],
+    /// How many of them all.
     pub switches: usize,
+    /// The unit that listens to them is dead: it says so, and nothing else of what it should tell. QRH, PDF page 172.
+    pub unit: bool,
     pub uplock: bool,
     times: Times,
 }
@@ -52,12 +56,14 @@ impl Notes {
             *time > most
         };
         let low = psi < LIMITS[0];
-        self.pump_failed = since(&mut t.main, now.pumps.main && low, 15.0)
+        // a dead sensor makes both pumps look failed, but the handbook does not name PRSS LOW with it: QRH, PDF page 182
+        let idle = low || faults.has(Fault::HydSensor);
+        self.pump_failed = since(&mut t.main, now.pumps.main && idle, 15.0)
             | since(&mut t.helped, now.pumps.main && now.pumps.standby == Reason::Demand, 20.0);
         self.pressure_high = since(&mut t.high, psi > LIMITS[1], 10.0);
         self.pressure_low = since(&mut t.low, now.pumps.ordered() && low, 10.0);
         // the manual names no time for the standby system: estimate
-        self.standby_failed = since(&mut t.standby, now.pumps.standby != Reason::Off && low, 15.0);
+        self.standby_failed = since(&mut t.standby, now.pumps.standby != Reason::Off && idle, 15.0);
         self.brakes_low = since(&mut t.brakes, now.brakes.normal.psi() < LIMITS[0], 2.0);
         self.pump_off = !now.pumps.main;
         self.standby_off = now.pumps.standby == Reason::Off && !standby;
@@ -65,7 +71,15 @@ impl Notes {
         self.cover_open = inputs.cover;
         self.quantity_failed = [now.levels.failed[0], now.levels.failed[2]];
         self.quantity_low = now.levels.low();
-        self.switches = now.levels.failed.iter().filter(|&&failed| failed).count();
-        self.uplock = faults.has(Fault::GearUplock) && now.gear.down();
+        let gear = [faults.has(Fault::ProxiLock), now.weight.doubted, faults.has(Fault::ProxiBypass)];
+        self.proximity = [now.levels.failed.contains(&true), gear[0], gear[1], gear[2]];
+        self.switches = now.levels.failed.iter().chain(&gear).filter(|&&failed| failed).count();
+        // the hand pump may free it: QRH, PDF page 211
+        self.uplock = faults.has(Fault::GearUplock) && now.gear.down() && !now.gear.freed;
+        self.unit = now.weight.dead;
+        if self.unit {
+            (self.quantity_failed, self.quantity_low, self.uplock) = ([false; 2], [false; 2], false);
+            (self.proximity, self.switches) = ([false; 4], 0);
+        }
     }
 }

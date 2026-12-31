@@ -15,12 +15,14 @@ pub mod generator;
 pub mod lights;
 pub mod loads;
 mod parts;
+pub mod unit;
 use battery::Battery;
 use control::Control;
 pub use control::Feed;
 use flows::{Flows, Places};
 use generator::Generator;
 pub use parts::{BUSES, Bus, Inputs};
+use unit::Unit;
 
 /// Below this many volts a bus counts as failed: the limit of the page on the screen.
 pub const DEAD: f64 = 18.0;
@@ -36,6 +38,8 @@ pub struct Electrics {
     pub amps: [f64; 2],
     /// The starter/generators.
     pub generators: [Generator; 2],
+    /// That of the auxiliary power unit.
+    pub unit: Unit,
     /// The relays.
     pub control: Control,
     /// Alternating current.
@@ -56,6 +60,7 @@ impl Default for Electrics {
             batteries: [battery.clone(), battery],
             amps: [0.0; 2],
             generators: Default::default(),
+            unit: Unit::default(),
             control: Control::default(),
             ac: Default::default(),
             packs: [pack.clone(), pack],
@@ -96,7 +101,13 @@ impl Electrics {
         for (i, generator) in self.generators.iter_mut().enumerate() {
             generator.decide(orders[i], self.volts[MAIN[i] as usize], seconds);
         }
-        self.control.decide(inputs, faults, &self.generators, self.ac.emergency, &self.volts, seconds);
+        let engines = self.generators.each_ref().map(|generator| generator.online);
+        let unit = self.unit.orders(inputs, faults, engines, &self.control);
+        self.unit.generator.decide(unit, self.volts[MAIN[self.unit.at()] as usize], seconds);
+        self.unit.warm(faults, seconds);
+        // which main buses have a generator, that of the auxiliary power unit too
+        let fed = [0, 1].map(|i| engines[i] || self.unit.generator.online && self.unit.side == i);
+        self.control.decide(inputs, faults, engines, fed, self.ac.emergency, &self.volts, seconds);
         let mut net = Network::<BUSES>::default();
         let mut places = Places::default();
         self.loads(&mut net, faults, inputs, &mut places);
@@ -108,6 +119,7 @@ impl Electrics {
         places.packs = [0, 1].map(|i| armed.then(|| net.source(self.packs[i].source(packs[i]))));
         let generators =
             [0, 1].map(|i| self.generators[i].source(MAIN[i] as usize, orders[i]).map(|source| net.source(source)));
+        let extra = self.unit.generator.source(MAIN[self.unit.at()] as usize, unit).map(|source| net.source(source));
         let now = net.solve();
         self.volts = now.volts;
         self.flows = Flows::read(&now, &places);
@@ -123,7 +135,10 @@ impl Electrics {
         }
         for (i, generator) in self.generators.iter_mut().enumerate() {
             generator.amps = generators[i].map_or(0.0, |number| now.sources[number]);
+            let blocked = faults.has([Fault::GeneratorHeat1, Fault::GeneratorHeat2][i]);
+            generator.warm(inputs.speed[i], blocked, inputs.outside, seconds);
         }
+        self.unit.generator.amps = extra.map_or(0.0, |number| now.sources[number]);
         self.control.fuses(self.flows.fuses.map(f64::abs), seconds);
     }
 
@@ -133,12 +148,14 @@ impl Electrics {
             [Fault::Regulator1, Fault::Regulator2].map(|fault| faults.has(fault)),
         );
         [0, 1].map(|i| generator::Orders {
+            kind: generator::ENGINE,
             wanted: inputs.generator[i] && !inputs.pulled.has(breakers::REGULATORS[i]),
             start: inputs.start[i],
             speed: inputs.speed[i],
             dead: faults.has(dead[i]) || inputs.fire[i],
             runaway: runaway[i],
             allowed: !self.control.external && !self.control.isolated[i],
+            trips: self.control.trips[i],
         })
     }
 
@@ -146,7 +163,13 @@ impl Electrics {
         for (bus, amps) in loads::LOADS {
             net.load(bus as usize, amps, loads::AT);
         }
-        breakers::load(net, &inputs.pulled, inputs.unit);
+        let motor = MAIN[usize::from(self.volts[MAIN[1] as usize] > self.volts[MAIN[0] as usize])];
+        net.load(motor as usize, inputs.motor, loads::AT);
+        // while the essential bus lives it has them already: that the higher voltage feeds them is an estimate
+        if inputs.com_hot && !self.live(Bus::Essential) {
+            net.load(Bus::Hot2 as usize, loads::COM_HOT, loads::AT);
+        }
+        breakers::load(net, &inputs.pulled, inputs.unit.on);
         places.inverters = flows::inverters(&self.ac, breakers::inverted(&inputs.pulled));
         for (i, bus) in INVERTERS.into_iter().enumerate() {
             net.load(bus as usize, places.inverters[i], loads::AT);

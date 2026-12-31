@@ -264,13 +264,57 @@ fn an_engine_feeds_both_packs_through_the_crossbleed_valve() {
 
 #[test]
 fn the_auxiliary_power_unit_gives_air_on_the_ground() {
-    let scene = Scene::parked().with(|inputs| (inputs.apu_bleed, inputs.apu_speed, inputs.cross) = (true, 100.0, true));
+    let scene = Scene::parked().with(|inputs| (inputs.apu_bleed, inputs.apu_ready, inputs.cross) = (true, true, true));
     let scene = scene.run(30.0);
     near(scene.now.packs.used().iter().sum(), 0.34, 0.01);
     assert_eq!(scene.now.bleed.taken, [0.0; 2]);
     // it joins the right duct: QRH, PDF page 59
     let ducts = scene.with(|inputs| inputs.cross = false).run(10.0).now.bleed.ducts.map(|air| air.pressure);
     assert!(ducts[0] < 1.0 && ducts[1] > 10.0, "{ducts:?}");
+}
+
+#[test]
+fn the_auxiliary_power_unit_has_a_valve_and_a_leak_detector() {
+    let gives = || {
+        Scene::parked()
+            .with(|inputs| {
+                (inputs.apu_bleed, inputs.apu_ready, inputs.bleed) = (true, true, [false; 2]);
+            })
+            .run(30.0)
+    };
+    let scene = gives();
+    assert!(scene.now.bleed.apu && !scene.now.bleed.apu_leak && !scene.now.bleed.apu_open);
+    near(scene.now.bleed.apu_taken, 0.17, 0.01);
+    let cold = scene.with(|inputs| inputs.apu_ready = false).run(5.0);
+    assert!(!cold.now.bleed.apu && !cold.now.bleed.apu_valve.open() && cold.now.bleed.apu_taken == 0.0);
+    // QRH, PDF page 60: open although an engine's air is selected
+    let stuck = gives().fail(Fault::ApuBleedValve).with(|inputs| inputs.apu_bleed = false).run(10.0);
+    assert!(stuck.now.bleed.apu && stuck.now.bleed.apu_valve.failed() && !stuck.now.bleed.apu_open);
+    assert!(stuck.with(|inputs| inputs.bleed[0] = true).run(1.0).now.bleed.apu_open);
+    // page 59: the leak goes with the air in the right duct, whoever gives it
+    let leak = gives().fail(Fault::ApuBleedLeak).run(20.0);
+    assert!(leak.now.bleed.apu_leak && !leak.now.bleed.leak[1]);
+    assert!(!gives().fail(Fault::ApuBleedLeak).pull(&["Y6"]).run(20.0).now.bleed.apu_leak);
+    assert!(!leak.with(|inputs| inputs.apu_bleed = false).run(20.0).now.bleed.apu_leak);
+    assert!(Scene::cruise(5_000.0).fail(Fault::ApuBleedLeak).run(30.0).now.bleed.apu_leak);
+}
+
+/// QRH, PDF page 225: both packs fail when the unit's air goes by itself, until their buttons were out.
+#[test]
+fn the_packs_tell_that_the_auxiliary_power_unit_s_air_has_gone() {
+    let gives = |cross: bool| {
+        let on = |inputs: &mut Inputs| {
+            (inputs.apu_bleed, inputs.apu_ready, inputs.bleed, inputs.cross) = (true, true, [false; 2], cross);
+        };
+        Scene::parked().with(on).run(30.0)
+    };
+    let starved = |scene: &Scene| [0, 1].map(|i| scene.now.packs.packs[i].starved);
+    assert_eq!(starved(&gives(true)), [false; 2]);
+    let gone = |cross: bool| gives(cross).with(|inputs| inputs.apu_ready = false).run(10.0);
+    assert_eq!((starved(&gone(true)), starved(&gone(false))), ([true; 2], [false, true]));
+    assert_eq!(starved(&gone(true).with(|inputs| inputs.pack = [false, true]).run(1.0)), [false, true]);
+    let off = gives(true).with(|inputs| inputs.apu_bleed = false).run(10.0);
+    assert_eq!(starved(&off), [false; 2], "its button is out");
 }
 
 /// QRH, PDF page 231.
@@ -407,7 +451,7 @@ fn the_breakers_behind_the_seat_reach_the_air() {
     let flow = |places| cruise(places).packs.used()[0];
     assert!(flow(&["X2"]) == flow(&["E3"]) && flow(&["X2", "E3"]) > flow(&["E3"]) * 1.2, "high without any power");
     let apu = |places: &[&'static str]| {
-        let on = |inputs: &mut Inputs| (inputs.apu_bleed, inputs.apu_speed) = (true, 100.0);
+        let on = |inputs: &mut Inputs| (inputs.apu_bleed, inputs.apu_ready) = (true, true);
         Scene::parked().with(on).pull(places).run(10.0).now.bleed.ducts[1].pressure
     };
     assert!(apu(&[]) > 10.0 && apu(&["Y5"]) < 1.0);

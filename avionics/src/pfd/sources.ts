@@ -1,7 +1,10 @@
 /** What the primary flight display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
  * L:DO328_... are held by the model's knobs and keys, data/cockpit-controls.json. */
 import type { Values } from "../kit/display.ts";
+import { UNITS } from "./sensed.ts";
+import { result, tank } from "../kit/fuel.ts";
 import { GUIDES, guided } from "../kit/supply.ts";
+import { told } from "../kit/weather.ts";
 
 /** One variable for each of the two radios, sides or altimeters: cdi1 and cdi2 for "NAV CDI". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -13,8 +16,10 @@ function both<const K extends string, const U extends string>(key: K, name: stri
 const SPEEDS = {
   v1: ["L:DO328_V1", "number"], vr: ["L:DO328_VR", "number"], v2: ["L:DO328_V2", "number"],
   vfsc: ["L:DO328_VFSC", "number"], vsec: ["L:DO328_VSEC", "number"], vcl: ["L:DO328_VCL", "number"],
-  vc: ["L:DO328_VC", "number"], vlr: ["L:DO328_VLRNG", "number"], ve: ["L:DO328_VE", "number"],
+  vc: ["L:DO328_VC", "number"], vlr: ["L:DO328_VLRNG", "number"], ve: ["L:DO328_VSTD", "number"],
   vref: ["L:DO328_VREF", "number"], vflo: ["L:DO328_VFLO", "number"],
+  // the part of the flight that is chosen there, and the flaps that belong to it: eicas/refs.ts
+  rating: ["L:DO328_REF_RATING", "number"], flapsWanted: ["L:DO328_REF_FLAPS", "number"],
 } as const;
 
 const GUIDANCE = {
@@ -56,6 +61,8 @@ const FLIGHT = {
   alpha: ["INCIDENCE ALPHA", "degrees"], stall: ["STALL ALPHA", "degrees"],
   flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   marker: ["MARKER BEACON STATE", "enum"],
+  feeder1: tank("feeder", 1, "pounds"), feeder2: tank("feeder", 2, "pounds"),
+  lowFail1: result("LOW_#_FAIL", 1), lowFail2: result("LOW_#_FAIL", 2),
   failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"], failPitot: ["PARTIAL PANEL PITOT", "enum"],
   failAltitude: ["PARTIAL PANEL ALTIMETER", "enum"], failVertical: ["PARTIAL PANEL VERTICAL VELOCITY", "enum"],
   failAttitude: ["PARTIAL PANEL ATTITUDE", "enum"], failHeading: ["PARTIAL PANEL HEADING", "enum"],
@@ -82,10 +89,12 @@ export function sources(side: number) {
     ...both("hasDme", "NAV HAS DME", "bool"), ...both("dme", "NAV DME", "nautical miles"),
     ...both("ident", "NAV IDENT", "string"), ...both("frequency", "NAV ACTIVE FREQUENCY", "MHz"),
     ...both("adf", "ADF RADIAL MAG", "degrees"), ...both("adfSignal", "ADF SIGNAL", "number"),
-    // the source knobs of the pedestal: 0 is unit 1, 1 is NORM, 2 is unit 2
-    attSource: ["L:DO328_SOURCE_ATT_HDG", "number"], adcSource: ["L:DO328_SOURCE_ADC", "number"],
-    sgSource: ["L:DO328_SOURCE_SG", "number"],
+    ...told(side), lat: ["PLANE LATITUDE", "degrees"], lon: ["PLANE LONGITUDE", "degrees"],
+    trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"],
+    ...UNITS,                                               // with the source knobs of the pedestal
     selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
+    // the other pilot's, for when the own display controller has failed
+    crossHeading: guided(`HDG_BUG_${side === 2 ? "L" : "R"}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
     // this pilot's half of the guidance panel, and the first officer's keys for both screens: see panel.ts
     minimumRing: [`L:DO328_DH_MDA_${place}_OUTER`, "number"], minimumKnob: [`L:DO328_DH_MDA_${place}`, "number"],
     minimumPush: [`L:DO328_DH_MDA_${place}_PUSH`, "number"], baroRing: [`L:DO328_BARO_${place}_OUTER`, "number"],
@@ -93,7 +102,11 @@ export function sources(side: number) {
     bearing2: [`L:DO328_BRG_2_${place}`, "number"],
     test1: ["L:DO328_TEST_MFD1", "number"], test2: ["L:DO328_TEST_MFD2", "number"],        // see self_test.ts
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
-    cancelLeft: ["L:DO328_GS_CNCL_L", "number"], cancelRight: ["L:DO328_GS_CNCL_R", "number"],
+    pushes: ["L:DO328_PUSHER", "number"], warningsApart: ["L:DO328_FWC_APART", "number"],     // from the EICAS screen
+    groundWarning: ["L:DO328_GPWS_WARNING", "number"], belowGlide: ["L:DO328_GPWS_BELOW_GLIDE", "number"],
+    trafficState: ["L:DO328_TCAS_STATE", "number"], redLow: ["L:DO328_TCAS_RED_LOW", "number"],
+    redHigh: ["L:DO328_TCAS_RED_HIGH", "number"], greenLow: ["L:DO328_TCAS_GREEN_LOW", "number"],
+    greenHigh: ["L:DO328_TCAS_GREEN_HIGH", "number"],
   } as const;
 }
 export type Now = Values<ReturnType<typeof sources>>;

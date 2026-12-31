@@ -6,6 +6,10 @@ use crate::electrics::breakers::{self, Line, Pulled};
 /// PDF page 241.
 const LEAST: f64 = 98.0;
 
+/// Volts under which a screen or a radio goes dark. Estimate: the start of the second engine takes a bus down to 14 V,
+/// and they live through that. avionics/src/kit/supply.ts has the same.
+pub const DARK: f64 = 12.0;
+
 /// The buses and the breakers now.
 #[derive(Clone, Copy)]
 pub struct Power<'a> {
@@ -24,6 +28,15 @@ impl Power<'_> {
             Line::Inverter(i) => self.electrics.ac.inverted[i] > LEAST,
         };
         breaker.is_some_and(|breaker| live(breaker.line)) && !self.pulled.has(place)
+    }
+
+    /// The same for a screen or a radio on a direct current bus, which lives down to [`DARK`].
+    pub fn lit(&self, place: &str) -> bool {
+        let breaker = breakers::ALL.iter().find(|breaker| breaker.place == place);
+        breaker.is_some_and(|breaker| match breaker.line {
+            Line::Direct(bus) => self.electrics.at(bus) >= DARK && !self.pulled.has(place),
+            Line::Inverter(_) => false,
+        })
     }
 
     /// Whether an alternating current bus, 0 or 1, can feed the heaters.
@@ -52,5 +65,8 @@ mod tests {
         assert!(!power.fed("E14") && power.fed("S7") && !power.fed("T6"), "row S hangs on inverter 1, T on 2");
         pulled.pull("S7");
         assert!(!Power { electrics: &electrics, pulled: &pulled }.fed("S7"));
+        electrics.volts[Bus::Essential as usize] = 14.0;
+        let power = Power { electrics: &electrics, pulled: &pulled };
+        assert!(power.lit("B23") && !power.fed("B23") && !power.lit("E14") && !power.lit("S1"), "an engine starts");
     }
 }

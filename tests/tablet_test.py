@@ -18,7 +18,7 @@ def sources():
     """The same sum as sources() in tablet/tools/shared.mjs."""
     names = [path.relative_to(HOME).as_posix() for path in (HOME / "src").rglob("*") if path.is_file()]
     done = hashlib.sha256()
-    for name in sorted(names + ["package.json", "tools/build.mjs"]):
+    for name in sorted(names + ["../avionics/src/kit/torque.ts", "package.json", "tools/build.mjs"]):
         done.update(name.encode() + b"\n" + (HOME / name).read_bytes().replace(b"\r\n", b"\n"))
     return done.hexdigest()
 
@@ -51,6 +51,11 @@ class Tablet(unittest.TestCase):
 
     def test_the_list_of_breakers_is_current(self):
         done = subprocess.run([sys.executable, ROOT / "tools/make_tablet_breakers.py", "--check"],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_the_figures_of_the_load_sheet_are_current(self):
+        done = subprocess.run([sys.executable, ROOT / "tools/make_tablet_loading.py", "--check"],
                               capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 

@@ -1,26 +1,69 @@
 /** The SYS MAINT and SENSOR DATA pages. AOM volume 2, PDF pages 609 to 611. */
 import type { Choices } from "./choices.ts";
+import type { Colour } from "../kit/colours.ts";
 import { cabinOf } from "../kit/air.ts";
+import { brakes } from "../kit/hydraulics.ts";
+import { failed } from "../kit/limiter.ts";
 import { split, tanks } from "./fuel.ts";
 import { line, type Parts, words } from "./parts.ts";
-import type { Now } from "./sources.ts";
-import { brakes } from "./sys_hydr.ts";
+import { type Now, on, type Pair, pair } from "./sources.ts";
 import { truFails } from "./sys_electr.ts";
 
 const left = { align: "left" } as const, ROW = 25;
 
 /** Remembers the highest brake temperatures: outer left, inner left, inner right, outer right. */
 export function heat(now: Now, chosen: Choices): void {
-  brakes(now).forEach((degrees, i) => { chosen.hottest[i] = Math.max(chosen.hottest[i], degrees); });
+  brakes(now).forEach(({ heat: degrees, dead }, i) => {
+    if (!dead) chosen.hottest[i] = Math.max(chosen.hottest[i], degrees);
+  });
 }
 
-/** The headings stay, a message is there only while it holds. Only the transformer has a cause in the simulator. */
-export function maintenance(now: Now, { hottest }: Choices): Parts {
-  const [outerLeft, innerLeft, innerRight, outerRight] = hottest, tru = truFails(now);
-  const group = (title: string, x: number, y: number, told: readonly string[] = []): Parts =>
-    [words(title, x, y, left), told.map((text, i) => words(text, x, y + (i + 1) * ROW, { ...left, colour: "amber" }))];
+type Group = "FUEL" | "FLIGHT CONTROLS" | "ELECTR" | "CPCS" | "OXYGEN" | "ICE PROTECT" | "ENGINE" | "HYDRAULICS";
+interface Told { readonly group: Group; readonly text: string; readonly colour: Colour }
+/** The lines that hold now. Those of filters and chips have no cause in our systems. Which are green the
+ * manual does not say: estimate, those without an amber message. */
+export function lines(now: Now, { limiter }: Choices): readonly Told[] {
+  const amber = (group: Group, text: string, there: boolean): Told[] => there ? [{ group, text, colour: "amber" }] : [];
+  const sides = (group: Group, text: string, key: Pair, least: number): Told[] =>
+    pair(now, key).reduce<Told[]>((all, value, i) => all.concat(amber(group, `${"LR"[i]} ${text}`, value > least)), []);
   return [
-    group("FUEL", 44, 52), group("FLIGHT CONTROLS", 400, 52), group("ELECTR", 400, 176, tru ? ["TRU FAIL"] : []),
+    ...sides("FUEL", "TRANSFER LOW", "transfer", 0.5),
+    ...amber("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter.told.text === "RUDDER LIMIT FAIL"),
+    ...amber("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
+    ...amber("ELECTR", "TRU FAIL", truFails(now)),
+    ...amber("CPCS", "AUTO CTRL MAINT", on(now.cpcsFail) || on(now.cpcsDiffers)),
+    ...amber("OXYGEN", "QTY ACCURACY", on(now.oxygenBlind)),
+    ...sides("ICE PROTECT", "SWDW TEMP", "sidePane", 1.5), ...sides("ICE PROTECT", "FWDW TEMP", "frontPane", 1.5),
+    ...now.hydProxi > 0.5 || on(now.switchUnit) ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" } as const] : [],
+  ];
+}
+
+/** Whether a line has come that nobody has looked at: SYSTEM MAINT on the engine display. */
+export class News {
+  private known: readonly string[] = [];
+
+  /** What to tell, if anything: 1 for a new line, 0 when the page is opened. */
+  step(found: readonly Told[], open: boolean): 0 | 1 | undefined {
+    const texts = found.map(one => one.text), fresh = texts.some(one => !this.known.includes(one));
+    this.known = texts;
+    if (open && !this.open) {
+      this.open = true;
+      return 0;
+    }
+    this.open = open;
+    return fresh && !open ? 1 : undefined;
+  }
+  private open = false;
+}
+
+/** The headings stay, a message is there only while it holds. */
+export function maintenance(now: Now, chosen: Choices): Parts {
+  const [outerLeft, innerLeft, innerRight, outerRight] = chosen.hottest, found = lines(now, chosen);
+  const group = (title: Group, x: number, y: number): Parts => [words(title, x, y, left),
+    found.filter(one => one.group === title).map(({ text, colour }, i) =>
+      words(text, x, y + (i + 1) * ROW, { ...left, colour }))];
+  return [
+    group("FUEL", 44, 52), group("FLIGHT CONTROLS", 400, 52), group("ELECTR", 400, 176),
     group("CPCS", 44, 226), group("OXYGEN", 44, 326), group("ICE PROTECT", 44, 400), group("ENGINE", 400, 400),
     group("HYDRAULICS", 44, 540), words("MAX BRAKE TEMPERATURES", 44, 634, left),
     ([["L INB", innerLeft], ["L OUT", outerLeft], ["R INB", innerRight], ["R OUT", outerRight]] as const)

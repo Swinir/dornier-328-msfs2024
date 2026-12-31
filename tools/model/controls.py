@@ -7,6 +7,7 @@ Configurations".
 
 Rows of `sim` with `toggle` are lit buttons that only our own systems know: each push turns L:DO328_<NAME> over, which
 is 1 while the words in `toggle` are lit and 0 while those in `else` are (behaviours.py lights them); `after` runs then.
+A row with `springs` is a switch that goes back to that position when the mouse lets it go.
 """
 import json
 import pathlib
@@ -17,6 +18,7 @@ TEMPLATES = {"switch": "Switch", "guard": "Switch", "lever": "Lever", "button": 
              "knob": "Knob_Finite"}  # kind -> the sim's template; one with positions: see component()
 FIELDS, MAY = {"clip", "object", "kind", "label", "positions"}, {"rest"}
 CLICKS = {"switch": "SWITCH", "guard": "SWITCH", "button": "BUTTON", "knob": "KNOB", "endless": "KNOB"}  # its sound
+SHORTEST = 0.3  # seconds that a spring-loaded switch stays put after a mere click: a page at 5 pictures a second sees it
 
 
 def load(path=TABLE):
@@ -26,6 +28,11 @@ def load(path=TABLE):
 def name_of(control):
     """The control's name without CTL_."""
     return control["clip"].removeprefix("CTL_")
+
+
+def part(name):
+    """What the sim calls the control when it is to light up, as the checklist asks for it: the templates' PART_ID."""
+    return "DO328_" + name
 
 
 def problems(table):
@@ -44,6 +51,9 @@ def problems(table):
             found.append("%s: is there twice" % what)
         seen.add(control["clip"])
     found += ["sim: CTL_%s is no control" % name for name in table["sim"] if "CTL_" + name not in seen and seen]
+    places = {name_of(one): [name for name, _ in one["positions"]] for one in table["controls"] if "clip" in one}
+    found += ["sim: %s springs back to %s, which is no position of it" % (name, row["springs"])
+              for name, row in table["sim"].items() if "springs" in row and row["springs"] not in places.get(name, ())]
     return found + ["sim: %s has neither a variable and a set nor a toggle" % name for name, row in table["sim"].items()
                     if "toggle" not in row and not {"variable", "set"} <= set(row)]
 
@@ -96,6 +106,16 @@ def watching(watch):
     return ['\t\t\t\t<UseParametersFn Name="%s">' % template, tag(name, value, 5), "\t\t\t\t</UseParametersFn>"]
 
 
+def springs(control, places, back):
+    """What sends a spring-loaded switch back to its position `back`: the sim's template does it when the mouse lets go."""
+    if back is None:
+        return []
+    target = places[[label for label, _ in control["positions"]].index(back)]
+    return [line for place in places if place != target for line in (
+        tag("POS_%s_MOMENTARY_RELEASE_TARGET" % place, target, 4),
+        tag("POS_%s_MOMENTARY_MIN_DURATION" % place, SHORTEST, 4))]
+
+
 def settings(control, sim):
     """The two functions that say which positions a control has, how to read them and how to set them."""
     get, put, watch = driven(control, sim)
@@ -114,6 +134,7 @@ def settings(control, sim):
         for place, value in zip(places, values):
             lines.append(tag("POS_%s_CHECK" % place, "%s %s ==" % (escaped(get), value), 4))
             lines.append(tag("POS_%s_CODE" % place, "%s %s" % (value, escaped(clicking(control, put))), 4))
+        lines += springs(control, places, sim.get(name, {}).get("springs"))
     else:
         row = sim.get(name, {})
         smooth = "NUMBER" if control["kind"] == "endless" else "PERCENT"
@@ -140,13 +161,14 @@ def component(control, sim, guard=None):
         template = "Knob" if control["kind"] == "knob" else "Switch"
     lines = ['\t\t\t<Component ID="DO328_%s">' % name, '\t\t\t\t<UseTemplate Name="ASOBO_CT_%s_Template">' % template,
              tag("NODE_ID", control["object"], 5), tag("ANIM_NAME", control["clip"], 5),
-             tag("IE_NAME", "DO328_" + name, 5)]
+             tag("IE_NAME", "DO328_" + name, 5), tag("PART_ID", part(name), 5)]
     if control["kind"] == "button" and not places:
         _, put, _ = driven(control, sim)
         once = {"once", "toggle"} & set(sim.get(name, ()))  # what turns something over is sent when pressed only
         lines.append(tag("ON_EVENT", escaped(clicking(control, put if once else "1 " + put)), 5))
-        if not once:
-            lines.append(tag("ON_RELEASE", escaped("0 " + put), 5))
+        let_go = sim.get(name, {}).get("release", None if once else "0 " + put)
+        if let_go:
+            lines.append(tag("ON_RELEASE", escaped(let_go), 5))
     else:
         if places:
             lines.append(tag("GET_SETTINGS", "DO328_%s_Settings" % name, 5))
@@ -154,7 +176,8 @@ def component(control, sim, guard=None):
     if guard:
         lines += ['\t\t\t\t\t<UseParametersFn Name="ASOBO_Add_Cover_Helper">',
                   '\t\t\t\t\t\t<SaveParameters ID="Append_With_Cover">', tag("NODE_ID", guard["object"], 7),
-                  tag("ANIM_NAME", guard["clip"], 7), "\t\t\t\t\t\t</SaveParameters>", "\t\t\t\t\t</UseParametersFn>"]
+                  tag("ANIM_NAME", guard["clip"], 7), tag("PART_ID", part(name_of(guard)), 7),
+                  "\t\t\t\t\t\t</SaveParameters>", "\t\t\t\t\t</UseParametersFn>"]
     return lines + tooltip(control["label"]) + ["\t\t\t\t</UseTemplate>", "\t\t\t</Component>"]
 
 

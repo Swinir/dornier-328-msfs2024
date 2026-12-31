@@ -225,7 +225,12 @@ fn cold_cross_start_asks_for_the_tie_while_the_starter_turns() {
     assert!(!scene.now.crossing());
     let scene = scene.with(|inputs| inputs.each[1].start = true);
     assert!(scene.now.crossing());
-    assert!(!scene.with(|inputs| inputs.each[1].start = false).now.crossing());
+    let scene = scene.with(|inputs| inputs.each[1].start = false);
+    assert!(!scene.now.crossing());
+    let scene = scene.with(|inputs| inputs.each[0].start = true);
+    assert!(scene.now.orders()[0].starter && !scene.now.crossing(), "once for each engine: AOM volume 1, page 233");
+    let scene = scene.with(|inputs| inputs.cold_cross = false).with(|inputs| inputs.cold_cross = true);
+    assert!(scene.now.crossing());
 }
 
 #[test]
@@ -308,14 +313,53 @@ fn a_lost_control_leaves_the_lower_schedule_and_the_lamp() {
     assert!(fed.now.each[0].control.on, "one of its two feeds is enough");
 }
 
+/// Quick reference handbook, PDF page 33: the engine gains speed slower with the electronic control off.
+#[test]
+fn without_the_electronic_control_power_comes_slower_but_goes_at_once() {
+    let order = |power: f64, seconds: f64| {
+        let mut one = Scene::cruise().with(|inputs| inputs.each[0].manual = true).inputs.each[0];
+        let mut control = super::control::Control::default();
+        (one.power, one.nh) = (100.0 - power, 80.0 - power / 100.0);
+        for _ in 0..50 {
+            control.step(&one, true, true, false, false, None, STEP);
+        }
+        one.power = power;
+        for _ in 0..(seconds / STEP) as usize {
+            control.step(&one, true, true, false, false, None, STEP);
+        }
+        control.nh
+    };
+    let (soon, late) = (order(100.0, 2.0).unwrap(), order(100.0, 10.0).unwrap());
+    assert!((84.0..87.0).contains(&soon), "{soon}");
+    assert!((late - 96.0).abs() < 0.1, "{late}");
+    assert!(order(0.0, 2.0 * STEP).is_none_or(|nh| nh < 76.0));
+}
+
 #[test]
 fn a_fault_at_take_off_costs_no_power() {
     let scene = Scene::take_off();
     let before = scene.inputs.each[0].nh;
     let scene = scene.fail(Fault::EngineControl1).run(10.0);
     assert!((scene.inputs.each[0].nh - before).abs() < 0.5);
-    let scene = scene.with(|inputs| inputs.each[0].power = 50.0).run(10.0);
+    let climb = scene.with(|inputs| inputs.each[0].condition = 60.0).run(10.0);
+    assert!(climb.inputs.each[0].nh < before - 2.0, "the condition lever ends it too: chapter 73, page 14");
+    let scene = Scene::take_off().fail(Fault::EngineControl1).with(|inputs| inputs.each[0].power = 50.0).run(10.0);
     assert!(scene.inputs.each[0].nh < 88.0);
+}
+
+/// P&WC training manual, pages 154 and 156.
+#[test]
+fn the_second_overspeed_stage_cuts_fuel_without_the_electronic_control() {
+    let mut scene = Scene::cruise().with(|inputs| inputs.each[0].manual = true);
+    let mut asked = |np: f64| {
+        scene.inputs.each[0].np = np;
+        scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        scene.now.orders()[0].nh.unwrap()
+    };
+    let calm = asked(100.0);
+    assert_eq!(asked(109.0), calm);
+    assert!((asked(112.0) - (calm - 9.0)).abs() < 1e-6);
+    assert_eq!(asked(160.0), control::IDLE - 8.0, "the fire stays lit");
 }
 
 #[test]
@@ -343,6 +387,21 @@ fn fuel_holds_the_propeller_s_speed_on_the_ground() {
         |condition: f64| Scene::idle().with(|inputs| inputs.each[0].condition = condition).run(60.0).inputs.each[0].np;
     assert!((speed(39.5) - 66.0).abs() < 1.0, "MIN {:.1}", speed(39.5));
     assert!((speed(100.0) - 74.0).abs() < 1.0, "MAX {:.1}", speed(100.0));
+}
+
+/// Seen in the simulator on 2026-12-31: after a landing at MAX the propellers fell to 50 % and the alternators went off.
+#[test]
+fn a_propeller_that_is_still_fast_from_the_flight_does_not_take_all_the_fuel_away() {
+    let mut scene = Scene::idle().with(|inputs| inputs.each[0].condition = 100.0).run(30.0);
+    let mut asked = |np: f64, seconds: f64| {
+        for _ in 0..(seconds / STEP) as u32 {
+            scene.inputs.each[0].np = np;
+            scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        }
+        scene.now.orders()[0].nh.unwrap_or(75.0)
+    };
+    assert!(asked(100.0, 15.0) >= 75.0);
+    assert!(asked(60.0, 0.1) > 76.5, "it answers at once");
 }
 
 #[test]
@@ -488,6 +547,72 @@ fn low_pitch_in_flight_is_driven_out() {
     assert!(Scene::idle().with(|inputs| inputs.each[0].idle_test = true).now.orders()[0].blade.is_some());
 }
 
+/// Quick reference handbook, PDF pages 36 and 37.
+#[test]
+fn an_engine_that_surges_swings_until_flight_idle() {
+    let mut scene = Scene::cruise().fail(Fault::Surge1).run(5.0);
+    let (mut least, mut most) = (f64::MAX, f64::MIN);
+    for _ in 0..(3.0 / STEP) as u32 {
+        scene.step();
+        let nh = scene.now.orders()[0].nh.unwrap();
+        (least, most) = (least.min(nh), most.max(nh));
+    }
+    assert!(most - least > 8.0 && least > 75.0, "{least:.1} {most:.1}");
+    assert_eq!(scene.now.each[1].control.dip, 0.0);
+    let scene = scene.with(|inputs| inputs.each[0].power = 10.5).run(2.0);
+    assert!(scene.now.each[0].control.dip == 0.0 && scene.now.each[0].start.burning);
+}
+
+/// Quick reference handbook, PDF page 45: the lever cannot feather it, the button's pump has oil of its own.
+#[test]
+fn a_propeller_without_oil_is_locked_until_its_pump_runs() {
+    let scene = Scene::cruise().fail(Fault::PropellerOil1).run(5.0);
+    let left = &scene.now.each[0];
+    assert!(left.propeller.low && left.oil.pressure > 50.0 && !scene.now.each[1].propeller.low);
+    let blade = scene.now.orders()[0].blade;
+    assert!(blade.is_some());
+    let scene = scene.with(|inputs| (inputs.each[0].power, inputs.each[0].condition) = (10.0, 19.9)).run(5.0);
+    assert!(!scene.now.orders()[0].feather && scene.now.orders()[0].blade == blade);
+    let scene = scene.with(|inputs| inputs.each[0].feather = true).run(60.0);
+    assert!(scene.now.orders()[0].feather);
+}
+
+/// Quick reference handbook, PDF pages 47 and 48.
+#[test]
+fn a_propeller_without_governor_runs_fine_and_can_be_feathered() {
+    let before = Scene::cruise().inputs.each[0].blade;
+    let mut scene = Scene::cruise().fail(Fault::Overspeed1).run(5.0);
+    assert_eq!(scene.now.orders()[0].blade, Some(before - 10.0));
+    // the overspeed governor has no say either
+    scene.inputs.each[0].np = 112.0;
+    scene.step();
+    assert_eq!(scene.now.orders()[0].blade, Some(before - 10.0));
+    let scene = scene.with(|inputs| (inputs.each[0].power, inputs.each[0].condition) = (10.0, 19.9)).run(5.0);
+    assert!(scene.now.orders()[0].feather);
+}
+
+/// Quick reference handbook, PDF page 44: seen at low power only, with speed and torque that swing.
+#[test]
+fn blades_slip_below_flight_idle_and_the_overspeed_governor_catches_them() {
+    let mut scene = Scene::cruise().fail(Fault::LowPitch1).run(5.0);
+    assert_eq!(scene.now.orders()[0].blade, None);
+    (scene.inputs.each[0].blade, scene.inputs.each[1].blade) = (18.0, 18.0);
+    let mut least = f64::MAX;
+    for _ in 0..(3.0 / STEP) as u32 {
+        scene.step();
+        least = least.min(scene.now.orders()[0].blade.unwrap_or(99.0));
+    }
+    assert!(least < 12.0 && scene.now.orders()[1].blade.is_none(), "{least}");
+    scene.inputs.each[0].np = 112.0;
+    scene.step();
+    let slipped = scene.now.orders()[0].blade.unwrap();
+    scene.inputs.each[0].np = 112.0;
+    scene.step();
+    assert!(scene.now.orders()[0].blade.unwrap() > slipped);
+    let scene = scene.with(|inputs| inputs.each[0].condition = 19.9).run(5.0);
+    assert!(scene.now.orders()[0].feather);
+}
+
 #[test]
 fn the_propellers_fall_into_step_below_max() {
     let scene = Scene::cruise();
@@ -525,4 +650,29 @@ fn feathered_blades_are_held_there() {
     scene.inputs.each[0].condition = 39.5;
     scene = scene.run(2.0);
     assert_eq!(scene.now.orders()[0].blade, None, "the governor has them again");
+}
+
+#[test]
+fn the_left_gauges_read_a_little_less_and_the_engines_are_told_the_same() {
+    let scene = Scene::cruise();
+    let shown = |scene: &Scene, i: usize| gauges::gauges(i, &scene.inputs.each[i], &scene.now.each[i]);
+    let (left, right) = (shown(&scene, 0), shown(&scene, 1));
+    let less = [
+        (left.torque - right.torque, -1.0),
+        (left.nh - right.nh, -0.3),
+        (left.itt - right.itt, -8.0),
+        (left.oil_heat - right.oil_heat, 3.0),
+        (left.oil_pressure - right.oil_pressure, -2.0),
+    ];
+    for (is, wanted) in less {
+        assert!((is - wanted).abs() < 1e-9, "{is} {wanted}");
+    }
+    assert_eq!((right.torque, right.nh), (scene.inputs.each[1].torque, scene.inputs.each[1].nh));
+    assert_eq!((gauges::flow(0, 1000.0), gauges::flow(1, 1000.0), gauges::flow(0, 0.0)), (985.0, 1000.0, 0.0));
+    assert_eq!(scene.now.orders()[0], scene.now.orders()[1]);
+    // a standing engine shows nothing, and the air's temperature
+    let cold = Scene::cold();
+    assert_eq!(shown(&cold, 0), shown(&cold, 1));
+    assert_eq!((shown(&cold, 0).torque, shown(&cold, 0).nh), (0.0, 0.0));
+    assert!((shown(&cold, 0).itt - 15.0).abs() < 0.1 && (shown(&cold, 0).oil_heat - 15.0).abs() < 0.1);
 }

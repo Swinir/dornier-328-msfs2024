@@ -45,6 +45,7 @@ CAMERAS = (
     ("Overhead", PANEL, "None", "Overhead panel", (0, 2.520, 0.050), (0, 2.290, 0.560), 0.4),
     ("Ceiling breakers", PANEL, "None", "Ceiling breakers", (0, 2.750, 0.200), (0, 2.590, 0.650), 0.35),
     ("Left breakers", PANEL, "None", "Left breakers", (-0.550, 2.330, 0.080), (-1.030, 2.750, -0.300), 0.4),
+    ("Tablet", PANEL, "None", "Tablet", (-0.640, 2.390, 0.090), (-0.820, 2.260, -0.100), 0.4),
     ("QuickView_Up", QUICK, "QuickView1", GAME + "QUICKVIEWS_UP", EYE, (30, 0), 0.4),
     ("QuickView_Back", QUICK, "QuickView2", GAME + "QUICKVIEWS_BACK", (-0.250, 2.480, 0.300), (-5, 165), 0.4),
     ("QuickView_L1", QUICK, "QuickView6", GAME + "QUICKVIEWS_L1", EYE, (-3, -60), 0.4),

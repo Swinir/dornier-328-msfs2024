@@ -104,32 +104,90 @@ def to_corners(things, samples=32, reach=0.5, name="Color"):
     studio.close()
 
 
-def to_texture(name, things, size=2048, samples=48, reach=0.5):
+APART = 8    # pixels between two pieces of a sheet: each keeps its own shade round it, also half as large
+
+
+def to_texture(name, things, size=4096, samples=48, reach=0.5):
     """Unwraps the objects together into UV2, bakes their occlusion into one sheet and writes DO328_<name>_AO.PNG,
-    grey. Gives the picture's path."""
+    grey. Gives the picture's path. A surface is cut into pieces that lie anywhere on the sheet. Where they meet on the
+    aircraft they show the same shade only if no neighbour on the sheet runs into them."""
     studio = Studio(things, samples, reach)
     studio.thing.data.uv_layers.new(name="UV2")
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=2.0 / size, margin_method="ADD")
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=APART / size, margin_method="ADD")
     bpy.ops.object.mode_set(mode="OBJECT")
-    image = bpy.data.images.new("studio", size, size, alpha=True, float_buffer=True)
-    image.colorspace_settings.name = "Non-Color"
-    image.generated_color = (0, 0, 0, 0)
-    node = studio.material.node_tree.nodes.new("ShaderNodeTexImage")
-    node.image = image
-    studio.material.node_tree.nodes.active = node
-    bpy.ops.object.bake(type="AO", margin=0, use_clear=False)
-    pixels = np.empty(size * size * 4, np.float32)
-    image.pixels.foreach_get(pixels)
+    pixels = _baked(studio, size, "AO")
+    fill = nearest(pixels[..., 3] > 0, APART)
+    shade = noise.soften(np.where(pixels[..., 3] > 0, pixels[..., 0], 1.0)[fill], 1.2)
     places = np.empty(len(studio.thing.data.loops) * 2, np.float32)
     studio.thing.data.uv_layers["UV2"].data.foreach_get("uv", places)
     for data, share in studio.hand_back(places.reshape(-1, 2)):
         layer = data.uv_layers.get("UV2") or data.uv_layers.new(name="UV2", do_init=False)
         layer.data.foreach_set("uv", share.ravel())
+    _apart(studio, sampled(shade, places.reshape(-1, 2)))
+    studio.scene.cycles.samples = 4
+    shade += _baked(studio, size, "EMIT")[..., 0][fill] - 1
     studio.close()
+    return pictures.write(name, "AO", pictures.bytes_of(np.clip(shade, 0, 1)))
+
+
+def _baked(studio, size, kind):
+    """A pass on the second texture coordinates: rows from the top, the fourth number is 0 where there is no face."""
+    image = bpy.data.images.new("studio", size, size, alpha=True, float_buffer=True)
+    image.colorspace_settings.name = "Non-Color"
+    image.generated_color = (0, 0, 0, 0)
+    nodes = studio.material.node_tree.nodes
+    node = nodes.new("ShaderNodeTexImage")
+    node.image = image
+    nodes.active = node
+    bpy.ops.object.bake(type=kind, margin=0, use_clear=False)
+    pixels = np.empty(size * size * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    nodes.remove(node)
     bpy.data.images.remove(image)
-    pixels = pixels.reshape(size, size, 4)[::-1]
-    known = pixels[..., 3] > 0
-    shade = np.where(known, pixels[..., 0], 1.0)[nearest(known, 6)]
-    return pictures.write(name, "AO", pictures.bytes_of(noise.soften(shade, 0.6)))
+    return pixels.reshape(size, size, 4)[::-1]
+
+
+def sampled(picture, places):
+    """What a picture, rows from the top, shows at texture coordinates, blended as the simulator does."""
+    size = len(picture)
+    spots = places * size - 0.5
+    low = np.floor(spots).astype(int)
+    (across, up), found = (spots - low).T, 0
+    for x, wide in ((0, 1 - across), (1, across)):
+        for y, high in ((0, 1 - up), (1, up)):
+            found = found + wide * high * picture[(size - 1 - low[:, 1] - y) % size, (low[:, 0] + x) % size]
+    return found
+
+
+def _apart(studio, values):
+    """Two pieces that meet on the aircraft were baked each for itself, with its own grain and its own flat faces.
+    Makes the material shine with 1 and with what each corner lacks to the mean of all corners at the same point that
+    look the same way: it is nothing but where pieces meet, and fades out over the faces there."""
+    data = studio.thing.data
+    count = len(data.loops)
+    point, normal = np.empty(count, np.int32), np.empty(count * 3, np.float32)
+    data.loops.foreach_get("vertex_index", point)
+    data.corner_normals.foreach_get("vector", normal)
+    place = np.empty(len(data.vertices) * 3, np.float32)
+    data.vertices.foreach_get("co", place)
+    # the parts are joined, and some have two mesh points at one place: a tenth of a millimetre apart is the same
+    point = np.unique(np.round(place.reshape(-1, 3), 4), axis=0, return_inverse=True)[1].ravel()[point]
+    normal, order = normal.reshape(-1, 3), np.argsort(point, kind="stable")
+    total, number = values.copy(), np.ones(count)
+    for step in range(1, 16):                                               # no point has more corners that matter
+        one, other = order[:-step], order[step:]
+        alike = (point[one] == point[other]) & ((normal[one] * normal[other]).sum(1) > 0.9)
+        one, other = one[alike], other[alike]
+        for here, there in ((one, other), (other, one)):
+            total[here] += values[there]                                    # each corner is here once in a step
+            number[here] += 1
+    layer = data.attributes.new("lack", "FLOAT", "CORNER")
+    layer.data.foreach_set("value", (1 + total / number - values).astype(np.float32))
+    tree = studio.material.node_tree
+    shader = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
+    lack = tree.nodes.new("ShaderNodeAttribute")
+    lack.attribute_name = "lack"
+    tree.links.new(lack.outputs["Fac"], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = 1.0

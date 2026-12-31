@@ -74,3 +74,12 @@ test("a tap on the page for the ground gives the simulator the order", async () 
   ["page-ground", "do-door0", "do-power"].forEach(press);
   assert.deepEqual([sent["A:INTERACTIVE POINT GOAL:0"], sent["K:REQUEST_POWER_SUPPLY"], stored], [100, 1, {}]);
 });
+
+test("the rate of the failures by chance is kept too, a single failure is not", async () => {
+  const { apps: [app], sent, press, stored } = tablet({ "do328.failures": "1" });
+  await app._install(props);
+  assert.equal(sent["L:DO328_FAIL_RATE"], 1);
+  app.render().instance.onAfterRender({});
+  ["page-failures", "fail-rate-3", "fail-part-TRU"].forEach(press);
+  assert.deepEqual([sent["L:DO328_FAIL_RATE"], sent["L:DO328_FAIL_TRU"], stored], [5, 2, { "do328.failures": "5" }]);
+});

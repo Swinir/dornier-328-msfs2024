@@ -1,10 +1,12 @@
 /** The system pages: what they say for given switches and values. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { choices, type Page } from "../src/mfd/choices.ts";
+import type { Page } from "../src/kit/pages.ts";
+import { choices } from "../src/mfd/choices.ts";
 import { left, quantity, split, used } from "../src/mfd/fuel.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
+import { HEALTHY } from "../src/kit/hydraulics.ts";
 import { flat, type Part } from "../src/mfd/parts.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";
@@ -24,11 +26,46 @@ const seen = (text: string, page: Page, more: Partial<Now> = {}, sample: keyof t
 
 test("FLIGHT CONTROL: rudder limiter and flaps", () => {
   assert.equal(seen("RUDDER LIMITED", "FLIGHT CONTROL", { ias: 170 }), "cyan");
-  assert.equal(seen("RUDDER LIMITED", "FLIGHT CONTROL", { ias: 150 }), undefined);
-  assert.equal(seen("RUDDER NOT LIMITED", "FLIGHT CONTROL", { ias: 170, rudderFree: 1 }), "amber");
+  assert.equal(seen("RUDDER NOT LIMITED", "FLIGHT CONTROL", { ias: 150 }), "cyan");
+  assert.equal(seen("RUDDER NOT LIMITED", "FLIGHT CONTROL", { ias: 170, rudderFree: 1 }), undefined);
+  assert.equal(seen("RUDDER MAN UNLIMIT", "FLIGHT CONTROL", { ias: 170, rudderFree: 1 }), "cyan");
+  assert.equal(seen("RUDDER LIMIT FAIL", "FLIGHT CONTROL", { rudderBroken: 1 }), "amber");
   assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 8, flap2: 12 }), "amber");
-  assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 12, flap2: 12 }), undefined);
+  assert.equal(seen("FLAP CTRL FAIL", "FLIGHT CONTROL", { flap1: 8, flap2: 12 }), "amber");
+  assert.equal(seen("FLAP ASYM", "FLIGHT CONTROL", { flap1: 8.6, flap2: 12 }), undefined);
   assert.equal(seen("12", "FLIGHT CONTROL", { flap1: 12, flap2: 12, lever: 1 }), "white");
+});
+
+test("FLIGHT CONTROL: parted surfaces, the trim's speed and its two tabs", () => {
+  const page = "FLIGHT CONTROL", bars = (more: Partial<Now>) =>
+    parts(page, more).filter(part => part.kind === "line" && part.how.colour === "amber").length;
+  assert.deepEqual([seen("AIL DISCONNECT", page), seen("AIL DISCONNECT", page, { aileronsParted: 1 })],
+    [undefined, "amber"]);
+  assert.deepEqual([seen("ELEV DISCONNECT", page, { elevatorsParted: 1 }), seen("PITCH TRIM ASYM", page, { tabsApart: 1 })],
+    ["amber", "amber"]);
+  assert.ok(bars({ aileronsParted: 1 }) > bars({}), "the bar between them turns amber");
+  // PDF page 330: blue when it is the right one for the speed
+  assert.deepEqual([seen("TRIM SPEED FAST", page, { ias: 180 }), seen("TRIM SPEED SLOW", page, { ias: 220 }),
+    seen("TRIM SPEED FAST", page, { ias: 220, trimFast: 1 }), seen("TRIM SPEED SLOW", page, { ias: 180, trimSlow: 1 })],
+    ["cyan", "cyan", "amber", "amber"]);
+});
+
+test("FLIGHT CONTROL: the limiter remembers while another page is open", () => {
+  const chosen = choices("FUEL");
+  const look = (more: Partial<Now>) => flat(system({ ...SAMPLES.map, ...more }, chosen) ?? []);
+  look({ ias: 170 });
+  look({ ias: 170, rudderFed: 0 });
+  look({ ias: 140, rudderFed: 0 });
+  chosen.page = "FLIGHT CONTROL";
+  const found = look({ ias: 140, rudderFed: 0 }).find(part => part.kind === "words" && part.words === "RUDDER LIMITED");
+  assert.equal(found?.how.colour, "amber");
+});
+
+test("ENGINE: the mode and the torque are those chosen on the menu of the EICAS", () => {
+  assert.equal(seen("CLB", "ENGINE", { rating: 2, torqueAsked: 85 }), "cyan");
+  assert.equal(seen("85.0", "ENGINE", { rating: 2, torqueAsked: 85 }), "white");
+  assert.equal(seen("104.5", "ENGINE", { nh1: 102.1 }), "red");
+  assert.equal(seen("104.3", "ENGINE", { nh1: 101.9 }), "white");
 });
 
 test("ENGINE: limits colour the figures", () => {
@@ -139,6 +176,29 @@ test("HYDR: a brake is hot from 135 degrees", () => {
   assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake1: 130 }), "amber");       // the inner ones are warmer
 });
 
+test("HYDR: the magenta line warns before a brake is hot, and a dead probe shows nothing", () => {
+  const brake = (more: Partial<Now>) => {
+    const all = parts("HYDR", { brakeTrend1: 0, brakeHeat2: 20, brakeTrend2: 0, brakeDead3: 0, ...more }, "leak");
+    return { hot: all.some(part => part.kind === "words" && part.words === "BRK TEMP HIGH"),
+      lines: all.filter(part => part.kind === "line" && part.how.colour === "magenta").length,
+      dashes: all.filter(part => part.kind === "words" && part.words === "---").length };
+  };
+  assert.deepEqual(brake({ brakeHeat1: 115 }), { hot: false, lines: 0, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 115, brakeTrend1: 10 }), { hot: false, lines: 1, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 115, brakeTrend1: 60 }), { hot: true, lines: 1, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 160, brakeTrend1: -60 }), { hot: true, lines: 1, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 300, brakeDead1: 1 }), { hot: false, lines: 0, dashes: 1 });
+});
+
+test("HYDR: the switches of the gear have a line each", () => {
+  const note = (more: Partial<Now>) => ["LEV", "LOCK", "WOW", "BYPASS"]
+    .filter(word => seen(`PROXI ${word} FAIL`, "HYDR", { levelSwitch: 0, ...more }, "leak") === "amber");
+  assert.deepEqual([note({ lockSwitch: 1 }), note({ weightSwitch: 1 }), note({ bypassSwitch: 1, levelSwitch: 1 })],
+    [["LOCK"], ["WOW"], ["LEV", "BYPASS"]]);
+  assert.equal(seen("PROXI SYS FAIL", "HYDR", { switchUnit: 1 }, "leak"), "amber");
+  assert.equal(seen("NWS BYPASS FAIL", "HYDR", { bypassFail: 1 }, "leak"), "amber");
+});
+
 test("ECS: no figures in manual, and air from the other side", () => {
   assert.ok(seen("---", "ECS", { cabinManual: 1 }));
   assert.equal(seen("---", "ECS"), undefined);
@@ -155,6 +215,8 @@ test("ICE PROTECT: the words of the selectors", () => {
 
 test("CPCS: cabin limits", () => {
   assert.equal(seen("9500", "CPCS OXYGEN", { cabinAltitude: 9510 }), "red");
+  assert.equal(seen("MAX CABIN ALT", "CPCS OXYGEN", { cabinAltitude: 9510 }), "red");
+  assert.equal(seen("MAX CABIN ALT", "CPCS OXYGEN", { cabinAltitude: 9490 }), undefined);
   assert.equal(seen("7.10", "CPCS OXYGEN", { cabinPressure: 7.1 }), "amber");
   assert.equal(seen("7.60", "CPCS OXYGEN", { cabinPressure: 7.6 }), "red");
   assert.equal(seen("1500", "CPCS OXYGEN", { cabinRate: 1500 }), "amber");
@@ -203,9 +265,16 @@ test("SYS MAINT keeps the hottest brakes until they are reset by a long push", (
   assert.deepEqual([chosen.hottest[0], Math.round(chosen.hottest[1])], [40, 424]);
 });
 
+test("SYS MAINT: the elevator's trim motor and the proximity switch unit", () => {
+  const motor = (value: number) => seen("ELEV TRIM MOTOR FAIL", "SYS MAINT", { trimMotor: value });
+  assert.deepEqual([motor(0), motor(1), motor(2), motor(3)], [undefined, "amber", "amber", undefined], "3 is a plan");
+  assert.equal(seen("PROXI MAINT", "SYS MAINT", { switchUnit: 1 }), "green");
+});
+
 test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
   assert.equal(system(SAMPLES.map, choices("SENSOR DATA")), undefined);
   assert.ok(system(SAMPLES.ground, choices("SENSOR DATA")));
+  assert.equal(system({ ...SAMPLES.ground, ...HEALTHY, weightWrong: 1 }, choices("SENSOR DATA")), undefined);
   assert.deepEqual([bits(5), bits(1e9), bits(-3)],
     ["0000 0000 0000 0101", "1111 1111 1111 1111", "0000 0000 0000 0000"]);
 });

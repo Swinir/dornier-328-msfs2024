@@ -3,6 +3,7 @@
 use do328_core::electrics::{Inputs, ac::Rectifier, breakers};
 use do328_core::faults::{Fault, Faults};
 
+use crate::failures::there;
 use crate::vars::{Given, Own, Vars};
 
 /// The sides in the names of variables.
@@ -21,7 +22,6 @@ pub struct Reads {
     propeller: Pair<Option<Given>>,
     ground: Option<Given>,
     outside: Option<Given>,
-    unit: Option<Given>,
     fire: Pair<Own>,
     extra_off: Pair<Own>,
     alternator_off: Pair<Own>,
@@ -29,6 +29,8 @@ pub struct Reads {
     tie: Own,
     tie_ac: Own,
     rectifier: Own,
+    test: Own,
+    com_hot: Own,
     faults: Vec<(Fault, Own)>,
     breakers: Vec<(&'static str, Own)>,
 }
@@ -64,10 +66,11 @@ impl Reads {
         Reads {
             ground: vars.given("SIM ON GROUND", "bool", None),
             outside: vars.given("AMBIENT TEMPERATURE", "celsius", None),
-            unit: vars.given("APU SWITCH", "bool", None),
             tie: vars.own("DO328_ELEC_DC_TIE"),
             tie_ac: vars.own("DO328_ELEC_AC_TIE"),
             rectifier: vars.own("DO328_ELEC_TRU"),
+            test: vars.own("DO328_TEST_BAT"),
+            com_hot: vars.own("DO328_COM1_HOT"),
             faults: Fault::ALL
                 .iter()
                 .map(|&fault| (fault, vars.own(&format!("DO328_FAIL_{}", fault.name()))))
@@ -118,15 +121,19 @@ impl Reads {
             speed: self.speed.map(value),
             propeller: self.propeller.map(value),
             outside: value(self.outside),
-            unit: on(self.unit),
+            test: lit(self.test),
+            com_hot: lit(self.com_hot),
+            // lib.rs and apu.rs fill these in
+            motor: 0.0,
+            unit: Default::default(),
             pulled: self.breakers.iter().filter(|&&(_, own)| lit(own)).map(|&(place, _)| place).collect(),
         }
     }
 
-    /// What `L:DO328_FAIL_...` asks to fail: 1 for good, 2 until the crew resets it, see `resets.rs`.
+    /// What `L:DO328_FAIL_...` asks to fail: 1 for good, 2 until the crew resets it, see `failures.rs`.
     pub fn faults(&self, vars: &impl Vars) -> Faults {
         let mut faults = Faults::default();
-        self.faults.iter().for_each(|&(fault, own)| faults.set(fault, vars.own_value(own) > 0.5));
+        self.faults.iter().for_each(|&(fault, own)| faults.set(fault, there(vars.own_value(own))));
         faults
     }
 }

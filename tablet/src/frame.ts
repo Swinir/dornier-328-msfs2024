@@ -6,8 +6,12 @@ import { mark, picture, size } from "./kit/draw.ts";
 import { type Now, type Scheme, subjects } from "./kit/scheme.ts";
 import { h, type Node } from "./kit/tree.ts";
 import { aircraft, DIRT, type Dirt } from "./pages/aircraft.ts";
+import { Brief, type Desk, NOBODY } from "./pages/brief.ts";
+import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
 import { ground, order, type Order } from "./pages/ground.ts";
+import { load, sheet } from "./pages/load.ts";
 import { type Page, PAGES } from "./pages/index.ts";
+import { Runway } from "./pages/runway.ts";
 
 /** The app is drawn on a sheet this wide lying, this wide standing, and then scaled to the glass. */
 const LYING = 1400, STANDING = 980;
@@ -31,21 +35,35 @@ export class Frame {
   dirt: Dirt = 0;
   private page: Page = PAGES[0];
   private open?: string;
+  private choice: Choice = FIRST;
   private readonly called: Record<string, number> = {};
+  readonly brief: Brief;
+  private readonly runway = new Runway();
 
-  /** Takes a tap on what is called `name`. Gives what the simulator is to be told, if anything. */
-  press(name: string, now: Now): Order | undefined {
+  constructor(desk: Desk = NOBODY) {
+    this.brief = new Brief(desk);
+  }
+
+  /** Takes a tap on what is called `name`. Gives what the simulator is to be told. */
+  press(name: string, now: Now): readonly Order[] {
     const page = PAGES.find(one => "page-" + one.id === name);
     if (page) [this.page, this.open] = [page, undefined];
     else if (name.startsWith("dirt")) {
       this.dirt = name === "dirt1" ? 1 : 0;
-      return { variable: "L:" + DIRT, unit: "number", value: this.dirt };
-    } else if (name.startsWith("do-")) {
+      return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
+    } else if (name.startsWith("fail-")) {
+      const [choice, orders] = pick(name, now, this.choice);
+      this.choice = choice;
+      return orders;
+    } else if (name.startsWith("load-")) return load(name, now);
+    else if (name.startsWith("brief-")) return this.brief.press(name, now);
+    else if (name.startsWith("run-")) this.runway.press(name, now);
+    else if (name.startsWith("do-")) {
       const given = order(name, now);
       if (given) this.called[name.slice(3)] = now("GROUND_TIME");
-      return given;
+      return given ? [given] : [];
     } else this.open = name === "close" || name === this.open ? undefined : name;
-    return undefined;
+    return [];
   }
 
   /** The app on a glass of this many pixels. */
@@ -70,6 +88,11 @@ export class Frame {
 
   private inside(room: { wide: number; high: number }, now: Now, blind: boolean): readonly (Node | undefined)[] {
     const { scheme } = this.page;
+    if (this.page.id === "failures") return [failures(room.wide > room.high, now, this.choice)];
+    if (this.page.id === "runway") return [this.runway.view(now)];
+    if (this.page.id === "load") {
+      return [sheet(room.wide > room.high, now, this.brief.step === "shut" ? undefined : this.brief.view(now))];
+    }
     if (!scheme) return [this.page.id === "ground" ? ground(room, now, this.called) : aircraft(this.dirt)];
     return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
   }

@@ -29,7 +29,6 @@ pub struct Reads {
     ground: Option<Given>,
     outside: Option<Given>,
     lever: Pair<Own>,
-    fire: Pair<Own>,
     electric: Pair<Own>,
     automatic_off: Pair<Own>,
     jet_off: Pair<Own>,
@@ -57,7 +56,6 @@ impl Reads {
             flow,
             burnt,
             burns,
-            fire: sides("FIRE"),
             electric: sides("FUEL_ELPMP"),
             automatic_off: sides("FUEL_ELPMP_AUTO"),
             jet_off: sides("FUEL_JETPMP"),
@@ -98,8 +96,10 @@ impl Reads {
             tanks: self.tanks.map(|side| side.map(|tank| value(tank).max(0.0) * density)),
             speed: self.speed.map(value),
             flow: self.flow.map(value),
+            // the link knows these
+            unit: 0.0,
+            fire: [false; 2],
             wanted: [0, 1].map(|i| own(self.lever[i]) > CUT_OFF || self.age <= GRACE && on(self.burns[i])),
-            fire: self.fire.map(lit),
             electric: self.electric.map(lit),
             automatic: self.automatic_off.map(|one| !lit(one)),
             jet: self.jet_off.map(|one| !lit(one)),
@@ -137,11 +137,23 @@ impl Reads {
         }
     }
 
-    /// Puts what came or went on the ground into the simulator's tanks.
+    /// Takes these pounds out of the simulator's feeder tanks.
+    pub fn draw(&self, vars: &mut impl Vars, pounds: Pair<f64>) {
+        let density = self.density(vars);
+        for (tanks, pounds) in self.tanks.iter().zip(pounds) {
+            if let Some(feeder) = tanks[2].filter(|_| pounds > 0.0) {
+                vars.set_given(feeder, (vars.given_value(feeder) - pounds / density).max(0.0));
+            }
+        }
+    }
+
+    /// Puts what came or went into the simulator's tanks. One whose fuel is the same is not touched.
     pub fn fill(&self, vars: &mut impl Vars, tanks: [[f64; 3]; 2]) {
         let density = self.density(vars);
         for (given, pounds) in self.tanks.iter().flatten().zip(tanks.into_iter().flatten()) {
-            if let Some(given) = *given {
+            if let Some(given) = *given
+                && (vars.given_value(given) - pounds / density).abs() > 1e-6
+            {
                 vars.set_given(given, pounds / density);
             }
         }

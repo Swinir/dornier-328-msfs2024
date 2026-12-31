@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import check_checklists  # noqa: E402
 import make_package  # noqa: E402
 import package_checklists  # noqa: E402
+from model import behaviours, controls  # noqa: E402
 
 CONTROLS = {"about": "", "controls": [
     {"clip": "CTL_SELECTOR", "kind": "knob", "positions": [["START", 0.0], ["OFF", 50.0], ["VENT", 100.0]]},
@@ -82,6 +83,8 @@ LIBRARY = HEAD + """<SimBase.Document Type="CheckpointLibrary" version="1,0">
   <Checklist.CheckpointLibrary>
     <Checkpoint Id="DO328_01_01">
       <CheckpointDesc SubjectTT="Selector &amp; tie" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_SELECTOR"/>
+      <Instrument Id="DO328_TIE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_SELECTOR) 1 == (L:DO328_TIE) 0 == and"/>
@@ -90,6 +93,7 @@ LIBRARY = HEAD + """<SimBase.Document Type="CheckpointLibrary" version="1,0">
     </Checkpoint>
     <Checkpoint Id="DO328_01_02">
       <CheckpointDesc SubjectTT="Power lever" ExpectationTT="GI"/>
+      <Instrument Id="DO328_POWER"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_POWER) 24 - abs 3 &lt; (L:DO328_VOLTS, volts) 22 &gt; and"/>
@@ -154,6 +158,15 @@ class Files(unittest.TestCase):
         self.assertEqual([step.get("ChecklistStepId") for step in normal.iter("Step")],
                          list(check_checklists.STEPS))
         self.assertTrue(all(page.findall("Checkpoint") for page in normal.iter("Page")))
+
+    def test_each_part_that_lights_up_is_in_the_models_code(self):
+        table, moved = controls.load(), behaviours.load()["animations"]
+        clips = [one["clip"] for one in table["controls"]]
+        parts = {line.strip() for line in controls.code(table, clips, moved)[1] if "PART_ID" in line}
+        library = xml.etree.ElementTree.fromstring(make_package.files()[package_checklists.LIBRARY].encode("utf-8"))
+        asked = {one.get("Id") for one in library.iter("Instrument")}
+        self.assertGreater(len(asked), 100)
+        self.assertEqual([name for name in sorted(asked) if "<PART_ID>%s</PART_ID>" % name not in parts], [])
 
 
 if __name__ == "__main__":

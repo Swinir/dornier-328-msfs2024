@@ -7,7 +7,7 @@
 use do328_core::clock::STEP;
 use do328_core::electrics::{Electrics, breakers::Pulled};
 use do328_core::faults::Faults;
-use do328_core::hydraulics::{Hydraulics, Inputs, flaps, supply::Supply};
+use do328_core::hydraulics::{Hydraulics, Inputs, flaps, supply::Supply, weight::Weight};
 
 use crate::vars::{Own, Vars};
 
@@ -26,6 +26,8 @@ const WHOLE: f64 = flaps::STOPS[3];
 const TILLER: f64 = 1.047;
 /// A tiller that is turned less than this is let go.
 const TOUCHED: f64 = 0.02;
+/// Seconds that the gear lever stays free after DN LCK REL, for one mouse cannot hold the button and pull the lever.
+const RELEASED: f64 = 10.0;
 /// The same by the pedals alone: `gear.nose_steering_pedals`.
 const PEDALS: f64 = 10.0 * std::f64::consts::PI / 180.0;
 
@@ -36,15 +38,22 @@ pub struct Link {
     now: Option<Hydraulics>,
     /// The simulator's gear and flaps as last seen or set.
     last: [f64; 5],
+    /// They have not moved since the picture before.
+    still: [bool; 5],
     /// It stood on the ground at the last step.
     stands: bool,
     /// Seconds since the last step.
     since: f64,
     /// The angle of the nose wheel that the simulator starts with; 0 before it is read.
     angle: f64,
+    /// Percent up of both ailerons when `controls.rs` knows it better than the simulator.
+    pub ailerons: Option<[f64; 2]>,
     /// The module holds the brakes for the lever at MAX, or has let the simulator's parking brake go.
     pressing: bool,
     let_go: bool,
+    /// The gear lever was at DN, and the seconds that its lock is still open after DN LCK REL.
+    down: bool,
+    open: f64,
 }
 
 impl Link {
@@ -58,18 +67,24 @@ impl Link {
             results,
             now: None,
             last: [0.0; 5],
+            still: [false; 5],
             stands: false,
             since: 0.0,
             angle: 0.0,
+            ailerons: None,
             pressing: false,
             let_go: false,
+            down: false,
+            open: 0.0,
         }
     }
 
     /// Makes the steps, tells the results and corrects the simulator.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, electrics: &Electrics, pulled: &Pulled, faults: Faults) {
-        let inputs = self.reads.inputs(vars, self.pressing, f64::from(due) * STEP);
+        let mut inputs = self.reads.inputs(vars, self.pressing, f64::from(due) * STEP);
+        inputs.ailerons = self.ailerons.unwrap_or(inputs.ailerons);
         let supply = Supply::of(electrics, pulled);
+        inputs.lever_down |= self.lock(vars, &inputs, f64::from(due) * STEP);
         self.stands = inputs.on_ground;
         self.follow(vars);
         let mut now = self.now.take().unwrap_or_else(|| {
@@ -88,6 +103,36 @@ impl Link {
         self.hold(vars, 0.0);
     }
 
+    /// How far out both roll spoilers are, percent.
+    pub fn spoilers(&self) -> [f64; 2] {
+        self.now.as_ref().map_or([0.0; 2], |now| now.spoilers.map(|at| at / flaps::SPOILER * 100.0))
+    }
+
+    /// The weight on the wheels, as the aircraft is told it.
+    pub fn weight(&self) -> Weight {
+        self.now.as_ref().map(|now| now.weight.clone()).unwrap_or_default()
+    }
+
+    /// Amperes that the standby pump's motor takes from the electrics.
+    pub fn draws(&self) -> f64 {
+        self.now.as_ref().map_or(0.0, |now| now.pumps.draws(now.line.psi()))
+    }
+
+    /// Puts the gear lever back to DN while it is locked there: AOM volume 2, PDF pages 702 and 719. On the ground the
+    /// simulator has a lock of its own, which knows no release. Whether the lever stays locked.
+    fn lock(&mut self, vars: &mut impl Vars, inputs: &Inputs, seconds: f64) -> bool {
+        let pushed = vars.own_value(self.reads.switches.release) > 0.5;
+        self.open = if pushed { RELEASED } else { (self.open - seconds).max(0.0) };
+        let flies = !inputs.on_ground && !self.stands; // the weight is that of the step before
+        let locked = flies && self.weight().locks_lever() && self.open <= 0.0;
+        let holds = locked && self.down && !inputs.lever_down;
+        if let Some(lever) = self.reads.outside.lever.filter(|_| holds) {
+            vars.set_given(lever, 1.0);
+        }
+        self.down = inputs.lever_down || holds;
+        holds
+    }
+
     /// Looks where the simulator's gear and flaps are, and lets ours jump with them. A leg that folds on the ground is no
     /// such jump.
     fn follow(&mut self, vars: &impl Vars) {
@@ -97,6 +142,7 @@ impl Link {
             if let Some(now) = self.now.as_mut().filter(|_| (at - self.last[i]).abs() > JUMP && !folds) {
                 if i < 3 { now.gear.at[i] = at } else { now.flaps.at[i - 3] = at * WHOLE }
             }
+            self.still[i] = at == self.last[i];
             self.last[i] = at;
         }
     }
@@ -111,7 +157,9 @@ impl Link {
         for (i, (at, rate)) in legs.into_iter().chain(sides).enumerate() {
             let Some(part) = self.reads.outside.parts[i] else { continue };
             let want = (at + rate * self.since).clamp(0.0, 1.0);
-            if (self.last[i] - want).abs() > APART {
+            // once set, the simulator's stop where they are: just short of a lock they would count as unlocked for good
+            let short = rate == 0.0 && self.still[i] && (self.last[i] - want).abs() > 1e-4;
+            if short || (self.last[i] - want).abs() > APART {
                 vars.set_given(part, want);
                 self.last[i] = want;
             }
@@ -121,8 +169,9 @@ impl Link {
     /// The simulator brakes by the pedals and by its parking brake. The lever at MAX brakes too, which it does not know.
     fn brakes(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
         let max = inputs.brake == 1;
-        let (press, limit) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limit());
-        for pedal in self.reads.outside.pedals.into_iter().flatten() {
+        let (press, limits) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limits());
+        for (pedal, limit) in self.reads.outside.pedals.into_iter().zip(limits) {
+            let Some(pedal) = pedal else { continue };
             let at = vars.given_value(pedal);
             let want = if max || self.pressing { press } else { at.min(limit) };
             if (at - want).abs() > 0.01 {

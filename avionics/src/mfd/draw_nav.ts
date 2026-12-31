@@ -1,6 +1,7 @@
 /** What the navigation formats have in common: the words round the map and the lower box. AOM volume 2, PDF pages 555
  * to 574. Places by the photos of the lit screens. */
 import { Pen, type Places } from "../kit/pen.ts";
+import { boxed } from "../pfd/draw_words.ts";
 import { drawArc, drawPlan, star } from "./draw_map.ts";
 import { drawRose } from "./draw_rose.ts";
 import { ARC, FOOT, LEFT, LINE, PROFILE, RIGHT, WALLS } from "./layout.ts";
@@ -11,7 +12,7 @@ const say = (pen: Pen, { text, colour }: Said, x: number, y: number, how: object
   pen.text(text, x, y, { size: 21, colour, ...how });
 
 function top(pen: Pen, shown: NavPicture): void {
-  const { format, heading, selected, flight, source, preview, shared } = shown;
+  const { format, heading, selected, flight, source, preview, shared, screens } = shown;
   if (format === "plan") {
     pen.text("TRU", LEFT, 48, { ...left, size: 21 });
     pen.line([[LEFT + 20, 122], [LEFT + 20, 78]]);
@@ -33,6 +34,7 @@ function top(pen: Pen, shown: NavPicture): void {
     pen.box(ARC.x - 38, 32, 76, 34, { width: 2.5 });
     say(pen, heading, ARC.x, 49, { size: 24 });
     if (shared) pen.text(shared, ARC.x + 50, 49, { ...left, colour: "amber", size: 18 });
+    if (screens) boxed(pen, screens, ARC.x + 132, 49, "amber");
   }
   say(pen, source, RIGHT, 48, { ...right, size: 22 });
   pen.text(preview, RIGHT, 76, { ...right, size: 20 });
@@ -40,7 +42,7 @@ function top(pen: Pen, shown: NavPicture): void {
 
 /** The figures at both sides of the map. */
 function sides(pen: Pen, shown: NavPicture): void {
-  const { course, aside, goal: [distance, ident, label, time], wind, traffic, format, map } = shown;
+  const { course, aside, held, goal: [distance, ident, label, time], wind, traffic, format, map } = shown;
   const { colour } = distance;
   if (wind) {
     const y = format === "arc" ? 388 : format === "plan" ? 176 : 132;
@@ -50,15 +52,16 @@ function sides(pen: Pen, shown: NavPicture): void {
     });
     pen.text(wind.text, LEFT + 42, y, { ...left, colour: "magenta", size: 19 });
   }
-  if (traffic) pen.text(`TCAS\n${traffic}`, RIGHT, 420, { ...right, size: 17, colour: "cyan" });
+  if (traffic) pen.text(`TCAS\n${traffic.text}`, RIGHT, 420, { ...right, size: 17, colour: traffic.colour });
   say(pen, distance, RIGHT, 518, right);
+  if (held) pen.text("H", RIGHT - Pen.long(distance.text, 21) - 8, 518, { ...right, size: 21, colour: "amber" });
   say(pen, ident, RIGHT, 545, right);
   say(pen, { text: label, colour: colour === "amber" ? time.colour : colour }, 592, 573, left);
   say(pen, time, RIGHT, 573, right);
   pen.text(course.label, LEFT, 545, { ...left, size: 21, colour: course.value.colour });
   say(pen, course.value, LEFT, 573, left);
   pen.text(aside, 176, 573, { ...left, size: 19, colour: "magenta" });
-  if (map) pen.text(map.cursorText, 566, 573, { ...right, size: 19, colour: "cyan" });
+  pen.text(map.cursorText, 566, 573, { ...right, size: 19, colour: "cyan" });
 }
 
 /** The aircraft from its side, its nose to the right, its middle at the origin. */
@@ -76,17 +79,22 @@ function box(pen: Pen, { format, radar, air, profile }: NavPicture): void {
     say(pen, value, RIGHT, y, { ...right, size: 20 });
   });
   if (!profile) return;
-  const { x, y } = PROFILE, { selected, climb, point } = profile;
+  const { x, y } = PROFILE, { selected, climb, points } = profile;
   pen.window(west + 2, LINE + 2, east - west - 4, FOOT - LINE - 4, () => {
     if (selected !== undefined) pen.line([[x + 44, selected], [east, selected]], { ...cyan, width: 2, dash: [8, 8] });
     if (climb) pen.line([[x + 38, y + (climb[1] - y) * 38 / (climb[0] - x)], climb], { width: 2 });
-    if (point) {
+    for (const point of [...points].reverse()) {           // the next one on top of the others
       star(pen, point.x, point.y, point.colour);
-      const over = point.y > LINE + 50 ? -1 : 1;
-      const half = Pen.long(point.ident, 16) / 2 + 4;
+      const over = point.y > LINE + 50 ? -1 : 1, half = Pen.long(point.ident, 16) / 2 + 4;
+      const low = point.y + (point.y > FOOT - 40 ? -48 : over > 0 ? 48 : 26), wide = Pen.long(point.feet, 16) / 2;
       pen.box(point.x - half, point.y + over * 24 - 11, half * 2, 22, { fill: "black", bare: true });
       pen.text(point.ident, point.x, point.y + over * 24, { size: 16, colour: point.colour });
-      pen.text(point.feet, point.x, point.y + (point.y > FOOT - 36 ? -46 : over > 0 ? 46 : 24), { size: 16 });
+      pen.text(point.feet, point.x, low, { size: 16, colour: point.colour });
+      // PDF page 558: a bar over the height is its most, one under it its least
+      for (const [side, not] of [[-11, "above"], [11, "below"]] as const) {
+        const bar: Places = [[point.x - wide, low + side], [point.x + wide, low + side]];
+        if (point.limit !== not) pen.line(bar, { width: 2, colour: point.colour });
+      }
     }
     pen.at(x, y, 0, () => pen.shape(FLYING, { width: 2.5, fill: "black" }));
   });

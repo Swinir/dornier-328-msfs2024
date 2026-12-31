@@ -67,6 +67,9 @@ fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
         tie_ac_open,
         inverter_fail,
         inverter_off,
+        unit_fail,
+        unit_off,
+        packs,
     } = now.lights(inputs);
     for (i, side) in SIDES.into_iter().enumerate() {
         let n = i + 1;
@@ -74,6 +77,8 @@ fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
         all.extend([
             (format!("GEN_{side}_AMPS"), now.generators[i].amps),
             (format!("GEN_{side}_ONLINE"), is(now.generators[i].online)),
+            (format!("GEN_{side}_HEAT"), now.generators[i].heat),
+            (format!("GEN_{side}_OVHT"), is(now.generators[i].overheat)),
             (format!("BAT_{n}_AMPS"), now.amps[i]),
             (format!("BAT_{n}_CHARGE"), now.batteries[i].charge * 100.0),
             (format!("BAT_{n}_HEAT"), now.batteries[i].heat),
@@ -98,7 +103,11 @@ fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
         ]);
     }
     let once = [
+        // GEN-APU; what else there is of it stands in apu.rs
+        ("ELEC_GEN_APU_FAIL", unit_fail),
+        ("ELEC_GEN_APU_OFF", unit_off),
         ("TRU_ONLINE", now.ac.rectifier),
+        ("TEST_BACKUP_LAMP", packs),
         ("ELEC_EXT_DC_AVAIL", external_ready),
         ("ELEC_EXT_DC_ON", external_on),
         ("ELEC_DC_TIE_LEVEL", tie_closed),

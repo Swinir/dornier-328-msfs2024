@@ -4,8 +4,8 @@ import { DETENTS, type Flight, PITCH } from "./flight.ts";
 
 const LEFT = 440, RIGHT = 722, FOOT = 770;
 
-function cabin(pen: Pen, { altitude, climbs, rate, heat }: Flight["cabin"]): void {
-  const box = { colour: "cyan", width: 2.5 } as const, right = { size: 17, align: "right" } as const;
+function cabin(pen: Pen, { altitude, climbs, rate, heat, colour }: Flight["cabin"]): void {
+  const box = { colour: "cyan", width: 2.5 } as const, right = { size: 17, align: "right", colour } as const;
   pen.text("CABIN", 452, 441, { size: 17, align: "left" });
   pen.box(462, 456, 44, 26, box);
   pen.text(heat, 499, 469, right);
@@ -13,7 +13,7 @@ function cabin(pen: Pen, { altitude, climbs, rate, heat }: Flight["cabin"]): voi
   pen.box(570, 428, 92, 27, box);
   pen.box(570, 455, 92, 27, box);
   pen.text(altitude, 654, 441.5, right);
-  pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
+  if (colour === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
   pen.text(rate, 654, 468.5, right);
   pen.text("FT", 670, 441.5, { size: 17, align: "left" });
   pen.text("FPM", 670, 468.5, { size: 17, align: "left" });
@@ -22,7 +22,7 @@ function cabin(pen: Pen, { altitude, climbs, rate, heat }: Flight["cabin"]): voi
 const ARC = { x: 530, y: 616, far: 86, near: 76, half: 60 }, FLAT = { half: 82, y: 634, high: 10 };
 const UP = { x: 652, wide: 11, top: 512, foot: 660 };
 
-function trims(pen: Pen, { aileron, rudder, elevator, band, colour }: Flight["trims"]): void {
+function trims(pen: Pen, { aileron, rudder, elevator, band, colour, doubt, right }: Flight["trims"]): void {
   const thin = { width: 2.5 }, { x, y, far, near, half } = ARC;
   const spoke = (at: number, more: number) =>
     pen.line([polar(x, y, at, near - more), polar(x, y, at, far + more)], thin);
@@ -58,6 +58,11 @@ function trims(pen: Pen, { aileron, rudder, elevator, band, colour }: Flight["tr
   if (elevator !== undefined) {
     const here = height(elevator);
     pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
+    if (doubt) pen.text("?", UP.x - 32, here, { size: 20, colour: "amber" });
+  }
+  if (right !== undefined) {
+    const [at, here] = [UP.x + UP.wide, height(right)];
+    pen.shape([[at + 3, here], [at + 20, here - 9], [at + 20, here + 9]], { fill: colour, colour, width: 1 });
   }
   pen.text("NU", 697, UP.top + 8, { size: 17 });
   pen.text("ND", 697, UP.foot - 8, { size: 17 });
@@ -66,14 +71,15 @@ function trims(pen: Pen, { aileron, rudder, elevator, band, colour }: Flight["tr
 const ZERO = 698, DEEP = 1.75, CENTRE = 581;
 
 function flaps(pen: Pen, { angles, colours, asked }: Flight["flaps"]): void {
-  angles.forEach((angle, i) => {
-    const way = i ? 1 : -1, inner = CENTRE + way * 17, outer = CENTRE + way * 47, deep = ZERO + angle * DEEP;
+  [0, 1].forEach(i => {
+    const angle = angles[i];
+    const way = i ? 1 : -1, inner = CENTRE + way * 17, outer = CENTRE + way * 47, deep = ZERO + (angle ?? 0) * DEEP;
     const place: Places = [[inner, ZERO], [outer, ZERO], [outer, deep], [inner, deep]];
-    if (angle > 0.3) pen.shape(place, { colour: colours[i], fill: colours[i], width: 1 });
+    if (angle !== undefined && angle > 0.3) pen.shape(place, { colour: colours[i], fill: colours[i], width: 1 });
     const box = CENTRE + way * 100;
     pen.box(box - 23, 737, 46, 26, { colour: "cyan", width: 2.5 });
     const colour = colours[i] === "amber" ? "amber" : "white";
-    pen.text(Math.round(angle), box + 16, 750, { size: 17, align: "right", colour });
+    pen.text(angle === undefined ? "--" : Math.round(angle), box + 16, 750, { size: 17, align: "right", colour });
     pen.text("\u00b0", box + 28, 750, { size: 17, align: "left" });
   });
   for (const mark of DETENTS.slice(1)) {

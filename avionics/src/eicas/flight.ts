@@ -7,12 +7,17 @@ import { on } from "./message.ts";
 import type { Plane } from "./plane.ts";
 
 export interface Flight {
-  readonly cabin: { readonly altitude: string; readonly climbs: boolean; readonly rate: string; readonly heat: string };
+  readonly cabin: { readonly altitude: string; readonly climbs: boolean; readonly rate: string; readonly heat: string;
+    readonly colour: Colour };
   /** Aileron and rudder -1 to 1, the elevator in degrees; undefined without a signal: its pointer goes. `band`: the
    * green take-off range shows. */
   readonly trims: { readonly aileron?: number; readonly rudder?: number; readonly elevator?: number;
-    readonly band: boolean; readonly colour: Colour };
-  readonly flaps: { readonly angles: readonly [number, number]; readonly colours: readonly [Colour, Colour];
+    readonly band: boolean; readonly colour: Colour;
+    /** The two channels disagree on the elevator: a ? at its pointer. */
+    readonly doubt: boolean;
+    /** The right tab in degrees, once it is two degrees or more from the left one: page 644. */
+    readonly right?: number };
+  readonly flaps: { readonly angles: readonly [number?, number?]; readonly colours: readonly [Colour, Colour];
     /** The position asked for, while the flaps are not there. */
     readonly asked?: number };
 }
@@ -35,25 +40,37 @@ export class Cabin {
   }
 }
 
+/** Without data: amber dashes, no pointers and no flaps (quick reference handbook, PDF pages 258 and 259). */
+const NOTHING: Flight = {
+  cabin: { altitude: "-----", climbs: true, rate: "----", heat: "--", colour: "amber" },
+  trims: { band: false, colour: "white", doubt: false }, flaps: { angles: [], colours: ["amber", "amber"] },
+};
+
 /** `takeoff` is the take-off mode: T/O chosen on the menu, until some height after lift-off. */
-export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlaps: number): Flight {
+export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlaps: number,
+  doubt = false): Flight {
+  if (!plane.acquired.includes(true)) return NOTHING;                                  // either unit has them
   const cabin = cabinOf(plane), rate = clamp(nearest(cabin.rate, 50), -9950, 9950);
   const told = (signal: number, value: number) => on(signal) ? value : undefined;
-  const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
+  const parted = on(plane.tabsApart);
+  const [elevator, right] = [parted ? plane.tab1 : tab(plane.elevatorTrim), plane.tab2]
+    .map(it => clamp(it, PITCH.low, PITCH.high));
   const band = takeoff && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
   const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
   const angles = [plane.flapLeft, plane.flapRight].map(it => clamp(it, 0, 32));
-  const colours = angles.map((it): Colour => takeoff && it < takeoffFlaps - 0.5 ? "amber" : "cyan");
+  // out too far is as wrong as not far enough: page 644
+  const colours = angles.map((it): Colour => takeoff && Math.abs(it - takeoffFlaps) > 0.5 ? "amber" : "cyan");
   return {
     cabin: {
       altitude: String(clamp(nearest(cabin.altitude, 50), -1000, 25000) || 0), climbs: rate >= 0,
-      rate: String(Math.abs(rate)), heat: heat.toFixed(0),
+      rate: String(Math.abs(rate)), heat: heat.toFixed(0), colour: "white",
     },
     trims: {
       aileron: told(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
       rudder: told(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
       elevator: told(plane.elevatorSignal1, elevator), band,                             // the left tab's
-      colour: band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white",
+      right: parted ? told(plane.elevatorSignal2, right) : undefined,
+      colour: parted ? "amber" : band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white", doubt,
     },
     flaps: {
       angles: [angles[0], angles[1]], colours: [colours[0], colours[1]],

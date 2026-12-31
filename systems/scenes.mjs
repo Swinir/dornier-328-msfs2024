@@ -28,6 +28,9 @@ const cruise = { ...engines, ...both({ "TURB ENG N1": 95, "PROP MAX RPM PERCENT"
   "SIM ON GROUND": 0, "AMBIENT TEMPERATURE": -35, "TOTAL AIR TEMPERATURE": -17, "AMBIENT PRESSURE": 376,
   "AIRSPEED INDICATED": 210, "GEAR HANDLE POSITION": 0, "GEAR CENTER POSITION": 0, "GEAR LEFT POSITION": 0,
   "GEAR RIGHT POSITION": 0 };
+/** The auxiliary power unit gives electricity and air on the ground, a minute after START. */
+const unit = { DO328_APU_MASTER: 1, DO328_APU_START_PRESSED: 1, DO328_ELEC_GEN_APU: 0, DO328_AIR_BLEED_APU: 1,
+  DO328_AIR_XBLEED: 1, DO328_AIR_PACK_LH: 0, DO328_AIR_PACK_RH: 0 };
 /** The left engine stands, its propeller feathered. */
 const dead = { "GENERAL ENG COMBUSTION:1": 0, "TURB ENG N1:1": 3, "PROP MAX RPM PERCENT:1": 0.5, "PROP BETA:1": 79,
   "TURB ENG MAX TORQUE PERCENT:1": 0, "TURB ENG ITT:1": 120, "ENG FUEL FLOW PPH:1": 0, "BLEED AIR ENGINE:1": 0,
@@ -50,6 +53,7 @@ export const scenes = () => ({
   batteries: flight(batteries, SHUT),
   ground: flight({ ...batteries, ...plugged }, SHUT),
   start: flight(starting, { ...SHUT, DO328_CONDITION_L: 76.7, DO328_START_SELECTOR_LH: 0 }),
+  apu: flight(batteries, { ...SHUT, ...unit }, 120),
   generators: flight(running, LEVERS),
   cruise: flight(cruise, LEVERS),
   trouble: flight(running, { ...LEVERS, ...failed("GEN_LH", "BAT_HOT_1", "SHORT_BUS_2", "INV_2"),

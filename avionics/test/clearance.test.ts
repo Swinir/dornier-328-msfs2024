@@ -25,7 +25,7 @@ test("squelch, NAV audio and the emergency mode change with each push or click",
   assert.deepEqual(step({ sq: 1, squelch: 1 }).send, []);
   assert.deepEqual(step({ squelch: 1 }).send, []);
   assert.deepEqual(step({ sq: 1, squelch: 1 }).send, [["L:DO328_COM1_SQUELCH", "number", 0]]);
-  assert.deepEqual(step({ navKey: 1 }).send, [["K:RADIO_VOR1_IDENT_TOGGLE", "number", 1]]);
+  assert.deepEqual(step({ navKey: 1 }).send, [["L:DO328_CLEARANCE_NAV_AUDIO", "number", 1]]);
   assert.deepEqual(step({ modes: 1 }).send, [["L:DO328_CLEARANCE_EMRG", "number", 1]]);
   assert.deepEqual(step({ modes: 0, emergency: 1 }).send, [["L:DO328_CLEARANCE_EMRG", "number", 0]]);
 });
@@ -35,6 +35,13 @@ test("two decimals, the third one cut off, and dashes for no frequency", () => {
   assert.equal(step({ com: 121.775 }).com, "121.77");
   assert.equal(step({ com: 128.1 }).com, "128.10");
   assert.equal(step({ nav: 0 }).nav, "---.--");
+});
+
+test("a radio that has failed or has no power has dashes and is not tuned", () => {
+  const step = start();
+  assert.deepEqual([step({ comFail1: 1 }).com, step({ comFail1: 1 }).nav, step({ navFed1: 0 }).nav],
+    ["---.--", "113.50", "---.--"]);
+  assert.deepEqual(step({ comFail1: 1, outer: 1 }).send, []);
 });
 
 test("an eight has seven bars and a point one spot", () => {

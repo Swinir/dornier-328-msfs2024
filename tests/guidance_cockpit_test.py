@@ -4,6 +4,7 @@ The code of data/cockpit-controls.json is run here by a small reader of the sim'
 only the words these rows use. What the sim itself does with it is for a flight to show.
 """
 import html
+import json
 import math
 import pathlib
 import re
@@ -226,6 +227,14 @@ class ModelTest(unittest.TestCase):
         text = "\n".join(controls.code(TABLE, ["CTL_TCS_L"])[1])
         self.assertIn("<ON_EVENT>1 (&gt;L:DO328_TCS_L) ", text)
         self.assertIn("<ON_RELEASE>0 (&gt;L:DO328_TCS_L)</ON_RELEASE>", text)
+
+    def test_the_yokes_follow_the_autopilot_too(self):
+        """Its servos pull on the crew's cables (AOM volume 2, PDF page 350), so its part must move the yokes."""
+        rows = json.loads((ROOT / "data/model-behaviours.json").read_text(encoding="utf-8"))["animations"]
+        flown = {"YOKE X POSITION WITH AP": 50, "YOKE Y POSITION WITH AP": 40}
+        for name, level, now in (("CTL_YOKE_ROLL", 50, 75), ("CTL_YOKE_PITCH", 50, 30)):
+            self.assertEqual(Sim().run(rows[name]["code"]), [level], name)
+            self.assertEqual(Sim(**flown).run(rows[name]["code"]), [now], name)
 
 
 if __name__ == "__main__":

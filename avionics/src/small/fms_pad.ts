@@ -8,12 +8,21 @@ const WAIT = 0.5, PACE = 0.1;
 
 export class Pad {
   entry = "";
-  message = "";
+  /** What waits to be read; the last one that came shows first (PDF page 925). */
+  private readonly messages: string[] = [];
   private held = 0;
 
+  get message(): string {
+    return this.messages[this.messages.length - 1] ?? "";
+  }
+
+  say(words: string): void {
+    if (words !== this.message) this.messages.push(words);
+  }
+
   write(letter: string): void {
-    this.message = "";
-    if (this.entry === DELETE) this.entry = "";
+    this.messages.length = 0;
+    if (/^\*.*\*$/.test(this.entry)) this.entry = "";
     // One key for both signs: a second push changes the sign (estimate).
     if (letter === "-" && this.entry.endsWith("-")) this.entry = this.entry.slice(0, -1) + "+";
     else if (letter === "-" && this.entry.endsWith("+")) this.entry = this.entry.slice(0, -1) + "-";
@@ -26,7 +35,7 @@ export class Pad {
 
   /** CLR: a message, a whole entry with a star in front, or else the last letter. */
   clear(): void {
-    if (this.message) this.message = "";
+    if (this.message) this.messages.pop();
     else if (/^[*#]/.test(this.entry)) this.entry = "";
     else this.entry = this.entry.slice(0, -1);
   }

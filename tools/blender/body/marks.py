@@ -8,6 +8,7 @@ from blender.body import grid, openings, ports, probes, rows, seams, sheets
 DARK_RED = (0.36, 0.02, 0.02)  # 010, 013, 015
 GREY = (0.16, 0.17, 0.18)      # 005
 UP = (0.0, 0.0, 1.0)
+REGISTRATION = {"back": 16.10, "up": 0.10, "size": (1.40, 0.35)}    # metres
 LEGS = ((-0.010, 0.028), (0.023, 0.028), (0.021, 0.008), (0.010, 0.005), (0.018, -0.028), (0.008, -0.028),
         (-0.001, 0.000), (-0.022, -0.029), (-0.032, -0.022), (-0.010, 0.008))  # 005, allowing for the skin's slope
 
@@ -130,6 +131,16 @@ def _hatch(into, skin):
     made["detail"] = 1
 
 
+def _registration(side, letter, into):
+    """The empty piece on which the simulator writes the registration that its user has chosen: tools/model/panel_cfg.py.
+    Marks stand on the rear of the body on photos of several operators; the exact place and size are an estimate."""
+    place = sheets.at(REGISTRATION["back"], REGISTRATION["up"], side)
+    point, out = sheets.spot(place)
+    wide, high = REGISTRATION["size"]
+    ground = rows.exact(place, reach=wide / 2 + 0.05)
+    decals.patch("BODY_REGISTRATION_" + letter, wide, high, point, out, UP, ground, into, "DECAL_REGISTRATION")
+
+
 def build(into):
     things = {thing.name: thing for thing in into.all_objects}
     _doors(things, into)
@@ -140,6 +151,7 @@ def build(into):
     for side, letter in ((-1, "L"), (1, "R")):
         text("TYPE_" + letter, "Dornier 328", 0.052, 3.180, -0.120, side, into, GREY)  # 005, 010, 001, 009
         _statics(side, letter, into)
+        _registration(side, letter, into)
         text("AOA_" + letter, "AOA %sH" % letter, 0.017, 1.945, -0.345, side, into, GREY)  # left: two photos
         text("RADOME_" + letter, "DO NOT PAINT", 0.012, 0.330, -0.850, side, into, GREY)  # right side of D-CSNC
     # Numbers: T3 (left, upper) and T2 (right) are seen, T1 is the one that is left over.

@@ -11,10 +11,13 @@ from blender.materials import LENS_ALPHA, MATERIALS
 GLOW = {"LIGHT_WHITE_PANELS": (1.0, 0.70, 0.46)}
 # How bright a thing shines, in candela per square metre: the sim takes emissiveFactor as colour times this. Estimates
 # from the documentation's examples. The screens' dimmers start at half, which leaves about half of this light; at 1000
-# a grey veil lay over the picture by day (seen in the sim, 2026-12-30).
+# a grey veil lay over the picture by day, and at 3000 it was hard to read in the sun (seen in the sim, 2026-12-30 and
+# 31). At night brightness() in avionics/src/kit/sim.ts takes most of it back, by the sim's light sensor. The words in
+# the buttons and the panels' lamps could hardly be told from dark ones by day at 1000 (seen on 2026-12-31); NIGHT on the
+# switch ANNUN dims them.
 # CHECK: tune them in the sim, readable at noon and not blinding at night.
-LUMINANCE = {"SCREEN": 3000.0, "LETTERING": 1000.0, "LAMP": 1000.0, "PANELS": 1000.0, "BEACON": 1000.0,
-             "STROBE": 1000.0, "TAXI": 90000.0, "LANDING": 200000.0}
+LUMINANCE = {"SCREEN": 12000.0, "LETTERING": 1000.0, "LEGEND": 5000.0, "LAMP": 1000.0, "PANELS": 5000.0,
+             "BEACON": 1000.0, "STROBE": 1000.0, "TAXI": 90000.0, "LANDING": 200000.0}
 # Word in a lamp's node -> its row above. A lamp's material is LIGHT_<COLOUR>_<ROW>, one for each brightness.
 LAMPS = {"LANDING": "LANDING", "NOSE_LAMP": "TAXI", "TAXI": "TAXI", "BEACON": "BEACON", "STROBE": "STROBE",
          "PANELS_": "PANELS"}
@@ -36,6 +39,7 @@ LIES_ON = {"decalChan0": True, "decalChan1": False, "decalChan2": True}  # scene
 DECALS = {  # material -> (factors, draw order: higher lies on top)
     "DECAL_RIVETS": (RELIEF_ONLY, 0), "DECAL_SEAMS": (ALL, 1), "DECAL_LABELS": (ALL_BUT_RELIEF, 10),
     "DECAL_COCKPIT": (ALL_BUT_RELIEF, 10), "DECAL_LEGEND": (DARK_UNTIL_LIT, 10), "DECAL_DIRT": (DIRT, 20),
+    "DECAL_REGISTRATION": (ALL_BUT_RELIEF, 11),    # CHECK: the sim writes the aircraft's registration on it
     "DECAL_WORN_BODY": (WORN, 15), "DECAL_WORN_WINGS": (WORN, 15)}
 LACQUER = {"clearcoatRoughnessFactor": 0.08, "clearcoatNormalFactor": 0.3}  # estimate: washed, not new
 PANE_ALPHA = {"WINDSCREEN": 0.01, "CABIN_WINDOW": 0.03}  # the documentation starts at 0.01; cabin panes a little darker
@@ -86,7 +90,8 @@ def pictured(document, entry, name):
     if "NORM" in found:
         entry["normalTexture"] = {"index": found["NORM"]}
     if "EMIS" in found:
-        entry.update(emissiveTexture={"index": found["EMIS"]}, emissiveFactor=[LUMINANCE["LETTERING"]] * 3)
+        entry.update(emissiveTexture={"index": found["EMIS"]},
+                     emissiveFactor=[LUMINANCE["LEGEND" if name == "DECAL_LEGEND" else "LETTERING"]] * 3)
 
 
 def painted(document, entry, name):

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { fms } from "../src/small/fms.ts";
 import { Flight } from "../src/small/fms_flight.ts";
 import { navEntry } from "../src/small/fms_more.ts";
-import { clockOf, leg, levelOf, placesOf, spanOf } from "../src/small/fms_plan.ts";
+import { activeOf, clockOf, leg, letterOf, levelOf, placesOf, spanOf } from "../src/small/fms_plan.ts";
 import { SAMPLES } from "../src/small/fms_sources.ts";
 
 function start(changed: object = {}) {
@@ -41,11 +41,11 @@ test("DEL writes *DELETE*, CLR removes it whole", () => {
   assert.equal(unit.press("CLR").pad, "");
 });
 
-test("a line is copied to an empty pad, an entry in the plan is refused and kept", () => {
+test("a line is copied to an empty pad, an entry that is not known yet is refused and kept", () => {
   const unit = start();
   assert.equal(unit.press("LINE_L2").pad, "TRA");
-  const refused = unit.press("LINE_L3");
-  assert.deepEqual([refused.pad, refused.alert, refused.send], ["NOT AVAILABLE", true, []]);
+  const refused = unit.press("NAV", "LINE_L2");
+  assert.deepEqual([refused.pad, refused.alert], ["NOT AVAILABLE", true]);
   assert.equal(unit.press("DEL").pad, "NOT AVAILABLE");
   assert.equal(unit.press("CLR").pad, "TRA");
 });
@@ -64,7 +64,7 @@ test("the function keys open their pages, PREV and NEXT go round", () => {
   assert.equal(title(), "PROGRESS 1");
   unit.press("NAV", "LINE_R4");
   assert.equal(title(), "TUNE 1");
-  assert.equal(unit.press("NAV", "LINE_L1").pad, "NOT AVAILABLE");
+  assert.equal(unit.press("NAV", "LINE_L2").pad, "NOT AVAILABLE");
 });
 
 test("the tune page takes a NAV frequency and refuses a wrong one", () => {
@@ -102,6 +102,42 @@ test("the plan counts from the place behind us", () => {
   // The simulator's own names win when its list does not fit them.
   assert.deepEqual(placesOf({ ...SAMPLES.plan, next: "ABC", previous: "DEF" }).map(one => one.ident), ["DEF", "ABC"]);
   assert.equal(placesOf({ ...SAMPLES.plan, speed: 0 })[1].wait, undefined);
+});
+
+test("a plan that is on the flight bag only: the leg nearest to us counts", () => {
+  const { bag, plan } = SAMPLES, places = placesOf(bag), flown = placesOf(plan);
+  assert.deepEqual(places.map(one => one.ident), flown.map(one => one.ident));
+  assert.ok(Math.abs(places[1].far! - 39) < 1 && Math.abs(places[1].course! - 266) < 2, JSON.stringify(places[1]));
+  assert.deepEqual(placesOf({ ...bag, route: [] }), []);
+  // a mile and more to the north of a leg that goes west is to its right
+  const aside = (more: object) => activeOf({ ...bag, ...more } as typeof bag)!.aside;
+  assert.ok(Math.abs(aside({ lat: 47.77 }) - aside({}) - 2.9) < 0.1 && aside({ lat: 47.6 }) < 0);
+});
+
+test("each place has the height that the plan gives it, with a letter for above and below", () => {
+  const unit = start();
+  assert.ok(unit.row(7).includes("---/12000A"));
+  unit.press("NEXT");
+  assert.ok(unit.row(5).includes("---/7000"));
+  assert.equal(letterOf("below"), "B");
+  // a limit of the plan goes before the simulator's height of the active place
+  const { route } = SAMPLES.plan, one = { ...route[2], feet: 9000, limit: "below" as const };
+  assert.deepEqual([route, [route[0], route[1], one, ...route.slice(3)]].map(route =>
+    placesOf({ ...SAMPLES.plan, route })[1].height), [14000, 9000]);
+});
+
+test("progress: a letter behind the frequency says who has tuned, and the third page has the cross track", () => {
+  const unit = start();
+  unit.press("PROG");
+  assert.deepEqual(unit.row(7), ["KPT 109.60R", "TRA 114.30R"]);
+  unit.press("NAV", "LINE_R4");
+  assert.equal(unit.press("1", "0", "9", "POINT", "6", "LINE_L1").send.length, 1);
+  unit.press("PROG");
+  assert.deepEqual(unit.row(7), ["KPT 109.60M", "TRA 114.30R"]);
+  assert.equal(unit.step({ nav1: 110 }).page.pieces.find((one: any) => one.row === 7).words, "KPT 110.00R");
+  unit.press("PREV");
+  assert.deepEqual(unit.row(3), ["R0.1NM", "---"]);
+  unit.press("2", "LINE_R1");
 });
 
 test("the place behind us gets the time when we passed it", () => {
