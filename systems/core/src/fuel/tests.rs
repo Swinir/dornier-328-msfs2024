@@ -105,6 +105,7 @@ fn an_engine_with_no_pump_sucks_what_it_can() {
     let scene = scene.with(|i| i.tanks[L] = [0.0; 3]).run(2.0);
     assert!(!scene.now.feeds(L) && scene.now.feeds(R), "an empty tank");
     assert!(!Scene::cruise().with(|i| i.wanted[L] = false).run(8.0).now.feeds(L), "a closed valve");
+    assert!(!alone().with(|i| i.speed[L] = 20.0).run(2.0).now.feeds(L), "no start without a pump");
 }
 
 #[test]
