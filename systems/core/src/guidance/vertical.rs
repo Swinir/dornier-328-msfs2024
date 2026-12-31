@@ -1,8 +1,26 @@
-//! The modes in pitch. AOM volume 2, PDF pages 166 to 170.
+//! The modes in pitch. AOM volume 2, PDF pages 164 to 170.
+use super::feel::{self, Feel};
+use super::inputs::Inputs;
+use super::laws::{altitude, speed};
 use super::limits;
+use super::panel::News;
 
-/// Degrees for one click of the pitch wheel. Estimate: no manual gives it.
-const CLICK: f64 = 0.5;
+/// Degrees, and feet a minute, for one click of the pitch wheel. Estimates: no manual gives them.
+const CLICK: (f64, f64) = (0.5, 100.0);
+/// Feet a minute at most that the wheel sets. Estimate.
+const STEEPEST: f64 = 6000.0;
+/// Feet a minute that count as climbing or descending. Estimate.
+const MOVES: f64 = 100.0;
+/// Feet by which an altitude may have been passed and is captured all the same. PDF page 169.
+const LATE: f64 = 250.0;
+/// Feet, and feet a minute, under which the capture is over. PDF page 169: 25 ft and 5 ft/s.
+const THERE: (f64, f64) = (25.0, 300.0);
+/// Knots a second at most in FLCH, and knots that the speed protection keeps to the limit. Estimates.
+const FASTER: f64 = 1.0;
+/// See [`FASTER`].
+const MARGIN: f64 = 5.0;
+/// Seconds without progress in FLCH after which the power does not fit. Estimate.
+const STUCK: f64 = 10.0;
 
 /// What is flown.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -14,8 +32,12 @@ pub enum Mode {
     Speed,
     /// FLCH.
     LevelChange,
+    /// ASEL: it levels off at the selected altitude.
+    Capture,
     /// ALT.
     Altitude,
+    /// GS: down the glideslope.
+    Glide,
 }
 
 impl Mode {
@@ -25,48 +47,149 @@ impl Mode {
             Mode::Pitch => "PIT",
             Mode::Speed => "VS",
             Mode::LevelChange => "FLCH",
+            Mode::Capture => "ASEL",
             Mode::Altitude => "ALT",
+            Mode::Glide => "GS",
         }
     }
 }
 
-/// The mode in pitch.
+/// The mode in pitch, and what each of them holds.
 #[derive(Debug, Default, Clone)]
 pub struct Vertical {
     /// The one that is flown.
     pub mode: Mode,
-    /// Degrees of pitch to fly. For the modes other than pitch hold their laws come with task 3 of issue #16.
+    /// The selected altitude will be captured: ASEL in white.
+    pub armed: bool,
+    /// Degrees of pitch.
     pub pitch: f64,
+    /// Feet a minute.
+    pub climb: f64,
+    /// Knots indicated.
+    pub airspeed: f64,
+    /// Feet, in ASEL and ALT; in FLCH how far it has come.
+    pub altitude: f64,
+    /// The speed protection flies: FGC OVSP PROTECT.
+    pub limiting: bool,
+    /// In FLCH the power does not take it to the selected altitude: FGC FLCH MISMANAGE.
+    pub mismanaged: bool,
+    before: Mode,
+    left: Option<f64>,
+    stuck: f64,
 }
 
 impl Vertical {
-    /// Goes over to a mode, from the pitch of the moment.
-    pub fn choose(&mut self, mode: Mode, pitch: f64) {
-        *self = Vertical { mode, pitch: pitch.clamp(-limits::PITCH, limits::PITCH) };
+    /// Goes over to a mode, from what the aircraft does now.
+    pub fn choose(&mut self, mode: Mode, inputs: &Inputs) {
+        let level = matches!(self.mode, Mode::Capture | Mode::Altitude);
+        let left = if level { Some(self.altitude) } else { self.left };
+        *self = Vertical { mode, left, altitude: inputs.altitude, ..Default::default() };
+        self.follow(inputs, limits::PITCH);
     }
 
     /// The button of a mode: takes it off when it is on.
-    pub fn toggle(&mut self, mode: Mode, pitch: f64) {
-        self.choose(if self.mode == mode { Mode::Pitch } else { mode }, pitch);
+    pub fn toggle(&mut self, mode: Mode, inputs: &Inputs) {
+        self.choose(if self.mode == mode { Mode::Pitch } else { mode }, inputs);
     }
 
-    /// A pilot sets the pitch, up to `most` degrees.
-    pub fn follow(&mut self, pitch: f64, most: f64) {
-        self.pitch = pitch.clamp(-most, most);
+    /// Whatever is held becomes what the aircraft does now; the pitch up to `most` degrees.
+    pub fn follow(&mut self, inputs: &Inputs, most: f64) {
+        self.pitch = inputs.pitch.clamp(-most, most);
+        self.climb = inputs.climb.clamp(-STEEPEST, STEEPEST);
+        self.airspeed = inputs.airspeed;
+        if self.mode != Mode::Capture {
+            self.altitude = inputs.altitude;
+        }
+        (self.armed, self.limiting) = (false, false);
     }
 
-    /// The pitch wheel. It moves the held pitch, and takes ALT off: jet, notes page 33, for the change to VS. FLCH does
-    /// not mind it, as page 166 says; page 168 says otherwise.
-    pub fn turn(&mut self, clicks: i32) {
+    /// Degrees of pitch to fly. `slope` is the feet a minute that the glideslope asks for.
+    pub fn step(&mut self, inputs: &Inputs, news: &News, feel: &Feel, slope: Option<f64>, seconds: f64) -> f64 {
+        self.turn(news, inputs);
+        self.look(inputs, seconds);
+        let fastest = limits::fastest(inputs.airspeed, inputs.mach, inputs.gear);
+        let along = |climb| feel::path(climb, inputs.true_speed);
+        let path = match self.mode {
+            Mode::Pitch => {
+                self.limiting = false;
+                return self.pitch;
+            }
+            Mode::Speed => along(self.climb),
+            Mode::Glide => along(slope.unwrap_or(inputs.climb)),
+            Mode::Capture | Mode::Altitude => along(altitude::climb(self.altitude - inputs.altitude)),
+            Mode::LevelChange => {
+                let path = speed::path(inputs, feel, self.airspeed, FASTER);
+                // never away from the selected altitude, whatever the speed does (PDF page 168): what it has reached
+                // toward it, it does not give up again
+                let (up, now) = (inputs.selected > inputs.altitude, inputs.altitude);
+                self.altitude = if up { self.altitude.max(now) } else { self.altitude.min(now) };
+                let held = along(altitude::climb(self.altitude - now));
+                if up { path.max(held) } else { path.min(held) }
+            }
+        };
+        let least = speed::path(inputs, feel, fastest - MARGIN, f64::INFINITY);
+        self.limiting = least > path;
+        (path.max(least) + feel.attack(inputs)).clamp(-limits::PITCH, limits::PITCH)
+    }
+
+    /// The pitch wheel and the knobs. The wheel takes ASEL and ALT off: that VS follows is the jet's, notes page 33. FLCH
+    /// does not mind it, as PDF page 166 says; page 168 says otherwise.
+    fn turn(&mut self, news: &News, inputs: &Inputs) {
+        if news.altitude {
+            self.left = None;
+            if self.mode == Mode::Capture {
+                // back to the mode before, with what it held: jet, notes page 36
+                self.mode = self.before;
+                self.pitch = inputs.pitch.clamp(-limits::PITCH, limits::PITCH);
+            }
+        }
+        self.airspeed += news.speed;
+        if news.clicks == 0 {
+            return;
+        }
+        let clicks = f64::from(news.clicks);
+        if matches!(self.mode, Mode::Capture | Mode::Altitude) {
+            self.choose(Mode::Speed, inputs);
+        }
         match self.mode {
-            _ if clicks == 0 => {}
             Mode::Pitch => {
                 // no further out than the limit, or than a pilot has set it with TCS
                 let most = self.pitch.abs().max(limits::PITCH);
-                self.pitch = (self.pitch + f64::from(clicks) * CLICK).clamp(-most, most);
+                self.pitch = (self.pitch + clicks * CLICK.0).clamp(-most, most);
             }
-            Mode::Altitude => self.mode = Mode::Speed,
-            Mode::Speed | Mode::LevelChange => {}
+            Mode::Speed => {
+                let round = (self.climb / CLICK.1).round() + clicks;
+                self.climb = (round * CLICK.1).clamp(-STEEPEST, STEEPEST);
+            }
+            _ => {}
         }
+    }
+
+    /// Looks whether the selected altitude comes near, is there, or does not come.
+    fn look(&mut self, inputs: &Inputs, seconds: f64) {
+        let above = inputs.selected - inputs.altitude;
+        let nearer = inputs.climb * above.signum();
+        if self.mode == Mode::Capture {
+            let there = (self.altitude - inputs.altitude).abs() < THERE.0 && inputs.climb.abs() < THERE.1;
+            self.mode = if there { Mode::Altitude } else { Mode::Capture };
+        }
+        if matches!(self.mode, Mode::Capture | Mode::Altitude | Mode::Glide) {
+            // down a glideslope no altitude catches it
+            (self.armed, self.mismanaged) = (false, false);
+            return;
+        }
+        let change = self.mode == Mode::LevelChange;
+        self.stuck = if change && nearer < MOVES { self.stuck + seconds } else { 0.0 };
+        self.mismanaged = self.stuck >= STUCK;
+        // whoever leaves an altitude that is still selected is not to be caught by it again at once
+        let left = self.left.is_some_and(|left| (left - inputs.selected).abs() < 1.0);
+        let coming = nearer > if left { MOVES } else { 0.0 } && nearer >= altitude::climb(above.abs());
+        let passed = !left && nearer < -MOVES && above.abs() <= LATE;
+        if coming || passed || change && above.abs() < THERE.0 {
+            self.before = self.mode;
+            (self.mode, self.altitude, self.armed) = (Mode::Capture, inputs.selected, false);
+            return;
+        }
+        self.armed = nearer > if self.armed { 0.0 } else { MOVES };
     }
 }
