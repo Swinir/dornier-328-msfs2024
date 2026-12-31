@@ -51,6 +51,8 @@ export function drawAround(pen: Pen, ball: Ball, mode: Mode, sources: { attitude
   pen.text(sources.attitude, 222, 88, { colour: "amber", size: 17 });
   pen.text(sources.air, 478, 88, { colour: "amber", size: 17 });
   if (ball.alert) boxed(pen, ball.alert, X - 108, Y - 58, "amber");
+  // "in blue": the light one of the tubes, for the sky is blue too; the box is an estimate
+  if (ball.pushes) boxed(pen, "PUSHER", X - 98, Y - 100, "cyan", 16);
   if (ball.marker) boxed(pen, ball.marker.letter, X - 122, Y + 62, ball.marker.colour, 21);
   if (ball.ground) boxed(pen, "GPWS", X + 98, Y - 62, "red", 18);
   else if (ball.glide) boxed(pen, "BELOW\nGLIDE", X + 98, Y - 62, "amber", 16);

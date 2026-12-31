@@ -317,7 +317,7 @@ fn a_lost_control_leaves_the_lower_schedule_and_the_lamp() {
 #[test]
 fn without_the_electronic_control_power_comes_slower_but_goes_at_once() {
     let order = |power: f64, seconds: f64| {
-        let mut one = Scene::cruise().with(|inputs| inputs.each[0].manual = true).inputs.each[0].clone();
+        let mut one = Scene::cruise().with(|inputs| inputs.each[0].manual = true).inputs.each[0];
         let mut control = super::control::Control::default();
         (one.power, one.nh) = (100.0 - power, 80.0 - power / 100.0);
         for _ in 0..50 {

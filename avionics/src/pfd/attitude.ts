@@ -53,6 +53,8 @@ export class Attitude {
       // the ground proximity warning, systems/core/src/ground_proximity.rs. Both words have the same place: PDF pages
       // 517 and 550. The red one stays in a steep attitude: estimate
       glide: this.glide.lit(!declutter && now.belowGlide > 0.5, seconds),
+      // the stick pusher, page 550; it matters most in a steep attitude, so it stays there: estimate
+      pushes: now.pushes > 0,
       ground: this.ground.lit(now.groundWarning > 0.5, seconds),
     };
   }

@@ -259,3 +259,8 @@ test("the systems are told the minimum descent altitude and the decision height 
   assert.deepEqual(pfd(2).step(pfd(2).samples.cruise, pfd(2).start(), 0.1).send, [["L:DO328_MDA_SET_R", "number", 0],
     ["L:DO328_DH_SET_R", "number", 0]]);
 });
+
+test("the stick pusher has its word, also in a steep attitude", () => {
+  assert.ok(!shows(SHOWN[0], "cruise").includes("PUSHER"));
+  assert.ok(shows(SHOWN[0], "cruise", { pushes: 1, pitch: -40 }).includes("PUSHER"));
+});

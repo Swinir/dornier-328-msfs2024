@@ -4673,6 +4673,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     pen.text(sources8.attitude, 222, 88, { colour: "amber", size: 17 });
     pen.text(sources8.air, 478, 88, { colour: "amber", size: 17 });
     if (ball2.alert) boxed(pen, ball2.alert, X - 108, Y - 58, "amber");
+    if (ball2.pushes) boxed(pen, "PUSHER", X - 98, Y - 100, "cyan", 16);
     if (ball2.marker) boxed(pen, ball2.marker.letter, X - 122, Y + 62, ball2.marker.colour, 21);
     if (ball2.ground) boxed(pen, "GPWS", X + 98, Y - 62, "red", 18);
     else if (ball2.glide) boxed(pen, "BELOW\nGLIDE", X + 98, Y - 62, "amber", 16);
@@ -6858,6 +6859,8 @@ LBL`, x, y, left3),
         // the ground proximity warning, systems/core/src/ground_proximity.rs. Both words have the same place: PDF pages
         // 517 and 550. The red one stays in a steep attitude: estimate
         glide: this.glide.lit(!declutter && now.belowGlide > 0.5, seconds),
+        // the stick pusher, page 550; it matters most in a steep attitude, so it stays there: estimate
+        pushes: now.pushes > 0,
         ground: this.ground.lit(now.groundWarning > 0.5, seconds)
       };
     }
@@ -7739,6 +7742,7 @@ LBL`, x, y, left3),
     test1: 0,
     test2: 0,
     groundWarning: 0,
+    pushes: 0,
     belowGlide: 0,
     trafficState: 2,
     redLow: 0,
@@ -8295,6 +8299,7 @@ LBL`, x, y, left3),
       // see self_test.ts
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
+      pushes: ["L:DO328_PUSHER", "number"],
       groundWarning: ["L:DO328_GPWS_WARNING", "number"],
       belowGlide: ["L:DO328_GPWS_BELOW_GLIDE", "number"],
       trafficState: ["L:DO328_TCAS_STATE", "number"],
