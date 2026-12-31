@@ -661,7 +661,8 @@ it follows.
 
 While its generator is on a bus, the module closes line 40 of `systems.cfg`, which joins a third generator to the bus of
 the sim's small electrical system. No manual that we have tells the times of a normal start, the heat at idle, the fuel
-flow or which generator goes first: these are estimates, marked in the code. Nobody has tried any of this in the sim yet.
+flow or which generator goes first: these are estimates, marked in the code. Seen in the sim (2026-12-31): it starts, gives
+power and air, and refuses a start while it coasts. Its fire and its other failures have not been tried there.
 
 ## The screens
 
@@ -824,8 +825,9 @@ The other screens read the plan as plain numbers, with names packed into them by
 | `L:DO328_LAMP_FMS1_MSG`, `L:DO328_LAMP_FMS1_OFFSET` | The lamps `MSG`, a message waits in the scratch pad, and `OFFSET`. |
 
 The needle's full scale (2, 1 and 0.3 miles), the lead of a turn, the names of the pilot's own places, the page of a
-gap, of the alternate and of the choice of procedures are estimates, marked in the code. Nobody has tried the unit in
-the sim yet.
+gap, of the alternate and of the choice of procedures are estimates, marked in the code. Seen in the sim (2026-12-31):
+a route typed in with departure and arrival, drawn on both maps. Airways, holds, the offset, stored plans and the
+performance pages have not been tried there yet.
 
 **The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
 say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, as those of
@@ -952,7 +954,7 @@ that it does not cover the screens: `L:DO328_YOKE_HIDDEN_L` and `_R`. The rows `
 say which nodes go.
 
 The view "Tablet" looks at it (`tools/package_cameras.py`). In the simulator the tablet is
-there and its pages work by touch. The place and the button are new since and have not been tried there yet.
+in its holder and its pages work by touch. The button has not been tried there yet.
 
 ## Numbers of the real aircraft
 

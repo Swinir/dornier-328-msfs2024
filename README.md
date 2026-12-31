@@ -105,7 +105,7 @@ bash tests/ci.sh
 ```
 
 The aircraft itself is made by scripts too: shapes, pictures, animations and the sim's files. A fresh clone and
-[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about ten minutes and fills `build/project/`:
+[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about half an hour and fills `build/project/`:
 
 ```bash
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraft.py -- --install
