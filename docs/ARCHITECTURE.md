@@ -58,7 +58,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `systems/` | The aircraft's systems, in Rust. See [The systems](#the-systems). |
 | `tools/build_systems.py` | Builds them into the module that the sim loads. Needs the sim's development kit. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/wasm/do328.wasm` | That module. Never edited by hand. |
-| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`; `aircraft_*.png` are drawn by hand in Blender from the scene that `build_aircraft.py` leaves. |
+| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`; `aircraft_*.png` are drawn by hand in Blender from the scene that `build_aircraft.py` leaves. `sim_*.jpg` are photos taken in the simulator, for the README. |
 | `tests/ci.sh` | Runs every test suite. The Claude hooks ask for it before a commit. |
 | `tests/*_test.py` | The `python` suite: one `unittest` file per thing it checks. |
 | `.claude/` | The Claude Code hooks that hold a session to `CONTRIBUTING.md`. |
@@ -76,7 +76,7 @@ project/
   Do328.xml                               the project file: names the package
   PackageDefinitions/
     swinir-aircraft-do328.xml             the package: what is built, and into which folders
-    swinir-aircraft-do328/ContentInfo/    Thumbnail.jpg, the package's picture (a placeholder, not made by a tool)
+    swinir-aircraft-do328/ContentInfo/    Thumbnail.jpg, the package's picture (a photo from the simulator)
   PackageSources/SimObjects/Airplanes/Do328-110/
     common/config/                        what every preset shares:
       aircraft.cfg                          the type's name, designator and ceiling
@@ -90,7 +90,7 @@ project/
                                           the part that holds their glass (tools/model/panel_cfg.py)
     common/wasm/do328.wasm                the systems' own simulation: see "The systems"
     common/model/, common/texture/        the 3D model: see "How a model is made"
-    presets/swinir/passenger/             the one preset: title, seats, thumbnails (placeholders), an empty panel, and the sounds (see "The sounds")
+    presets/swinir/passenger/             the one preset: title, seats, thumbnails (a photo from the simulator, and side views drawn in Blender), an empty panel, and the sounds (see "The sounds")
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 

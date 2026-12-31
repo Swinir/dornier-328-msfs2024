@@ -4,7 +4,16 @@ A Dornier 328-110, the fast 30-seat high-wing turboprop, built from nothing for 
 shape, cockpit, screens and systems are our own. When this project started, in December 2026, no add-on of the 328 had
 been released or announced for the sim.
 
-![The aircraft in flight, a picture drawn in Blender](docs/media/aircraft_flight.png)
+![In cruise at sunset](docs/media/sim_sunset.jpg)
+
+| | |
+| --- | --- |
+| ![The cockpit](docs/media/sim_cockpit.jpg) | ![The cockpit at dusk](docs/media/sim_dusk.jpg) |
+| ![The take-off](docs/media/sim_takeoff.jpg) | ![In the climb](docs/media/sim_climb.jpg) |
+| ![An engine and its propeller](docs/media/sim_engine.jpg) | ![On the approach](docs/media/sim_landing.jpg) |
+| ![The screens](docs/media/sim_screens.jpg) | ![The tablet's page of the engines](docs/media/sim_tablet.jpg) |
+
+All pictures are from the simulator.
 
 ## Where it stands
 
