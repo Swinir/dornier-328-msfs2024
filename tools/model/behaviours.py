@@ -59,7 +59,7 @@ def lamp_code(table, cockpit, node):
         return table["lights"]["around"] % {
             "code": lights(table, cockpit).get(light, "(L:DO328_%s)" % light),
             "power": "1" if light in table["lights"]["from_plug"] else
-            power % ("WARN_PANEL" if light.startswith("WARN_") else "DIMMER")}
+            power % table["power"]["own"].get(light, "WARN_PANEL" if light.startswith("WARN_") else "DIMMER")}
     for row in table["lettering"]["knobs"]:
         if re.match(row["nodes"], node):
             return row["knob"] and table["lettering"]["code"] % {

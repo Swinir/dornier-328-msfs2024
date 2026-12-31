@@ -1,4 +1,5 @@
 /** What the navigation receivers and the flight management say, in words and in dots of the scales. */
+import { held } from "../kit/dme.ts";
 import { between, circle, clamp } from "../kit/numbers.ts";
 import type { Nav } from "./panel.ts";
 import type { Now } from "./sources.ts";
@@ -21,6 +22,7 @@ export interface Guide {
   readonly lateral: number;                                 // dots, to the right positive: where the course is
   readonly to: -1 | 0 | 1;                                  // 1 to the station, -1 from it, 0 not shown
   readonly distance: number | undefined;                    // nautical miles
+  readonly held: boolean;                                   // by a DME that stays on a channel of its own
   readonly ident: string;
   readonly slope: number | undefined;                       // dots, positive when the path is below the aircraft
 }
@@ -33,7 +35,7 @@ export function radio(now: Now, which: 1 | 2): Guide {
   return {
     word: (loc ? "LOC" : "VOR") + which, nav: which, ok, fms: false, loc, course: circle(now[`obs${which}`]),
     lateral: dots(now[`cdi${which}`], 127, 2.5), to: loc || !ok ? 0 : to === 1 ? 1 : to === 2 ? -1 : 0,
-    distance: ok && on(now[`hasDme${which}`]) ? now[`dme${which}`] : undefined,
+    distance: on(now[`hasDme${which}`]) && !on(now.failNav) ? now[`dme${which}`] : undefined, held: held(now, which),
     ident: ok ? now[`ident${which}`] : "",
     slope: ok && loc && on(now[`slope${which}`]) && on(now[`flag${which}`])
       ? dots(now[`gsi${which}`], 119, 2) : undefined,
@@ -46,7 +48,7 @@ export function fms(now: Now): Guide {
   return {
     word: "FMS", nav: "FMS", ok, fms: true, loc: false, course, lateral: dots(now.gpsCdi, 127, 2),
     to: ok ? Math.abs(between(course, now.wpBearing)) < 90 ? 1 : -1 : 0,
-    distance: ok ? now.wpDistance : undefined, ident: now.wpId,
+    distance: ok ? now.wpDistance : undefined, held: false, ident: now.wpId,
     slope: ok && on(now.gpsApproach) ? dots(now.gpsGsi, 127, 2) : undefined,
   };
 }

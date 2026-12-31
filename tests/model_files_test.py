@@ -501,6 +501,8 @@ class BehavioursTest(unittest.TestCase):
                             ("PANELS_LETTERS_STBY", "STBY_LETTERS")):
             self.assertIn("(L:DO328_POWER_%s) or" % power, behaviours.lamp_code(table, cockpit, node))
             self.assertIn('("%s", ' % power, written)
+        self.assertIn("(L:DO328_POWER_COM1_HOT) or", behaviours.lamp_code(table, cockpit, "PANELS_LEGEND_COM1_HOT_HOT"))
+        self.assertIn('"DO328_POWER_COM1_HOT"', written)
         names = {control["clip"]: control["label"] for control in cockpit["controls"]}
         for breaker, word in (("C08", "WARN"), ("C09", "WARN"), ("D03", "DIMMER"), ("A03", "STBY INST LTS")):
             self.assertIn('"%s"' % breaker.replace("0", ""), written)

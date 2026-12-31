@@ -1514,6 +1514,15 @@
       one("Ground proximity dead", "GPWS"),
       one("Traffic warning dead", "TCAS")
     ] },
+    { id: "radios", name: "Radios", rows: [
+      numbers("COM dead", "COM"),
+      numbers("NAV dead", "NAV"),
+      numbers("ADF dead", "ADF"),
+      numbers("DME dead", "DME"),
+      numbers("Transponder dead", "ATC"),
+      numbers("Radio unit (RMU) dead", "RMU"),
+      { name: "Audio panel dead", parts: [["Left", "AUDIO_1"], ["Right", "AUDIO_2"]] }
+    ] },
     { id: "avionics", name: "Avionics", rows: [
       numbers("Air data computer dead", "ADC"),
       numbers("Air data wrong", "ADC_WRONG"),

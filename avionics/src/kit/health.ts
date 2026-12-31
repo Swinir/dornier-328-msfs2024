@@ -3,7 +3,9 @@
  * shows when one of them is gone is in the quick reference handbook, PDF pages 250 to 286.
  *
  * The screens alone know these failures, `L:DO328_FAIL_<NAME>` of systems/core/src/faults.rs, but for the vanes and the
- * stick shakers, which the stall warning reads too: no other system of ours does, so the autopilot misses nothing. A screen takes the units that it needs with
+ * stick shakers, which the stall warning reads too, and the radios: a dead one is dead in the simulator too, by the same
+ * buses and breakers (systems/core/src/radios.rs). No other system of ours reads them, so the autopilot misses nothing.
+ * A screen takes the units that it needs with
  * `units("adc", ...)` into its `sources`, and asks with `works(now, "adc", 1)`. */
 import type { Source } from "./display.ts";
 import { failed } from "./limiter.ts";
@@ -26,7 +28,8 @@ const FEEDS = {
   radar: ["ESS:B18 NON_ESS_1:WALL_L_G9", "NON_ESS_2:WALL_R_P5"],
   nav: ["ESS:B20", "NON_ESS_2:WALL_R_P1"], dme: ["ESS:B21", "NON_ESS_2:WALL_R_P2"],
   adf: ["BUS_1:B02", "NON_ESS_2:WALL_R_P3"], atc: ["ESS:B22", "NON_ESS_2:WALL_R_O2"],
-  com: ["ESS:B23", "BUS_1:B01"], tone: ["ESS:A17", "NON_ESS_2:WALL_R_N2"],
+  /** COM 1 also by the button COM 1 HOT: PDF page 188. */
+  com: ["ESS:B23 COM1_HOT", "BUS_1:B01"], tone: ["ESS:A17", "NON_ESS_2:WALL_R_N2"],
   rmu: ["BUS_1:A07 ESS:A23", "BUS_2:REAR_U1 ESS:A24"], vane: ["ESS:A19", "NON_ESS_2:WALL_R_N5"],
 } as const satisfies Readonly<Record<string, Pair>>;
 const FAULTS = {
@@ -35,6 +38,8 @@ const FAULTS = {
   control: ["DISP_CTRL_1", "DISP_CTRL_2"], radar: ["RAD_ALT_1", "RAD_ALT_2"],
   /** The vanes for the angle of attack, and the stick shakers. */
   vane: ["AOA_LH", "AOA_RH"], shaker: ["SHAKER_LH", "SHAKER_RH"],
+  com: ["COM_1", "COM_2"], nav: ["NAV_1", "NAV_2"], dme: ["DME_1", "DME_2"], adf: ["ADF_1", "ADF_2"],
+  atc: ["ATC_1", "ATC_2"], rmu: ["RMU_1", "RMU_2"],
   /** These still answer, but wrongly. */
   adcWrong: ["ADC_WRONG_1", "ADC_WRONG_2"], ahrsWrong: ["AHRS_WRONG_1", "AHRS_WRONG_2"],
   radarWrong: ["RAD_ALT_WRONG_1", "RAD_ALT_WRONG_2"], navWrong: ["NAV_WRONG_1", "NAV_WRONG_2"],

@@ -165,6 +165,10 @@ impl Electrics {
         }
         let motor = MAIN[usize::from(self.volts[MAIN[1] as usize] > self.volts[MAIN[0] as usize])];
         net.load(motor as usize, inputs.motor, loads::AT);
+        // while the essential bus lives it has them already: that the higher voltage feeds them is an estimate
+        if inputs.com_hot && !self.live(Bus::Essential) {
+            net.load(Bus::Hot2 as usize, loads::COM_HOT, loads::AT);
+        }
         breakers::load(net, &inputs.pulled, inputs.unit.on);
         places.inverters = flows::inverters(&self.ac, breakers::inverted(&inputs.pulled));
         for (i, bus) in INVERTERS.into_iter().enumerate() {

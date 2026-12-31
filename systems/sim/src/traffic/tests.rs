@@ -50,6 +50,11 @@ fn it_fails_without_its_breaker_and_without_news() {
     assert_eq!(scene.own("TCAS_STATE"), 4.0);
     let scene = comes(scene.set(&[("BREAKER_REAR_S7", 0.0)]), 8.0, 2);
     assert_eq!(scene.own("TCAS_STATE"), 2.0);
+    let scene = comes(scene.set(&[("FAIL_ATC_1", 1.0)]), 8.0, 1);
+    assert_eq!(scene.own("TCAS_STATE"), 2.0, "one transponder is enough");
+    let scene = comes(scene.set(&[("FAIL_ATC_2", 1.0)]), 8.0, 1);
+    assert_eq!(scene.own("TCAS_STATE"), 4.0);
+    let scene = comes(scene.set(&[("FAIL_ATC_1", 0.0), ("FAIL_ATC_2", 0.0)]), 8.0, 2);
     assert_eq!(scene.run(12.0).own("TCAS_STATE"), 4.0);
 }
 

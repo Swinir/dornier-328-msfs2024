@@ -82,12 +82,14 @@ impl Link {
         let (first, second) = (Fault::RadioAltimeter1, Fault::RadioAltimeter2);
         let radio = any(&[("B18", first), ("G9", first), ("P5", second)]);
         let air = any(&[("A15", Fault::AirData1), ("B28", Fault::AirData2)]);
+        let answers = any(&[("B22", Fault::Atc1), ("O2", Fault::Atc2)]);
         let time = value(self.time);
         let news = time.to_bits() != self.read.to_bits();
         self.read = time;
         Inputs {
             powered: power.fed("S7"),
-            broken: faults.has(Fault::TrafficWarning),
+            // it asks the others through a transponder; that it fails without one is an estimate
+            broken: faults.has(Fault::TrafficWarning) || !answers,
             mode: match value(self.mode) {
                 _ if !TELLS.contains(&state) => Mode::Off,
                 ..0.5 => Mode::Off,

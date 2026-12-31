@@ -90,6 +90,10 @@ export const GROUPS: readonly Group[] = [
     sides("Roll spoiler runs out", "SPOILER_RUN"), sides("Roll spoiler stuck", "SPOILER_JAM"),
     sides("Angle of attack vane dead", "AOA"), sides("Stick shaker dead", "SHAKER"), one("Stick pusher dead", "PUSHER"),
     one("Ground proximity dead", "GPWS"), one("Traffic warning dead", "TCAS")] },
+  { id: "radios", name: "Radios", rows: [
+    numbers("COM dead", "COM"), numbers("NAV dead", "NAV"), numbers("ADF dead", "ADF"), numbers("DME dead", "DME"),
+    numbers("Transponder dead", "ATC"), numbers("Radio unit (RMU) dead", "RMU"),
+    { name: "Audio panel dead", parts: [["Left", "AUDIO_1"], ["Right", "AUDIO_2"]] }] },
   { id: "avionics", name: "Avionics", rows: [
     numbers("Air data computer dead", "ADC"), numbers("Air data wrong", "ADC_WRONG"),
     numbers("Attitude unit dead", "AHRS"), numbers("Attitude and heading wrong", "AHRS_WRONG"),

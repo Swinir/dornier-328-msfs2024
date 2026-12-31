@@ -3,6 +3,7 @@
  * instruments (PARTIAL PANEL ...) count beside ours. Then the comparison of what both pilots see: AOM volume 2, PDF
  * pages 547 to 551. */
 import { apart, type Apart, measured, type Shown, WRONG } from "../kit/apart.ts";
+import { FREE, HOLD, measured as far } from "../kit/dme.ts";
 import { acquired, attitude, generator, NORMAL, REVERSION, turned, type Two, type Unit, unit, units, working, works }
   from "../kit/health.ts";
 import { Flash } from "./flash.ts";
@@ -11,8 +12,8 @@ import type { Now } from "./sources.ts";
 
 const NEEDED = ["adc", "adcWrong", "ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "dauA", "dauB", "control",
   "radar", "radarWrong", "nav", "navWrong", "dme", "adf", "engineApart", "probe"] as const satisfies readonly Unit[];
-export const UNITS = { ...units(...NEEDED), ...REVERSION } as const;
-export const WHOLE: Readonly<Record<keyof typeof UNITS, number>> = { ...working(...NEEDED), ...NORMAL };
+export const UNITS = { ...units(...NEEDED), ...REVERSION, ...HOLD } as const;
+export const WHOLE: Readonly<Record<keyof typeof UNITS, number>> = { ...working(...NEEDED), ...NORMAL, ...FREE };
 
 /** The needles that a wrong receiver adds to: 127 is 2.5 dots of a localizer, 119 two of a glide slope (radio.ts). */
 const LATERAL = WRONG.lateral / 2.5 * 127, SLOPE = WRONG.slope / 2 * 119;
@@ -29,7 +30,7 @@ export function sensed(read: Now, side: number) {
   const radar = works(read, "radar", own) ? own : cross, fed = works(read, "radar", radar);
   const radio = ([1, 2] as const).map(n => {
     const lives = works(read, "nav", n), wrong = !works(read, "navWrong", n);
-    return { has: lives ? read[`has${n}`] : 0, hasDme: lives && works(read, "dme", n) ? read[`hasDme${n}`] : 0,
+    return { has: lives ? read[`has${n}`] : 0, dme: far(read, n, lives && read[`has${n}`] > 0.5),
       cdi: read[`cdi${n}`] + (wrong ? LATERAL : 0), gsi: read[`gsi${n}`] + (wrong ? SLOPE : 0),
       adfSignal: works(read, "adf", n) ? read[`adfSignal${n}`] : 0 };
   });
@@ -41,7 +42,8 @@ export function sensed(read: Now, side: number) {
     // the simulator counts nose down and left wing down as positive
     pitch: read.pitch - (tilt ? WRONG.pitch : 0), bank: read.bank - (tilt ? WRONG.bank : 0),
     heading: read.heading + (tilt ? WRONG.heading : 0), radio: measured(read, radar, read.radio),
-    has1: radio[0].has, has2: radio[1].has, hasDme1: radio[0].hasDme, hasDme2: radio[1].hasDme, cdi1: radio[0].cdi,
+    has1: radio[0].has, has2: radio[1].has, hasDme1: radio[0].dme === undefined ? 0 : 1,
+    hasDme2: radio[1].dme === undefined ? 0 : 1, dme1: radio[0].dme ?? 0, dme2: radio[1].dme ?? 0, cdi1: radio[0].cdi,
     cdi2: radio[1].cdi, gsi1: radio[0].gsi, gsi2: radio[1].gsi, adfSignal1: radio[0].adfSignal,
     adfSignal2: radio[1].adfSignal,
   };

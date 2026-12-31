@@ -42,7 +42,7 @@ function top(pen: Pen, shown: NavPicture): void {
 
 /** The figures at both sides of the map. */
 function sides(pen: Pen, shown: NavPicture): void {
-  const { course, aside, goal: [distance, ident, label, time], wind, traffic, format, map } = shown;
+  const { course, aside, held, goal: [distance, ident, label, time], wind, traffic, format, map } = shown;
   const { colour } = distance;
   if (wind) {
     const y = format === "arc" ? 388 : format === "plan" ? 176 : 132;
@@ -54,6 +54,7 @@ function sides(pen: Pen, shown: NavPicture): void {
   }
   if (traffic) pen.text(`TCAS\n${traffic.text}`, RIGHT, 420, { ...right, size: 17, colour: traffic.colour });
   say(pen, distance, RIGHT, 518, right);
+  if (held) pen.text("H", RIGHT - Pen.long(distance.text, 21) - 8, 518, { ...right, size: 21, colour: "amber" });
   say(pen, ident, RIGHT, 545, right);
   say(pen, { text: label, colour: colour === "amber" ? time.colour : colour }, 592, 573, left);
   say(pen, time, RIGHT, 573, right);

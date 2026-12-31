@@ -54,6 +54,37 @@ test("a radio that does not answer shows dashes and takes no orders", () => {
   assert.deepEqual(unit.press("L1"), []);
 });
 
+test("a radio without power or with a failure shows dashes too, on every page", () => {
+  for (const wrong of [{ comFail1: 1, navFail1: 1, adfFail1: 1 }, { comFed1: 0, navFed1: 0, adfFed1: 0 }]) {
+    const unit = start(1, wrong), { com, nav, adf } = unit.step();
+    assert.deepEqual([com.active, com.preset, nav.active, adf.active], ["---.--", "---.--", "---.--", "---.-"]);
+    assert.deepEqual([unit.press("L1"), unit.press("R1"), unit.turn("TUNE", 1)], [[], [], []]);
+    unit.press("PGE"), unit.press("R2");
+    assert.deepEqual([unit.step().nav, unit.step().adf, unit.step().dme], ["---.--", "---.-", "---.-"]);
+  }
+});
+
+test("a dead transponder shows dashes, and the 1/2 key goes to the other one", () => {
+  const unit = start(1, { atcFail1: 1 });
+  unit.press("L3");
+  assert.deepEqual([unit.step().atc.code, unit.step().atc.mode, unit.turn("TUNE", 1)], ["----", "", []]);
+  assert.deepEqual([unit.press("L4"), unit.press("L4")], [[], []]);
+  unit.press("1_2");
+  assert.deepEqual([unit.step().atc.code, unit.step().atc.mode], ["1200", "2 TA/RA"]);
+});
+
+test("a unit that has failed is dark, sends nothing and begins anew", () => {
+  const unit = start();
+  unit.press("PGE");
+  assert.equal(unit.step().page, "list");
+  unit.set({ broken: 1 });
+  assert.equal(unit.step().light, 0);
+  assert.deepEqual([unit.press("L1"), unit.turn("TUNE", 1)], [[], []]);
+  unit.set({ broken: 0 });
+  assert.deepEqual([unit.step().page, unit.step().light], ["radios", 1]);
+  assert.deepEqual(rmu(2).sources.broken, ["L:DO328_FAIL_RMU_2", "number"]);
+});
+
 test("the clearance head in emergency locks COM 1 and NAV 1, not the ADF", () => {
   const unit = start(1, { emergency: 1 });
   assert.deepEqual(unit.turn("TUNE", 1), []);
