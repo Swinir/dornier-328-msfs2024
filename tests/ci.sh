@@ -4,7 +4,7 @@
 # A suite is a name and the command that runs it, in RUNS. Suites run one after the other.
 # When all suites pass, it stamps the files it tested, which the Claude hooks ask for before a commit.
 set -u
-LIMIT="${LIMIT:-240}"  # seconds per suite
+LIMIT="${LIMIT:-900}"  # seconds per suite; the Rust tests need most of them on GitHub, where they build from zero
 cd "$(dirname "$0")/.."
 
 PY="$(command -v python3 || command -v python || true)"
