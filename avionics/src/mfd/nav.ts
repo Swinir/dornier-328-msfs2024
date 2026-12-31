@@ -6,8 +6,10 @@ import { between, circle, clamp, heading } from "../kit/numbers.ts";
 import type { Bearing, Nav } from "../pfd/panel.ts";
 import type { Choices, Format } from "./choices.ts";
 import { type Guide, guide, type Pointer, pointer } from "./guide.ts";
+import type { Tested } from "../kit/test_pattern.ts";
 import { ARC } from "./layout.ts";
 import { map, type MapPicture, profile, type ProfilePicture } from "./map.ts";
+import { picture, words } from "./radar.ts";
 import { on, type Now } from "./sources.ts";
 
 export interface Said { readonly text: string; readonly colour: Colour }
@@ -30,6 +32,7 @@ export interface NavPicture {
   readonly wind: { readonly angle: number; readonly text: string } | undefined;
   readonly traffic: Said | undefined;
   readonly radar: readonly Said[];
+  readonly tested: Tested | undefined;                      // the radar's test picture
   readonly air: readonly (readonly [label: string, value: Said])[];
   readonly map: MapPicture;
   readonly profile: ProfilePicture | undefined;
@@ -51,21 +54,6 @@ export interface Panel {
 }
 
 const gone = (text: string): Said => ({ text, colour: "amber" });
-
-/** The radar is not simulated. Standby is shown as the aircraft shows it, and any other mode as a radar that does not
- * answer: amber, PDF pages 563 and 564. On the ground the photos show the forced standby in cyan. */
-export function radar(now: Now, chosen: Choices): Said[] {
-  if (!chosen.radar) return [];
-  const { mode, tilt } = chosen, said: Said[] = [];
-  said.push(mode === "STBY" ? { text: on(now.ground) ? "FSTBY" : "STBY", colour: "cyan" }
-    : gone(mode === "TEST" ? "FAIL" : mode));
-  const arrow = tilt > 0 ? "\u2191" : tilt < 0 ? "\u2193" : "";
-  said.push({ text: `T ${Math.abs(tilt).toFixed(1)}${arrow}`, colour: "cyan" });
-  if (!chosen.fixed) said.push({ text: `G ${chosen.gain}%`, colour: "cyan" });
-  const more = [chosen.target ? "TGT" : "", chosen.sector ? "SECT" : "", !chosen.react ? "" : "RCT"].filter(Boolean);
-  if (mode !== "STBY" && more.length) said.push({ text: more.slice(0, 2).join(" "), colour: "cyan" });
-  return said;
-}
 
 /** Below an hour minutes alone, from then on 1+16. */
 export const lasting = (minutes: number): string => minutes < 60 ? String(minutes)
@@ -117,7 +105,7 @@ export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean
     wind: failed || now.wind < 3 || on(now.ground) ? undefined
       : { angle: circle(now.windFrom + 180 - (plan ? 0 : now.trueHeading)), text: String(Math.round(now.wind)) },
     traffic: chosen.tcas && format === "arc" && stateOf(now.trafficState).text ? stateOf(now.trafficState) : undefined,
-    radar: radar(now, chosen),
+    radar: words(now, chosen, lit), tested: picture(now, chosen).tested,
     air: [["SAT", aired(now.outside)], ["TAS", aired(clamp(now.tas, 0, 999))],
       ["GS", { text: String(Math.round(clamp(now.groundSpeed, 0, 999))), colour: "magenta" }]],
     map: map(now, chosen, lit),

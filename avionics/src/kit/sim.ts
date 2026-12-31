@@ -11,6 +11,7 @@ import { failed } from "./limiter.ts";
 import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
 import { Feeler } from "./traffic.ts";
+import { type Beam, Scope } from "./weather.ts";
 
 declare class BaseInstrument extends HTMLElement {
   get templateID(): string;
@@ -20,6 +21,7 @@ declare class BaseInstrument extends HTMLElement {
 }
 declare function registerInstrument(tag: string, made: CustomElementConstructor): void;
 declare function RegisterViewListener(name: string, ready?: () => void, once?: boolean): Listener;
+declare const Coherent: { call(name: string, ...given: unknown[]): Promise<unknown> };
 declare const SimVar: {
   GetSimVarValue(name: string, unit: string): unknown;
   SetSimVarValue(name: string, unit: string, value: number): Promise<unknown>;
@@ -36,7 +38,7 @@ function listener(name: string): () => Promise<Listener> {
   }).catch(wrong => { made = undefined; throw wrong; });
 }
 export const ROUTES = listener("JS_LISTENER_PLANNEDROUTE");
-const [PLANS, PLACES, TRAFFIC] = ["FLIGHTPLAN", "FACILITY", "AIR_TRAFFIC"].map(one => listener("JS_LISTENER_" + one));
+const [PLANS, PLACES, TRAFFIC, MAPS] = ["FLIGHTPLAN", "FACILITY", "AIR_TRAFFIC", "MAPS"].map(one => listener("JS_LISTENER_" + one));
 /** Where the flight plan comes from: the route of the 2024 simulator, or else the call before it (route.ts). The flight
  * management unit looks after the first one itself (small/fms_tablet.ts), with a listener of its own for the places. */
 const routeOf = (unit: boolean): Route => new Route([
@@ -88,6 +90,8 @@ export function paint(canvas: HTMLCanvasElement, shown: Any, picture: unknown, l
   const pen = new Pen(on);
   pen.cover(shown.width, shown.height);
   if (light <= 0) return;
+  const { under } = (picture ?? {}) as { under?: Beam };
+  if (under) pen.cut(under.x, under.y, under.radius, under.open);
   on.save();
   shown.draw(pen, picture);
   on.restore();
@@ -114,6 +118,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private kept: Record<string, unknown> = {};             // what is read seldom, and when it was
     private keptAt = 0;
     private readonly feeler = new Feeler(TRAFFIC);
+    private scope?: Scope;
 
     get templateID(): string {
       return "DO328_" + name.toUpperCase();
@@ -134,6 +139,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       if (own.power && !ask(own.power)) {
         this.memory = undefined;                            // a unit that comes back on starts afresh
         if (own.dark) this.order(own.dark(this.values(own, seconds), seconds));
+        this.radar(canvas, shown, undefined);
         paint(canvas, shown, undefined, 0);
         show(canvas);
         return;
@@ -143,9 +149,19 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       const { send = [] } = (picture ?? {}) as { send?: Orders };
       // the screen that this one stands in for gives its orders itself while it has power
       if (shown === own || (shown.power && !ask(shown.power))) this.order(send);
+      this.radar(canvas, shown, (picture as { under?: Beam } | undefined)?.under);
       const dimmer = own.dimmer ? Number(ask([own.dimmer, "number"])) : 100;
       paint(canvas, shown, picture, brightness(dimmer));
       show(canvas);
+    }
+
+    /** The simulator's radar picture, in an image beneath the canvas. */
+    private radar(canvas: HTMLCanvasElement, { width, height }: Any, beam: Beam | undefined): void {
+      if (!beam && !this.scope) return;
+      this.scope ??= new Scope(`DO328_${name.toUpperCase()}_${Number(this.urlConfig?.index) || 1}`, MAPS,
+        (...all) => Coherent.call(...all));
+      this.scope.show(beam, () => canvas.parentNode!.insertBefore(document.createElement("img"), canvas), width, height,
+        this.last);
     }
 
     private values(shown: Any, seconds: number): Values<any> {

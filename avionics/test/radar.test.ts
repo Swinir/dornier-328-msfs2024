@@ -1,0 +1,112 @@
+/** The weather radar: its words and picture on the multifunction display, and the simulator's map beneath it. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Beam, colour, rates, Scope } from "../src/kit/weather.ts";
+import { ARC } from "../src/mfd/layout.ts";
+import { screen } from "./mfd_screen.ts";
+
+const [STBY, WX, SUB] = [1, 2, 5];
+const READY = 3;
+/** The menu of the radar, open. */
+function radar(more: Readonly<Record<string, number>> = {}) {
+  const one = screen();
+  one.press(2);
+  return { ...one, chosen: one.memory.controls.chosen, first: (now = {}) => one.step({ ...more, ...now }).nav?.radar[0] };
+}
+
+test("the word follows what the radar's box does", () => {
+  const { press, first } = radar({ ground: 0 });
+  assert.deepEqual(first({ wxrState: READY }), { text: "STBY", colour: "cyan" });
+  press(WX);
+  for (const [wxrState, text, colour] of [[0, "WX", "amber"], [2, "FSTBY", "amber"], [READY, "WX", "cyan"],
+    [4, "FAIL", "amber"]] as const) assert.deepEqual(first({ wxrState }), { text, colour });
+  const seen = Array.from({ length: 8 }, () => first({ wxrState: 1 }));
+  assert.deepEqual([...new Set(seen.map(one => one?.text))].sort(), ["", "WAIT"]);
+  assert.ok(seen.every(one => one?.colour === "amber"));
+});
+
+test("on the ground a mode that sends blinks in amber", () => {
+  const { press, first } = radar({ wxrState: READY, ground: 1 });
+  press(WX);
+  assert.deepEqual([...new Set(Array.from({ length: 8 }, () => first()?.text))].sort(), ["", "WX"]);
+  assert.equal(first()?.colour, "amber");
+});
+
+test("TGT and RCT put the gain back to its preset one", () => {
+  const { press, turn, chosen, step } = radar({});
+  press(WX);
+  press(3);
+  turn(7);
+  assert.equal(chosen.fixed, false);
+  press(SUB);
+  press(2);
+  assert.ok(chosen.fixed && chosen.target);
+  assert.equal(chosen.react, true);
+  press(4);
+  assert.ok(chosen.fixed && !chosen.react);
+  assert.ok(step({ wxrState: READY, ground: 0 }).nav?.radar.some(one => one.text === "TGT"));
+});
+
+test("the picture is asked for only while the radar works, on the arc", () => {
+  const { press, step } = radar(), now = { wxrState: READY, ground: 0, lat: 48, lon: 11, trueHeading: 90 };
+  assert.equal(step(now).under, undefined);
+  press(WX);
+  const { under } = step(now);
+  assert.deepEqual([under?.ground, under?.radius, under?.miles, under?.open, under?.gain, under?.heading],
+    [false, ARC.full, 50, 60, undefined, 90]);
+  assert.equal(step({ ...now, wxrState: 1 }).under, undefined);
+  press(STBY);
+  assert.equal(step(now).under, undefined);
+  assert.equal(step(now).nav?.tested, undefined);
+  press(STBY);
+  assert.equal(step(now).nav?.tested?.open, 60);
+});
+
+test("the choices go to the box and to the primary display once", () => {
+  const { step, press } = radar(), told = () => step().send.filter(([name]) => name.includes("WXR"));
+  assert.deepEqual(told(), []);
+  press(WX);
+  assert.deepEqual(told(), []);                             // the press itself has told it
+});
+
+test("more gain shows weaker rain, and colours count from red", () => {
+  assert.deepEqual(rates(undefined).slice(0, 4), [1, 4, 12, 50]);
+  assert.equal(rates(100)[1], 1);
+  assert.equal(rates(0)[1], 16);
+  assert.equal(colour("010203"), 1 + 2 * 256 + 3 * 65536);
+});
+
+test("a scope binds one map, moves it once a second and rests when hidden", async () => {
+  const heard: Record<string, (...said: any[]) => void> = {}, calls: unknown[][] = [], triggered: unknown[][] = [];
+  const from = { on: (name: string, what: (...said: any[]) => void) => { heard[name] = what; },
+    trigger: (...all: unknown[]) => { triggered.push(all); } };
+  const scope = new Scope("ONE", async () => from as never, (...all) => calls.push(all));
+  const image = { src: "", style: {} as Record<string, string> };
+  const beam: Beam = { ground: false, x: 100, y: 150, radius: 50, miles: 10, open: 60, gain: undefined, lat: 48, lon: 11,
+    heading: 90 };
+  const show = (one: Beam | undefined, now: number) => scope.show(one, () => image as never, 200, 200, now);
+  show(undefined, 0);
+  assert.equal(triggered.length, 0);
+  show(beam, 1);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(triggered, [["JS_BIND_BINGMAP", "ONE", 0]]);
+  heard.MapBinded!({ friendlyName: "OTHER" }, 6);
+  heard.MapBinded!({ friendlyName: "ONE" }, 7);
+  show(beam, 2);
+  show(beam, 2.5);
+  const sent = (name: string) => calls.filter(one => one[0] === name);
+  assert.deepEqual(sent("SHOW_MAP"), [["SHOW_MAP", 7, true]]);
+  assert.equal(sent("SET_MAP_PARAMS").length, 1);
+  assert.equal(sent("SET_MAP_PARAMS")[0]![3], 18520);
+  assert.deepEqual(sent("SHOW_MAP_WEATHER")[0]!.slice(1, 3), [7, 2]);
+  assert.ok(Math.abs(Number(sent("SHOW_MAP_WEATHER")[0]![3]) - Math.PI * 2 / 3) < 1e-9);
+  assert.deepEqual([image.style.left, image.style.top, image.style.width], ["25%", "50%", "50%"]);
+  heard.MapUpdated!(6, "wrong");
+  heard.MapUpdated!(7, "right");
+  assert.equal(image.src, "right");
+  show({ ...beam, ground: true }, 3);
+  assert.equal(image.style.transform, "rotate(-90deg)");
+  show(undefined, 4);
+  assert.deepEqual([sent("SHOW_MAP").at(-1), image.style.display], [["SHOW_MAP", 7, false], "none"]);
+});

@@ -57,8 +57,6 @@ test("the radar's modes follow the manual's order", () => {
   turn(7);
   assert.equal(chosen.gain, 85);
   assert.deepEqual(step().nav?.radar.map(one => one.text), ["STBY", "T 4.0\u2191", "G 85%"]);
-  press(2);
-  assert.deepEqual(step().nav?.radar[0], { text: "WX", colour: "amber" });  // no radar answers
 });
 
 test("the DISPLAY menu asks the simulator only at a press", () => {

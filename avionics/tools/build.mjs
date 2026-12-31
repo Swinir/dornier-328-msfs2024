@@ -43,6 +43,10 @@ const STYLE = `#Mainframe, #Electricity, canvas {
 	height: 100%;
 	background: #000;
 }
+/* the radar's picture lies under it: src/kit/weather.ts */
+canvas {
+	background: none;
+}
 `;
 
 rmSync(PAGES, { recursive: true, force: true });

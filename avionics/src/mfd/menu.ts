@@ -21,6 +21,10 @@ type Switch = "radar" | "tcas" | "sector" | "target" | "react" | "idents" | "sta
 const toggle = (words: string, key: Switch): Key => ({
   words, press: (_now, chosen) => { chosen[key] = !chosen[key]; }, mark: chosen => chosen[key] ? "*" : "",
 });
+/** The same key, which also puts the radar's gain back to its preset one. */
+const preset = (key: Key): Key => ({
+  ...key, press: (now, chosen, send) => { key.press?.(now, chosen, send); chosen.fixed = true; },
+});
 const system = (words: string, page: Page, more: Partial<Key> = {}): Key => ({
   words, page, press: (_now, chosen) => { chosen.page = page; },
   mark: chosen => chosen.page === page ? "*" : "", ...more,
@@ -119,7 +123,9 @@ export const MENUS: Readonly<Record<MenuName, Menu>> = {
   },
   "RADAR SUB": {
     back: "RADAR",
-    keys: [toggle("SECTOR", "sector"), toggle("TGT", "target"), undefined, toggle("RCT", "react"), undefined],
+    // both put the gain back to its preset one: PDF pages 859 and 860
+    keys: [toggle("SECTOR", "sector"), preset(toggle("TGT", "target")), undefined, preset(toggle("RCT", "react")),
+      undefined],
   },
   FMS: {
     back: "MAIN 1/2",

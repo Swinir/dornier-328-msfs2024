@@ -23,6 +23,7 @@ mod gust_lock;
 mod hydraulics;
 mod lines;
 mod places;
+mod radar;
 mod radios;
 mod reads;
 mod resets;
@@ -49,6 +50,7 @@ struct Running {
     tablet: tablet::Tablet,
     supplies: supplies::Supplies,
     lines: lines::Lines,
+    radar: radar::Link,
     radios: radios::Link,
     audio: audio::Link,
     calls: calls::Link,
@@ -82,6 +84,7 @@ impl Running {
             tablet: tablet::Tablet::new(vars),
             supplies: supplies::Supplies::new(vars),
             lines: lines::Lines::new(vars),
+            radar: radar::Link::new(vars),
             radios: radios::Link::new(vars),
             audio: audio::Link::new(vars),
             calls: calls::Link::new(vars),
@@ -150,6 +153,7 @@ impl Running {
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
         let power = Power { electrics: &self.electrics, pulled: &inputs.pulled };
+        self.radar.steps(vars, due, power, faults);
         self.radios.steps(vars, due, power, faults);
         self.audio.steps(vars, due, &self.radios.now);
         self.smoke.steps(vars, due, power, faults);

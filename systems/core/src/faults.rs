@@ -422,6 +422,8 @@ faults! {
     TemperatureProbe1 = "TAT_PROBE_1",
     /// Sensor 2, for air data computer 2. Without both the oxygen's quantity is unknown too: sim/src/air.rs.
     TemperatureProbe2 = "TAT_PROBE_2",
+    /// The weather radar in the nose.
+    WeatherRadar = "WXR",
     /// Avionics computer 1, with its symbol generator, warning computer and bus controller.
     Computer1 = "IAC_1",
     /// Avionics computer 2.

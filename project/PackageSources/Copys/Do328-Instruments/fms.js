@@ -36,11 +36,11 @@ null&&__getOwnPropSymbols)for(var prop of __getOwnPropSymbols(source))exclude.in
 circle(Math.round(angle))||360).padStart(3,"0");var keyOf=icao2=>[icao2==null?void 0:icao2.type,(icao2==null?void 0:icao2.type)==="A"?"":icao2==null?void 0:icao2.region,icao2==null?void 0:icao2.airport,icao2==
 null?void 0:icao2.ident].map(one=>String(one!=null?one:"").trim()).join("|"),Facilities2=class{constructor(made,unit=1e3){this.kept=new Map;this.awaited=new Map;
 this.made=made,this.unit=unit}load(icao2){let key=keyOf(icao2);if(!(icao2!=null&&icao2.ident))return Promise.resolve(void 0);let asked=this.kept.get(key);return asked||
-(asked=this.ask(icao2,key).then(place2=>place2,()=>{}).then(place2=>(this.awaited.delete(key),place2||this.kept.delete(key),place2)),this.kept.set(key,asked)),asked}async ask(icao2,key){
+(asked=this.ask(icao2,key).then(place3=>place3,()=>{}).then(place3=>(this.awaited.delete(key),place3||this.kept.delete(key),place3)),this.kept.set(key,asked)),asked}async ask(icao2,key){
 var _a;let listener2=await((_a=this.ready)!=null?_a:this.ready=this.start());return new Promise((done,failed2)=>{this.awaited.set(key,done),setTimeout(()=>done(
 void 0),6*this.unit),(icao2.type==="A"?listener2.call("LOAD_AIRPORT_FROM_STRUCT",icao2,7):listener2.call("LOAD_INTERSECTION_FROM_STRUCT",icao2)).then(there2=>{there2||
-done(void 0)},failed2)})}async start(){try{let listener2=await this.made(),heard=place2=>{var _a;return(_a=this.awaited.get(keyOf(place2==null?void 0:place2.icaoStruct)))==
-null?void 0:_a(place2)};return listener2.on("SendAirport",heard),listener2.on("SendIntersection",heard),await new Promise(done=>setTimeout(done,2*this.unit)),listener2}catch(wrong){
+done(void 0)},failed2)})}async start(){try{let listener2=await this.made(),heard=place3=>{var _a;return(_a=this.awaited.get(keyOf(place3==null?void 0:place3.icaoStruct)))==
+null?void 0:_a(place3)};return listener2.on("SendAirport",heard),listener2.on("SendIntersection",heard),await new Promise(done=>setTimeout(done,2*this.unit)),listener2}catch(wrong){
 throw this.ready=void 0,wrong}}};var PARTS=["origin","departure","enroute","arrival","approach","destination","missed"],EMPTY={legs:[],active:1},Left=class extends Error{},Refused=class extends Error{constructor(words){
 super(words),this.words=words}};function same(one,other){return one.gap||other.gap||!one.at||!other.at?!1:one.icao&&other.icao&&keyOf(one.icao)===keyOf(other.icao)?
 !0:one.ident===other.ident&&Math.abs(one.at.lat-other.at.lat)<.01&&Math.abs(one.at.lon-other.at.lon)<.01}var COLOURS={black:"#000000",white:"#f2f2f2",grey:"#9a9a9a",dark:"#3a3a3e",tape:"#4a4658",green:"#22e03a",cyan:"#25d9f0",magenta:"#f03cf0",amber:"#ffb000",red:"\
@@ -52,8 +52,8 @@ Z:"06460040",0:"010516364541301001",1:"152620 1030",2:"05163645440040",3:"051636
 "=":"0242 0444","(":"36252130",")":"16252110","%":"0046 0616150506 3031414030","'":"2625","<":"450341",">":"054301","?":"05163645442322 2120","*":"0145 0541 212\
 5",_:"0040","&":"400516262501103042","#":"1016 3036 0242 0444","\xB0":"1626251516","\u2191":"2026 042644","\u2193":"2620 022042","\u2190":"4303 250321","\u2192":"\
 0343 254321","\u25A1":"0006464000"," ":""};function read(text4){return text4.split(" ").filter(part=>part.length>=4).map(part=>{let points=[];for(let i=0;i+1<part.
-length;i+=2)points.push([Number(part[i]),Number(part[i+1])]);return points})}var LETTERS=new Map(Object.keys(STROKES).map(letter2=>[letter2,read(STROKES[letter2])]));var strokes=letter2=>{var _a;return(_a=LETTERS.get(letter2))!=null?_a:LETTERS.get("\u25A1")},ADVANCE=5.6,HIGH=6;var TURN=Math.PI/180,Pen=class _Pen{constructor(on){this.on=on,on.lineCap="round",on.lineJoin="round"}ink({colour="white",width=3,dash=[]}){this.on.strokeStyle=
-COLOURS[colour],this.on.lineWidth=width,this.on.setLineDash(dash)}path(places,closed2){this.on.beginPath(),places.forEach(([x,y],i)=>i?this.on.lineTo(x,y):this.
+length;i+=2)points.push([Number(part[i]),Number(part[i+1])]);return points})}var LETTERS=new Map(Object.keys(STROKES).map(letter2=>[letter2,read(STROKES[letter2])]));var strokes=letter2=>{var _a;return(_a=LETTERS.get(letter2))!=null?_a:LETTERS.get("\u25A1")},ADVANCE=5.6,HIGH=6;var TURN=Math.PI/180,Pen=class _Pen{constructor(on){this.on=on,on.lineCap="round",on.lineJoin="round"}ink({colour:colour2="white",width=3,dash=[]}){this.on.strokeStyle=
+COLOURS[colour2],this.on.lineWidth=width,this.on.setLineDash(dash)}path(places,closed2){this.on.beginPath(),places.forEach(([x,y],i)=>i?this.on.lineTo(x,y):this.
 on.moveTo(x,y)),closed2&&this.on.closePath()}line(places,how={}){this.ink(how),this.path(places,!1),this.on.stroke()}shape(places,how={}){this.path(places,!0),how.
 fill&&(this.on.fillStyle=COLOURS[how.fill],this.on.fill()),!how.bare&&(this.ink(how),this.on.stroke())}box(x,y,wide,high,how={}){this.shape([[x,y],[x+wide,y],[x+
 wide,y+high],[x,y+high]],how)}arc(x,y,radius,from=0,to=360,how={}){this.on.beginPath(),this.on.arc(x,y,radius,(from-90)*TURN,(to-90)*TURN),how.fill&&(this.on.fillStyle=
@@ -62,9 +62,11 @@ COLOURS[how.fill],this.on.fill()),!how.bare&&(this.ink(how),this.on.stroke())}te
 `).forEach((row,down2)=>{let long=_Pen.long(row,size,narrow),foot=y+size/2+down2*size*1.5,left=align==="left"?x:align==="right"?x-long:x-long/2;this.on.beginPath();
 for(let letter2 of row){for(let stroke of strokes(letter2))stroke.forEach(([u,v],i)=>i?this.on.lineTo(left+u*wide,foot-v*high):this.on.moveTo(left+u*wide,foot-v*
 high));left+=ADVANCE*wide}this.on.stroke()})}static long(row,size,narrow=1){return row.length?(row.length*ADVANCE-(ADVANCE-4))*size/HIGH*.86*narrow:0}inside(places,draw){
-this.on.save(),this.path(places,!0),this.on.clip(),draw(),this.on.restore()}window(x,y,wide,high,draw){this.inside([[x,y],[x+wide,y],[x+wide,y+high],[x,y+high]],
-draw)}at(x,y,turn,draw){this.on.save(),this.on.translate(x,y),this.on.rotate(turn*TURN),draw(),this.on.restore()}cover(wide,high,colour="black",share=1){this.on.
-globalAlpha=share,this.on.fillStyle=COLOURS[colour],this.on.fillRect(0,0,wide,high),this.on.globalAlpha=1}};var TURN2=Math.PI/180,MILES=60;function course(from,to){let[a,b,turn]=[from.lat*TURN2,to.lat*TURN2,(to.lon-from.lon)*TURN2],east=Math.sin(turn)*Math.cos(b),north=Math.
+this.on.save(),this.path(places,!0),this.on.clip(),draw(),this.on.restore()}cut(x,y,radius,open2){this.on.save(),this.on.beginPath(),this.on.moveTo(x,y),this.on.
+arc(x,y,radius,(-open2-90)*TURN,(open2-90)*TURN),this.on.closePath(),this.on.clip(),this.on.clearRect(x-radius,y-radius,radius*2,radius*2),this.on.restore()}window(x,y,wide,high,draw){
+this.inside([[x,y],[x+wide,y],[x+wide,y+high],[x,y+high]],draw)}at(x,y,turn,draw){this.on.save(),this.on.translate(x,y),this.on.rotate(turn*TURN),draw(),this.on.
+restore()}cover(wide,high,colour2="black",share=1){this.on.globalAlpha=share,this.on.fillStyle=COLOURS[colour2],this.on.fillRect(0,0,wide,high),this.on.globalAlpha=
+1}};var TURN2=Math.PI/180,MILES=60;function course(from,to){let[a,b,turn]=[from.lat*TURN2,to.lat*TURN2,(to.lon-from.lon)*TURN2],east=Math.sin(turn)*Math.cos(b),north=Math.
 cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(turn),ahead=Math.sin(a)*Math.sin(b)+Math.cos(a)*Math.cos(b)*Math.cos(turn);return{bearing:circle(Math.atan2(
 east,north)/TURN2),distance:Math.atan2(Math.hypot(east,north),ahead)/TURN2*MILES}}function beyond(from,bearing,distance){let[a,way2,far]=[from.lat*TURN2,bearing*
 TURN2,distance/MILES*TURN2],up=clamp(Math.sin(a)*Math.cos(far)+Math.cos(a)*Math.sin(far)*Math.cos(way2),-1,1),turn=Math.atan2(Math.sin(way2)*Math.sin(far)*Math.
@@ -96,19 +98,19 @@ icaoStruct.ident.trim()===from.ident):-1;if(!all||start<0)throw new Refused("WAY
 trim()===end);if(goal<0)throw new Refused("ENDING WPT NOT FOUND");return(goal>start?all.slice(start+1,goal+1):all.slice(goal,start).reverse()).map(one=>__spreadProps(
 __spreadValues({},legOf(one)),{via:name}))}async legs(words,from){let entry=parse(words),near=from==null?void 0:from.at;if(!entry)throw new Refused("INVALID ENT\
 RY");switch(entry.kind){case"place":return[legOf(await this.place(entry.ident,near))];case"airway":return this.airway(entry.name,from,entry.end);case"spot":return[
-this.own("",entry.spot)];case"bearing":{let place2=await this.place(entry.ident,near),bearing=entry.bearing+this.base.variation(place2);return[this.own(entry.ident,
-beyond(place2,bearing,entry.miles))]}case"cross":{let[one,other]=await Promise.all(entry.idents.map(ident=>this.place(ident,near))),[first,second]=entry.bearings,
+this.own("",entry.spot)];case"bearing":{let place3=await this.place(entry.ident,near),bearing=entry.bearing+this.base.variation(place3);return[this.own(entry.ident,
+beyond(place3,bearing,entry.miles))]}case"cross":{let[one,other]=await Promise.all(entry.idents.map(ident=>this.place(ident,near))),[first,second]=entry.bearings,
 spot2=meeting(one,first+this.base.variation(one),other,second+this.base.variation(other));if(!spot2)throw new Refused("INVALID ENTRY");return[this.own(entry.idents[0],
 spot2)]}}}};var Page=class{constructor(title,sheet=1,sheets=1){this.pieces=[];this.keys={};this.title=title,this.sheet=sheet,this.sheets=sheets;let count=`${sheet}/${sheets}`;
-this.put(1,Math.max(0,Math.floor((20-title.length)/2)),title),this.put(1,24-count.length,count,{small:!0})}put(row,at,words,{colour="white",small=!1,inverse=!1}={}){
-return this.pieces.push({row,at,words,colour,small,inverse}),this}right(row,words,how={}){return this.put(row,24-words.length,words,how)}label(row,left,right=""){
+this.put(1,Math.max(0,Math.floor((20-title.length)/2)),title),this.put(1,24-count.length,count,{small:!0})}put(row,at,words,{colour:colour2="white",small=!1,inverse=!1}={}){
+return this.pieces.push({row,at,words,colour:colour2,small,inverse}),this}right(row,words,how={}){return this.put(row,24-words.length,words,how)}label(row,left,right=""){
 return this.put(row,1,left,{small:!0}),this.right(row,right,{small:!0})}prompt(row,key,words,action){return this.keys[key]=action,key[5]==="L"?this.put(row,0,"\u25C0"+
 words):this.right(row,words+"\u25B6")}};function nearest(route,here,track){let found={index:1,aside:0},least=1/0;for(let index=1;index<route.length;index++){let leg2=course(route[index-1],route[index]),
 away=course(route[index-1],here),angle=(away.bearing-leg2.bearing)*Math.PI/180,along=away.distance*Math.cos(angle),aside=away.distance*Math.sin(angle),far=along<
 0?away.distance:along>leg2.distance?course(route[index],here).distance:Math.abs(aside);track!==void 0&&Math.abs(between(track,leg2.bearing))>90&&(far+=5),far<least&&
 ([found,least]=[{index,aside},far])}return found}var number=value3=>typeof value3=="number"?value3:NaN;function read2(plan){var _a,_b,_c;let found=[];for(let one of Array.
-isArray(plan==null?void 0:plan.waypoints)?plan.waypoints:[]){let place2=(_a=one==null?void 0:one.lla)!=null?_a:one,lat=number(place2==null?void 0:place2.lat),lon=number(
-(_b=place2==null?void 0:place2.long)!=null?_b:place2==null?void 0:place2.lon),ident=String((one==null?void 0:one.ident)||String((_c=one==null?void 0:one.icao)!=
+isArray(plan==null?void 0:plan.waypoints)?plan.waypoints:[]){let place3=(_a=one==null?void 0:one.lla)!=null?_a:one,lat=number(place3==null?void 0:place3.lat),lon=number(
+(_b=place3==null?void 0:place3.long)!=null?_b:place3==null?void 0:place3.lon),ident=String((one==null?void 0:one.ident)||String((_c=one==null?void 0:one.icao)!=
 null?_c:"").slice(7).trim());Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat||lon)&&found.push({ident,lat,lon})}return found}var EVERY=5,PATIENCE=60,Route=class{constructor(sources,patience=PATIENCE){
 this.fixes=[];this.source=0;this.name="none";this.wait=0;this.busy=!1;this.sources=sources,this.patience=patience}update(seconds){return this.wait-=seconds,this.
 wait<=0&&!this.busy&&(this.wait=EVERY,this.busy=!0,this.first().then(()=>{this.busy=!1})),this.fixes}async first(){for(let{number:number3,name,ask:ask2}of this.
@@ -173,9 +175,9 @@ imb"||now.flaps>.5&&(before==="descent"||before==="cruise")?this.phase="approach
 NEAR.out)&&(this.phase="climb"):before==="climb"||before==="cruise"?down2?this.phase="descent":now.altitude>=level-200?this.phase="cruise":now.climb>300&&(this.
 phase="climb"):now.climb>300&&now.wanted>now.altitude+300&&(this.phase="climb",this.typed=void 0)}asks(now,places){var _a,_b;if(this.typed!==void 0)return this.
 typed;if(!this.ready||now.flaps>1.5)return;let{set,phase}=this,feet=now.altitude,own3=phase==="departure"||phase==="approach"?NEAR.cas:phase==="climb"?indicated(
-set.climb,feet):phase==="cruise"?this.cruising(feet).cas:indicated(set.descent,feet),place2=phase==="departure"||phase==="climb"?(_a=places.slice(1).find(one=>one.
+set.climb,feet):phase==="cruise"?this.cruising(feet).cas:indicated(set.descent,feet),place3=phase==="departure"||phase==="climb"?(_a=places.slice(1).find(one=>one.
 speed))==null?void 0:_a.speed:(_b=places[0])==null?void 0:_b.speed,low=set.limit&&feet<set.limit.feet?set.limit.cas:1/0;return Math.round(Math.min(own3,low,phase===
-"cruise"?1/0:place2!=null?place2:1/0))}cruising(feet){let{cruise,warmer}=this.set;if(!cruise)return{cas:casOf(CRUISE/trueOf(1,feet),feet),true:CRUISE};let cas=indicated(
+"cruise"?1/0:place3!=null?place3:1/0))}cruising(feet){let{cruise,warmer}=this.set;if(!cruise)return{cas:casOf(CRUISE/trueOf(1,feet),feet),true:CRUISE};let cas=indicated(
 cruise,feet);return{cas,true:trueOf(machOf(cas,feet),feet,warmer)}}flow(now){let{flow,level=now.altitude}=this.set;return flow!=null?flow:table(level,this.weights(
 now).gross).flow}ahead(now,places){let{level}=this.set,burn2=now.flow1+now.flow2;if(this.current||!this.ready||level===void 0)return places.map(({far})=>far===void 0||
 now.speed<40?void 0:{seconds:far/now.speed*3600,fuel:burn2*far/now.speed});let flies=!(now.ground>.5),{gross}=this.weights(now),speed=this.cruising(level).true,
@@ -187,27 +189,27 @@ let part=Math.min(1,far/top);return{seconds:hours*3600+minutes*part*60,fuel:hour
 180)}descent(now,places,ends){var _a;let last2=places[places.length-1],high=Math.max(this.ready&&(_a=this.set.level)!=null?_a:0,now.altitude,now.climb>200&&now.
 wanted<6e4?now.wanted:0);if(places.length<2||last2.far===void 0)return;let tops=places.slice(1).filter(one=>one.height&&one.limit!=="above"&&one.leg!==void 0&&ends(
 one.leg)&&one.height<high).map(one=>one.far-(high-one.height)/this.slope);return Math.min(last2.far-(high-now.landing)/this.slope,...tops)}};var SQUARES="\u25A1\u25A1\u25A1\u25A1",DASHES="-----",after=(seconds,now)=>seconds===void 0?void 0:now.time+seconds;function linesOf(places,{plan,openEnd}){let lines=[];
-return places.forEach((place2,n)=>{if(place2.gap&&n>0&&place2.leg!==void 0){let gap=place2.leg;for(;gap>0&&!plan.legs[gap].gap;)gap--;lines.push({gap})}lines.push(
-{place:place2,n})}),plan.legs.length&&lines.push(openEnd===void 0?{alternate:!0}:{open:openEnd}),lines}var limitsOf=({speed,height:height3,limit:limit2},transition)=>`${speed!=
-null?speed:"---"}/${levelOf(height3,transition)}${height3===void 0?"":letterOf(limit2)}`;function placeLine(page,i,place2,colour,time,transition){let row=3+i*2;
-page.put(row,0,place2.ident,{colour}),place2.course!==void 0&&(place2.gap||(page.put(row-1,1,heading(place2.course)+"\xB0",{small:!0,colour:"green"}),page.put(row-
-1,8,`${milesOf(place2.miles)} NM`,{small:!0,colour:"green"})),page.right(row,limitsOf(place2,transition),{colour:"blue"})),time!==null&&page.put(row,9,clockOf(time)+
-"Z",{small:!0,colour:"green"})}function planPage(now,brain,chooser,asked,direct,passed){var _a,_b;let{plan,perf}=brain,{transition}=perf.set,flown2=placesOf(now),
-first=plan.legs[0],places=flown2.length||!(first!=null&&first.at)?flown2:[{ident:first.ident,leg:0}],ahead=perf.ahead(now,places),lines=linesOf(places,brain),sheets=Math.
-max(1,Math.ceil(lines.length/3)),sheet=clamp(asked,1,sheets),page=new Page(direct?"ACTIVE FLIGHT PLAN":"ACTIVE FLT PLAN",sheet,sheets);if(!places.length)return emptyPlan(
-page,brain);if(lines.slice(sheet*3-3,sheet*3).forEach((line2,i)=>{var _a2,_b2;let row=3+i*2,[left,right]=[`LINE_L${i+1}`,`LINE_R${i+1}`];if("open"in line2)openLine(
-page,row,left,right,line2.open,brain);else if("alternate"in line2)alternateLine(page,row,left,right,brain);else if("gap"in line2)page.put(row-1,1,"DISCONTINUITY",
-{small:!0}).put(row,0,DASHES,{colour:"amber"}),page.keys[left]=entries(brain,line2.gap);else{let{place:place2,n}=line2,{leg:leg2}=place2,start=n===0&&leg2===0&&
-plan.takeoff,colour=n===0?"yellow":n===1?"magenta":"green";placeLine(page,i,start?__spreadProps(__spreadValues({},place2),{ident:`${start.name} ${place2.ident}`}):
-place2,colour,start?null:n===0?passed:after(now.ground>.5?place2.wait:(_a2=ahead[n])==null?void 0:_a2.seconds,now),transition),n===0&&leg2===0&&page.put(row-1,1,
-"ORIGIN",{small:!0}),page.keys[left]=leg2===void 0?{copy:place2.ident}:__spreadValues(__spreadProps(__spreadValues({},entries(brain,leg2)),{copy:place2.ident}),
-leg2===0&&{enter:entry=>brain.origin(entry)}),leg2!==void 0&&((_b2=plan.legs[leg2])!=null&&_b2.hold)&&page.put(row,7,"H",{inverse:!0}),n>0&&leg2!==void 0&&(page.
-keys[right]=__spreadProps(__spreadValues({},place2.speed||place2.height?{copy:limitsOf(place2,transition).replace("---/","")}:{}),{enter:entry=>brain.limits(leg2,
-entry),erase:()=>brain.limits(leg2,void 0)}))}}),direct){page.put(2,8,"DIRECT",{inverse:!0}).right(2,"DEST ",{small:!0});let end=(_b=(_a=plan.destination)==null?
-void 0:_a.ident)!=null?_b:places[places.length-1].ident;return page.right(3,end,{colour:"green"}),page.keys.LINE_R1={copy:end,enter:entry=>brain.destination(entry)},
-page.prompt(8,"LINE_L4","PATTERN",{go:"patterns"}).prompt(8,"LINE_R4","INTERCEPT",{})}if(sheet===1){let asked2=perf.asks(now,places),typed=perf.typed!==void 0;page.
-right(2,typed?"SPD INTV":"SPD CMD",{small:!0}),page.right(3,asked2===void 0?"---":String(asked2),{colour:"blue"}),page.keys.LINE_R1={copy:asked2===void 0?"---":
-String(asked2),erase:()=>{perf.typed=void 0},enter:entry=>{let speed=/^\d{2,3}$/.test(entry)?Number(entry):0;if(speed<80||speed>MOST.cas)return Promise.resolve(
+return places.forEach((place3,n)=>{if(place3.gap&&n>0&&place3.leg!==void 0){let gap=place3.leg;for(;gap>0&&!plan.legs[gap].gap;)gap--;lines.push({gap})}lines.push(
+{place:place3,n})}),plan.legs.length&&lines.push(openEnd===void 0?{alternate:!0}:{open:openEnd}),lines}var limitsOf=({speed,height:height3,limit:limit2},transition)=>`${speed!=
+null?speed:"---"}/${levelOf(height3,transition)}${height3===void 0?"":letterOf(limit2)}`;function placeLine(page,i,place3,colour2,time,transition){let row=3+i*2;
+page.put(row,0,place3.ident,{colour:colour2}),place3.course!==void 0&&(place3.gap||(page.put(row-1,1,heading(place3.course)+"\xB0",{small:!0,colour:"green"}),page.
+put(row-1,8,`${milesOf(place3.miles)} NM`,{small:!0,colour:"green"})),page.right(row,limitsOf(place3,transition),{colour:"blue"})),time!==null&&page.put(row,9,clockOf(
+time)+"Z",{small:!0,colour:"green"})}function planPage(now,brain,chooser,asked,direct,passed){var _a,_b;let{plan,perf}=brain,{transition}=perf.set,flown2=placesOf(
+now),first=plan.legs[0],places=flown2.length||!(first!=null&&first.at)?flown2:[{ident:first.ident,leg:0}],ahead=perf.ahead(now,places),lines=linesOf(places,brain),
+sheets=Math.max(1,Math.ceil(lines.length/3)),sheet=clamp(asked,1,sheets),page=new Page(direct?"ACTIVE FLIGHT PLAN":"ACTIVE FLT PLAN",sheet,sheets);if(!places.length)
+return emptyPlan(page,brain);if(lines.slice(sheet*3-3,sheet*3).forEach((line2,i)=>{var _a2,_b2;let row=3+i*2,[left,right]=[`LINE_L${i+1}`,`LINE_R${i+1}`];if("op\
+en"in line2)openLine(page,row,left,right,line2.open,brain);else if("alternate"in line2)alternateLine(page,row,left,right,brain);else if("gap"in line2)page.put(row-
+1,1,"DISCONTINUITY",{small:!0}).put(row,0,DASHES,{colour:"amber"}),page.keys[left]=entries(brain,line2.gap);else{let{place:place3,n}=line2,{leg:leg2}=place3,start=n===
+0&&leg2===0&&plan.takeoff,colour2=n===0?"yellow":n===1?"magenta":"green";placeLine(page,i,start?__spreadProps(__spreadValues({},place3),{ident:`${start.name} ${place3.
+ident}`}):place3,colour2,start?null:n===0?passed:after(now.ground>.5?place3.wait:(_a2=ahead[n])==null?void 0:_a2.seconds,now),transition),n===0&&leg2===0&&page.
+put(row-1,1,"ORIGIN",{small:!0}),page.keys[left]=leg2===void 0?{copy:place3.ident}:__spreadValues(__spreadProps(__spreadValues({},entries(brain,leg2)),{copy:place3.
+ident}),leg2===0&&{enter:entry=>brain.origin(entry)}),leg2!==void 0&&((_b2=plan.legs[leg2])!=null&&_b2.hold)&&page.put(row,7,"H",{inverse:!0}),n>0&&leg2!==void 0&&
+(page.keys[right]=__spreadProps(__spreadValues({},place3.speed||place3.height?{copy:limitsOf(place3,transition).replace("---/","")}:{}),{enter:entry=>brain.limits(
+leg2,entry),erase:()=>brain.limits(leg2,void 0)}))}}),direct){page.put(2,8,"DIRECT",{inverse:!0}).right(2,"DEST ",{small:!0});let end=(_b=(_a=plan.destination)==
+null?void 0:_a.ident)!=null?_b:places[places.length-1].ident;return page.right(3,end,{colour:"green"}),page.keys.LINE_R1={copy:end,enter:entry=>brain.destination(
+entry)},page.prompt(8,"LINE_L4","PATTERN",{go:"patterns"}).prompt(8,"LINE_R4","INTERCEPT",{})}if(sheet===1){let asked2=perf.asks(now,places),typed=perf.typed!==
+void 0;page.right(2,typed?"SPD INTV":"SPD CMD",{small:!0}),page.right(3,asked2===void 0?"---":String(asked2),{colour:"blue"}),page.keys.LINE_R1={copy:asked2===void 0?
+"---":String(asked2),erase:()=>{perf.typed=void 0},enter:entry=>{let speed=/^\d{2,3}$/.test(entry)?Number(entry):0;if(speed<80||speed>MOST.cas)return Promise.resolve(
 "INVALID ENTRY");perf.typed=speed}}}let way2=sheet===sheets&&sheets>1?"arrival":"departure";page.prompt(8,"LINE_L4",way2.toUpperCase(),chooser.prompt(way2));let exit=brain.
 holds.exit(plan,brain.found);return exit?page.prompt(8,"LINE_R4",exit,{run:()=>brain.holds.press()?brain.held(plan.active,void 0):void 0}):page.prompt(8,"LINE_R\
 4","PERF INIT",{go:"weights"})}var entries=(brain,leg2)=>({enter:entry=>entry===HOLD?brain.hold(leg2):brain.enter(leg2,entry),erase:()=>brain.plan.legs[leg2].hold?
@@ -232,10 +234,10 @@ one==null?void 0:one.lat)&&Number.isFinite(one==null?void 0:one.lon)&&Math.abs(o
 "R","C","W","A","B"],letter=value3=>{var _a;return(_a=LETTERS2[Number(text(value3)||0)])!=null?_a:text(value3).toUpperCase().replace("NONE","").charAt(0)};function runs(one,runway){
 var _a;return Number(one==null?void 0:one.runwayNumber)===Number(runway==null?void 0:runway.number)&&letter((_a=one==null?void 0:one.runwayDesignation)!=null?_a:
 one==null?void 0:one.runwayDesignator)===letter(runway==null?void 0:runway.designator)}var LIMITS={1:"at",2:"above",3:"below",4:"above"},Found=class{constructor(from){
-this.fixes=[];this.whole=!0;this.from=from}add(place2,ident,icao2,more={}){if(this.last=icao2,!placed(place2))return;let before=this.fixes[this.fixes.length-1],
-{lat,lon}=place2;before&&before.ident===ident&&course(before,{lat,lon}).distance<.5?this.fixes[this.fixes.length-1]=__spreadValues(__spreadValues({},before),more):
-this.fixes.push(__spreadValues({ident,lat,lon},more))}async look(icao2,more){let place2=await this.from.load(icao2);return this.last=icao2,placed(place2)?this.add(
-place2,text(icao2==null?void 0:icao2.ident),icao2,more):this.whole=!1,place2}async legs(legs2){for(let leg2 of list(legs2)){let icao2=leg2==null?void 0:leg2.fixIcaoStruct,
+this.fixes=[];this.whole=!0;this.from=from}add(place3,ident,icao2,more={}){if(this.last=icao2,!placed(place3))return;let before=this.fixes[this.fixes.length-1],
+{lat,lon}=place3;before&&before.ident===ident&&course(before,{lat,lon}).distance<.5?this.fixes[this.fixes.length-1]=__spreadValues(__spreadValues({},before),more):
+this.fixes.push(__spreadValues({ident,lat,lon},more))}async look(icao2,more){let place3=await this.from.load(icao2);return this.last=icao2,placed(place3)?this.add(
+place3,text(icao2==null?void 0:icao2.ident),icao2,more):this.whole=!1,place3}async legs(legs2){for(let leg2 of list(legs2)){let icao2=leg2==null?void 0:leg2.fixIcaoStruct,
 limit2=LIMITS[leg2==null?void 0:leg2.altDesc],feet=Math.round((leg2==null?void 0:leg2.altitude1)*FEET);!text(icao2==null?void 0:icao2.ident)||icao2.type==="R"||
 icao2.type==="A"||await this.look(icao2,limit2&&feet>0?{feet,limit:limit2}:{})}}async airway(via2,to){var _a;let from=this.last,goal=keyOf(to);if(!(!via2||!from))
 for(let way2 of["nextIcaoStruct","prevIcaoStruct"]){let passed=[],seen=new Set([keyOf(from)]),at=await this.from.load(from);for(let i=0;i<AIRWAY&&at;i++){let next=(_a=
@@ -358,13 +360,13 @@ L4","REVIEW",{go:"procedure",run:()=>this.look()}).prompt(8,"LINE_R4","ACTIVATE"
 "departure"?["departure"]:["arrival","approach","destination"],rows=places.map((to,i)=>{let from=places[i-1],flown2=from&&leg(from,to);return __spreadValues({ident:to.
 ident,height:to.feet,limit:to.limit,speed:to.speed,mine:mine.includes(plan.legs[to.leg].part)},flown2&&{course:flown2.course-now.magvar,miles:flown2.miles})}).filter(
 one=>one.mine),sheets=Math.max(1,Math.ceil(rows.length/3)),sheet=clamp(asked,1,sheets),page=new Page("PROCEDURE",sheet,sheets);return rows.slice(sheet*3-3,sheet*
-3).forEach((place2,i)=>placeLine(page,i,place2,"green",null)),rows.length||page.put(4,6,"NO WAYPOINTS"),this.back(page).prompt(8,"LINE_R4","ACTIVATE",this.activate())}};var LEFT=34,WIDE=(800-2*LEFT)/24,TOP=40,HIGH3=56,middle=column=>LEFT+(column+.5)*WIDE,height=row=>TOP+(row-1)*HIGH3;function drawFms(pen,{page,pad,alert}){for(let piece of page.
+3).forEach((place3,i)=>placeLine(page,i,place3,"green",null)),rows.length||page.put(4,6,"NO WAYPOINTS"),this.back(page).prompt(8,"LINE_R4","ACTIVATE",this.activate())}};var LEFT=34,WIDE=(800-2*LEFT)/24,TOP=40,HIGH3=56,middle=column=>LEFT+(column+.5)*WIDE,height=row=>TOP+(row-1)*HIGH3;function drawFms(pen,{page,pad,alert}){for(let piece of page.
 pieces)write(pen,piece);let y=height(9);pen.line([[LEFT+14,y-18],[LEFT+6,y-18],[LEFT+6,y+18],[LEFT+14,y+18]]),pen.line([[786-LEFT,y-18],[794-LEFT,y-18],[794-LEFT,
-y+18],[786-LEFT,y+18]]),write(pen,{row:9,at:1,words:pad,colour:alert?"amber":"white",small:!1,inverse:!1})}function write(pen,{row,at,words,colour,small,inverse}){
-let y=height(row)+(small?4:0),size=small?24:32;inverse&&pen.box(LEFT+at*WIDE-2,y-22,words.length*WIDE+4,44,{fill:colour,bare:!0});let ink=inverse?"black":colour,
-width=small?3.4:4.4,narrow=small?1.3:1.25;[...words].forEach((letter2,i)=>{let x=middle(at+i);if(letter2==="\u25C0"||letter2==="\u25B6"){let way2=letter2==="\u25C0"?
--1:1;pen.shape([[x+way2*9,y],[x-way2*7,y-12],[x-way2*7,y+12]],{fill:ink,bare:!0})}else if(letter2!==" "){pen.text(letter2,x,y,{size,narrow,width,colour:ink});let[
-aside,up]=[size*.15,size*.2];letter2==="0"&&pen.line([[x-aside,y+up],[x+aside,y-up]],{colour:ink,width:width*.8})}})}var Flight=class{constructor(){this.gone=0;this.burnt=0;this.air=0;this.ground=0}follow(now,seconds){let flying=!(now.ground>.5);if(this.flying===!1&&flying&&now.
+y+18],[786-LEFT,y+18]]),write(pen,{row:9,at:1,words:pad,colour:alert?"amber":"white",small:!1,inverse:!1})}function write(pen,{row,at,words,colour:colour2,small,
+inverse}){let y=height(row)+(small?4:0),size=small?24:32;inverse&&pen.box(LEFT+at*WIDE-2,y-22,words.length*WIDE+4,44,{fill:colour2,bare:!0});let ink=inverse?"bl\
+ack":colour2,width=small?3.4:4.4,narrow=small?1.3:1.25;[...words].forEach((letter2,i)=>{let x=middle(at+i);if(letter2==="\u25C0"||letter2==="\u25B6"){let way2=letter2===
+"\u25C0"?-1:1;pen.shape([[x+way2*9,y],[x-way2*7,y-12],[x-way2*7,y+12]],{fill:ink,bare:!0})}else if(letter2!==" "){pen.text(letter2,x,y,{size,narrow,width,colour:ink});
+let[aside,up]=[size*.15,size*.2];letter2==="0"&&pen.line([[x-aside,y+up],[x+aside,y-up]],{colour:ink,width:width*.8})}})}var Flight=class{constructor(){this.gone=0;this.burnt=0;this.air=0;this.ground=0}follow(now,seconds){let flying=!(now.ground>.5);if(this.flying===!1&&flying&&now.
 cas>50&&((this.on===void 0||now.time-this.on>60||now.time<this.on)&&(this.off=now.time,this.gone=this.burnt=this.air=this.ground=0),this.on=void 0),this.flying&&
 !flying&&this.off!==void 0&&(this.on=now.time),(this.flying===void 0||flying===!1||now.cas>50)&&(this.flying=flying),this.off===void 0||this.on!==void 0)return;
 let hours=seconds/3600;this.gone+=seconds,this.burnt+=Math.max(0,now.flow1+now.flow2)*hours,this.air+=Math.max(0,now.tas)*hours,this.ground+=Math.max(0,now.speed)*
@@ -388,28 +390,28 @@ START||found.rest<END?!1:!next||found.distance>2||Math.abs(between(course(from,t
 "L":"R"}${Math.abs(miles).toFixed(1)}`:"",Offset=class{constructor(){this.miles=0}enter(entry,plan,found,now){let parts=/^([LR])(\d{1,2}(?:\.\d)?)$/.exec(entry),
 miles=Number(parts==null?void 0:parts[2]);return!parts||!(miles>0)||miles>MOST3?Promise.resolve("INVALID ENTRY"):check(plan,found,now)?(this.miles=parts[1]==="L"?
 -miles:miles,Promise.resolve(void 0)):Promise.resolve("UNABLE OFFSET")}};var kilos=value3=>String(Math.round(clamp(value3,0,99999)));function progress1(now,{perf},tuned2){let page=new Page("PROGRESS",1,3),places=placesOf(now),ahead=perf.
-ahead(now,places);page.put(2,1,"TO",{small:!0}).put(2,7,"DIST",{small:!0}).put(2,13,"ETE",{small:!0}).right(2,"FUEL",{small:!0}).put(4,1,"DEST",{small:!0});let line2=(row,n,colour)=>{
-var _a;let place2=places[n],then=ahead[n];page.put(row,0,(_a=place2==null?void 0:place2.ident)!=null?_a:"-----",{colour}),page.put(row,7,milesOf(place2==null?void 0:
-place2.far),{colour:"green"}).put(row,13,spanOf(then==null?void 0:then.seconds),{colour:"green"});let left=then&&perf.weights(now).fuel-then.fuel,short=left!==void 0&&
-left<0;page.right(row,left===void 0?"----":kilos(left),{colour:short?"amber":"green"})};line2(3,1,"magenta"),line2(5,Math.max(1,places.length-1),"green"),page.put(
-6,1,"GPS",{small:!0,colour:"green"}).right(6,"1 LRN USED",{small:!0,colour:"green"});let radio=(there2,ident,mhz,mine)=>{if(!(there2>.5&&mhz>100&&mhz<1e3))return"\
----.--";let name=ident.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);return`${name&&name.length<4?name+" ":name}${mhz.toFixed(2)}${mine===void 0||Math.abs(mine-
-mhz)>.005?"R":"M"}`};return page.put(7,0,radio(now.navThere1,now.ident1,now.nav1,tuned2[0]),{colour:"green"}),page.right(7,radio(now.navThere2,now.ident2,now.nav2,
-tuned2[1]),{colour:"green"}),page.put(8,7,"<-SELECT->",{small:!0}),page.prompt(8,"LINE_L4","NAV 1",{go:"tune"}).prompt(8,"LINE_R4","NAV 2",{go:"tune"})}function progress2(now,brain){
-let page=new Page("PROGRESS",2,3),{speed,wanted,wantedSpeed}=now,{perf}=brain,both=miles=>miles===void 0||!(miles>=0)||speed<40?"---NM/--+--":`${milesOf(miles)}\
-NM/${spanOf(miles/speed*3600)}`,{top,start}=brain.ends(now),order2=(value3,most)=>value3>0&&value3<most?String(Math.round(value3)):"---";page.label(2,"SPD/ALT C\
-MD","VS AT TOD"),page.put(3,0,`${order2(wantedSpeed,1e3)}/${order2(wanted,6e4)}`,{colour:"blue"});let sink=start===void 0||speed<40?"----":`${Math.round(speed/60*
-perf.slope/100)*100}\u2193`;return page.right(3,sink,{colour:"blue"}),page.label(4,"TOC","FUEL QTY").put(5,0,both(top),{colour:"green"}),page.right(5,kilos(now.
-fuel),{colour:"green"}),page.label(6,"TOD","GROSS WT").put(7,0,both(start),{colour:"green"}),page.right(7,kilos(now.weight),{colour:"green"}),page.prompt(8,"LIN\
-E_L4","AIR DATA",{go:"air"}).prompt(8,"LINE_R4","FLT SUM",{go:"summary"})}function progress3(now,brain){var _a;let page=new Page("PROGRESS",3,3),aside=(_a=activeOf(
-now))==null?void 0:_a.aside;page.label(2,"CROSS TRACK","LAT OFFSET");let side=aside===void 0||Math.abs(aside)<.05?"":aside>0?"R":"L";page.put(3,0,aside===void 0?
-"---":`${side}${Math.abs(clamp(aside,-99,99)).toFixed(1)}NM`,{colour:"green"});let beside=offsetOf(brain.offset.miles);return page.right(3,beside||"---",{colour:"\
-green"}),page.keys.LINE_R1=__spreadProps(__spreadValues({},beside&&{copy:beside,erase:()=>{brain.offset.miles=0}}),{enter:entry=>brain.offset.enter(entry,brain.
-plan,brain.found,now)}),page.prompt(8,"LINE_L4","POS SENSORS",{go:"sensors"}).prompt(8,"LINE_R4","FLT SUM",{go:"summary"})}var windOf=now=>`${heading(now.wind-now.
-magvar)}\xB0/${Math.round(clamp(now.windSpeed,0,999))}`;function placeOf(now){let write2=(value3,wide,letters)=>{let tenths=Math.round(Math.abs(clamp(value3,-180,
-180))*600),whole2=Math.floor(tenths/600);return letters[value3<0?1:0]+String(whole2).padStart(wide,"0")+"\xB0"+((tenths-whole2*600)/10).toFixed(1).padStart(4,"0")};
-return`${write2(now.lat,2,"NS")} ${write2(now.lon,3,"EW")}`}var progressPage=(now,sheet,brain,tuned2=[])=>sheet<=1?progress1(now,brain,tuned2):sheet===2?progress2(
-now,brain):progress3(now,brain);function summaryPage(flight){let page=new Page("FLIGHT SUMMARY"),hours=flight.gone/3600,started=flight.off!==void 0,mean=miles=>hours>
+ahead(now,places);page.put(2,1,"TO",{small:!0}).put(2,7,"DIST",{small:!0}).put(2,13,"ETE",{small:!0}).right(2,"FUEL",{small:!0}).put(4,1,"DEST",{small:!0});let line2=(row,n,colour2)=>{
+var _a;let place3=places[n],then=ahead[n];page.put(row,0,(_a=place3==null?void 0:place3.ident)!=null?_a:"-----",{colour:colour2}),page.put(row,7,milesOf(place3==
+null?void 0:place3.far),{colour:"green"}).put(row,13,spanOf(then==null?void 0:then.seconds),{colour:"green"});let left=then&&perf.weights(now).fuel-then.fuel,short=left!==
+void 0&&left<0;page.right(row,left===void 0?"----":kilos(left),{colour:short?"amber":"green"})};line2(3,1,"magenta"),line2(5,Math.max(1,places.length-1),"green"),
+page.put(6,1,"GPS",{small:!0,colour:"green"}).right(6,"1 LRN USED",{small:!0,colour:"green"});let radio=(there2,ident,mhz,mine)=>{if(!(there2>.5&&mhz>100&&mhz<1e3))
+return"---.--";let name=ident.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4);return`${name&&name.length<4?name+" ":name}${mhz.toFixed(2)}${mine===void 0||Math.
+abs(mine-mhz)>.005?"R":"M"}`};return page.put(7,0,radio(now.navThere1,now.ident1,now.nav1,tuned2[0]),{colour:"green"}),page.right(7,radio(now.navThere2,now.ident2,
+now.nav2,tuned2[1]),{colour:"green"}),page.put(8,7,"<-SELECT->",{small:!0}),page.prompt(8,"LINE_L4","NAV 1",{go:"tune"}).prompt(8,"LINE_R4","NAV 2",{go:"tune"})}
+function progress2(now,brain){let page=new Page("PROGRESS",2,3),{speed,wanted,wantedSpeed}=now,{perf}=brain,both=miles=>miles===void 0||!(miles>=0)||speed<40?"-\
+--NM/--+--":`${milesOf(miles)}NM/${spanOf(miles/speed*3600)}`,{top,start}=brain.ends(now),order2=(value3,most)=>value3>0&&value3<most?String(Math.round(value3)):
+"---";page.label(2,"SPD/ALT CMD","VS AT TOD"),page.put(3,0,`${order2(wantedSpeed,1e3)}/${order2(wanted,6e4)}`,{colour:"blue"});let sink=start===void 0||speed<40?
+"----":`${Math.round(speed/60*perf.slope/100)*100}\u2193`;return page.right(3,sink,{colour:"blue"}),page.label(4,"TOC","FUEL QTY").put(5,0,both(top),{colour:"gr\
+een"}),page.right(5,kilos(now.fuel),{colour:"green"}),page.label(6,"TOD","GROSS WT").put(7,0,both(start),{colour:"green"}),page.right(7,kilos(now.weight),{colour:"\
+green"}),page.prompt(8,"LINE_L4","AIR DATA",{go:"air"}).prompt(8,"LINE_R4","FLT SUM",{go:"summary"})}function progress3(now,brain){var _a;let page=new Page("PRO\
+GRESS",3,3),aside=(_a=activeOf(now))==null?void 0:_a.aside;page.label(2,"CROSS TRACK","LAT OFFSET");let side=aside===void 0||Math.abs(aside)<.05?"":aside>0?"R":
+"L";page.put(3,0,aside===void 0?"---":`${side}${Math.abs(clamp(aside,-99,99)).toFixed(1)}NM`,{colour:"green"});let beside=offsetOf(brain.offset.miles);return page.
+right(3,beside||"---",{colour:"green"}),page.keys.LINE_R1=__spreadProps(__spreadValues({},beside&&{copy:beside,erase:()=>{brain.offset.miles=0}}),{enter:entry=>brain.
+offset.enter(entry,brain.plan,brain.found,now)}),page.prompt(8,"LINE_L4","POS SENSORS",{go:"sensors"}).prompt(8,"LINE_R4","FLT SUM",{go:"summary"})}var windOf=now=>`${heading(
+now.wind-now.magvar)}\xB0/${Math.round(clamp(now.windSpeed,0,999))}`;function placeOf(now){let write2=(value3,wide,letters)=>{let tenths=Math.round(Math.abs(clamp(
+value3,-180,180))*600),whole2=Math.floor(tenths/600);return letters[value3<0?1:0]+String(whole2).padStart(wide,"0")+"\xB0"+((tenths-whole2*600)/10).toFixed(1).padStart(
+4,"0")};return`${write2(now.lat,2,"NS")} ${write2(now.lon,3,"EW")}`}var progressPage=(now,sheet,brain,tuned2=[])=>sheet<=1?progress1(now,brain,tuned2):sheet===2?
+progress2(now,brain):progress3(now,brain);function summaryPage(flight){let page=new Page("FLIGHT SUMMARY"),hours=flight.gone/3600,started=flight.off!==void 0,mean=miles=>hours>
 .02?String(Math.round(miles/hours)):"---";return page.label(2,"T/O","LAND ").put(2,8,"ENROUTE",{small:!0}),page.put(3,0,clockOf(flight.off)+"Z",{colour:"green"}),
 page.right(3,clockOf(flight.on)+"Z",{colour:"green"}),page.put(3,9,spanOf(started?flight.gone:void 0),{colour:"green"}),page.put(4,0,"FUEL USED",{small:!0}).right(
 4,"AVG TAS/GS",{small:!0}),page.put(5,0,kilos(flight.burnt),{colour:"blue"}),page.right(5,`${mean(flight.air)}/${mean(flight.ground)}`,{colour:"blue"}),page.put(
@@ -456,9 +458,9 @@ dead:sample({comFail1:1,navFed1:0,adfFail1:1,atcFed1:0}),menu:sample({PGE:1}),me
 R2:1}),approach:sample({PGE:1,R2:1,localizer1:1,slope1:1,nav1:110.3,course1:2,gsi1:30,marker:2,dme1:5.2}),astray:sample({PGE:1,R2:1,failHeading:1}),units:sample(
 {PGE:1,R2:1,ahrsFail1:1,navFed1:0,adfFed1:0}),silent:sample({PGE:1,R3:1,dauAFail1:1,dauBFed1:0}),engine:sample({PGE:1,R3:1,igniting1:1}),engine2:sample({PGE:1,R4:1,
 batteryFail1:1,standbyPitot:0,vaneFed2:0,tq1:104,oilPress2:38,itt1:810}),setup:sample({PGE:1,R6:1,ground:1})};var every=step=>Array.from({length:1e3/step},(_,i)=>i*step),COM={low:118,high:136,parts:every(25)},COM_NARROW={low:118,high:136,parts:every(5).filter(part=>part%
-25!==20)},NAV={low:108,high:117,parts:every(50)};var round=(place2,count)=>(place2%count+count)%count;function tuned(band,mhz,outer,inner){let khz=Math.round(mhz*1e3),whole2=Math.floor(khz/1e3),rest=khz-whole2*
-1e3,place2=0;band.parts.forEach((part,i)=>{Math.abs(part-rest)<Math.abs(band.parts[place2]-rest)&&(place2=i)});let count=band.high-band.low+1,start=Math.min(band.
-high,Math.max(band.low,whole2));return band.low+round(start-band.low+outer,count)+band.parts[round(place2+inner,band.parts.length)]/1e3}var hertz=mhz=>Math.round(mhz*1e6);function free(now,kind,n){return there(now,kind,n)&&!(kind!=="adf"&&n===1&&now.emergency>.5)}function preset(now,kind,n,mhz){return free(now,kind,n)?[[`K:${kind===
+25!==20)},NAV={low:108,high:117,parts:every(50)};var round=(place3,count)=>(place3%count+count)%count;function tuned(band,mhz,outer,inner){let khz=Math.round(mhz*1e3),whole2=Math.floor(khz/1e3),rest=khz-whole2*
+1e3,place3=0;band.parts.forEach((part,i)=>{Math.abs(part-rest)<Math.abs(band.parts[place3]-rest)&&(place3=i)});let count=band.high-band.low+1,start=Math.min(band.
+high,Math.max(band.low,whole2));return band.low+round(start-band.low+outer,count)+band.parts[round(place3+inner,band.parts.length)]/1e3}var hertz=mhz=>Math.round(mhz*1e6);function free(now,kind,n){return there(now,kind,n)&&!(kind!=="adf"&&n===1&&now.emergency>.5)}function preset(now,kind,n,mhz){return free(now,kind,n)?[[`K:${kind===
 "nav"?`NAV${n}_STBY_SET_HZ`:n===1?"COM_STBY_RADIO_SET_HZ":"COM2_STBY_RADIO_SET_HZ"}`,"Hz",hertz(mhz)]]:[]}function active(now,kind,n,mhz){return free(now,kind,n)?
 [[`K:${kind==="nav"?`NAV${n}_RADIO_SET_HZ`:n===1?"COM_RADIO_SET_HZ":"COM2_RADIO_SET_HZ"}`,"Hz",hertz(mhz)]]:[]}var PERF=[[[["PERF INIT","weights"],["PERF DATA","cruise"]],[["PERF PLAN"],["TAKEOFF"]],[["CLIMB"],["CRUISE"]],[["DESCENT"],["LANDING"]]],[[["INIT"],["DATA"]],[
 ["INIT"],["DATA"]],[["FUEL MGT","fuel"],["S.E. RANGE"]],[["THRUST MGT"],[""]]]],INDEX=[[[["FPL LIST","list"],["FPL SEL","select"]],[["WPT LIST"],["DATA BASE"]],
@@ -636,8 +638,8 @@ told,this.adopt(caught(fromFixes(now.route,this.base),now,this.track(now)))):now
 magvar:void 0}load(route,now,sent){this.known=JSON.stringify(route),this.loading=!0,fromRoute(route,this.base,this.finder).then(({plan,whole:whole2})=>{if(this.
 busy||this.pending||this.touched&&!sent){this.touched||([this.known,this.last]=["",void 0]);return}this.touched=!1,this.tries=whole2?0:this.tries+1;let{alternate}=this.
 plan;if(shown(plan).length>1){let mine=__spreadValues(__spreadValues({},plan),alternate&&{alternate});this.adopt(now.ground>.5?mine:caught(mine,now,this.track(now)))}}).
-catch(wrong=>{console.error("DO328 FMS:",wrong)}).then(()=>{this.loading=!1})}nearby(now){let place2=`${now.lat.toFixed(2)} ${now.lon.toFixed(2)}`;place2===this.
-looked||!(now.ground>.5)||this.plan.legs.length||now.lat===0&&now.lon===0||(this.looked=place2,this.base.airport({lat:now.lat,lon:now.lon},HERE).then(found=>{if(!found||
+catch(wrong=>{console.error("DO328 FMS:",wrong)}).then(()=>{this.loading=!1})}nearby(now){let place3=`${now.lat.toFixed(2)} ${now.lon.toFixed(2)}`;place3===this.
+looked||!(now.ground>.5)||this.plan.legs.length||now.lat===0&&now.lon===0||(this.looked=place3,this.base.airport({lat:now.lat,lon:now.lon},HERE).then(found=>{if(!found||
 this.plan.legs.length||this.touched)return;let leg2=__spreadProps(__spreadValues({},legOf(found)),{part:"origin"});this.keep(__spreadProps(__spreadValues({},EMPTY),
 {origin:leg2.icao,legs:[leg2]}))},()=>{this.looked=""}))}};var SILENT={route:void 0,update:()=>{},sent:()=>{},answer:()=>{}},Planned=class{constructor(made){this.asked=[];this.wait=0;this.busy=!1;this.heard=!1;this.made=
 made}update(seconds){this.wait-=seconds,!(this.wait>0||this.busy)&&(this.wait=5,this.busy=!0,this.look().catch(()=>{var _a;(_a=this.route)!=null||(this.route=null)}).
@@ -1936,8 +1938,8 @@ type==="A",found=ICAO.isValueFacility(one)?await this.loader.tryGetFacility(ICAO
 null;return found!=null?found:void 0}async airway(name,from){var _a;let found=await this.loader.tryGetAirway(name,0,value2(from)).catch(()=>null);return(_a=found==
 null?void 0:found.waypoints)!=null?_a:void 0}async airport({lat,lon},miles){var _a;(_a=this.airports)!=null||(this.airports=await this.loader.startNearestSearchSessionWithIcaoStructs(
 FacilitySearchType.Airport));let{added}=await this.airports.searchNearest(lat,lon,miles*METRES,1);return added[0]&&this.load(added[0])}runways(airport){return RunwayUtils.
-getOneWayRunwaysFromAirport(airport).map(({designation,latitude:lat,longitude:lon,course:course2})=>({name:"RW"+designation,lat,lon,course:course2}))}variation(place2){
-return FacilityUtils.getMagVar(place2)}own(ident,{lat,lon}){let icaoStruct=ICAO.value("U","","",ident);return this.repository.add({icao:ICAO.valueToStringV1(icaoStruct),
+getOneWayRunwaysFromAirport(airport).map(({designation,latitude:lat,longitude:lon,course:course2})=>({name:"RW"+designation,lat,lon,course:course2}))}variation(place3){
+return FacilityUtils.getMagVar(place3)}own(ident,{lat,lon}){let icaoStruct=ICAO.value("U","","",ident);return this.repository.add({icao:ICAO.valueToStringV1(icaoStruct),
 icaoStruct,name:ident,lat,lon,region:"",city:"",isTemporary:!0,userFacilityType:UserFacilityType.LAT_LONG}),icaoStruct}},SEGMENTS={origin:FlightPlanSegmentType.
 Departure,departure:FlightPlanSegmentType.Departure,enroute:FlightPlanSegmentType.Enroute,arrival:FlightPlanSegmentType.Arrival,approach:FlightPlanSegmentType.Approach,
 destination:FlightPlanSegmentType.Destination,missed:FlightPlanSegmentType.MissedApproach},LIMITS3={at:AltitudeRestrictionType.At,above:AltitudeRestrictionType.
@@ -1964,38 +1966,55 @@ this.busy]=[now,!0];try{let found=await(await this.made()).call("GET_AIR_TRAFFIC
 this.asked===now&&(this.busy=!1)}}pass(found,read3,send){let here={lat:read3("PLANE LATITUDE","degrees"),lon:read3("PLANE LONGITUDE","degrees")},altitude=read3(
 "PLANE ALTITUDE","feet"),near=found.filter(one=>one&&[one.uId,one.lat,one.lon,one.alt].every(Number.isFinite)).map(one=>({one,distance:course(here,one).distance,
 above:Math.abs(one.alt*FEET2-altitude)})).filter(({distance,above})=>distance<=FAR&&above<=HIGH4&&(distance>US||above>OVER)).sort((a,b)=>a.distance-b.distance).
-slice(0,MOST5).map(({one})=>one),{places}=this,set=(at,what,value3)=>send(`L:DO328_TCAS_${at+1}_${what}`,"number",value3);places.forEach((place2,at)=>{!place2||
-near.some(one=>one.uId===place2.uId)||(places[at]=void 0,set(at,"ID",0))});for(let one of near){let at=places.findIndex(place2=>(place2==null?void 0:place2.uId)===
+slice(0,MOST5).map(({one})=>one),{places}=this,set=(at,what,value3)=>send(`L:DO328_TCAS_${at+1}_${what}`,"number",value3);places.forEach((place3,at)=>{!place3||
+near.some(one=>one.uId===place3.uId)||(places[at]=void 0,set(at,"ID",0))});for(let one of near){let at=places.findIndex(place3=>(place3==null?void 0:place3.uId)===
 one.uId);at<0&&(at=places.indexOf(void 0),places[at]={uId:one.uId,number:this.count+=1}),set(at,"LAT",one.lat),set(at,"LON",one.lon),set(at,"ALT",one.alt*FEET2),
 set(at,"ID",places[at].number)}send("L:DO328_TCAS_TIME","number",read3("E:SIMULATION TIME","seconds"))}},SLOTS=Array.from({length:MOST5},(_,at)=>at+1),OTHERS=Object.
 assign({},...SLOTS.map(at=>Object.assign({},...["Lat","Lon","Alt","Seen"].map(what=>({[`other${what}${at}`]:[`L:DO328_TCAS_${at}_${what.toUpperCase()}`,"number"]}))))),
-ALONE=Object.assign({},...Object.keys(OTHERS).map(key=>({[key]:0})));function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
-()=>done(one),2e3)}).catch(wrong=>{throw made=void 0,wrong})}var ROUTES=listener("JS_LISTENER_PLANNEDROUTE"),[PLANS2,PLACES3,TRAFFIC]=["FLIGHTPLAN","FACILITY","\
-AIR_TRAFFIC"].map(one=>listener("JS_LISTENER_"+one)),routeOf=unit=>new Route([...unit?[]:[{number:1,name:"GET_EFB_ROUTE",ask:planned(async()=>(await ROUTES()).call(
-"GET_EFB_ROUTE"),new Facilities2(PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS2()).call("GET_FLIGHTPLAN"))}]),SELDOM=.5,seldom=([
-name,unit])=>unit==="supply"||/^L:DO328_(FAIL_|TCAS_\d)/.test(name),feels=(name,index)=>name==="mfd"&&index===1,LONGEST2=1;function clean(value3,unit){if(unit===
-"string")return typeof value3=="string"?value3:"";let number3=Number(value3);return Number.isFinite(number3)?number3:0}var figure=(...one)=>Number(ask(one));function ask([
-name,unit,instead],led=!1){if(led&&LED[name]){let value3=clean(SimVar.GetSimVarValue(LED[name],"number"),"number");return unit==="string"?unpack(Number(value3)):
-value3}if(unit==="supply")return fed(name,figure);let guidance=unit==="guidance";return instead!=null&&instead.length&&!(guidance?figure(GUIDES,"number")>0:running(
-figure))?instead.reduce((sum,one)=>sum+figure(...one),0):clean(SimVar.GetSimVarValue(name,guidance?"number":unit),unit)}var brightness=dimmer=>.1+.9*Math.sqrt(Math.
-min(100,Math.max(0,dimmer))/100);function paint(canvas,shown2,picture,light=1){let on=canvas.getContext("2d");if(!on)return;on.setTransform(canvas.width/shown2.
-width,0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);pen.cover(shown2.width,shown2.height),!(light<=0)&&(on.save(),shown2.draw(pen,picture),on.restore(),
-light<1&&pen.cover(shown2.width,shown2.height,"black",1-light))}function show(canvas){canvas.style.opacity=canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){
-class Screen extends BaseInstrument{constructor(){super(...arguments);this.last=0;this.flown=new Flown;this.told="";this.kept={};this.keptAt=0;this.feeler=new Feeler(
-TRAFFIC)}get templateID(){return"DO328_"+name.toUpperCase()}Update(){var _a,_b,_c,_d;super.Update();let canvas=this.querySelector("canvas"),now=Date.now()/1e3;if(feels(
-name,Number((_a=this.urlConfig)==null?void 0:_a.index)||1)&&this.feeler.update(now,(...one)=>figure(...one),(...one)=>{SimVar.SetSimVarValue(...one)}),!canvas)return;
-let own3=(_c=this.own)!=null?_c:this.own=all[name](Number((_b=this.urlConfig)==null?void 0:_b.index)||1),gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;
-this.last=now;let shown2=this.choose(own3),seconds=gone>0&&gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(
-this.values(own3,seconds),seconds)),paint(canvas,shown2,void 0,0),show(canvas);return}(_d=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(
-this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send);let dimmer=own3.
-dimmer?Number(ask([own3.dimmer,"number"])):100;paint(canvas,shown2,picture,brightness(dimmer)),show(canvas)}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.
-dark&&leads(figure);Math.abs(this.last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.
-sources[key];values[key]=source[1]==="route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,
-led)}return values}order(send){for(let[order2,unit,value3]of send)SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))
-return(_a=this.shown)!=null?_a:this.shown=own3;let place2=failed(figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.
-shown&&place2===this.place)return this.shown;let[other,side]=(_b=own3.stands.places[place2])!=null?_b:[];return this.place=place2,this.memory=void 0,this.shown=
-other&&side?all[other](side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?void 0:this.flown.read(figure),own3=(_a=this.route)!=null?_a:this.route=routeOf(unit),
-asked=flown2?{name:"flight management unit",source:3}:own3,fixes=flown2!=null?flown2:own3.update(seconds),said=`${asked.name}, ${fixes.length} places`;if(said!==
-this.told){let screen=`${name.toUpperCase()}_${Number((_b=this.urlConfig)==null?void 0:_b.index)||1}`;this.told=said,console.info(`DO328 ${screen} flight plan: ${said}`),
-SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_"+screen,"number",asked.source),SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_"+screen,"number",fixes.length)}return fixes}}
-registerInstrument("do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();
+ALONE=Object.assign({},...Object.keys(OTHERS).map(key=>({[key]:0})));var RAIN=[["00000000",1],["22e03aff",4],["fff04aff",12],["ff2a1eff",50],["f03cf0ff",50]],GROUND=["000000","25d9f0","fff04a","f03cf0"],STEP=2500,GAIN=4,SHARP=1024,
+AGAIN=1,METRES2=1852,colour=hex=>hex.match(/../g).reduce((sum,part,i)=>sum+parseInt(part,16)*256**i,0),rates=gain=>RAIN.map(([,most])=>most*GAIN**((50-(gain!=null?
+gain:50))/50)),place2=(lat,lon)=>typeof LatLong=="undefined"?{__Type:"LatLong",lat,long:lon}:new LatLong(lat,lon),Scope=class{constructor(name,listen,call){this.
+asked=!1;this.told="";this.at=0;this.name=name,this.listen=listen,this.call=call}show(beam,make,wide,high,now){var _a;if(!beam&&!this.image)return;let{style}=(_a=
+this.image)!=null?_a:this.image=make();if(!beam){this.told&&this.tell("SHOW_MAP",!1),this.told="",style.display="none";return}this.asked||this.bind();let{x,y,radius,
+ground,heading:heading2}=beam,share=(part,all)=>`${part/all*100}%`;Object.assign(style,{display:"",position:"absolute",left:share(x-radius,wide),top:share(y-radius,
+high),width:share(radius*2,wide),height:share(radius*2,high),transform:ground?`rotate(${-heading2}deg)`:""}),this.map!==void 0&&(this.choose(beam),!(Math.abs(now-
+this.at)<AGAIN)&&(this.at=now,this.tell("SET_MAP_PARAMS",place2(beam.lat,beam.lon),beam.miles*METRES2)))}tell(name,...given){this.call(name,this.map,...given)}bind(){
+this.asked=!0,this.listen().then(from=>{var _a;from.on("MapBinded",(one,map)=>{(one==null?void 0:one.friendlyName)!==this.name||this.map!==void 0||(this.map=map,
+this.tell("SET_MAP_RESOLUTION",SHARP,SHARP),this.tell("SET_MAP_CLEAR_COLOR",0))}),from.on("MapUpdated",(map,address)=>{map===this.map&&this.image&&this.image.src!==
+address&&(this.image.src=address)}),(_a=from.trigger)==null||_a.call(from,"JS_BIND_BINGMAP",this.name,0)}).catch(wrong=>{this.asked=!1,console.warn("DO328 radar\
+: "+wrong)})}choose({ground,gain,open:open2,miles}){let wanted=[ground,gain,open2,miles].join();wanted!==this.told&&(this.told=wanted,this.at=-AGAIN,this.tell("\
+SHOW_MAP",!0),this.tell("SET_MAP_HEIGHT_COLORS",ground?GROUND.map(colour):[0,0]),this.tell("SET_MAP_ALTITUDE_RANGE",-STEP,STEP*(GROUND.length-1)),this.tell("SET\
+_MAP_WEATHER_RADAR_COLORS",RAIN.map(([hex])=>colour(hex)),rates(gain)),this.tell("SHOW_MAP_WEATHER",ground?LOOKS.off:LOOKS.ahead,open2*Math.PI/90))}},LOOKS={off:0,
+ahead:2};function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
+()=>done(one),2e3)}).catch(wrong=>{throw made=void 0,wrong})}var ROUTES=listener("JS_LISTENER_PLANNEDROUTE"),[PLANS2,PLACES3,TRAFFIC,MAPS]=["FLIGHTPLAN","FACILI\
+TY","AIR_TRAFFIC","MAPS"].map(one=>listener("JS_LISTENER_"+one)),routeOf=unit=>new Route([...unit?[]:[{number:1,name:"GET_EFB_ROUTE",ask:planned(async()=>(await ROUTES()).
+call("GET_EFB_ROUTE"),new Facilities2(PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS2()).call("GET_FLIGHTPLAN"))}]),SELDOM=.5,
+seldom=([name,unit])=>unit==="supply"||/^L:DO328_(FAIL_|TCAS_\d)/.test(name),feels=(name,index)=>name==="mfd"&&index===1,LONGEST2=1;function clean(value3,unit){
+if(unit==="string")return typeof value3=="string"?value3:"";let number3=Number(value3);return Number.isFinite(number3)?number3:0}var figure=(...one)=>Number(ask(
+one));function ask([name,unit,instead],led=!1){if(led&&LED[name]){let value3=clean(SimVar.GetSimVarValue(LED[name],"number"),"number");return unit==="string"?unpack(
+Number(value3)):value3}if(unit==="supply")return fed(name,figure);let guidance=unit==="guidance";return instead!=null&&instead.length&&!(guidance?figure(GUIDES,
+"number")>0:running(figure))?instead.reduce((sum,one)=>sum+figure(...one),0):clean(SimVar.GetSimVarValue(name,guidance?"number":unit),unit)}var brightness=dimmer=>.1+
+.9*Math.sqrt(Math.min(100,Math.max(0,dimmer))/100);function paint(canvas,shown2,picture,light=1){let on=canvas.getContext("2d");if(!on)return;on.setTransform(canvas.
+width/shown2.width,0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);if(pen.cover(shown2.width,shown2.height),light<=0)return;let{under}=picture!=null?picture:
+{};under&&pen.cut(under.x,under.y,under.radius,under.open),on.save(),shown2.draw(pen,picture),on.restore(),light<1&&pen.cover(shown2.width,shown2.height,"black",
+1-light)}function show(canvas){canvas.style.opacity=canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){class Screen extends BaseInstrument{constructor(){
+super(...arguments);this.last=0;this.flown=new Flown;this.told="";this.kept={};this.keptAt=0;this.feeler=new Feeler(TRAFFIC)}get templateID(){return"DO328_"+name.
+toUpperCase()}Update(){var _a,_b,_c,_d;super.Update();let canvas=this.querySelector("canvas"),now=Date.now()/1e3;if(feels(name,Number((_a=this.urlConfig)==null?
+void 0:_a.index)||1)&&this.feeler.update(now,(...one)=>figure(...one),(...one)=>{SimVar.SetSimVarValue(...one)}),!canvas)return;let own3=(_c=this.own)!=null?_c:
+this.own=all[name](Number((_b=this.urlConfig)==null?void 0:_b.index)||1),gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(
+own3),seconds=gone>0&&gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),
+this.radar(canvas,shown2,void 0),paint(canvas,shown2,void 0,0),show(canvas);return}(_d=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(
+this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(
+canvas,shown2,picture==null?void 0:picture.under);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):100;paint(canvas,shown2,picture,brightness(dimmer)),
+show(canvas)}radar(canvas,{width,height:height3},beam){var _a,_b;!beam&&!this.scope||((_b=this.scope)!=null||(this.scope=new Scope(`DO328_${name.toUpperCase()}_${Number(
+(_a=this.urlConfig)==null?void 0:_a.index)||1}`,MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(beam,()=>canvas.parentNode.insertBefore(document.createElement(
+"img"),canvas),width,height3,this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.abs(this.last-this.keptAt)>=SELDOM&&
+(this.kept={},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];values[key]=source[1]==="route"?this.plan(seconds,
+!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){for(let[order2,unit,value3]of send)
+SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?_a:this.shown=own3;let place3=failed(
+figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.shown&&place3===this.place)return this.shown;let[other,side]=(_b=
+own3.stands.places[place3])!=null?_b:[];return this.place=place3,this.memory=void 0,this.shown=other&&side?all[other](side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?
+void 0:this.flown.read(figure),own3=(_a=this.route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"flight management unit",source:3}:own3,fixes=flown2!=null?
+flown2:own3.update(seconds),said=`${asked.name}, ${fixes.length} places`;if(said!==this.told){let screen=`${name.toUpperCase()}_${Number((_b=this.urlConfig)==null?
+void 0:_b.index)||1}`;this.told=said,console.info(`DO328 ${screen} flight plan: ${said}`),SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_"+screen,"number",asked.source),
+SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_"+screen,"number",fixes.length)}return fixes}}registerInstrument("do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();

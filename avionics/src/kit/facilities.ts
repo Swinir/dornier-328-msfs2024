@@ -8,6 +8,7 @@
 export interface Listener {
   call(name: string, ...given: unknown[]): Promise<unknown>;
   on(name: string, heard: (...said: any[]) => void): unknown;
+  trigger?(name: string, ...given: unknown[]): unknown;
 }
 /** The simulator's name of a place, IcaoValue in the SDK. `type`: A airport, V VOR, N NDB, W waypoint, R runway,
  * U a place of the pilot's own. */

@@ -10,6 +10,7 @@ import { drawMenu } from "./draw_menu.ts";
 import { drawNavigation } from "./draw_nav.ts";
 import { navigation, type Panel } from "./nav.ts";
 import { flat, paint } from "./parts.ts";
+import { picture, Teller } from "./radar.ts";
 import { SAMPLES } from "./samples.ts";
 import { sensed } from "./sensed.ts";
 import { type Now, on, sources } from "./sources.ts";
@@ -63,7 +64,8 @@ export function mfd(side: number, first?: Page | Format) {
     // the knobs of the reversionary controller: quick reference handbook, PDF pages 253 and 254
     stands: { variable: "L:DO328_SOURCE_MFD" + side,
       places: side === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] } },
-    start: () => ({ controls: opened(side, first), panel: new Chosen(side), clock: 0, news: new News() }),
+    start: () => ({ controls: opened(side, first), panel: new Chosen(side), clock: 0, news: new News(),
+      teller: new Teller(side) }),
     step(read: Now, memory, seconds) {
       const { now, drawn, airless, cold, systems } = sensed(read, side);
       const { controls, panel } = memory, { chosen } = controls;
@@ -71,10 +73,11 @@ export function mfd(side: number, first?: Page | Format) {
       const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
       const parts = system(now, chosen), told = memory.news.step(lines(now, chosen), chosen.page === "SYS MAINT");
       if (told !== undefined) send.push(["L:DO328_SYSTEM_MAINT", "number", told]);
+      send.push(...memory.teller.orders(chosen).map(one => [...one] as [string, string, number]));
       chosen.recorder.step(now, seconds);
       const { recorder: { last } } = chosen, main = chosen.menu === "MAIN 2/2" && !parts;
       const over = main && chosen.second ? second(now) : main && chosen.exceed && last && exceedance(last);
-      return { send, menu, drawn, parts: parts && flat(parts), empty: !systems, over: over ? flat(over) : undefined,
+      return { send, menu, drawn, under: parts || !drawn ? undefined : picture(now, chosen).under, parts: parts && flat(parts), empty: !systems, over: over ? flat(over) : undefined,
         nav: parts ? undefined
           : navigation(tested(now, chosen), chosen, chosenThere, blink(memory.clock), airless || cold) };
     },

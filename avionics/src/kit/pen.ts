@@ -4,7 +4,7 @@ import { COLOURS, type Colour } from "./colours.ts";
 import { ADVANCE, HIGH, strokes } from "./letters.ts";
 
 export type Canvas = Pick<CanvasRenderingContext2D, "save" | "restore" | "beginPath" | "closePath" | "moveTo" | "lineTo"
-  | "arc" | "rect" | "clip" | "stroke" | "fill" | "fillRect" | "translate" | "rotate" | "setLineDash" | "strokeStyle"
+  | "arc" | "rect" | "clip" | "stroke" | "fill" | "fillRect" | "clearRect" | "translate" | "rotate" | "setLineDash" | "strokeStyle"
   | "fillStyle" | "lineWidth" | "lineCap" | "lineJoin" | "globalAlpha">;
 export type Places = readonly (readonly [x: number, y: number])[];
 export interface Line { colour?: Colour; width?: number; dash?: readonly number[] }
@@ -99,6 +99,18 @@ export class Pen {
     this.path(places, true);
     this.on.clip();
     draw();
+    this.on.restore();
+  }
+
+  /** Cuts a sector out of the picture, `open` degrees to each side of the top, so that what is under it shows. */
+  cut(x: number, y: number, radius: number, open: number): void {
+    this.on.save();
+    this.on.beginPath();
+    this.on.moveTo(x, y);
+    this.on.arc(x, y, radius, (-open - 90) * TURN, (open - 90) * TURN);
+    this.on.closePath();
+    this.on.clip();
+    this.on.clearRect(x - radius, y - radius, radius * 2, radius * 2);
     this.on.restore();
   }
 

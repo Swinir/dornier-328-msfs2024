@@ -2,6 +2,7 @@
 import type { Colour } from "../kit/colours.ts";
 import { circle, marks } from "../kit/numbers.ts";
 import { type Pen, polar, type Places } from "../kit/pen.ts";
+import { testPattern } from "../kit/test_pattern.ts";
 import { ARC, PLAN } from "./layout.ts";
 import type { MapPicture } from "./map.ts";
 import type { NavPicture } from "./nav.ts";
@@ -69,8 +70,9 @@ const RIM: Places = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60].ma
 const HOLE: Places = [...RIM, ...BELOW];
 const FIELD: Places = [[96, 92], [640, 92], ...BELOW.slice(0, -2), [120, 510], [96, 510]];
 
-export function drawArc(pen: Pen, { map, up, bug, drift }: NavPicture): void {
+export function drawArc(pen: Pen, { map, up, bug, drift, tested }: NavPicture): void {
   const { x, y, half, full, open } = ARC;
+  if (tested) testPattern(pen, x, y, full, tested);
   pen.arc(x, y, full, -open, open);
   card(pen, x, y, full, up ?? 0, open);
   pen.arc(x, y, half, -84, 84, { width: 2 });

@@ -108,6 +108,7 @@ export const GROUPS: readonly Group[] = [
     one("Data differ: cabin, oxygen", "DAU_DIFF_AIR"), numbers("Air temperature sensor dead", "TAT_PROBE"),
     numbers("Avionics computer dead", "IAC"), numbers("Symbol generator dead", "SG"),
     numbers("Warning computer dead", "FWC"), one("Warning computers disagree", "FWC_DIFF"),
+    one("Weather radar dead", "WXR"),
     { name: "Display panel dead", parts: [["1", "DISP_CTRL_1"], ["2", "DISP_CTRL_2"], ["Knobs", "REV_CTRL"]] }] },
 ];
 /** Those of one group. The tablet's old browser has no flatMap. */

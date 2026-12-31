@@ -50,9 +50,9 @@
   };
 
   // src/kit/cross.ts
-  function crossed(pen, x, y, wide, high2, colour = "red") {
-    pen.line([[x, y], [x + wide, y + high2]], { colour, width: 4 });
-    pen.line([[x + wide, y], [x, y + high2]], { colour, width: 4 });
+  function crossed(pen, x, y, wide, high2, colour2 = "red") {
+    pen.line([[x, y], [x + wide, y + high2]], { colour: colour2, width: 4 });
+    pen.line([[x + wide, y], [x, y + high2]], { colour: colour2, width: 4 });
   }
 
   // src/kit/limiter.ts
@@ -360,7 +360,7 @@
   var TAB = { down: 5, up: 15 };
   var tab = (percent) => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
   var percentOf = (degrees2) => degrees2 * 100 / (degrees2 > 0 ? TAB.up : TAB.down);
-  var signal = (inverter, place) => [`INV_BUS_${inverter}_LOW:REAR_${place}`, "supply"];
+  var signal = (inverter, place2) => [`INV_BUS_${inverter}_LOW:REAR_${place2}`, "supply"];
   var SIGNALS = {
     aileronSignal: signal(1, "S2"),
     rudderSignal: signal(2, "T2"),
@@ -570,9 +570,9 @@
     ["ENGINE", /ENGINE|ENG ECU|PROP|AUTOFEATHER/],
     ["DOORS", /^DOOR/]
   ];
-  var pageOf = (words2) => {
+  var pageOf = (words3) => {
     var _a;
-    return (_a = BELONGS.find(([, one]) => one.test(words2))) == null ? void 0 : _a[0];
+    return (_a = BELONGS.find(([, one]) => one.test(words3))) == null ? void 0 : _a[0];
   };
   var own5 = (name) => [`L:DO328_${name}`, "number"];
   var RED = {
@@ -614,10 +614,10 @@
   };
   var CALL = "L:DO328_PAGE_CALL";
   var SHADES = ["cyan", "amber", "red"];
-  var coded = ({ page, colour }, count2) => count2 % 1e3 * 1e3 + SHADES.indexOf(colour) * 100 + PAGES.indexOf(page) + 1;
+  var coded = ({ page, colour: colour2 }, count2) => count2 % 1e3 * 1e3 + SHADES.indexOf(colour2) * 100 + PAGES.indexOf(page) + 1;
   function read(code2) {
-    const page = PAGES[Math.round(code2) % 100 - 1], colour = SHADES[Math.floor(Math.round(code2) % 1e3 / 100)];
-    return page && colour && { page, colour };
+    const page = PAGES[Math.round(code2) % 100 - 1], colour2 = SHADES[Math.floor(Math.round(code2) % 1e3 / 100)];
+    return page && colour2 && { page, colour: colour2 };
   }
   var Calls = class {
     constructor() {
@@ -788,8 +788,8 @@
       on6.lineCap = "round";
       on6.lineJoin = "round";
     }
-    ink({ colour = "white", width = 3, dash = [] }) {
-      this.on.strokeStyle = COLOURS[colour];
+    ink({ colour: colour2 = "white", width = 3, dash = [] }) {
+      this.on.strokeStyle = COLOURS[colour2];
       this.on.lineWidth = width;
       this.on.setLineDash(dash);
     }
@@ -830,10 +830,10 @@
       this.on.stroke();
     }
     /** Words, or lines of words, whose middle height is at y. `size` is the height of a capital letter. */
-    text(words2, x, y, how = {}) {
+    text(words3, x, y, how = {}) {
       const { size = 24, align = "middle", narrow = 1 } = how, high2 = size / HIGH, wide = high2 * 0.86 * narrow;
       this.ink(__spreadValues({ width: Math.max(1.5, size / 9) }, how));
-      String(words2).split("\n").forEach((row2, down3) => {
+      String(words3).split("\n").forEach((row2, down3) => {
         const long2 = _Pen.long(row2, size, narrow), foot2 = y + size / 2 + down3 * size * 1.5;
         let left5 = align === "left" ? x : align === "right" ? x - long2 : x - long2 / 2;
         this.on.beginPath();
@@ -858,6 +858,17 @@
       draw();
       this.on.restore();
     }
+    /** Cuts a sector out of the picture, `open` degrees to each side of the top, so that what is under it shows. */
+    cut(x, y, radius2, open3) {
+      this.on.save();
+      this.on.beginPath();
+      this.on.moveTo(x, y);
+      this.on.arc(x, y, radius2, (-open3 - 90) * TURN, (open3 - 90) * TURN);
+      this.on.closePath();
+      this.on.clip();
+      this.on.clearRect(x - radius2, y - radius2, radius2 * 2, radius2 * 2);
+      this.on.restore();
+    }
     window(x, y, wide, high2, draw) {
       this.inside([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], draw);
     }
@@ -870,9 +881,9 @@
       this.on.restore();
     }
     /** Paints the whole screen; `share` below 1 lets what is under it shine through. */
-    cover(wide, high2, colour = "black", share2 = 1) {
+    cover(wide, high2, colour2 = "black", share2 = 1) {
       this.on.globalAlpha = share2;
-      this.on.fillStyle = COLOURS[colour];
+      this.on.fillStyle = COLOURS[colour2];
       this.on.fillRect(0, 0, wide, high2);
       this.on.globalAlpha = 1;
     }
@@ -900,8 +911,8 @@
     const turn2 = Math.atan2(Math.sin(way2) * Math.sin(far2) * Math.cos(a), Math.cos(far2) - Math.sin(a) * up);
     return { lat: Math.asin(up) / TURN2, lon: circle(from.lon + turn2 / TURN2 + 180) - 180 };
   }
-  function project({ middle, x, y, up, scale: scale5 }, place) {
-    const { bearing: bearing3, distance: distance2 } = course(middle, place);
+  function project({ middle, x, y, up, scale: scale5 }, place2) {
+    const { bearing: bearing3, distance: distance2 } = course(middle, place2);
     return polar(x, y, bearing3 - up, distance2 * scale5);
   }
 
@@ -940,13 +951,13 @@
       const altitude = read4("PLANE ALTITUDE", "feet");
       const near = found2.filter((one) => one && [one.uId, one.lat, one.lon, one.alt].every(Number.isFinite)).map((one) => ({ one, distance: course(here, one).distance, above: Math.abs(one.alt * FEET - altitude) })).filter(({ distance: distance2, above }) => distance2 <= FAR && above <= HIGH2 && (distance2 > US || above > OVER)).sort((a, b) => a.distance - b.distance).slice(0, MOST).map(({ one }) => one);
       const { places } = this, set = (at, what, value3) => send(`L:DO328_TCAS_${at + 1}_${what}`, "number", value3);
-      places.forEach((place, at) => {
-        if (!place || near.some((one) => one.uId === place.uId)) return;
+      places.forEach((place2, at) => {
+        if (!place2 || near.some((one) => one.uId === place2.uId)) return;
         places[at] = void 0;
         set(at, "ID", 0);
       });
       for (const one of near) {
-        let at = places.findIndex((place) => (place == null ? void 0 : place.uId) === one.uId);
+        let at = places.findIndex((place2) => (place2 == null ? void 0 : place2.uId) === one.uId);
         if (at < 0) {
           at = places.indexOf(void 0);
           places[at] = { uId: one.uId, number: this.count += 1 };
@@ -1450,10 +1461,10 @@
   var land = ({ ground: ground4 }) => on(ground4);
   var air = ({ ground: ground4 }) => !on(ground4);
   var all = ({ sides: sides3 }, test2) => sides3.every(test2);
-  var both2 = (name, when, words2) => [0, 1].map((i) => ({
+  var both2 = (name, when, words3) => [0, 1].map((i) => ({
     name: `${name} ${i + 1}`,
     when: (plane) => when(plane, plane.sides[i]),
-    words: words2.map((one) => one.replace("#", "LR"[i]).replace("%", String(i + 1)))
+    words: words3.map((one) => one.replace("#", "LR"[i]).replace("%", String(i + 1)))
   }));
   var ENGINES = [
     ...both2("ground, NH", (plane, one) => land(plane) && gas(one), ["# DC GEN OVHT", "NON-ESS % FAIL"]),
@@ -1499,8 +1510,8 @@
     { name: "air, both NP", when: (plane) => air(plane) && all(plane, turns), words: ["WSHLD HEAT FAIL"] },
     { name: "air, one NP", when: (plane) => air(plane) && plane.sides.some(turns), words: ["AUTOFEATHER BUTTON"] }
   ];
-  var dead = (name, volts3, least, words2, more = []) => ({ name, when: (plane) => volts3(plane) < least, words: [...words2, ...more] });
-  var pair = (name, one, other, words2) => ({ name, when: (plane) => Math.max(one(plane), other(plane)) < DIRECT, words: words2 });
+  var dead = (name, volts3, least, words3, more = []) => ({ name, when: (plane) => volts3(plane) < least, words: [...words3, ...more] });
+  var pair = (name, one, other, words3) => ({ name, when: (plane) => Math.max(one(plane), other(plane)) < DIRECT, words: words3 });
   var bus = (i) => ({ sides: sides3 }) => sides3[i].busVolts;
   var extra = (i) => ({ sides: sides3 }) => sides3[i].extraVolts;
   var essential = ({ essentialVolts }) => essentialVolts;
@@ -1612,8 +1623,8 @@
     dead("INV BUS 2", ({ sides: sides3 }) => sides3[1].inverterVolts, ALTERNATING, ["FDR FAIL"])
   ];
   var HOLDS = [...ENGINES, ...BUSES];
-  function holding(words2) {
-    const found2 = HOLDS.filter((one) => one.words.includes(words2)).map((one) => one.when);
+  function holding(words3) {
+    const found2 = HOLDS.filter((one) => one.words.includes(words3)).map((one) => one.when);
     return (plane) => found2.some((when) => when(plane));
   }
 
@@ -1921,8 +1932,8 @@
 
   // src/eicas/gauges.ts
   var figure = (value3, high2, places = 1) => clamp(value3, 0, high2).toFixed(places);
-  var range = (scale5, from, to, colour, thick2 = false) => ({ from: angle(scale5, from), to: angle(scale5, to), colour, thick: thick2 });
-  var mark = (scale5, value3, colour, through = false) => ({ at: angle(scale5, value3), colour, through });
+  var range = (scale5, from, to, colour2, thick2 = false) => ({ from: angle(scale5, from), to: angle(scale5, to), colour: colour2, thick: thick2 });
+  var mark = (scale5, value3, colour2, through = false) => ({ at: angle(scale5, value3), colour: colour2, through });
   function torque({ tq }, held2, name, seconds, target, flash = false) {
     const over = held2.time(name + "tq", tq > 100.4, seconds), red = tq > 103 || over >= 5;
     const marks2 = [mark(TORQUE, 0, "white", true)];
@@ -2012,21 +2023,21 @@
   var share = (value3, { low, high: high2 }) => clamp((value3 - low) / (high2 - low), 0, 1);
   function oilHeat({ oilHeat: value3 }, held2, name, seconds) {
     const { cold, warm, hot: hot2 } = OIL_HEAT, long2 = held2.time(name + "oil", value3 > warm, seconds) > 20 * 60;
-    const colour = value3 > hot2 || long2 ? "red" : value3 < cold || value3 > warm ? "amber" : "white";
+    const colour2 = value3 > hot2 || long2 ? "red" : value3 < cold || value3 > warm ? "amber" : "white";
     const { low, high: high2 } = OIL_HEAT, ranges = [[low, cold], [cold, warm], [warm, hot2], [hot2, high2]];
     const [from, to] = ranges[value3 < cold ? 0 : value3 <= warm ? 1 : value3 <= hot2 ? 2 : 3];
-    return { at: share(value3, OIL_HEAT), colour, band: colour === "white" ? void 0 : { from, to, colour } };
+    return { at: share(value3, OIL_HEAT), colour: colour2, band: colour2 === "white" ? void 0 : { from, to, colour: colour2 } };
   }
   function oilPress({ oilPress: value3, nh }, held2, name, seconds) {
     const { least, good: good2, much } = OIL_PRESS;
     const { low, high: high2 } = OIL_PRESS, fast = nh > 75, bad = value3 <= least;
     const off = held2.time(name + "press", value3 > much || fast && value3 < good2, seconds) > 20;
     const [from, to] = bad ? [low, least] : value3 < good2 ? [least, good2] : [much, high2];
-    const colour = bad && !fast ? "red" : off ? "amber" : void 0;
+    const colour2 = bad && !fast ? "red" : off ? "amber" : void 0;
     return {
       at: share(value3, OIL_PRESS),
       colour: bad ? "red" : off ? "amber" : "white",
-      band: colour && { from, to, colour }
+      band: colour2 && { from, to, colour: colour2 }
     };
   }
   function silent2(made2) {
@@ -2082,7 +2093,7 @@
   var flap = (plane) => Math.max(plane.flapLeft, plane.flapRight);
   var FEED_HEAT = { low: 3, high: 58 };
   var beyond2 = (value3, { low, high: high2 }) => value3 < low || value3 > high2;
-  var limiter = ({ limiter: { text: text2, colour } }, words2) => colour === "amber" && text2 === words2;
+  var limiter = ({ limiter: { text: text2, colour: colour2 } }, words3) => colour2 === "amber" && text2 === words3;
   var either = (test2) => (_plane, one, other) => test2(one) || test2(other);
   var CAUTIONS = [
     // engines and propellers
@@ -2292,13 +2303,13 @@
         seen2.sides = sides3;
         if (!sides3 || acknowledged || entry.level === "cyan" && now - seen2.born > FLASHES) seen2.new = false;
       });
-      const known = this.list(), amber = known.some((one) => one.entry.level === "amber"), apart3 = amber && plane.deaf;
+      const known = this.list(), amber2 = known.some((one) => one.entry.level === "amber"), apart3 = amber2 && plane.deaf;
       const shown4 = apart3 ? known.filter((one) => one.entry.level !== "amber") : known;
       const locked = shown4.some((one) => one.seen.new && one.entry.level === "amber");
       this.from = news || locked ? 0 : clamp(this.from + clicks, 0, Math.max(0, shown4.length + 1 - ROWS));
       return {
         fresh,
-        amber,
+        amber: amber2,
         window: this.window(shown4),
         answered: answered && wording(answered.entry, answered.seen.sides),
         apart: apart3,
@@ -2328,17 +2339,17 @@
   var MIDDLE = 238;
   function gauge(pen, x, y, seen2) {
     var _a;
-    for (const { from, to, colour, thick: thick2 } of seen2.ranges) {
-      pen.arc(x, y, RADIUS, from, to, { colour });
-      if (thick2) pen.arc(x, y, RADIUS - 5, from, to, { colour, width: 5 });
+    for (const { from, to, colour: colour2, thick: thick2 } of seen2.ranges) {
+      pen.arc(x, y, RADIUS, from, to, { colour: colour2 });
+      if (thick2) pen.arc(x, y, RADIUS - 5, from, to, { colour: colour2, width: 5 });
     }
-    for (const { at, colour, through } of seen2.marks) {
-      pen.line([polar(x, y, at, RADIUS - (through ? 8 : 0)), polar(x, y, at, RADIUS + 8)], { colour });
+    for (const { at, colour: colour2, through } of seen2.marks) {
+      pen.line([polar(x, y, at, RADIUS - (through ? 8 : 0)), polar(x, y, at, RADIUS + 8)], { colour: colour2 });
     }
-    for (const { at, colour, filled: filled2 } of (_a = seen2.syncs) != null ? _a : []) {
+    for (const { at, colour: colour2, filled: filled2 } of (_a = seen2.syncs) != null ? _a : []) {
       pen.shape(
         [polar(x, y, at, RADIUS - 3), polar(x, y, at - 6, RADIUS - 15), polar(x, y, at + 6, RADIUS - 15)],
-        { colour, width: 2, fill: filled2 ? colour : void 0 }
+        { colour: colour2, width: 2, fill: filled2 ? colour2 : void 0 }
       );
     }
     if (seen2.bug !== void 0) {
@@ -2354,30 +2365,30 @@
     pen.box(x - 80, y - RADIUS - 14, 75, 27, { colour: "cyan", fill: "black", width: 2.5 });
     pen.text(seen2.figure, x - 11, y - RADIUS - 0.5, { size: 17, align: "right", colour: seen2.colour });
   }
-  function framed(pen, words2, x, y, wide, colour, full = false) {
-    pen.box(x - wide / 2, y - 13, wide, 26, { colour, width: 2.5, fill: full ? colour : "black" });
-    pen.text(words2, x, y, { size: 16, colour: full ? "black" : colour });
+  function framed(pen, words3, x, y, wide, colour2, full = false) {
+    pen.box(x - wide / 2, y - 13, wide, 26, { colour: colour2, width: 2.5, fill: full ? colour2 : "black" });
+    pen.text(words3, x, y, { size: 16, colour: full ? "black" : colour2 });
   }
-  var under = (pen, x, y, colour) => pen.shape([[x, y + 4], [x - 8, y + 17], [x + 8, y + 17]], { colour, fill: colour, width: 1 });
+  var under = (pen, x, y, colour2) => pen.shape([[x, y + 4], [x - 8, y + 17], [x + 8, y + 17]], { colour: colour2, fill: colour2, width: 1 });
   var LONG2 = 132;
   var along = (x, value3, { low, high: high2 }) => x + (value3 - low) / (high2 - low) * LONG2;
-  var thick = (pen, x, y, ends, { from, to, colour }) => pen.box(along(x, from, ends), y - 9, along(x, to, ends) - along(x, from, ends), 9, { colour, fill: colour });
-  function oilHeat2(pen, x, y, { at, colour, band: band3 }) {
-    const { cold, warm, hot: hot2 } = OIL_HEAT, place = (value3) => along(x, value3, OIL_HEAT);
-    pen.line([[x, y - 11], [x, y], [place(cold), y]], { colour: "amber" });
-    pen.line([[place(warm), y], [place(hot2), y]], { colour: "amber" });
-    pen.line([[place(hot2), y], [x + LONG2, y], [x + LONG2, y - 11]], { colour: "red" });
-    pen.box(place(cold), y - 10, place(warm) - place(cold), 10);
+  var thick = (pen, x, y, ends, { from, to, colour: colour2 }) => pen.box(along(x, from, ends), y - 9, along(x, to, ends) - along(x, from, ends), 9, { colour: colour2, fill: colour2 });
+  function oilHeat2(pen, x, y, { at, colour: colour2, band: band3 }) {
+    const { cold, warm, hot: hot2 } = OIL_HEAT, place2 = (value3) => along(x, value3, OIL_HEAT);
+    pen.line([[x, y - 11], [x, y], [place2(cold), y]], { colour: "amber" });
+    pen.line([[place2(warm), y], [place2(hot2), y]], { colour: "amber" });
+    pen.line([[place2(hot2), y], [x + LONG2, y], [x + LONG2, y - 11]], { colour: "red" });
+    pen.box(place2(cold), y - 10, place2(warm) - place2(cold), 10);
     if (band3) thick(pen, x, y, OIL_HEAT, band3);
-    if (at !== void 0) under(pen, x + at * LONG2, y, colour);
+    if (at !== void 0) under(pen, x + at * LONG2, y, colour2);
   }
-  function oilPress2(pen, x, y, { at, colour, band: band3 }) {
-    const { least, good: good2, much } = OIL_PRESS, place = (value3) => along(x, value3, OIL_PRESS);
-    pen.line([[x, y], [place(least), y]], { colour: "red" });
-    pen.line([[place(least), y], [x + LONG2, y], [x + LONG2, y - 11]]);
-    pen.box(place(good2), y - 10, place(much) - place(good2), 10);
+  function oilPress2(pen, x, y, { at, colour: colour2, band: band3 }) {
+    const { least, good: good2, much } = OIL_PRESS, place2 = (value3) => along(x, value3, OIL_PRESS);
+    pen.line([[x, y], [place2(least), y]], { colour: "red" });
+    pen.line([[place2(least), y], [x + LONG2, y], [x + LONG2, y - 11]]);
+    pen.box(place2(good2), y - 10, place2(much) - place2(good2), 10);
     if (band3) thick(pen, x, y, OIL_PRESS, band3);
-    if (at !== void 0) under(pen, x + at * LONG2, y, colour);
+    if (at !== void 0) under(pen, x + at * LONG2, y, colour2);
   }
   function doubts(pen, x, inward, box3, { doubts: found2 }) {
     const ask2 = (at, y, size) => pen.text("?", at, y, { size, colour: "amber" });
@@ -2436,7 +2447,7 @@
   function flight(plane, heat3, takeoff2, takeoffFlaps, doubt = false) {
     if (!plane.acquired.includes(true)) return NOTHING2;
     const cabin3 = cabinOf(plane), rate = clamp(nearest(cabin3.rate, 50), -9950, 9950);
-    const told3 = (signal2, value3) => on(signal2) ? value3 : void 0;
+    const told4 = (signal2, value3) => on(signal2) ? value3 : void 0;
     const parted = on(plane.tabsApart);
     const [elevator, right3] = [parted ? plane.tab1 : tab(plane.elevatorTrim), plane.tab2].map((it) => clamp(it, PITCH.low, PITCH.high));
     const band3 = takeoff2 && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
@@ -2452,12 +2463,12 @@
         colour: "white"
       },
       trims: {
-        aileron: told3(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
-        rudder: told3(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
-        elevator: told3(plane.elevatorSignal1, elevator),
+        aileron: told4(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
+        rudder: told4(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
+        elevator: told4(plane.elevatorSignal1, elevator),
         band: band3,
         // the left tab's
-        right: parted ? told3(plane.elevatorSignal2, right3) : void 0,
+        right: parted ? told4(plane.elevatorSignal2, right3) : void 0,
         colour: parted ? "amber" : band3 && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white",
         doubt
       },
@@ -2473,8 +2484,8 @@
   var LEFT = 440;
   var RIGHT = 722;
   var FOOT = 770;
-  function cabin(pen, { altitude, climbs, rate, heat: heat3, colour }) {
-    const box3 = { colour: "cyan", width: 2.5 }, right3 = { size: 17, align: "right", colour };
+  function cabin(pen, { altitude, climbs, rate, heat: heat3, colour: colour2 }) {
+    const box3 = { colour: "cyan", width: 2.5 }, right3 = { size: 17, align: "right", colour: colour2 };
     pen.text("CABIN", 452, 441, { size: 17, align: "left" });
     pen.box(462, 456, 44, 26, box3);
     pen.text(heat3, 499, 469, right3);
@@ -2482,7 +2493,7 @@
     pen.box(570, 428, 92, 27, box3);
     pen.box(570, 455, 92, 27, box3);
     pen.text(altitude, 654, 441.5, right3);
-    if (colour === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
+    if (colour2 === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
     pen.text(rate, 654, 468.5, right3);
     pen.text("FT", 670, 441.5, { size: 17, align: "left" });
     pen.text("FPM", 670, 468.5, { size: 17, align: "left" });
@@ -2490,7 +2501,7 @@
   var ARC = { x: 530, y: 616, far: 86, near: 76, half: 60 };
   var FLAT = { half: 82, y: 634, high: 10 };
   var UP = { x: 652, wide: 11, top: 512, foot: 660 };
-  function trims(pen, { aileron, rudder, elevator, band: band3, colour, doubt, right: right3 }) {
+  function trims(pen, { aileron, rudder, elevator, band: band3, colour: colour2, doubt, right: right3 }) {
     const thin = { width: 2.5 }, { x, y, far: far2, near, half: half2 } = ARC;
     const spoke = (at, more) => pen.line([polar(x, y, at, near - more), polar(x, y, at, far2 + more)], thin);
     pen.arc(x, y, far2, -half2, half2, thin);
@@ -2525,12 +2536,12 @@
     for (const end of [UP.top, UP.foot]) pen.line([[UP.x - 5, end], [UP.x + UP.wide + 5, end]], thin);
     if (elevator !== void 0) {
       const here = height2(elevator);
-      pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour, colour, width: 1 });
+      pen.shape([[UP.x - 3, here], [UP.x - 20, here - 9], [UP.x - 20, here + 9]], { fill: colour2, colour: colour2, width: 1 });
       if (doubt) pen.text("?", UP.x - 32, here, { size: 20, colour: "amber" });
     }
     if (right3 !== void 0) {
       const [at, here] = [UP.x + UP.wide, height2(right3)];
-      pen.shape([[at + 3, here], [at + 20, here - 9], [at + 20, here + 9]], { fill: colour, colour, width: 1 });
+      pen.shape([[at + 3, here], [at + 20, here - 9], [at + 20, here + 9]], { fill: colour2, colour: colour2, width: 1 });
     }
     pen.text("NU", 697, UP.top + 8, { size: 17 });
     pen.text("ND", 697, UP.foot - 8, { size: 17 });
@@ -2542,12 +2553,12 @@
     [0, 1].forEach((i) => {
       const angle2 = angles[i];
       const way2 = i ? 1 : -1, inner = CENTRE + way2 * 17, outer = CENTRE + way2 * 47, deep = ZERO + (angle2 != null ? angle2 : 0) * DEEP;
-      const place = [[inner, ZERO], [outer, ZERO], [outer, deep], [inner, deep]];
-      if (angle2 !== void 0 && angle2 > 0.3) pen.shape(place, { colour: colours[i], fill: colours[i], width: 1 });
+      const place2 = [[inner, ZERO], [outer, ZERO], [outer, deep], [inner, deep]];
+      if (angle2 !== void 0 && angle2 > 0.3) pen.shape(place2, { colour: colours[i], fill: colours[i], width: 1 });
       const box3 = CENTRE + way2 * 100;
       pen.box(box3 - 23, 737, 46, 26, { colour: "cyan", width: 2.5 });
-      const colour = colours[i] === "amber" ? "amber" : "white";
-      pen.text(angle2 === void 0 ? "--" : Math.round(angle2), box3 + 16, 750, { size: 17, align: "right", colour });
+      const colour2 = colours[i] === "amber" ? "amber" : "white";
+      pen.text(angle2 === void 0 ? "--" : Math.round(angle2), box3 + 16, 750, { size: 17, align: "right", colour: colour2 });
       pen.text("\xB0", box3 + 28, 750, { size: 17, align: "left" });
     });
     for (const mark2 of DETENTS.slice(1)) {
@@ -2572,9 +2583,9 @@
   // src/eicas/draw-words.ts
   function drawMessages(pen, { rows, above, below, crossed: empty }) {
     if (empty) crossed(pen, 446, 28, 270, 386, "amber");
-    rows.forEach(({ text: text2, colour }, i) => {
+    rows.forEach(({ text: text2, colour: colour2 }, i) => {
       if (text2 === "END") pen.text(text2, 581, 34 + i * 26, { size: 18 });
-      else if (text2) pen.text(text2, 451, 34 + i * 26, { size: 18, align: "left", colour });
+      else if (text2) pen.text(text2, 451, 34 + i * 26, { size: 18, align: "left", colour: colour2 });
     });
     const count2 = (sign, many, x) => many && pen.text(sign + String(many).padStart(2, "0") + sign, x, 401, { size: 18 });
     count2("\u2191", above, 530);
@@ -2584,10 +2595,10 @@
   var KNOB = 690;
   var ROW = 819;
   var NEXT = 844;
-  function drawMenu(pen, { title: title2, words: words2, knob, torque: torque2 }) {
+  function drawMenu(pen, { title: title2, words: words3, knob, torque: torque2 }) {
     const small = { size: 16.5, narrow: 0.92 };
     pen.text(title2, 360 - (torque2 ? 40 : 0), 790, { size: 17 });
-    for (const { key, words: name, value: value3, mark: mark2 } of words2) {
+    for (const { key, words: name, value: value3, mark: mark2 } of words3) {
       const x = KEYS3[key], high2 = value3 === void 0 && !name.includes("\n") ? 26 : 51, full = mark2 === "full";
       const frame = full ? { colour: "white", fill: "white" } : { colour: "cyan" };
       if (mark2) pen.box(x - 44, ROW - 13, 88, high2, __spreadProps(__spreadValues({}, frame), { width: 2.5 }));
@@ -2621,13 +2632,13 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   ];
   var STEP = 5;
   var PACKS = 1.04;
-  function between2(values, place) {
-    const i = Math.min(Math.max(Math.floor(place), 0), values.length - 2);
-    return values[i] + (values[i + 1] - values[i]) * (place - i);
+  function between2(values, place2) {
+    const i = Math.min(Math.max(Math.floor(place2), 0), values.length - 2);
+    return values[i] + (values[i + 1] - values[i]) * (place2 - i);
   }
   function takeOffTorque(feet, celsius, packs = true) {
-    const place = Math.min(Math.max(feet, 0), ROWS2[ROWS2.length - 1][0]) / (ROWS2[1][0] - ROWS2[0][0]);
-    const all2 = between2(ROWS2.map(([, first, torques]) => between2(torques, (celsius - first) / STEP)), place);
+    const place2 = Math.min(Math.max(feet, 0), ROWS2[ROWS2.length - 1][0]) / (ROWS2[1][0] - ROWS2[0][0]);
+    const all2 = between2(ROWS2.map(([, first, torques]) => between2(torques, (celsius - first) / STEP)), place2);
     return Math.min(all2 * (packs ? 1 : PACKS), 100);
   }
 
@@ -2836,13 +2847,13 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     look(sensed3) {
       var _a, _b, _c;
       const { page, refs } = this, knob = this.set ? "SET" : "MSG";
-      const chosen2 = (key, words3, yes) => ({ key, words: words3, mark: yes ? "box" : void 0 });
+      const chosen2 = (key, words4, yes) => ({ key, words: words4, mark: yes ? "box" : void 0 });
       if (page === "MAIN") {
-        const words3 = [{ key: 2, words: "REF\nDATA" }, { key: 3, words: "COPY" }, { key: 4, words: "AHRS" }];
-        return { title: page, knob, words: words3 };
+        const words4 = [{ key: 2, words: "REF\nDATA" }, { key: 3, words: "COPY" }, { key: 4, words: "AHRS" }];
+        return { title: page, knob, words: words4 };
       }
       if (page === "REF DATA") {
-        return { title: page, knob, words: RATED.map(({ words: words3, rating: rating2 }, i) => ({ key: i + 1, words: words3, mark: rating2 === refs.rating ? "full" : void 0 })) };
+        return { title: page, knob, words: RATED.map(({ words: words4, rating: rating2 }, i) => ({ key: i + 1, words: words4, mark: rating2 === refs.rating ? "full" : void 0 })) };
       }
       if (page === "COPY") {
         const { copied } = this;
@@ -2858,16 +2869,16 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
           chosen2(5, "DG\nSET", two2)
         ] };
       }
-      const words2 = ((_a = VALUES[page]) != null ? _a : []).map((row2, i) => row2 ? {
+      const words3 = ((_a = VALUES[page]) != null ? _a : []).map((row2, i) => row2 ? {
         key: i + 1,
         words: row2[1],
         value: this.value(row2[0], sensed3),
         mark: this.boxed.has(row2[0]) ? "box" : void 0
       } : { key: i + 1, words: "" });
-      if (page === "T/O") words2.push({ key: 5, words: "T/O\nTQ" });
-      if (!TORQUED.includes(page) || !refs.rating) return { title: page, knob, words: words2 };
+      if (page === "T/O") words3.push({ key: 5, words: "T/O\nTQ" });
+      if (!TORQUED.includes(page) || !refs.rating) return { title: page, knob, words: words3 };
       const auto = (_c = (_b = refs.computed(refs.rating)) == null ? void 0 : _b.toFixed(1)) != null ? _c : "---";
-      return { title: page, knob, words: words2, torque: {
+      return { title: page, knob, words: words3, torque: {
         left: auto,
         right: auto,
         byHand: Boolean(refs.byHand[refs.rating]),
@@ -3191,19 +3202,19 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         const clicks = menus.step(heard ? pressed : [], heard ? turned2 : 0, now.outside, seconds);
         const answered = memory.answer.pressed(now.acknowledged);
         const { fresh, amber: waiting, window: messages, answered: message, second: second2, apart: apart3 } = plane.warned && plane.drawn ? memory.alerts.step(plane, answered, clicks, seconds, now.uninhibited > 0.5) : { fresh: false, amber: false, window: CROSSED, answered: void 0, second: packed([]), apart: false };
-        const { window, caution } = tested(messages, [now.test1, now.test2]), amber = waiting || caution;
+        const { window, caution } = tested(messages, [now.test1, now.test2]), amber2 = waiting || caution;
         const send = [];
         if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);
-        if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
-        memory.lit = amber;
+        if (fresh || amber2 !== memory.lit) send.push([CAUTION, "bool", amber2 ? 1 : 0]);
+        memory.lit = amber2;
         const call = memory.calls.step(plane, message);
         if (call) send.push([CALL, "number", call]);
-        const told3 = [
+        const told4 = [
           ...menus.refs.told(),
           ["L:DO328_FWC_APART", Number(apart3)],
           ...second2.map((value3, i) => [`L:DO328_FWC2_${i + 1}`, value3])
         ];
-        for (const [name, value3] of told3) {
+        for (const [name, value3] of told4) {
           if (memory.told[name] !== value3) send.push([name, "number", value3]);
           memory.told[name] = value3;
         }
@@ -3334,12 +3345,12 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         return [`L:DO328_${one}_SET_${this.side === 2 ? "R" : "L"}`, "number", feet[one]];
       });
     }
-    setMinimum(clicks, preset2, seconds) {
+    setMinimum(clicks, preset3, seconds) {
       var _a;
       const { low, high: high2, preset: usual } = MINIMA[this.minimum];
       this.sinceSet += seconds;
-      if (!clicks && !preset2) return;
-      this.set[this.minimum] = preset2 ? usual : clamp(((_a = this.set[this.minimum]) != null ? _a : 0) + clicks * STEP2, low, high2);
+      if (!clicks && !preset3) return;
+      this.set[this.minimum] = preset3 ? usual : clamp(((_a = this.set[this.minimum]) != null ? _a : 0) + clicks * STEP2, low, high2);
       this.sinceSet = 0;
     }
     /** The captain's V/L and FMS keys switch the simulator's own GPS DRIVES NAV1 and tell nothing else: so there is no
@@ -3363,31 +3374,31 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var shape = (places, how = {}) => ({ kind: "shape", places, how: __spreadValues({ width: 2.5 }, how) });
   var ring = (x, y, radius2, how = {}) => ({ kind: "ring", x, y, radius: radius2, how: __spreadValues({ width: 2.5 }, how) });
   var box = (x, y, wide, high2, how = {}) => shape([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], how);
-  function value2(text2, x, y, wide, unit2 = "", colour = "white", before = false) {
+  function value2(text2, x, y, wide, unit2 = "", colour2 = "white", before = false) {
     const half2 = wide / 2;
     return [
       box(x - half2, y - HIGH3 / 2, wide, HIGH3, { colour: "cyan", width: 2, fill: "black" }),
-      words(text2, x + half2 - 7, y, { align: "right", colour, size: 17 }),
+      words(text2, x + half2 - 7, y, { align: "right", colour: colour2, size: 17 }),
       unit2 !== "" && words(unit2, before ? x - half2 - 6 : x + half2 + 6, y, { align: before ? "right" : "left" })
     ];
   }
-  function note(text2, x, y, colour, wide = 0) {
+  function note(text2, x, y, colour2, wide = 0) {
     const long2 = Math.max(wide, Pen.long(text2, SMALL, 0.95) + 16);
-    return [box(x - long2 / 2, y - 12, long2, 24, { colour, width: 2, fill: "black" }), words(text2, x, y, { colour })];
+    return [box(x - long2 / 2, y - 12, long2, 24, { colour: colour2, width: 2, fill: "black" }), words(text2, x, y, { colour: colour2 })];
   }
-  function notes(x, y, wide, told3) {
-    return told3.filter(([holds]) => holds).map(([, text2, colour], i) => note(text2, x, y + i * 26, colour, wide));
+  function notes(x, y, wide, told4) {
+    return told4.filter(([holds]) => holds).map(([, text2, colour2], i) => note(text2, x, y + i * 26, colour2, wide));
   }
-  function valve(x, y, open3, pipe, colour, radius2 = 20) {
+  function valve(x, y, open3, pipe, colour2, radius2 = 20) {
     const upright = open3 === (pipe === "up"), end = radius2 - 1;
     return [
-      ring(x, y, radius2, { colour, fill: "black" }),
-      line(upright ? [[x, y - end], [x, y + end]] : [[x - end, y], [x + end, y]], { colour, width: 3 })
+      ring(x, y, radius2, { colour: colour2, fill: "black" }),
+      line(upright ? [[x, y - end], [x, y + end]] : [[x - end, y], [x + end, y]], { colour: colour2, width: 3 })
     ];
   }
-  function tip(x, y, way2, colour = "white", long2 = 14) {
+  function tip(x, y, way2, colour2 = "white", long2 = 14) {
     const half2 = long2 * 0.55;
-    return shape(way2 === 90 ? [[x, y], [x - long2, y - half2], [x - long2, y + half2]] : way2 === 270 ? [[x, y], [x + long2, y - half2], [x + long2, y + half2]] : way2 === 0 ? [[x, y], [x - half2, y + long2], [x + half2, y + long2]] : [[x, y], [x - half2, y - long2], [x + half2, y - long2]], { colour, fill: colour, width: 1 });
+    return shape(way2 === 90 ? [[x, y], [x - long2, y - half2], [x - long2, y + half2]] : way2 === 270 ? [[x, y], [x + long2, y - half2], [x + long2, y + half2]] : way2 === 0 ? [[x, y], [x - half2, y + long2], [x + half2, y + long2]] : [[x, y], [x - half2, y - long2], [x + half2, y - long2]], { colour: colour2, fill: colour2, width: 1 });
   }
   function band(value3, limits2, last) {
     var _a, _b;
@@ -3507,10 +3518,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       NAMES.map((name, row2) => [
         words(name + ":", 140, TOP + 78 + row2 * ROW2, { align: "left" }),
         sides3.map((side2, i) => {
-          const { top: top4, long: long2 } = side2[name], y = TOP + 78 + row2 * ROW2, colour = long2 ? "red" : "white";
+          const { top: top4, long: long2 } = side2[name], y = TOP + 78 + row2 * ROW2, colour2 = long2 ? "red" : "white";
           return [
-            words(top4.toFixed(places(name)), COLUMNS[i * 2] + 20, y, { align: "right", colour }),
-            words(`${Math.floor(long2 / 60)}:${two(long2 % 60)}`, COLUMNS[i * 2 + 1] + 20, y, { align: "right", colour })
+            words(top4.toFixed(places(name)), COLUMNS[i * 2] + 20, y, { align: "right", colour: colour2 }),
+            words(`${Math.floor(long2 / 60)}:${two(long2 % 60)}`, COLUMNS[i * 2 + 1] + 20, y, { align: "right", colour: colour2 })
           ];
         })
       ]),
@@ -3645,6 +3656,184 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     }
   };
 
+  // src/kit/weather.ts
+  var RADAR = { off: 0, warming: 1, forced: 2, ready: 3, failed: 4 };
+  var MODES = ["STBY", "TEST", "WX", "GMAP"];
+  var RAIN = [["00000000", 1], ["22e03aff", 4], ["fff04aff", 12], ["ff2a1eff", 50], ["f03cf0ff", 50]];
+  var GROUND2 = ["000000", "25d9f0", "fff04a", "f03cf0"];
+  var STEP4 = 2500;
+  var GAIN = 4;
+  var SHARP = 1024;
+  var AGAIN = 1;
+  var METRES = 1852;
+  var colour = (hex) => hex.match(/../g).reduce((sum, part, i) => sum + parseInt(part, 16) * 256 ** i, 0);
+  var rates = (gain) => RAIN.map(([, most]) => most * GAIN ** ((50 - (gain != null ? gain : 50)) / 50));
+  var place = (lat, lon) => typeof LatLong === "undefined" ? { __Type: "LatLong", lat, long: lon } : new LatLong(lat, lon);
+  var Scope = class {
+    constructor(name, listen2, call) {
+      this.asked = false;
+      this.told = "";
+      this.at = 0;
+      this.name = name;
+      this.listen = listen2;
+      this.call = call;
+    }
+    /** Shows the beam in the image, which `make` gives once, or hides it. The screen's size is in its drawing units. */
+    show(beam, make, wide, high2, now) {
+      var _a;
+      if (!beam && !this.image) return;
+      const { style } = (_a = this.image) != null ? _a : this.image = make();
+      if (!beam) {
+        if (this.told) this.tell("SHOW_MAP", false);
+        this.told = "";
+        style.display = "none";
+        return;
+      }
+      if (!this.asked) this.bind();
+      const { x, y, radius: radius2, ground: ground4, heading: heading2 } = beam, share2 = (part, all2) => `${part / all2 * 100}%`;
+      Object.assign(style, {
+        display: "",
+        position: "absolute",
+        left: share2(x - radius2, wide),
+        top: share2(y - radius2, high2),
+        width: share2(radius2 * 2, wide),
+        height: share2(radius2 * 2, high2),
+        // the rain comes with the nose up, the ground with north up
+        transform: ground4 ? `rotate(${-heading2}deg)` : ""
+      });
+      if (this.map === void 0) return;
+      this.choose(beam);
+      if (Math.abs(now - this.at) < AGAIN) return;
+      this.at = now;
+      this.tell("SET_MAP_PARAMS", place(beam.lat, beam.lon), beam.miles * METRES);
+    }
+    tell(name, ...given) {
+      this.call(name, this.map, ...given);
+    }
+    /** The simulator answers with the number of the map, and from then on with the address of each picture. */
+    bind() {
+      this.asked = true;
+      this.listen().then((from) => {
+        var _a;
+        from.on("MapBinded", (one, map2) => {
+          if ((one == null ? void 0 : one.friendlyName) !== this.name || this.map !== void 0) return;
+          this.map = map2;
+          this.tell("SET_MAP_RESOLUTION", SHARP, SHARP);
+          this.tell("SET_MAP_CLEAR_COLOR", 0);
+        });
+        from.on("MapUpdated", (map2, address) => {
+          if (map2 === this.map && this.image && this.image.src !== address) this.image.src = address;
+        });
+        (_a = from.trigger) == null ? void 0 : _a.call(from, "JS_BIND_BINGMAP", this.name, 0);
+      }).catch((wrong2) => {
+        this.asked = false;
+        console.warn("DO328 radar: " + wrong2);
+      });
+    }
+    /** What is to be seen, told when it changes. */
+    choose({ ground: ground4, gain, open: open3, miles }) {
+      const wanted = [ground4, gain, open3, miles].join();
+      if (wanted === this.told) return;
+      this.told = wanted;
+      this.at = -AGAIN;
+      this.tell("SHOW_MAP", true);
+      this.tell("SET_MAP_HEIGHT_COLORS", ground4 ? GROUND2.map(colour) : [0, 0]);
+      this.tell("SET_MAP_ALTITUDE_RANGE", -STEP4, STEP4 * (GROUND2.length - 1));
+      this.tell("SET_MAP_WEATHER_RADAR_COLORS", RAIN.map(([hex]) => colour(hex)), rates(gain));
+      this.tell("SHOW_MAP_WEATHER", ground4 ? LOOKS.off : LOOKS.ahead, open3 * Math.PI / 90);
+    }
+  };
+  var LOOKS = { off: 0, ahead: 2 };
+
+  // src/mfd/layout.ts
+  var LEFT2 = 32;
+  var RIGHT2 = 698;
+  var MIDDLE2 = 365;
+  var LINE = 592;
+  var FOOT2 = 776;
+  var WALLS = [160, 562];
+  var ARC2 = { x: MIDDLE2, y: 428, half: 159, full: 318, open: 60 };
+  var PLAN2 = { x: MIDDLE2, y: 322, radius: 170 };
+  var ROSE = { x: MIDDLE2, y: 318, radius: 218 };
+  var PROFILE = { x: 206, y: (LINE + FOOT2) / 2, reach: 2e4 };
+
+  // src/mfd/radar.ts
+  var TOLD = {
+    MODE: (chosen2) => MODES.indexOf(chosen2.mode),
+    RANGE: (chosen2) => RANGES[chosen2.range],
+    GAIN: (chosen2) => chosen2.fixed ? -1 : chosen2.gain,
+    SECTOR: (chosen2) => Number(chosen2.sector),
+    TARGET: (chosen2) => Number(chosen2.target),
+    REACT: (chosen2) => Number(chosen2.react)
+  };
+  var told3 = (side2) => {
+    const one = (name) => [`L:DO328_WXR_${name}_${side2}`, "number"];
+    return {
+      wxrState: ["L:DO328_WXR_STATE", "number"],
+      wxrMode: one("MODE"),
+      wxrRange: one("RANGE"),
+      wxrGain: one("GAIN"),
+      wxrSector: one("SECTOR"),
+      wxrTarget: one("TARGET"),
+      wxrReact: one("REACT")
+    };
+  };
+  var Teller = class {
+    constructor(side2) {
+      this.last = {};
+      this.side = side2;
+    }
+    orders(chosen2) {
+      return Object.keys(TOLD).filter((name) => this.last[name] !== TOLD[name](chosen2)).map((name) => [`L:DO328_WXR_${name}_${this.side}`, "number", this.last[name] = TOLD[name](chosen2)]);
+    }
+  };
+  var SECTOR = { wide: 60, narrow: 30 };
+  var cyan = (text2) => ({ text: text2, colour: "cyan" });
+  var amber = (text2) => ({ text: text2, colour: "amber" });
+  function mode({ wxrState, ground: ground4 }, { mode: mode3 }, lit2) {
+    const blinking = (text2) => amber(lit2 ? text2 : "");
+    switch (wxrState) {
+      case RADAR.failed:
+        return amber("FAIL");
+      case RADAR.forced:
+        return { text: "FSTBY", colour: mode3 === "STBY" ? "cyan" : "amber" };
+      case RADAR.warming:
+        return mode3 === "STBY" ? cyan("STBY") : blinking("WAIT");
+      case RADAR.ready:
+        return mode3 !== "STBY" && on2(ground4) ? blinking(mode3) : cyan(mode3);
+      default:
+        return amber("WX");
+    }
+  }
+  function words2(now, chosen2, lit2) {
+    if (!chosen2.radar) return [];
+    const { tilt, fixed, gain, target, sector, react } = chosen2, said = [mode(now, chosen2, lit2)];
+    said.push(cyan(`T ${Math.abs(tilt).toFixed(1)}${tilt < 0 ? "\u2193" : "\u2191"}`));
+    if (target && chosen2.mode === "WX") said.push(cyan("TGT"));
+    else if (!fixed) said.push(amber(`G ${gain}%`));
+    const more = [react ? "RCT" : "", sector ? "SECT" : ""].filter(Boolean);
+    if (chosen2.mode !== "STBY" && more.length) said.push(cyan(more.join(" ")));
+    return said;
+  }
+  function picture(now, chosen2) {
+    const { radar, format, mode: mode3, sector, react, target, fixed, gain } = chosen2;
+    if (!radar || format !== "arc" || now.wxrState !== RADAR.ready || mode3 === "STBY") return {};
+    const open3 = sector ? SECTOR.narrow : SECTOR.wide;
+    if (mode3 === "TEST") return { tested: { react, target, open: open3 } };
+    return { under: {
+      ground: mode3 === "GMAP",
+      x: ARC2.x,
+      y: ARC2.y,
+      radius: ARC2.full,
+      miles: RANGES[chosen2.range],
+      open: open3,
+      gain: fixed ? void 0 : gain,
+      lat: now.lat,
+      lon: now.lon,
+      heading: now.trueHeading
+    } };
+  }
+
   // src/kit/dme.ts
   var each2 = (n) => ({
     [`hold${n}`]: [`L:DO328_DME_HOLD_${n}`, "number"],
@@ -3764,7 +3953,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     failHeading: ["PARTIAL PANEL HEADING", "enum"],
     failNav: ["PARTIAL PANEL NAV", "enum"]
   });
-  var PLAN2 = {
+  var PLAN3 = {
     route: ["GET_FLIGHTPLAN", "route"],
     wpIndex: ["GPS FLIGHT PLAN WP INDEX", "number"],
     handed: [CURSOR.count, "number"],
@@ -3890,15 +4079,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"]
   });
   function sources(side2) {
-    const mfd2 = side2 === 2 ? "MFD2" : "MFD1", place = side2 === 2 ? "R" : "L";
-    return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, REDS), {
+    const mfd2 = side2 === 2 ? "MFD2" : "MFD1", place2 = side2 === 2 ? "R" : "L";
+    return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, REDS), {
       call: [CALL, "number"],
       // what the engine display tells: eicas/calls.ts, alerts.ts
       second1: ["L:DO328_FWC2_1", "number"],
       second2: ["L:DO328_FWC2_2", "number"],
       second3: ["L:DO328_FWC2_3", "number"],
       uninhibited: ["L:DO328_INHIBIT_CANCEL", "number"]
-    }), FLIGHT), PLAN2), RADIOS), ENGINES2), POWER), SURFACES), PRESSURE), AIR), {
+    }), told3(side2)), FLIGHT), PLAN3), RADIOS), ENGINES2), POWER), SURFACES), PRESSURE), AIR), {
       key0: [`L:DO328_${mfd2}_KEY_0`, "number"],
       key1: [`L:DO328_${mfd2}_KEY_1`, "number"],
       key2: [`L:DO328_${mfd2}_KEY_2`, "number"],
@@ -3912,12 +4101,12 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       trafficView: [`L:DO328_TCAS_VIEW_${side2 === 2 ? 2 : 1}`, "number"],
       trafficLevels: [`L:DO328_TCAS_ABSOLUTE_${side2 === 2 ? 2 : 1}`, "number"],
       knob: [`L:DO328_${mfd2}_KNOB`, "number"],
-      alert: [`L:DO328_TCAS_ALERT_${place}`, "number"],
-      bearing1: [`L:DO328_BRG_1_${place}`, "number"],
-      bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+      alert: [`L:DO328_TCAS_ALERT_${place2}`, "number"],
+      bearing1: [`L:DO328_BRG_1_${place2}`, "number"],
+      bearing2: [`L:DO328_BRG_2_${place2}`, "number"],
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
-      selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
+      selHeading: guided(`HDG_BUG_${place2}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
       // ours, sent by the DISPLAY menu for the primary flight display
       cross: ["L:DO328_FD_CROSS", "number"],
       directorOff: ["L:DO328_FD_OFF", "number"]
@@ -3967,7 +4156,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     var _a, _b, _c;
     const found2 = [];
     for (const one of Array.isArray(plan2 == null ? void 0 : plan2.waypoints) ? plan2.waypoints : []) {
-      const place = (_a = one == null ? void 0 : one.lla) != null ? _a : one, lat = number(place == null ? void 0 : place.lat), lon = number((_b = place == null ? void 0 : place.long) != null ? _b : place == null ? void 0 : place.lon);
+      const place2 = (_a = one == null ? void 0 : one.lla) != null ? _a : one, lat = number(place2 == null ? void 0 : place2.lat), lon = number((_b = place2 == null ? void 0 : place2.long) != null ? _b : place2 == null ? void 0 : place2.lon);
       const ident = String((one == null ? void 0 : one.ident) || String((_c = one == null ? void 0 : one.icao) != null ? _c : "").slice(7).trim());
       if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon)) found2.push({ ident, lat, lon });
     }
@@ -4020,18 +4209,6 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     }
   };
 
-  // src/mfd/layout.ts
-  var LEFT2 = 32;
-  var RIGHT2 = 698;
-  var MIDDLE2 = 365;
-  var LINE = 592;
-  var FOOT2 = 776;
-  var WALLS = [160, 562];
-  var ARC2 = { x: MIDDLE2, y: 428, half: 159, full: 318, open: 60 };
-  var PLAN3 = { x: MIDDLE2, y: 322, radius: 170 };
-  var ROSE = { x: MIDDLE2, y: 318, radius: 218 };
-  var PROFILE = { x: 206, y: (LINE + FOOT2) / 2, reach: 2e4 };
-
   // src/mfd/others.ts
   var OTHER = 1;
   var NEAR = 2;
@@ -4080,9 +4257,9 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       if (!inside(x, y)) {
         const [far2, high2] = [x - chart2.x, y - chart2.y], long2 = Math.hypot(far2, high2);
         let out = Math.min(long2, ARC2.full - 1);
-        const place = () => [chart2.x + far2 / long2 * out, chart2.y + high2 / long2 * out];
-        while (out > 0 && !inside(...place())) out -= 1;
-        [x, y] = place();
+        const place2 = () => [chart2.x + far2 / long2 * out, chart2.y + high2 / long2 * out];
+        while (out > 0 && !inside(...place2())) out -= 1;
+        [x, y] = place2();
       }
       return { x, y, seen: one.seen, way: one.way, tag: tagged(one.above, pressure2), over: one.above >= 0 };
     }).filter((one) => !!one).sort((a, b) => a.seen - b.seen);
@@ -4091,20 +4268,20 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   function drawOthers(pen, all2) {
     var _a;
     for (const { x, y, seen: seen2, tag, over, way: way2 } of all2) {
-      const colour = (_a = COLOURS2[seen2]) != null ? _a : "cyan", full = { colour, fill: colour, width: 2 };
+      const colour2 = (_a = COLOURS2[seen2]) != null ? _a : "cyan", full = { colour: colour2, fill: colour2, width: 2 };
       if (seen2 === THREAT) pen.box(x - SIZE, y - SIZE, 2 * SIZE, 2 * SIZE, full);
       else if (seen2 === ALERT) pen.arc(x, y, SIZE, 0, 360, full);
       else {
         pen.shape(
           [[x, y - SIZE], [x + SIZE, y], [x, y + SIZE], [x - SIZE, y]],
-          seen2 === NEAR ? full : { colour, fill: "black", width: 2 }
+          seen2 === NEAR ? full : { colour: colour2, fill: "black", width: 2 }
         );
       }
-      pen.text(tag, clamp(x, ARC2.x - 250, ARC2.x + 250), y + (over ? -21 : 22), { colour, size: 17 });
+      pen.text(tag, clamp(x, ARC2.x - 250, ARC2.x + 250), y + (over ? -21 : 22), { colour: colour2, size: 17 });
       if (!way2) continue;
       const at = x + SIZE + 9, tip2 = y - way2 * 10;
-      pen.line([[at, y + way2 * 10], [at, tip2]], { colour, width: 2 });
-      pen.line([[at - 5, tip2 + way2 * 7], [at, tip2], [at + 5, tip2 + way2 * 7]], { colour, width: 2 });
+      pen.line([[at, y + way2 * 10], [at, tip2]], { colour: colour2, width: 2 });
+      pen.line([[at - 5, tip2 + way2 * 7], [at, tip2], [at + 5, tip2 + way2 * 7]], { colour: colour2, width: 2 });
     }
   }
 
@@ -4131,7 +4308,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   }
   function chart(now, chosen2, middle) {
     const range2 = RANGES[chosen2.range];
-    if (chosen2.format === "plan") return { middle, x: PLAN3.x, y: PLAN3.y, up: 0, scale: PLAN3.radius / range2 };
+    if (chosen2.format === "plan") return { middle, x: PLAN2.x, y: PLAN2.y, up: 0, scale: PLAN2.radius / range2 };
     const { x, y, radius: radius2 } = chosen2.format === "rose" ? ROSE : __spreadProps(__spreadValues({}, ARC2), { radius: ARC2.full });
     return { middle, x, y, up: now.trueHeading, scale: radius2 / range2 };
   }
@@ -4234,37 +4411,44 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var flip = (send, name, value3) => {
     send.push(["L:DO328_" + name, "number", on2(value3) ? 0 : 1]);
   };
-  var opens = (words2, menu) => ({ words: words2, press: (_now, chosen2) => {
+  var opens = (words3, menu) => ({ words: words3, press: (_now, chosen2) => {
     chosen2.menu = menu;
   } });
-  var toggle = (words2, key) => ({
-    words: words2,
+  var toggle = (words3, key) => ({
+    words: words3,
     press: (_now, chosen2) => {
       chosen2[key] = !chosen2[key];
     },
     mark: (chosen2) => chosen2[key] ? "*" : ""
   });
-  var system = (words2, page, more = {}) => __spreadValues({
-    words: words2,
+  var preset = (key) => __spreadProps(__spreadValues({}, key), {
+    press: (now, chosen2, send) => {
+      var _a;
+      (_a = key.press) == null ? void 0 : _a.call(key, now, chosen2, send);
+      chosen2.fixed = true;
+    }
+  });
+  var system = (words3, page, more = {}) => __spreadValues({
+    words: words3,
     page,
     press: (_now, chosen2) => {
       chosen2.page = page;
     },
     mark: (chosen2) => chosen2.page === page ? "*" : ""
   }, more);
-  var scroll = (words2, way2) => ({
-    words: words2,
+  var scroll = (words3, way2) => ({
+    words: words3,
     press(now, chosen2) {
       const last = Math.max(0, now.route.length - 1);
       chosen2.scroll = Math.max(0, Math.min(last, chosen2.scroll + way2));
       if (chosen2.format === "arc") chosen2.cursor = { to: chosen2.scroll, bearing: 0, distance: 0 };
     }
   });
-  var test = (words2, at, there2) => ({ words: words2, press: nothing, mark: (chosen2) => chosen2.held === at ? "*" : "", there: there2 });
-  var counter = (words2, which) => ({
+  var test = (words3, at, there2) => ({ words: words3, press: nothing, mark: (chosen2) => chosen2.held === at ? "*" : "", there: there2 });
+  var counter = (words3, which) => ({
     words: (now) => {
       var _a;
-      return words2 + "\n" + ((_a = left(now, which)) != null ? _a : "----");
+      return words3 + "\n" + ((_a = left(now, which)) != null ? _a : "----");
     },
     press: (_now, chosen2) => {
       chosen2.setting = chosen2.setting === which ? 0 : which;
@@ -4275,7 +4459,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     },
     full: (chosen2) => chosen2.setting === which
   });
-  var cool = (words2, which) => ({ words: words2, press: (_now, chosen2) => {
+  var cool = (words3, which) => ({ words: words3, press: (_now, chosen2) => {
     chosen2.hottest[which] = -Infinity;
   } });
   var NEXT2 = (menu) => opens("NEXT", menu);
@@ -4398,7 +4582,14 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     },
     "RADAR SUB": {
       back: "RADAR",
-      keys: [toggle("SECTOR", "sector"), toggle("TGT", "target"), void 0, toggle("RCT", "react"), void 0]
+      // both put the gain back to its preset one: PDF pages 859 and 860
+      keys: [
+        toggle("SECTOR", "sector"),
+        preset(toggle("TGT", "target")),
+        void 0,
+        preset(toggle("RCT", "react")),
+        void 0
+      ]
     },
     FMS: {
       back: "MAIN 1/2",
@@ -4520,7 +4711,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var CLICK3 = 1;
   var FUEL = 10;
   var TILT = 0.5;
-  var GAIN = 5;
+  var GAIN2 = 5;
   var MOST4 = 1814;
   var KEYS4 = [55, 165, 260, 360, 455, 550];
   var KNOB2 = 695;
@@ -4592,7 +4783,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
           chosen2.range = clamp(chosen2.range + Math.sign(clicks), 0, RANGES.length - 1);
           break;
         case "GAIN":
-          chosen2.gain = clamp(chosen2.gain + clicks * GAIN, 0, 100);
+          chosen2.gain = clamp(chosen2.gain + clicks * GAIN2, 0, 100);
           break;
         case "TILT":
           chosen2.tilt = clamp(chosen2.tilt + clicks * TILT, -15, 15);
@@ -4636,7 +4827,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         title: chosen2.menu,
         knob: this.word(),
         labels,
-        heads: heads.map(([words2, first, last]) => ({ words: words2, from: KEYS4[first] - 38, to: KEYS4[last] + 38 }))
+        heads: heads.map(([words3, first, last]) => ({ words: words3, from: KEYS4[first] - 38, to: KEYS4[last] + 38 }))
       };
     }
   };
@@ -4646,10 +4837,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var NARROW = 0.9;
   var TOP3 = 830;
   var ROW3 = 24;
-  var long = (words2) => Pen.long(words2, SIZE2, NARROW);
-  function label(pen, { x, words: words2, mark: mark2, full, colour }, first) {
-    const rows = words2.split("\n"), wide = Math.max(...rows.map(long)), all2 = mark2 === "*";
-    const frame = (left5, top4, wide2, high2) => pen.box(left5 - 5, top4 - SIZE2 / 2 - 4, wide2 + 10, high2 + 8, { width: 2, colour, fill: full ? "white" : void 0 });
+  var long = (words3) => Pen.long(words3, SIZE2, NARROW);
+  function label(pen, { x, words: words3, mark: mark2, full, colour: colour2 }, first) {
+    const rows = words3.split("\n"), wide = Math.max(...rows.map(long)), all2 = mark2 === "*";
+    const frame = (left5, top4, wide2, high2) => pen.box(left5 - 5, top4 - SIZE2 / 2 - 4, wide2 + 10, high2 + 8, { width: 2, colour: colour2, fill: full ? "white" : void 0 });
     if (all2) frame(x - wide / 2, first, wide, SIZE2 + (rows.length - 1) * ROW3);
     rows.forEach((row2, down3) => {
       const columns = row2.split(" "), gap = 14, y = first + down3 * ROW3;
@@ -4670,11 +4861,11 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   function drawMenu2(pen, { title: title2, heads, knob, labels }) {
     pen.line([[LEFT2, FOOT2], [RIGHT2, FOOT2]], { colour: "cyan" });
     pen.text(title2, MIDDLE2 - 5, 792, { size: 17, narrow: NARROW });
-    for (const { words: words2, from, to } of heads) {
-      const middle = (from + to) / 2, half2 = long(words2) / 2 + 8;
+    for (const { words: words3, from, to } of heads) {
+      const middle = (from + to) / 2, half2 = long(words3) / 2 + 8;
       pen.line([[from, 811], [middle - half2, 811]], { width: 2 });
       pen.line([[middle + half2, 811], [to, 811]], { width: 2 });
-      pen.text(words2, middle, 811, { size: SIZE2, narrow: NARROW });
+      pen.text(words3, middle, 811, { size: SIZE2, narrow: NARROW });
     }
     for (const one of labels) label(pen, one, heads.length ? TOP3 + 10 : TOP3);
     pen.text(knob, Math.min(KNOB2, RIGHT2 + 5 - long(knob) / 2), 808, { size: SIZE2, narrow: NARROW });
@@ -4702,22 +4893,22 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var DOWN2 = 33;
   var BELOW = Y + R + 22;
   var BESIDE = X + FLAT2 + 26;
-  function boxed(pen, words2, x, y, colour, size = 18) {
-    const rows = words2.split("\n"), wide = Math.max(...rows.map((row2) => row2.length)) * size * 0.8 + 10;
+  function boxed(pen, words3, x, y, colour2, size = 18) {
+    const rows = words3.split("\n"), wide = Math.max(...rows.map((row2) => row2.length)) * size * 0.8 + 10;
     const high2 = (rows.length * 1.5 - 0.5) * size + 14;
-    pen.box(x - wide / 2, y - high2 / 2, wide, high2, { fill: "black", colour, width: 2 });
-    pen.text(words2, x, y - (rows.length - 1) * size * 0.75, { size, colour });
+    pen.box(x - wide / 2, y - high2 / 2, wide, high2, { fill: "black", colour: colour2, width: 2 });
+    pen.text(words3, x, y - (rows.length - 1) * size * 0.75, { size, colour: colour2 });
   }
-  function drawModes(pen, mode2, fail) {
-    if (fail || mode2.fail) {
+  function drawModes(pen, mode3, fail) {
+    if (fail || mode3.fail) {
       pen.text("FD FAIL", X, 40, { colour: "amber", size: 22 });
       return;
     }
-    pen.text(mode2.armedLateral, 170, 40, { size: 19 });
-    pen.text(mode2.lateral, 282, 40, { colour: "green", size: 23 });
-    pen.text(mode2.vertical, 402, 40, { colour: "green", size: 23 });
-    pen.text(mode2.armedVertical, 513, 40, { size: 19 });
-    const left5 = mode2.arrow.includes("\u2190"), right3 = mode2.arrow.includes("\u2192");
+    pen.text(mode3.armedLateral, 170, 40, { size: 19 });
+    pen.text(mode3.lateral, 282, 40, { colour: "green", size: 23 });
+    pen.text(mode3.vertical, 402, 40, { colour: "green", size: 23 });
+    pen.text(mode3.armedVertical, 513, 40, { size: 19 });
+    const left5 = mode3.arrow.includes("\u2190"), right3 = mode3.arrow.includes("\u2192");
     if (!left5 && !right3) return;
     const how = { colour: "green", width: 3.5 };
     pen.line([[X - 20, 72], [X + 20, 72]], how);
@@ -4725,12 +4916,12 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     if (right3) pen.line([[X + 12, 64], [X + 21, 72], [X + 12, 80]], how);
   }
   var AUTOPILOT = { on: ["AP", "green"], off: ["AP", "red"], tcs: ["TCS", "white"] };
-  function drawAround(pen, ball2, mode2, sources8, tested4) {
-    if (mode2.autopilot) {
-      const [text3, colour2] = AUTOPILOT[mode2.autopilot];
-      pen.text(text3, 184, 128, { colour: colour2, size: 21 });
+  function drawAround(pen, ball2, mode3, sources8, tested4) {
+    if (mode3.autopilot) {
+      const [text3, colour3] = AUTOPILOT[mode3.autopilot];
+      pen.text(text3, 184, 128, { colour: colour3, size: 21 });
     }
-    if (mode2.categoryTwo && !ball2.declutter) pen.text("CAT 2", 524, 128, { colour: "green", size: 19 });
+    if (mode3.categoryTwo && !ball2.declutter) pen.text("CAT 2", 524, 128, { colour: "green", size: 19 });
     if (ball2.fail) boxed(pen, tested4 ? "ATT\nTEST" : "ATT\nFAIL", X, Y - 84, tested4 ? "amber" : "red", 21);
     pen.text(sources8.attitude, 222, 88, { colour: "amber", size: 17 });
     pen.text(sources8.air, 478, 88, { colour: "amber", size: 17 });
@@ -4741,9 +4932,9 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     else if (ball2.glide) boxed(pen, "BELOW\nGLIDE", X + 98, Y - 62, "amber", 16);
     if (ball2.radio) pen.text(ball2.radio.text, X, Y + 122, { colour: ball2.radio.colour, size: 23 });
     if (!ball2.minimum) return;
-    const { text: text2, label: label2, colour } = ball2.minimum;
-    pen.text(text2, 506, 506, { colour, size: 18, align: "right" });
-    pen.text(label2, 516, 506, { colour: text2[0] === "-" ? "cyan" : colour, size: 18, align: "left" });
+    const { text: text2, label: label2, colour: colour2 } = ball2.minimum;
+    pen.text(text2, 506, 506, { colour: colour2, size: 18, align: "right" });
+    pen.text(label2, 516, 506, { colour: text2[0] === "-" ? "cyan" : colour2, size: 18, align: "left" });
   }
   var APART2 = {
     ATT: [X + 104, Y - 100],
@@ -4756,8 +4947,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     ENG: [X - 104, Y + 104],
     FWC: [X - 86, Y + 133]
   };
-  function drawApart(pen, words2) {
-    for (const one of words2) boxed(pen, one, ...APART2[one], "amber", one === "ALT" || one === "RA" ? 18 : 16);
+  function drawApart(pen, words3) {
+    for (const one of words3) boxed(pen, one, ...APART2[one], "amber", one === "ALT" || one === "RA" ? 18 : 16);
   }
   var BEAM = [[8, -5], [22, -13], [22, 13], [8, 5]];
   var PATH = [[-8, 0], [-24, -11], [-24, 11]];
@@ -4781,6 +4972,40 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       pen.at(BESIDE, Y + path * DOWN2, 0, () => pen.shape(PATH, { fill: "magenta", bare: true }));
     }
     if (slope3.failed) pen.text("G\nS", BESIDE + 21, Y - DOWN2 * 2 + 4, { colour: "red", size: 17 });
+  }
+
+  // src/kit/test_pattern.ts
+  var BANDS = [
+    ["green", 0.2, 0.31],
+    ["yellow", 0.31, 0.4],
+    ["red", 0.4, 0.51],
+    ["magenta", 0.51, 0.6]
+  ];
+  var FIELD = [0.6, 0.85, 0.955, 1];
+  var AIM = 9;
+  function testPattern(pen, x, y, radius2, { react, target, open: open3 }) {
+    const band3 = (colour2, from, to, wide = open3) => {
+      const many = Math.ceil(wide / 5), at = (i, far2) => polar(x, y, i * wide / many, far2 * radius2);
+      const steps2 = Array.from({ length: 2 * many + 1 }, (_, i) => i - many);
+      pen.shape([...steps2.map((i) => at(i, to)), ...steps2.reverse().map((i) => at(i, from))], { fill: colour2, bare: true });
+    };
+    for (const [colour2, from, to] of BANDS) band3(colour2, from, to);
+    const [low, noise, high2, end] = FIELD;
+    if (react) {
+      band3("cyan", low, noise);
+      band3("cyan", high2, end);
+    }
+    for (let i = 0; i < 4; i++) {
+      pen.arc(
+        x,
+        y,
+        (noise + (high2 - noise) * (i + 0.5) / 4) * radius2,
+        -open3,
+        open3,
+        { colour: react ? "magenta" : "blue", width: 2, dash: [2 + i % 2 * 3, 7] }
+      );
+    }
+    if (target) band3("red", (low + noise) / 2, end, AIM);
   }
 
   // src/mfd/draw_map.ts
@@ -4821,7 +5046,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   function aircraft(pen, x, y, turn2) {
     pen.at(x, y, turn2, () => pen.shape(AIRCRAFT, { width: 2.5 }));
   }
-  function star(pen, x, y, colour, size = 11) {
+  function star(pen, x, y, colour2, size = 11) {
     const near = size * 0.28;
     pen.shape([
       [x, y - size],
@@ -4832,7 +5057,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       [x - near, y + near],
       [x - size, y],
       [x - near, y - near]
-    ], { colour, fill: "black", width: 2 });
+    ], { colour: colour2, fill: "black", width: 2 });
   }
   function plan(pen, { line: line2, gaps, points, holds = [], ends = [] }) {
     const cuts = [0, ...gaps, line2.length];
@@ -4844,9 +5069,9 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       pen.arc(x, y, 6, 0, 360, { colour: "magenta", fill: "black", width: 2 });
       pen.text(name, x - 14, y - 3, { size: 17, align: "right", colour: "magenta", narrow: 0.95 });
     }
-    for (const { x, y, ident, colour } of points) {
-      star(pen, x, y, colour);
-      pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });
+    for (const { x, y, ident, colour: colour2 } of points) {
+      star(pen, x, y, colour2);
+      pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour: colour2, narrow: 0.95 });
     }
   }
   function cursor(pen, { cursor: cursor2, aircraft: aircraft4 }) {
@@ -4858,9 +5083,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var BELOW2 = [[640, 496], [576, 496], [576, 556], [120, 556], [120, 510], [90, 510]];
   var RIM = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60].map((angle2) => polar(ARC2.x, ARC2.y, angle2, ARC2.full - 1));
   var HOLE = [...RIM, ...BELOW2];
-  var FIELD = [[96, 92], [640, 92], ...BELOW2.slice(0, -2), [120, 510], [96, 510]];
-  function drawArc(pen, { map: map2, up, bug: bug2, drift }) {
+  var FIELD2 = [[96, 92], [640, 92], ...BELOW2.slice(0, -2), [120, 510], [96, 510]];
+  function drawArc(pen, { map: map2, up, bug: bug2, drift, tested: tested4 }) {
     const { x, y, half: half2, full, open: open3 } = ARC2;
+    if (tested4) testPattern(pen, x, y, full, tested4);
     pen.arc(x, y, full, -open3, open3);
     card(pen, x, y, full, up != null ? up : 0, open3);
     pen.arc(x, y, half2, -84, 84, { width: 2 });
@@ -4901,11 +5127,11 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     aircraft(pen, x, y, 0);
   }
   function drawPlan(pen, { map: map2, up }) {
-    const { x, y, radius: radius2 } = PLAN3;
+    const { x, y, radius: radius2 } = PLAN2;
     pen.arc(x, y, radius2, -84, 84, { width: 2 });
     pen.arc(x, y, radius2, 96, 264, { width: 2 });
     for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * radius2, y, { size: 18 });
-    pen.inside(FIELD, () => {
+    pen.inside(FIELD2, () => {
       plan(pen, map2);
       if (up !== void 0) aircraft(pen, map2.aircraft.x, map2.aircraft.y, map2.aircraft.turn);
       cursor(pen, map2);
@@ -4921,41 +5147,41 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     const { x, y } = ROSE;
     pointers2.forEach((one, i) => {
       if (!one) return;
-      const colour = i ? "white" : "cyan", low = 486 + i * 26;
-      if (i) pen.shape([[42, low - 9], [51, low], [42, low + 9], [33, low]], { colour, width: 2 });
-      else pen.arc(42, low, 8, 0, 360, { colour, width: 2 });
-      pen.text(one.word, 58, low, { size: 18, align: "left", colour });
+      const colour2 = i ? "white" : "cyan", low = 486 + i * 26;
+      if (i) pen.shape([[42, low - 9], [51, low], [42, low + 9], [33, low]], { colour: colour2, width: 2 });
+      else pen.arc(42, low, 8, 0, 360, { colour: colour2, width: 2 });
+      pen.text(one.word, 58, low, { size: 18, align: "left", colour: colour2 });
       if (one.bearing === void 0) return;
       pen.at(x, y, one.bearing, () => {
-        pen.line([[0, -END2 + 16], [0, -BAR - 12]], { colour, width: 2 });
-        pen.line([[0, BAR + 12], [0, END2]], { colour, width: 2 });
-        const head = { colour, fill: "black", width: 2 };
+        pen.line([[0, -END2 + 16], [0, -BAR - 12]], { colour: colour2, width: 2 });
+        pen.line([[0, BAR + 12], [0, END2]], { colour: colour2, width: 2 });
+        const head = { colour: colour2, fill: "black", width: 2 };
         if (i) pen.shape([[0, -END2], [8, -END2 + 13], [0, -END2 + 26], [-8, -END2 + 13]], head);
         else pen.arc(0, -END2 + 12, 9, 0, 360, head);
       });
     });
   }
-  function course2(pen, { course: course6, colour }) {
+  function course2(pen, { course: course6, colour: colour2 }) {
     if (!course6) return;
     const { angle: angle2, lateral, to } = course6;
     pen.at(ROSE.x, ROSE.y, angle2, () => {
       for (const dot of [-2, -1, 1, 2]) pen.arc(dot * DOT, 0, 6, 0, 360, { width: 2 });
-      pen.line([[0, -END2 + 18], [0, -BAR]], { colour, width: 5 });
-      pen.shape([[0, -END2], [11, -END2 + 24], [-11, -END2 + 24]], { colour, fill: colour, width: 1 });
-      pen.line([[0, BAR], [0, END2]], { colour, width: 5 });
+      pen.line([[0, -END2 + 18], [0, -BAR]], { colour: colour2, width: 5 });
+      pen.shape([[0, -END2], [11, -END2 + 24], [-11, -END2 + 24]], { colour: colour2, fill: colour2, width: 1 });
+      pen.line([[0, BAR], [0, END2]], { colour: colour2, width: 5 });
       if (Number.isFinite(lateral)) {
-        pen.line([[lateral * DOT, -BAR + 8], [lateral * DOT, BAR - 8]], { colour, width: 5 });
+        pen.line([[lateral * DOT, -BAR + 8], [lateral * DOT, BAR - 8]], { colour: colour2, width: 5 });
       }
       if (to) pen.shape([[0, -to * 62], [13, -to * 38], [-13, -to * 38]], { fill: "white", width: 1 });
     });
   }
-  function slope(pen, { slope: slope3, colour }) {
+  function slope(pen, { slope: slope3, colour: colour2 }) {
     if (slope3 === void 0) return;
     const x = 648, { y } = ROSE;
     for (const dot of [-2, -1, 1, 2]) pen.arc(x, y + dot * DOT, 6, 0, 360, { width: 2 });
     pen.box(x - 8, y - 8, 16, 16, { width: 2 });
     const at = y + slope3 * DOT;
-    pen.shape([[x + 11, at], [x + 29, at - 12], [x + 29, at + 12]], { colour, fill: colour, width: 1 });
+    pen.shape([[x + 11, at], [x + 29, at - 12], [x + 29, at + 12]], { colour: colour2, fill: colour2, width: 1 });
   }
   var INNER = ROSE.radius - 52;
   var INSIDE = Array.from({ length: 72 }, (_, i) => polar(ROSE.x, ROSE.y, i * 5, INNER));
@@ -4998,7 +5224,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   // src/mfd/draw_nav.ts
   var left2 = { align: "left" };
   var right = { align: "right" };
-  var say = (pen, { text: text2, colour }, x, y, how = {}) => pen.text(text2, x, y, __spreadValues({ size: 21, colour }, how));
+  var say = (pen, { text: text2, colour: colour2 }, x, y, how = {}) => pen.text(text2, x, y, __spreadValues({ size: 21, colour: colour2 }, how));
   function top(pen, shown4) {
     const { format, heading: heading2, selected, flight: flight2, source, preview, shared, screens } = shown4;
     if (format === "plan") {
@@ -5029,7 +5255,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   }
   function sides2(pen, shown4) {
     const { course: course6, aside, held: held2, goal: [distance2, ident, label2, time], wind, traffic, format, map: map2 } = shown4;
-    const { colour } = distance2;
+    const { colour: colour2 } = distance2;
     if (wind) {
       const y = format === "arc" ? 388 : format === "plan" ? 176 : 132;
       pen.at(LEFT2 + 20, y, wind.angle, () => {
@@ -5043,7 +5269,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     say(pen, distance2, RIGHT2, 518, right);
     if (held2) pen.text("H", RIGHT2 - Pen.long(distance2.text, 21) - 8, 518, __spreadProps(__spreadValues({}, right), { size: 21, colour: "amber" }));
     say(pen, ident, RIGHT2, 545, right);
-    say(pen, { text: label2, colour: colour === "amber" ? time.colour : colour }, 592, 573, left2);
+    say(pen, { text: label2, colour: colour2 === "amber" ? time.colour : colour2 }, 592, 573, left2);
     say(pen, time, RIGHT2, 573, right);
     pen.text(course6.label, LEFT2, 545, __spreadProps(__spreadValues({}, left2), { size: 21, colour: course6.value.colour }));
     say(pen, course6.value, LEFT2, 573, left2);
@@ -5051,12 +5277,12 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     pen.text(map2.cursorText, 566, 573, __spreadProps(__spreadValues({}, right), { size: 19, colour: "cyan" }));
   }
   var FLYING = [[-34, -16], [-26, -16], [-14, -3], [18, -3], [34, 5], [18, 8], [-24, 8]];
-  function box2(pen, { format, radar: radar2, air: air2, profile: profile2 }) {
-    const [west, east] = WALLS, cyan = { colour: "cyan" };
-    pen.line(format === "rose" ? [[LEFT2, LINE], [west, LINE], [west, FOOT2]] : [[LEFT2, LINE], [RIGHT2, LINE]], cyan);
-    if (format === "rose") pen.line([[RIGHT2, LINE], [east, LINE], [east, FOOT2]], cyan);
-    else for (const wall of WALLS) pen.line([[wall, LINE], [wall, FOOT2]], cyan);
-    radar2.forEach((one, i) => say(pen, one, LEFT2, 616 + i * 38, __spreadProps(__spreadValues({}, left2), { size: 19 })));
+  function box2(pen, { format, radar, air: air2, profile: profile2 }) {
+    const [west, east] = WALLS, cyan2 = { colour: "cyan" };
+    pen.line(format === "rose" ? [[LEFT2, LINE], [west, LINE], [west, FOOT2]] : [[LEFT2, LINE], [RIGHT2, LINE]], cyan2);
+    if (format === "rose") pen.line([[RIGHT2, LINE], [east, LINE], [east, FOOT2]], cyan2);
+    else for (const wall of WALLS) pen.line([[wall, LINE], [wall, FOOT2]], cyan2);
+    radar.forEach((one, i) => say(pen, one, LEFT2, 616 + i * 38, __spreadProps(__spreadValues({}, left2), { size: 19 })));
     air2.forEach(([label2, value3], i) => {
       const y2 = 620 + i * 64;
       pen.text(label2, east + 12, y2, __spreadProps(__spreadValues({}, left2), { size: 19, colour: value3.colour }));
@@ -5065,7 +5291,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     if (!profile2) return;
     const { x, y } = PROFILE, { selected, climb: climb2, points } = profile2;
     pen.window(west + 2, LINE + 2, east - west - 4, FOOT2 - LINE - 4, () => {
-      if (selected !== void 0) pen.line([[x + 44, selected], [east, selected]], __spreadProps(__spreadValues({}, cyan), { width: 2, dash: [8, 8] }));
+      if (selected !== void 0) pen.line([[x + 44, selected], [east, selected]], __spreadProps(__spreadValues({}, cyan2), { width: 2, dash: [8, 8] }));
       if (climb2) pen.line([[x + 38, y + (climb2[1] - y) * 38 / (climb2[0] - x)], climb2], { width: 2 });
       for (const point of [...points].reverse()) {
         star(pen, point.x, point.y, point.colour);
@@ -5189,17 +5415,6 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
 
   // src/mfd/nav.ts
   var gone = (text2) => ({ text: text2, colour: "amber" });
-  function radar(now, chosen2) {
-    if (!chosen2.radar) return [];
-    const { mode: mode2, tilt } = chosen2, said = [];
-    said.push(mode2 === "STBY" ? { text: on2(now.ground) ? "FSTBY" : "STBY", colour: "cyan" } : gone(mode2 === "TEST" ? "FAIL" : mode2));
-    const arrow = tilt > 0 ? "\u2191" : tilt < 0 ? "\u2193" : "";
-    said.push({ text: `T ${Math.abs(tilt).toFixed(1)}${arrow}`, colour: "cyan" });
-    if (!chosen2.fixed) said.push({ text: `G ${chosen2.gain}%`, colour: "cyan" });
-    const more = [chosen2.target ? "TGT" : "", chosen2.sector ? "SECT" : "", !chosen2.react ? "" : "RCT"].filter(Boolean);
-    if (mode2 !== "STBY" && more.length) said.push({ text: more.slice(0, 2).join(" "), colour: "cyan" });
-    return said;
-  }
   var lasting = (minutes2) => minutes2 < 60 ? String(minutes2) : `${Math.floor(minutes2 / 60)}+${String(minutes2 % 60).padStart(2, "0")}`;
   function rose(now, panel, { fms: fms4, ok, course: course6, lateral, to, slope: slope3 }) {
     const failed3 = on2(now.failHeading), from = (angle2) => between(now.heading, angle2);
@@ -5220,8 +5435,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   function navigation(now, chosen2, panel, lit2, airless = false) {
     const { format } = chosen2, plan2 = format === "plan", failed3 = on2(now.failHeading);
     const exceed = chosen2.menu === "MAIN 2/2" && chosen2.exceed;
-    const guided2 = guide2(now, panel.nav), colour = guided2.fms ? "magenta" : "green";
-    const said = (text2, dashes) => text2 === void 0 ? gone(dashes) : { text: text2, colour };
+    const guided2 = guide2(now, panel.nav), colour2 = guided2.fms ? "magenta" : "green";
+    const said = (text2, dashes) => text2 === void 0 ? gone(dashes) : { text: text2, colour: colour2 };
     const turn2 = between(now.heading, now.selHeading), edge = format === "arc" && Math.abs(turn2) > ARC2.open;
     const { distance: distance2, minutes: minutes2 } = guided2;
     const course6 = failed3 || guided2.fms && !guided2.ok ? void 0 : heading(guided2.course);
@@ -5237,7 +5452,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       bug: failed3 || plan2 ? void 0 : { angle: edge ? Math.sign(turn2) * ARC2.open : turn2, off: !edge ? 0 : turn2 < 0 ? -1 : 1 },
       drift: failed3 || plan2 || now.groundSpeed < 30 ? void 0 : between(now.heading, now.track),
       flight: (now.flight || now.tail).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 8),
-      source: { text: guided2.word, colour: guided2.fms && !guided2.ok ? "red" : panel.same ? "amber" : colour },
+      source: { text: guided2.word, colour: guided2.fms && !guided2.ok ? "red" : panel.same ? "amber" : colour2 },
       preview: panel.preview ? guide2(now, panel.preview).word : "",
       course: { label: guided2.fms ? "DTK" : "CRS", value: said(course6, "---") },
       aside: Math.abs(aside) >= 0.05 ? `${Math.min(99.9, Math.abs(aside)).toFixed(1)}${aside > 0 ? "R" : "L"}` : "",
@@ -5250,7 +5465,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       ],
       wind: failed3 || now.wind < 3 || on2(now.ground) ? void 0 : { angle: circle(now.windFrom + 180 - (plan2 ? 0 : now.trueHeading)), text: String(Math.round(now.wind)) },
       traffic: chosen2.tcas && format === "arc" && stateOf(now.trafficState).text ? stateOf(now.trafficState) : void 0,
-      radar: radar(now, chosen2),
+      radar: words2(now, chosen2, lit2),
+      tested: picture(now, chosen2).tested,
       air: [
         ["SAT", aired(now.outside)],
         ["TAS", aired(clamp(now.tas, 0, 999))],
@@ -5286,7 +5502,14 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     selAltitude: 25e3
   }, WHOLE2), {
     failHeading: 0,
-    failNav: 0
+    failNav: 0,
+    wxrState: 3,
+    wxrMode: 0,
+    wxrRange: 50,
+    wxrGain: -1,
+    wxrSector: 0,
+    wxrTarget: 0,
+    wxrReact: 1
   });
   var LEGS = {
     route: [
@@ -5638,16 +5861,16 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     if (chosen2) return { mode: chosen2, torque: now.torqueAsked };
     const thin = Math.pow(Math.max(0.1, 1 - clamp(now.altitude, -1e3, 4e4) * 68756e-10), 5.2559);
     const warm = (clamp(now.outside, -80, 60) + 273.15) / 288.15;
-    const mode2 = on2(now.ground) || now.lever > 0 && now.vertical > 300 ? "T/O" : now.vertical > 300 ? "CLB" : "CRZ";
-    return { mode: mode2, torque: Math.min(100, 128.5 * Math.pow(thin, 0.75) / Math.pow(warm, 1.2)) };
+    const mode3 = on2(now.ground) || now.lever > 0 && now.vertical > 300 ? "T/O" : now.vertical > 300 ? "CLB" : "CRZ";
+    return { mode: mode3, torque: Math.min(100, 128.5 * Math.pow(thin, 0.75) / Math.pow(warm, 1.2)) };
   }
-  function gauge2({ x, y, at, low, high: high2, colour, marks: marks2, good: good2 }) {
-    const place = (value3) => x - 66 + clamp((value3 - low) / (high2 - low), 0, 1) * 132;
+  function gauge2({ x, y, at, low, high: high2, colour: colour2, marks: marks2, good: good2 }) {
+    const place2 = (value3) => x - 66 + clamp((value3 - low) / (high2 - low), 0, 1) * 132;
     return [
       line([[x - 66, y - 8], [x - 66, y], [x + 66, y], [x + 66, y - 8]], { width: 2 }),
-      marks2.map((mark2) => line([[place(mark2), y - 8], [place(mark2), y]], { width: 2 })),
-      box(place(good2[0]), y - 8, place(good2[1]) - place(good2[0]), 8, { width: 2 }),
-      tip(place(at), y + 4, 0, colour, 13)
+      marks2.map((mark2) => line([[place2(mark2), y - 8], [place2(mark2), y]], { width: 2 })),
+      box(place2(good2[0]), y - 8, place2(good2[1]) - place2(good2[0]), 8, { width: 2 }),
+      tip(place2(at), y + 4, 0, colour2, 13)
     ];
   }
   function engine4(now) {
@@ -5675,18 +5898,18 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       pair2(now, "blade").map((pitch, i) => runs2[i] > 0.5 && pitch < 10 && note("B", XS[i], 262, "white")),
       words("OIL\nTEMP", 240, 306),
       pair2(now, "oilHeat").map((heat3, i) => {
-        const colour = band(heat3, [[45, "amber"], [115.5, "white"], [125.5, "amber"]], "red");
+        const colour2 = band(heat3, [[45, "amber"], [115.5, "white"], [125.5, "amber"]], "red");
         return [
-          value2(heat3.toFixed(0), XS[i] - 22, 304, 76, "\xB0C", colour),
-          gauge2({ x: XS[i] - 4, y: 336, at: heat3, low: -54, high: 150, colour, marks: [115, 125], good: [45, 115] })
+          value2(heat3.toFixed(0), XS[i] - 22, 304, 76, "\xB0C", colour2),
+          gauge2({ x: XS[i] - 4, y: 336, at: heat3, low: -54, high: 150, colour: colour2, marks: [115, 125], good: [45, 115] })
         ];
       }),
       words("OIL\nPRSS", 240, 386),
       pair2(now, "oilPress").map((press, i) => {
-        const colour = band(press, [[40, "red"], [55, nh[i] > 75 ? "amber" : "white"], [65.5, "white"]], "amber");
+        const colour2 = band(press, [[40, "red"], [55, nh[i] > 75 ? "amber" : "white"], [65.5, "white"]], "amber");
         return [
-          value2(press.toFixed(0), XS[i] - 22, 384, 76, "PSI", colour),
-          gauge2({ x: XS[i] - 4, y: 416, at: press, low: 0, high: 75, colour, marks: [40, 70], good: [55, 65] })
+          value2(press.toFixed(0), XS[i] - 22, 384, 76, "PSI", colour2),
+          gauge2({ x: XS[i] - 4, y: 416, at: press, low: 0, high: 75, colour: colour2, marks: [40, 70], good: [55, 65] })
         ];
       }),
       XS.map((x, i) => {
@@ -5727,12 +5950,12 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var STARTS = 1;
   var STATES2 = ["OFF", "START", "RUN", "STOP"];
   var X2 = 200;
-  var scale = (y, share2, limit2, colour) => {
-    const long2 = 220, place = (part) => X2 - long2 / 2 + clamp(part, 0, 1) * long2;
+  var scale = (y, share2, limit2, colour2) => {
+    const long2 = 220, place2 = (part) => X2 - long2 / 2 + clamp(part, 0, 1) * long2;
     return [
-      line([[place(0), y - 9], [place(0), y], [place(1), y], [place(1), y - 9]], { width: 2 }),
-      line([[place(limit2), y - 9], [place(limit2), y]], { width: 3, colour: "red" }),
-      tip(place(share2), y + 4, 0, colour, 13)
+      line([[place2(0), y - 9], [place2(0), y], [place2(1), y], [place2(1), y - 9]], { width: 2 }),
+      line([[place2(limit2), y - 9], [place2(limit2), y]], { width: 3, colour: "red" }),
+      tip(place2(share2), y + 4, 0, colour2, 13)
     ];
   };
   function apu(now) {
@@ -5783,14 +6006,14 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var MASKS = 14e3;
   var BOTTOM = 470;
   var LONG3 = 320;
-  function scale2({ x, low, high: high2, good: good2, at, colour, ticks }) {
+  function scale2({ x, low, high: high2, good: good2, at, colour: colour2, ticks }) {
     const y = (value3) => BOTTOM - clamp((value3 - low) / (high2 - low), 0, 1) * LONG3;
     return [
       line([[x, BOTTOM], [x, BOTTOM - LONG3]], { width: 2 }),
       box(x - 14, y(good2[1]), 14, y(good2[0]) - y(good2[1]), { width: 2 }),
       ticks.map((tick) => line([[x - 14, y(tick)], [x, y(tick)]], { width: 2 })),
       words("0", x - 26, y(0)),
-      tip(x + 4, y(at), 270, colour, 18)
+      tip(x + 4, y(at), 270, colour2, 18)
     ];
   }
   function cabin2(now) {
@@ -5799,7 +6022,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const flows = told2(now) ? on2(now.oxygenFlows) : on2(now.masks) || high2 > MASKS;
     const heights2 = band(high2, [[-1500, "red"], [HIGHEST, "white"]], "red");
     const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
-    const rates = band(Math.abs(rate), [[1e3, "white"], [2500, "amber"]], "red");
+    const rates2 = band(Math.abs(rate), [[1e3, "white"], [2500, "amber"]], "red");
     const fall = Math.abs(rate) < 25 ? 0 : Math.round(rate / 50) * 50;
     return [
       words("CABIN\nALTITUDE", 124, 46),
@@ -5807,7 +6030,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       words("DIFF PRSS", 290, 70),
       value2(Math.max(-9, press).toFixed(2), 276, 106, 74, "PSI", presses),
       words("CABIN RATE", 446, 70),
-      value2(String(fall), 432, 106, 78, "FPM", rates),
+      value2(String(fall), 432, 106, 78, "FPM", rates2),
       scale2({ x: 124, low: -1500, high: 15e3, good: [-1500, HIGHEST], at: high2, colour: heights2, ticks: [0, 5e3] }),
       scale2({ x: 290, low: -0.2, high: 8, good: [-0.2, 6.9], at: press, colour: presses, ticks: [0, 7.4] }),
       scale2({
@@ -5816,7 +6039,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
         high: 3e3,
         good: [-1e3, 1e3],
         at: rate,
-        colour: rates,
+        colour: rates2,
         ticks: [-2500, -2e3, -1500, -500, 0, 500, 1500, 2e3, 2500]
       }),
       words("UP", 404, 170),
@@ -5854,10 +6077,10 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var AJAR = 1;
   var X3 = 356;
   function door(open3, y, way2, lean, far2 = 126) {
-    const skin = X3 + way2 * far2, colour = open3 ? "red" : "green";
+    const skin = X3 + way2 * far2, colour2 = open3 ? "red" : "green";
     const leaf = [[-lean, -18], [8 - lean, -18], [8 + lean, 18], [lean, 18]];
     return [
-      shape(leaf.map(([out, down3]) => [skin + way2 * out, y + down3]), { colour, fill: colour, width: 1 }),
+      shape(leaf.map(([out, down3]) => [skin + way2 * out, y + down3]), { colour: colour2, fill: colour2, width: 1 }),
       open3 && note("OPEN", skin + way2 * 74, y, "red")
     ];
   }
@@ -5931,7 +6154,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   function ecs(now) {
     const { cross, taps, taken, high: high2, open: open3, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
     const heat3 = told2(now) ? [now.cockpitHeat, now.cabinHeat] : [now.cockpitKnob, now.cabinKnob].map((knob) => inside2(now, knob, any));
-    const colour = (flows) => flows ? "green" : "white";
+    const colour2 = (flows) => flows ? "green" : "white";
     const failed3 = (valve2, x, y) => valve2 > 1.5 ? note("FAIL", x, y, "amber") : [];
     return [
       note(on2(now.high) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
@@ -5941,12 +6164,12 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       degrees(heat3[0], on2(now.cockpitManual), 98),
       words("CABIN", 354, 177),
       degrees(heat3[1], on2(now.cabinManual), 205),
-      line([[102, 364], [624, 364]], { colour: colour(any) }),
-      line([[200, 364], [200, 206], [222, 206]], { colour: colour(any) }),
-      tip(234, 206, 90, colour(any)),
-      line([[514, 364], [514, 114], [488, 114]], { colour: colour(any) }),
-      tip(474, 114, 270, colour(any)),
-      line([[102, 474], [624, 474]], { colour: colour(cross && (taken[0] || taken[1])) }),
+      line([[102, 364], [624, 364]], { colour: colour2(any) }),
+      line([[200, 364], [200, 206], [222, 206]], { colour: colour2(any) }),
+      tip(234, 206, 90, colour2(any)),
+      line([[514, 364], [514, 114], [488, 114]], { colour: colour2(any) }),
+      tip(474, 114, 270, colour2(any)),
+      line([[102, 474], [624, 474]], { colour: colour2(cross && (taken[0] || taken[1])) }),
       words("X-BLEED", 363, 434),
       valve(363, 474, cross, "level", "green", 24),
       failed3(now.crossValve, 292, 452),
@@ -5954,10 +6177,10 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       [0, 1].map((i) => {
         const x = i ? 624 : 102, way2 = i ? -1 : 1;
         return [
-          line([[x, 364], [x, 474]], { colour: colour(packs[i]) }),
-          line([[x, 474], [x, 670]], { colour: colour(taken[i]) }),
-          line([[x, 670], [x, 704]], { colour: colour(taken[i] && !high2[i]) }),
-          line([[x, 666], [x + way2 * 96, 666], [x + way2 * 96, 704]], { colour: colour(high2[i]) }),
+          line([[x, 364], [x, 474]], { colour: colour2(packs[i]) }),
+          line([[x, 474], [x, 670]], { colour: colour2(taken[i]) }),
+          line([[x, 670], [x, 704]], { colour: colour2(taken[i] && !high2[i]) }),
+          line([[x, 666], [x + way2 * 96, 666], [x + way2 * 96, 704]], { colour: colour2(high2[i]) }),
           valve(x, 422, open3[i], "up", open3[i] ? "green" : "white", 24),
           words(i ? "RH PACK" : "LH PACK", x + way2 * 34, 422, { align: i ? "right" : "left" }),
           valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
@@ -5992,10 +6215,10 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var bus2 = (x, y, long2, healthy) => [0, 7].map((down3) => line([[x - long2 / 2, y + down3], [x + long2 / 2, y + down3]], { colour: healthy ? "green" : "amber", width: 3 }));
   var volts = (now, x, y, limits2, places = 0, wide = 48) => value2(now.toFixed(places), x, y, wide, "V", good(now, limits2) ? "white" : "amber");
   function tie(x, y, closed2) {
-    const colour = closed2 ? "white" : "green";
+    const colour2 = closed2 ? "white" : "green";
     return [
-      shape([[x - 13, y - 13], [x + 13, y - 13], [x + 13, y + 13], [x - 13, y + 13]], { colour, fill: "black" }),
-      line(closed2 ? [[x - 12, y], [x + 12, y]] : [[x, y - 12], [x, y + 12]], { colour, width: 3 })
+      shape([[x - 13, y - 13], [x + 13, y - 13], [x + 13, y + 13], [x - 13, y + 13]], { colour: colour2, fill: "black" }),
+      line(closed2 ? [[x - 12, y], [x + 12, y]] : [[x, y - 12], [x, y + 12]], { colour: colour2, width: 3 })
     ];
   }
   function direct(now) {
@@ -6094,7 +6317,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var START2 = 4;
   var STOP = 30;
   var SPOILER = 68;
-  var block = (x, wide, hinge, up, colour = "cyan") => box(x, Math.min(hinge, hinge - up), wide, Math.abs(up), { colour, fill: colour, width: 1 });
+  var block = (x, wide, hinge, up, colour2 = "cyan") => box(x, Math.min(hinge, hinge - up), wide, Math.abs(up), { colour: colour2, fill: colour2, width: 1 });
   function surfaces(now) {
     const way2 = (up) => clamp(up, -100, 100) / 100 * FULL2, turn2 = clamp(now.rudder, -100, 100) / 100 * 48;
     const rolls = on2(now.aileronsParted), lifts = on2(now.elevatorsParted);
@@ -6129,7 +6352,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   }
   function trims2(now) {
     const x = 234, y = 468, [roll, turn2] = [now.aileronTrim * 0.4, now.rudderTrim * 0.74].map((way2, i) => clamp(way2, i ? -74 : -40, i ? 74 : 40));
-    const apart3 = on2(now.tabsApart), colour = apart3 ? "amber" : "white", tabs = pair2(now, "tab").map(percentOf);
+    const apart3 = on2(now.tabsApart), colour2 = apart3 ? "amber" : "white", tabs = pair2(now, "tab").map(percentOf);
     const [nose, right3] = (apart3 ? tabs : [now.elevatorTrim, now.elevatorTrim]).map((at) => 440 - clamp(at, -100, 100) * 0.68);
     const curve = (radius2) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map((angle2) => polar(x, y, angle2, radius2));
     return [
@@ -6147,8 +6370,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       [..."ELEV"].map((letter2, i) => words(letter2, 332, 404 + i * 26)),
       words("NU", 408, 382),
       words("ND", 408, 500),
-      on2(now.elevatorSignal1) && tip(361, nose, 90, colour),
-      on2(now.elevatorSignal2) && tip(374, right3, 270, colour)
+      on2(now.elevatorSignal1) && tip(361, nose, 90, colour2),
+      on2(now.elevatorSignal2) && tip(374, right3, 270, colour2)
     ];
   }
   function flaps2(now) {
@@ -6212,7 +6435,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const low = parts.feeder < FEEDER_LOW || on2(now[`fuelLow${which}`]);
     return SHAPES.map(([name, outside, inside5, far2, near]) => {
       const full = clamp(parts[name] / TANKS[name], 0, 1), top4 = (roof) => FLOOR - (FLOOR - roof) * full;
-      const colour = name === "feeder" && low ? "amber" : "white";
+      const colour2 = name === "feeder" && low ? "amber" : "white";
       const body = (roofs, how) => shape([
         [mirror(outside), FLOOR],
         [mirror(outside), roofs[0]],
@@ -6228,7 +6451,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
           618,
           name === "feeder" ? 48 : 62,
           "",
-          colour
+          colour2
         )
       ];
     });
@@ -6236,13 +6459,13 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var pump = (name, x, y, runs2, fails, across) => note(`${name} ${fails ? "FAIL" : runs2 ? "ON" : "OFF"}`, x, y, fails || across ? "amber" : "cyan", 128);
   function feed2(now, which) {
     const x = XS2[which - 1], open3 = on2(now[`valve${which}`]), runs2 = on2(now[`burning${which}`]);
-    const heat3 = now[`feedHeat${which}`], colour = runs2 && open3 ? "green" : "white", press = now[`feed${which}`];
+    const heat3 = now[`feedHeat${which}`], colour2 = runs2 && open3 ? "green" : "white", press = now[`feed${which}`];
     const inside5 = which === 1 ? 1 : -1, stuck = on2(now[`valveFail${which}`]);
     const jetOff = on2(now[`jetOff${which}`]) || now.crossFeed === (which === 1 ? 0 : 2);
     return [
       words(which === 1 ? "LH\nENG" : "RH\nENG", x, 58),
-      line([[x, 112], [x, 566]], { colour }),
-      tip(x, 106, 0, colour, 18),
+      line([[x, 112], [x, 566]], { colour: colour2 }),
+      tip(x, 106, 0, colour2, 18),
       value2(heat3.toFixed(0), x + inside5 * 74, 144, 54, "\xB0C", band(heat3, [[3, "amber"], [58, "white"]], "amber")),
       on2(now[`filter${which}`]) && note("HP FILTER", x, 204, "amber", 116),
       runs2 && press < LOW && note("PRSS LOW", x, 252, "amber", 116),
@@ -6258,7 +6481,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const stuck = on2(now.crossFail), doubt = on2(now.calculated) ? 0 : Math.max(now.fuelShown1, now.fuelShown2);
     const sure = (shown4, unit2 = "") => shown4 > 0 && !on2(now.calculated) ? [(unit2 + " C").trim(), "amber"] : [unit2, "white"];
     const sum = left5 === void 0 || right3 === void 0 ? void 0 : left5 + right3;
-    const told3 = (kilograms) => kilograms === void 0 ? "----" : kilograms.toFixed(0);
+    const told4 = (kilograms) => kilograms === void 0 ? "----" : kilograms.toFixed(0);
     return [
       SIDES.map((which) => {
         const x = which === 1 ? 262 : 462;
@@ -6282,9 +6505,9 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       tip(MIDDLE3 + way2 * 25, CROSS - (way2 ? 0 : 25), way2 < 0 ? 270 : way2 ? 90 : 0, "green", 15),
       SIDES.map((which) => [feed2(now, which), tanks2(now, which)]),
       words(on2(now.calculated) ? "TOTAL QTY CALC" : "TOTAL QTY", MIDDLE3, 662),
-      value2(told3(left5), 238, 690, 74, ...sure(now.fuelShown1, "KG"), true),
-      value2(told3(sum), MIDDLE3, 690, 74, ...sure(doubt)),
-      value2(told3(right3), 486, 690, 74, ...sure(now.fuelShown2, "KG")),
+      value2(told4(left5), 238, 690, 74, ...sure(now.fuelShown1, "KG"), true),
+      value2(told4(sum), MIDDLE3, 690, 74, ...sure(doubt)),
+      value2(told4(right3), 486, 690, 74, ...sure(now.fuelShown2, "KG")),
       words("PRESEL QTY", 316, 721, { align: "right" }),
       value2(now.chosen > 0 ? now.chosen.toFixed(0) : "----", MIDDLE3, 721, 74, "KG"),
       words("TANK TEMP.", 316, 752, { align: "right" }),
@@ -6365,15 +6588,15 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     words(text2, x, y - (text2.split("\n").length - 1) * 12)
   ];
   function brake(x, now, outside) {
-    const y = (degrees2) => 742 - clamp(degrees2 / 250, 0, 1) * 102, { heat: heat3, trend, dead: dead2 } = now, colour = hot(now) ? "amber" : "white", side2 = x + outside * 8;
+    const y = (degrees2) => 742 - clamp(degrees2 / 250, 0, 1) * 102, { heat: heat3, trend, dead: dead2 } = now, colour2 = hot(now) ? "amber" : "white", side2 = x + outside * 8;
     return [
       box(x - 6, 640, 12, 102, { width: 2 }),
       line([[x - 6, y(HOT)], [x + 6, y(HOT)]], { width: 2, colour: "amber" }),
       !dead2 && [
-        tip(side2, y(heat3), outside < 0 ? 90 : 270, colour, 12),
+        tip(side2, y(heat3), outside < 0 ? 90 : 270, colour2, 12),
         Math.abs(y(heat3) - y(heat3 + trend)) > 1 && line([[side2, y(heat3)], [side2, y(heat3 + trend)]], { width: 4, colour: "magenta" })
       ],
-      value2(dead2 ? "---" : clamp(heat3, 0, 800).toFixed(0), x + outside * 80, 690, 52, "\xB0C", colour)
+      value2(dead2 ? "---" : clamp(heat3, 0, 800).toFixed(0), x + outside * 80, 690, 52, "\xB0C", colour2)
     ];
   }
   function hydr(now) {
@@ -6489,7 +6712,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       [0, 1].map((i) => {
         const way2 = i ? 1 : -1, x = (far2) => 355 + way2 * far2, side2 = i + 1;
         const intake = on2(now[`intake${side2}`]), heat3 = Math.round(now[`propHeat${side2}`]) !== 1;
-        const bleed = on2(runs2[i]) ? "green" : "white", colour = valves[i] ? "green" : "white";
+        const bleed = on2(runs2[i]) ? "green" : "white", colour2 = valves[i] ? "green" : "white";
         return [
           on2(now[`propFail${side2}`]) ? note("FAIL", x(136), 268, "amber", 52) : note(heat3 ? "ON" : "OFF", x(136), 268, "cyan", 52),
           intakes[i] > 1.5 ? note("FAIL", x(66), 352, "amber", 52) : note(intake ? "ON" : "OFF", x(66), 352, "cyan", 52),
@@ -6503,8 +6726,8 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
           tip(x(284), pipe, i ? 270 : 90, bleed),
           // without our systems the engines' air is taken to be weak at a standstill only
           ours2 && on2(now[`iceBlind${side2}`]) ? note("SENS FAIL", x(216), pipe, "amber") : (ours2 ? on2(now[`iceLow${side2}`]) : !on2(runs2[i])) && note("PRSS LOW", x(216), pipe, "amber"),
-          ring(x(80), pipe, 24, { colour, fill: "black" }),
-          words("SOV", x(80), pipe, { colour }),
+          ring(x(80), pipe, 24, { colour: colour2, fill: "black" }),
+          words("SOV", x(80), pipe, { colour: colour2 }),
           // the outer half of one side fills with the inner half of the other: PDF page 448
           boot(x(58), 706, 52, 26, i ? second2 : third),
           boot(x(124), 706, 56, 26, i ? third : second2)
@@ -6524,15 +6747,15 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     });
   }
   function lines(now, { limiter: limiter2 }) {
-    const amber = (group, text2, there2) => there2 ? [{ group, text: text2, colour: "amber" }] : [];
-    const sides3 = (group, text2, key, least) => pair2(now, key).reduce((all2, value3, i) => all2.concat(amber(group, `${"LR"[i]} ${text2}`, value3 > least)), []);
+    const amber2 = (group, text2, there2) => there2 ? [{ group, text: text2, colour: "amber" }] : [];
+    const sides3 = (group, text2, key, least) => pair2(now, key).reduce((all2, value3, i) => all2.concat(amber2(group, `${"LR"[i]} ${text2}`, value3 > least)), []);
     return [
       ...sides3("FUEL", "TRANSFER LOW", "transfer", 0.5),
-      ...amber("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter2.told.text === "RUDDER LIMIT FAIL"),
-      ...amber("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
-      ...amber("ELECTR", "TRU FAIL", truFails(now)),
-      ...amber("CPCS", "AUTO CTRL MAINT", on2(now.cpcsFail) || on2(now.cpcsDiffers)),
-      ...amber("OXYGEN", "QTY ACCURACY", on2(now.oxygenBlind)),
+      ...amber2("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter2.told.text === "RUDDER LIMIT FAIL"),
+      ...amber2("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
+      ...amber2("ELECTR", "TRU FAIL", truFails(now)),
+      ...amber2("CPCS", "AUTO CTRL MAINT", on2(now.cpcsFail) || on2(now.cpcsDiffers)),
+      ...amber2("OXYGEN", "QTY ACCURACY", on2(now.oxygenBlind)),
       ...sides3("ICE PROTECT", "SWDW TEMP", "sidePane", 1.5),
       ...sides3("ICE PROTECT", "FWDW TEMP", "frontPane", 1.5),
       ...now.hydProxi > 0.5 || on2(now.switchUnit) ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" }] : []
@@ -6559,7 +6782,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     const [outerLeft, innerLeft, innerRight, outerRight] = chosen2.hottest, found2 = lines(now, chosen2);
     const group = (title2, x, y) => [
       words(title2, x, y, left3),
-      found2.filter((one) => one.group === title2).map(({ text: text2, colour }, i) => words(text2, x, y + (i + 1) * ROW4, __spreadProps(__spreadValues({}, left3), { colour })))
+      found2.filter((one) => one.group === title2).map(({ text: text2, colour: colour2 }, i) => words(text2, x, y + (i + 1) * ROW4, __spreadProps(__spreadValues({}, left3), { colour: colour2 })))
     ];
     return [
       group("FUEL", 44, 52),
@@ -6650,7 +6873,7 @@ LBL`, x, y, left3),
     return [
       box(left5, TOP4, wide, high2, { fill: "black", width: 2 }),
       words("FWC2 MSG", X4, TOP4 + 18),
-      rows.map(({ text: text2, colour }, i) => words(text2, X4, TOP4 + 46 + i * ROW5, { colour })),
+      rows.map(({ text: text2, colour: colour2 }, i) => words(text2, X4, TOP4 + 46 + i * ROW5, { colour: colour2 })),
       !works2 && [
         line([[left5, TOP4], [left5 + wide, foot2]], { colour: "amber" }),
         line([[left5, foot2], [left5 + wide, TOP4]], { colour: "amber" })
@@ -6713,14 +6936,21 @@ LBL`, x, y, left3),
         variable: "L:DO328_SOURCE_MFD" + side2,
         places: side2 === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] }
       },
-      start: () => ({ controls: opened(side2, first), panel: new Chosen(side2), clock: 0, news: new News() }),
+      start: () => ({
+        controls: opened(side2, first),
+        panel: new Chosen(side2),
+        clock: 0,
+        news: new News(),
+        teller: new Teller(side2)
+      }),
       step(read4, memory, seconds) {
         const { now, drawn, airless, cold, systems } = sensed(read4, side2);
         const { controls, panel } = memory, { chosen: chosen2 } = controls;
         memory.clock = (memory.clock + seconds) % 3600;
         const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
-        const parts = system2(now, chosen2), told3 = memory.news.step(lines(now, chosen2), chosen2.page === "SYS MAINT");
-        if (told3 !== void 0) send.push(["L:DO328_SYSTEM_MAINT", "number", told3]);
+        const parts = system2(now, chosen2), told4 = memory.news.step(lines(now, chosen2), chosen2.page === "SYS MAINT");
+        if (told4 !== void 0) send.push(["L:DO328_SYSTEM_MAINT", "number", told4]);
+        send.push(...memory.teller.orders(chosen2).map((one) => [...one]));
         chosen2.recorder.step(now, seconds);
         const { recorder: { last } } = chosen2, main = chosen2.menu === "MAIN 2/2" && !parts;
         const over = main && chosen2.second ? second(now) : main && chosen2.exceed && last && exceedance(last);
@@ -6728,6 +6958,7 @@ LBL`, x, y, left3),
           send,
           menu,
           drawn,
+          under: parts || !drawn ? void 0 : picture(now, chosen2).under,
           parts: parts && flat(parts),
           empty: !systems,
           over: over ? flat(over) : void 0,
@@ -6860,7 +7091,7 @@ LBL`, x, y, left3),
   }
   function vertical(now, target, limiting = false) {
     const wanted = now.selVertical;
-    const band3 = (low, high2, colour) => high2 > low ? [{ low: rung(low), high: rung(high2), colour }] : [];
+    const band3 = (low, high2, colour2) => high2 > low ? [{ low: rung(low), high: rung(high2), colour: colour2 }] : [];
     return {
       fail: now.failVertical > 0.5,
       up: rung(now.vertical),
@@ -6893,7 +7124,7 @@ LBL`, x, y, left3),
       // the decision height counts once it was left behind
       this.clock = 0;
     }
-    update(now, seconds, panel, mode2, below, fed2) {
+    update(now, seconds, panel, mode3, below, fed2) {
       this.clock += seconds;
       const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
       const fail = now.failAttitude > 0.5, radio4 = height(now.radio), set = panel.set.DH;
@@ -6901,7 +7132,7 @@ LBL`, x, y, left3),
       const shown4 = now.radio <= 2500 && !declutter;
       if (decision === void 0 || radio4 > decision + 50) this.armed = decision !== void 0;
       const low = this.armed && decision !== void 0 && radio4 <= decision;
-      const amber = (text2) => ({ text: text2, colour: "amber" });
+      const amber2 = (text2) => ({ text: text2, colour: "amber" });
       const near = this.armed && decision !== void 0 && !low && radio4 <= decision + 50;
       const marker = declutter ? void 0 : MARKERS[Math.round(now.marker) - 1];
       return {
@@ -6912,13 +7143,13 @@ LBL`, x, y, left3),
         slip: clamp(now.slip / 127, -1, 1),
         single: now.cross < 0.5,
         // without a mode in roll the single cue stays level with the aircraft: estimate
-        bars: mode2.bars && !declutter && !fail ? {
-          up: clamp(mode2.command.pitch - pitch, -20, 20),
-          roll: mode2.bars === "both",
-          right: mode2.bars === "both" ? clamp(between(bank, mode2.command.bank), -30, 30) : 0
+        bars: mode3.bars && !declutter && !fail ? {
+          up: clamp(mode3.command.pitch - pitch, -20, 20),
+          roll: mode3.bars === "both",
+          right: mode3.bars === "both" ? clamp(between(bank, mode3.command.bank), -30, 30) : 0
         } : void 0,
         // a failed radio altimeter: PDF page 550
-        radio: !fed2 ? declutter ? void 0 : amber("RA") : !shown4 || near && !blink(this.clock) ? void 0 : low ? amber(String(radio4)) : { text: String(radio4), colour: "green" },
+        radio: !fed2 ? declutter ? void 0 : amber2("RA") : !shown4 || near && !blink(this.clock) ? void 0 : low ? amber2(String(radio4)) : { text: String(radio4), colour: "green" },
         minimum: declutter ? void 0 : minimum(panel, now.radio, low, below),
         alert: low && shown4 ? "DH" : below && !declutter ? "MDA" : "",
         marker: marker && this.clock * marker.rate % 1 < 0.6 ? marker : void 0,
@@ -6955,7 +7186,7 @@ LBL`, x, y, left3),
       const bug2 = this.setting.read(panel.own ? now.selHeading : now.crossHeading, now.ground > 0.5, panel.heard);
       const lost = fail || !main.ok && main.fms || !main.fms && !panel.heard;
       const turning = preview !== void 0 && panel.sinceCourse < 15;
-      const colour = panel.same || main.nav === 3 - side2 ? "amber" : main.fms ? "magenta" : "green";
+      const colour2 = panel.same || main.nav === 3 - side2 ? "amber" : main.fms ? "magenta" : "green";
       const soon = main.fms && now.wpTime > 0 && now.wpTime < 60;
       return {
         fail,
@@ -6966,15 +7197,15 @@ LBL`, x, y, left3),
         labels: marksOf(nose, reach),
         bug: fail || bug2 === void 0 ? void 0 : seen(angle2(bug2), reach),
         bugText: fail || bug2 === void 0 ? "---" : heading(bug2),
-        course: lost ? void 0 : __spreadProps(__spreadValues({}, pointer2(main, angle2, reach)), { colour }),
+        course: lost ? void 0 : __spreadProps(__spreadValues({}, pointer2(main, angle2, reach)), { colour: colour2 }),
         preview: fail || !(preview == null ? void 0 : preview.ok) ? void 0 : pointer2(preview, angle2, reach),
         courseLabel: main.fms && !turning ? "DTK" : "CRS",
         courseText: lost ? "---" : heading(turning ? preview.course : main.course),
-        courseColour: lost ? "amber" : turning ? "white" : colour,
-        name: { text: main.word, colour: main.ok ? colour : "red" },
+        courseColour: lost ? "amber" : turning ? "white" : colour2,
+        name: { text: main.word, colour: main.ok ? colour2 : "red" },
         previewName: preview && { text: preview.word, colour: preview.ok ? "white" : "red" },
         distance: main.distance === void 0 ? "---NM" : `${main.distance.toFixed(main.distance < 99.95 ? 1 : 0)}NM`,
-        distanceColour: main.distance === void 0 ? "amber" : colour,
+        distanceColour: main.distance === void 0 ? "amber" : colour2,
         held: main.held,
         ident: soon && !blink(this.clock) ? "" : main.ident.slice(0, 6),
         approach: main.fms && main.ok && now.gpsApproach > 0.5,
@@ -7009,9 +7240,9 @@ LBL`, x, y, left3),
   }
 
   // src/pfd/deviation.ts
-  function deviations(primary, preview, nose, colour) {
+  function deviations(primary, preview, nose, colour2) {
     const beam = primary.loc ? primary : (preview == null ? void 0 : preview.loc) ? preview : void 0;
-    const tint = beam === primary ? colour : "grey";
+    const tint = beam === primary ? colour2 : "grey";
     const back = beam !== void 0 && Math.abs(between(nose, beam.course)) > 92 ? -1 : 1;
     const path = primary.fms && primary.slope !== void 0 ? primary : void 0;
     return {
@@ -7040,22 +7271,22 @@ LBL`, x, y, left3),
     [84, Y2 + 19],
     [L + 4, Y2 + 19]
   ];
-  function drawWheel(pen, { digit, roll }, x, y, size, colour, blank = false) {
+  function drawWheel(pen, { digit, roll }, x, y, size, colour2, blank = false) {
     const step = size * 1.4;
-    if (!blank) pen.text(digit, x, y + roll * step, { size, colour });
-    if (roll > 0) pen.text((digit + 1) % 10, x, y + (roll - 1) * step, { size, colour });
+    if (!blank) pen.text(digit, x, y + roll * step, { size, colour: colour2 });
+    if (roll > 0) pen.text((digit + 1) % 10, x, y + (roll - 1) * step, { size, colour: colour2 });
   }
-  function drawBug(pen, x, up, way2, colour) {
+  function drawBug(pen, x, up, way2, colour2) {
     const y = Y2 - up, a = up >= half ? 0 : -10, b = up <= -half ? 0 : 10;
-    pen.shape([[x, y], [x + 17 * way2, y + a], [x + 17 * way2, y + b]], { fill: colour, colour, width: 1.5 });
+    pen.shape([[x, y], [x + 17 * way2, y + a], [x + 17 * way2, y + b]], { fill: colour2, colour: colour2, width: 1.5 });
   }
   function bugs(pen, tape2) {
-    const { bugColour: colour } = tape2;
+    const { bugColour: colour2 } = tape2;
     for (const { up, label: label2, aside } of tape2.bugs) {
       const y2 = Y2 - up, x = R2 + 16 + aside * 17;
-      pen.line([[R2 + 3, y2], [x, y2]], { colour });
-      pen.line([[x, y2 - 6], [x, y2 + 6]], { colour });
-      pen.text(label2, x + 6, y2, { colour, size: 14, align: "left", narrow: 0.9 });
+      pen.line([[R2 + 3, y2], [x, y2]], { colour: colour2 });
+      pen.line([[x, y2 - 6], [x, y2 + 6]], { colour: colour2 });
+      pen.text(label2, x + 6, y2, { colour: colour2, size: 14, align: "left", narrow: 0.9 });
     }
     if (tape2.reference === void 0) return;
     const y = Y2 - tape2.reference;
@@ -7119,11 +7350,11 @@ LBL`, x, y, left3),
     [662, Y3 + 18],
     [L2 + 9, Y3 + 18]
   ];
-  function hatch(pen, x, y, size, colour) {
+  function hatch(pen, x, y, size, colour2) {
     const wide = size * 0.56, high2 = size;
-    pen.box(x - wide / 2, y - high2 / 2, wide, high2, { colour, width: 1.5 });
+    pen.box(x - wide / 2, y - high2 / 2, wide, high2, { colour: colour2, width: 1.5 });
     for (const at of [-0.3, 0, 0.3]) {
-      pen.line([[x - wide / 2, y + high2 * (at + 0.18)], [x + wide / 2, y + high2 * (at - 0.18)]], { colour, width: 1.5 });
+      pen.line([[x - wide / 2, y + high2 * (at + 0.18)], [x + wide / 2, y + high2 * (at - 0.18)]], { colour: colour2, width: 1.5 });
     }
   }
   function inside4(pen, tape2) {
@@ -7185,8 +7416,8 @@ LBL`, x, y, left3),
   function drawVertical(pen, scale5) {
     pen.line([[right2, ZERO2 - REACH], [left4, ZERO2 - REACH], [left4, ZERO2 + REACH], [right2, ZERO2 + REACH]], { width: 2.5 });
     if (!scale5.fail) {
-      for (const { low, high: high2, colour: colour2 } of scale5.bands) {
-        pen.box(left4 + 1, ZERO2 - high2, 11, high2 - low, { fill: colour2, bare: true });
+      for (const { low, high: high2, colour: colour3 } of scale5.bands) {
+        pen.box(left4 + 1, ZERO2 - high2, 11, high2 - low, { fill: colour3, bare: true });
       }
       for (const way2 of [-1, 1]) {
         for (const feet of [500, 1e3, 2e3, 3e3]) {
@@ -7205,8 +7436,8 @@ LBL`, x, y, left3),
     pen.box(643, ZERO2 - 14, right2 - 643, 28, { fill: "black", width: 2.5 });
     if (scale5.fail) crossed(pen, left4, ZERO2 - REACH, right2 - left4, 2 * REACH);
     else pen.text(scale5.text, right2 - 5, ZERO2, { size: 17, align: "right", narrow: 0.92 });
-    const { text: text2, colour } = scale5.traffic;
-    if (text2) pen.text(text2 === "TA ONLY" ? text2 : "TCAS " + text2, 658, ZERO2 + REACH + 20, { size: 14, colour });
+    const { text: text2, colour: colour2 } = scale5.traffic;
+    if (text2) pen.text(text2 === "TA ONLY" ? text2 : "TCAS " + text2, 658, ZERO2 + REACH + 20, { size: 14, colour: colour2 });
     if (!scale5.target) return;
     pen.text(scale5.target.text, 658, ZERO2 - REACH - 17, { colour: scale5.target.colour, size: 17 });
   }
@@ -7338,21 +7569,21 @@ LBL`, x, y, left3),
       }
     });
   }
-  function offScale(pen, way2, reach, far2, colour) {
+  function offScale(pen, way2, reach, far2, colour2) {
     pen.at(...polar(X6, Y5, way2 * (reach + 2), far2), way2 * reach, () => {
-      pen.line([[-9 * way2, 0], [9 * way2, 0]], { colour, width: 3.5 });
-      pen.line([[2 * way2, -7], [10 * way2, 0], [2 * way2, 7]], { colour, width: 3.5 });
+      pen.line([[-9 * way2, 0], [9 * way2, 0]], { colour: colour2, width: 3.5 });
+      pen.line([[2 * way2, -7], [10 * way2, 0], [2 * way2, 7]], { colour: colour2, width: 3.5 });
     });
   }
-  function course3(pen, at, reach, colour, thin) {
-    const width = thin ? 2.5 : 8, fill = thin ? void 0 : colour;
-    if (at.off && reach < 90) offScale(pen, at.off, reach, R5 - 30, colour);
+  function course3(pen, at, reach, colour2, thin) {
+    const width = thin ? 2.5 : 8, fill = thin ? void 0 : colour2;
+    if (at.off && reach < 90) offScale(pen, at.off, reach, R5 - 30, colour2);
     pen.at(X6, Y5, at.angle, () => {
-      pen.line([[0, -TIP], [0, -72]], { colour, width });
-      pen.shape([[0, -TIP + 10], [-13, -TIP + 34], [13, -TIP + 34]], { colour, fill: fill != null ? fill : "black", width: 2.5 });
-      pen.line([[0, 72], [0, TIP]], { colour, width });
+      pen.line([[0, -TIP], [0, -72]], { colour: colour2, width });
+      pen.shape([[0, -TIP + 10], [-13, -TIP + 34], [13, -TIP + 34]], { colour: colour2, fill: fill != null ? fill : "black", width: 2.5 });
+      pen.line([[0, 72], [0, TIP]], { colour: colour2, width });
       if (at.lateral === void 0) return;
-      pen.line([[at.lateral * DOT2, -58], [at.lateral * DOT2, 58]], { colour, width });
+      pen.line([[at.lateral * DOT2, -58], [at.lateral * DOT2, 58]], { colour: colour2, width });
     });
   }
   function deviation(pen, at) {
@@ -7364,7 +7595,7 @@ LBL`, x, y, left3),
   function bearings(pen, rose2) {
     rose2.bearings.forEach((one, i) => {
       if ((one == null ? void 0 : one.angle) === void 0) return;
-      const ring2 = i === 0, colour = ring2 ? "cyan" : "white", how = { colour, width: 2.5 };
+      const ring2 = i === 0, colour2 = ring2 ? "cyan" : "white", how = { colour: colour2, width: 2.5 };
       pen.at(X6, Y5, one.angle, () => {
         pen.line([[0, -TIP], [0, -TIP + 14]], how);
         if (ring2) {
@@ -7446,9 +7677,9 @@ LBL`, x, y, left3),
     "AL-GP",
     "AL-VN"
   ];
-  var word = (words2, number4) => {
+  var word = (words3, number4) => {
     var _a;
-    return (_a = words2[Math.round(number4)]) != null ? _a : "";
+    return (_a = words3[Math.round(number4)]) != null ? _a : "";
   };
 
   // src/pfd/ours.ts
@@ -7592,7 +7823,7 @@ LBL`, x, y, left3),
     const airGone = !works(read4, "adc", air2), turnGone = !attitude(read4, turn2);
     const speed = works(read4, "adcWrong", air2) ? 0 : WRONG.speed, tilt = !works(read4, "ahrsWrong", turn2);
     const high2 = [1, 2].map((n) => works(read4, "adcWrong", n) ? 0 : WRONG.altitude);
-    const radar2 = works(read4, "radar", own11) ? own11 : cross, fed2 = works(read4, "radar", radar2);
+    const radar = works(read4, "radar", own11) ? own11 : cross, fed2 = works(read4, "radar", radar);
     const radio4 = [1, 2].map((n) => {
       const lives = works(read4, "nav", n), wrong2 = !works(read4, "navWrong", n);
       return {
@@ -7617,7 +7848,7 @@ LBL`, x, y, left3),
       pitch: read4.pitch - (tilt ? WRONG.pitch : 0),
       bank: read4.bank - (tilt ? WRONG.bank : 0),
       heading: read4.heading + (tilt ? WRONG.heading : 0),
-      radio: measured(read4, radar2, read4.radio),
+      radio: measured(read4, radar, read4.radio),
       has1: radio4[0].has,
       has2: radio4[1].has,
       hasDme1: radio4[0].dme === void 0 ? 0 : 1,
@@ -7631,13 +7862,13 @@ LBL`, x, y, left3),
       adfSignal1: radio4[0].adfSignal,
       adfSignal2: radio4[1].adfSignal
     });
-    return { now, air: air2, turn: turn2, fed: fed2, radar: radar2, drawn: generator(read4, unit(turned(read4, "sourceSg"), side2)) };
+    return { now, air: air2, turn: turn2, fed: fed2, radar, drawn: generator(read4, unit(turned(read4, "sourceSg"), side2)) };
   }
-  function shown2({ now, air: air2, turn: turn2, fed: fed2, radar: radar2 }, primary) {
+  function shown2({ now, air: air2, turn: turn2, fed: fed2, radar }, primary) {
     const level2 = now.failAttitude > 0.5, dark2 = now.failSpeed > 0.5 || now.failPitot > 0.5;
     const beam = primary.ok && primary.loc;
     return {
-      units: ["A" + air2, "T" + turn2, "N" + primary.nav, "R" + radar2],
+      units: ["A" + air2, "T" + turn2, "N" + primary.nav, "R" + radar],
       pitch: level2 ? void 0 : -now.pitch,
       bank: level2 ? void 0 : -now.bank,
       heading: now.failHeading > 0.5 ? void 0 : now.heading,
@@ -7669,7 +7900,7 @@ LBL`, x, y, left3),
   };
 
   // src/pfd/samples.ts
-  var number2 = (words2, word2) => words2.indexOf(word2);
+  var number2 = (words3, word2) => words3.indexOf(word2);
   var IDLE2 = __spreadProps(__spreadValues({
     pitch: 0,
     bank: 0,
@@ -8349,20 +8580,20 @@ LBL`, x, y, left3),
     adfTwo: ["ADF AVAILABLE:2", "bool"]
   };
   function sources2(side2) {
-    const place = side2 === 2 ? "R" : "L";
+    const place2 = side2 === 2 ? "R" : "L";
     return __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), SPEEDS2), GPS), both4("altitude", "INDICATED ALTITUDE", "feet")), both4("baro", "KOHLSMAN SETTING MB", "millibars")), both4("has", "NAV HAS NAV", "bool")), both4("loc", "NAV HAS LOCALIZER", "bool")), both4("slope", "NAV HAS GLIDE SLOPE", "bool")), both4("flag", "NAV GS FLAG", "bool")), both4("cdi", "NAV CDI", "number")), both4("gsi", "NAV GSI", "number")), both4("obs", "NAV OBS", "degrees")), both4("radial", "NAV RADIAL", "degrees")), both4("to", "NAV TOFROM", "enum")), both4("hasDme", "NAV HAS DME", "bool")), both4("dme", "NAV DME", "nautical miles")), both4("ident", "NAV IDENT", "string")), both4("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both4("adf", "ADF RADIAL MAG", "degrees")), both4("adfSignal", "ADF SIGNAL", "number")), UNITS2), {
       // with the source knobs of the pedestal
-      selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
+      selHeading: guided(`HDG_BUG_${place2}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
       // the other pilot's, for when the own display controller has failed
       crossHeading: guided(`HDG_BUG_${side2 === 2 ? "L" : "R"}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
       // this pilot's half of the guidance panel, and the first officer's keys for both screens: see panel.ts
-      minimumRing: [`L:DO328_DH_MDA_${place}_OUTER`, "number"],
-      minimumKnob: [`L:DO328_DH_MDA_${place}`, "number"],
-      minimumPush: [`L:DO328_DH_MDA_${place}_PUSH`, "number"],
-      baroRing: [`L:DO328_BARO_${place}_OUTER`, "number"],
-      format: [`L:DO328_FMT_${place}`, "number"],
-      bearing1: [`L:DO328_BRG_1_${place}`, "number"],
-      bearing2: [`L:DO328_BRG_2_${place}`, "number"],
+      minimumRing: [`L:DO328_DH_MDA_${place2}_OUTER`, "number"],
+      minimumKnob: [`L:DO328_DH_MDA_${place2}`, "number"],
+      minimumPush: [`L:DO328_DH_MDA_${place2}_PUSH`, "number"],
+      baroRing: [`L:DO328_BARO_${place2}_OUTER`, "number"],
+      format: [`L:DO328_FMT_${place2}`, "number"],
+      bearing1: [`L:DO328_BRG_1_${place2}`, "number"],
+      bearing2: [`L:DO328_BRG_2_${place2}`, "number"],
       test1: ["L:DO328_TEST_MFD1", "number"],
       test2: ["L:DO328_TEST_MFD2", "number"],
       // see self_test.ts
@@ -8438,7 +8669,7 @@ LBL`, x, y, left3),
       this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
       const limit2 = highest(ias, now.mach, now.gear, starved(now)), low = this.low;
       const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;
-      const colour = ias >= limit2 || ias <= low ? "red" : ias + trend > limit2 + 1 || ias + trend < low - 1 ? "amber" : "white";
+      const colour2 = ias >= limit2 || ias <= low ? "red" : ias + trend > limit2 + 1 || ias + trend < low - 1 ? "amber" : "white";
       const up = (speed) => (speed - ias) * SPEED.knot, seen2 = TAPE.half / SPEED.knot;
       const chosen2 = this.setting.read(now.selSpeed, ground4, heard), rating2 = Math.round(now.rating);
       this.air = ground4 ? 0 : this.air + seconds;
@@ -8449,7 +8680,7 @@ LBL`, x, y, left3),
       const speeds = rating2 === TAKEOFF && early && wrong2 ? "amber" : "green";
       return {
         fail,
-        colour,
+        colour: colour2,
         wheels: wheels(ias, 10, 9, 2),
         last: ias % 10,
         marks: marks(Math.max(0, ias - seen2), ias + seen2, 10).map((speed) => ({
@@ -8468,7 +8699,7 @@ LBL`, x, y, left3),
         bugColour: speeds,
         reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : void 0,
         referenceColour: rating2 === LANDING && wrong2 ? "amber" : "green",
-        foot: foot(now, ias + seen2, ground4, this.machShown, fail || lost, colour, speeds)
+        foot: foot(now, ias + seen2, ground4, this.machShown, fail || lost, colour2, speeds)
       };
     }
   };
@@ -8479,10 +8710,10 @@ LBL`, x, y, left3),
     }
     return found2;
   }
-  function foot(now, top4, ground4, mach, fail, colour, speeds) {
+  function foot(now, top4, ground4, mach, fail, colour2, speeds) {
     if (fail) return { text: "-.--", colour: "amber" };
-    if (mach) return { text: now.mach.toFixed(2), colour };
-    if (!ground4) return { text: "", colour };
+    if (mach) return { text: now.mach.toFixed(2), colour: colour2 };
+    if (!ground4) return { text: "", colour: colour2 };
     if (!(now.v1 > 0 && now.vr > 0 && now.v2 > 0)) return { text: "VSPD", colour: "amber" };
     return { text: now.v1 > top4 ? `V1=${Math.round(now.v1)}` : "", colour: speeds };
   }
@@ -8514,7 +8745,7 @@ LBL`, x, y, left3),
         const test2 = memory.test.update(units3.now, seconds, side2), { now } = test2;
         const [air2, attitude2, screens] = ["sourceAdc", "sourceAtt", "sourceSg"].map((knob) => turned(read4, knob));
         panel.update(now, seconds);
-        const mode2 = memory.guidance.update(now, seconds), primary = guide(now, panel.nav);
+        const mode3 = memory.guidance.update(now, seconds), primary = guide(now, panel.nav);
         const preview = panel.preview ? radio(now, side2 === 2 ? 2 : 1) : void 0;
         const declutter = steep(-now.pitch, now.bank);
         const altitude = memory.altitude.update(
@@ -8523,7 +8754,7 @@ LBL`, x, y, left3),
           panel,
           units3.air,
           units3.fed,
-          mode2.slope,
+          mode3.slope,
           declutter
         );
         const rose2 = memory.compass.update(
@@ -8533,8 +8764,8 @@ LBL`, x, y, left3),
           side2,
           { heading: test2.screens ? "TEST" : named2("HDG", attitude2), screens: named2("SG", screens) }
         );
-        const speed = memory.speed.update(now, seconds, declutter, mode2.limiting, panel.heard);
-        const ball2 = memory.attitude.update(now, seconds, panel, mode2, altitude.below, units3.fed);
+        const speed = memory.speed.update(now, seconds, declutter, mode3.limiting, panel.heard);
+        const ball2 = memory.attitude.update(now, seconds, panel, mode3, altitude.below, units3.fed);
         const apart3 = memory.comparison.update(
           read4,
           shown2(__spreadProps(__spreadValues({}, units3), { now }), primary),
@@ -8545,14 +8776,14 @@ LBL`, x, y, left3),
         return {
           drawn: units3.drawn,
           apart: apart3,
-          mode: mode2,
+          mode: mode3,
           altitude,
           rose: rose2,
           test: test2,
           speed: __spreadProps(__spreadValues({}, speed), { trend: (_a = test2.trend) != null ? _a : speed.trend }),
           send: panel.orders(),
           ball: ball2,
-          vertical: vertical(now, mode2.vs && !declutter, mode2.limiting),
+          vertical: vertical(now, mode3.vs && !declutter, mode3.limiting),
           deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),
           sources: { attitude: named2("ATT", attitude2), air: named2("ADC", air2) }
         };
@@ -8582,7 +8813,7 @@ LBL`, x, y, left3),
   var TENS = [143, 107, 40, 40];
   var THOUSANDS = [185, 95, 30, 64];
   var HUNDREDS = [217, 107, 70, 40];
-  var STEP4 = 34;
+  var STEP5 = 34;
   var KNOT = 4.35;
   function drawAltimeter(pen, face2) {
     scale4(pen);
@@ -8608,7 +8839,7 @@ LBL`, x, y, left3),
   }
   function figures2(pen, { digit, roll }, x, size) {
     for (const next of [-1, 0, 1, 2]) {
-      pen.text((digit + next + 10) % 10, x, 127 + (roll - next) * STEP4, { size, width: 3.5 });
+      pen.text((digit + next + 10) % 10, x, 127 + (roll - next) * STEP5, { size, width: 3.5 });
     }
   }
   function counter2(pen, { drums, low, below }) {
@@ -8621,14 +8852,14 @@ LBL`, x, y, left3),
         for (const at of marks(0, 72, 8)) pen.line([[TENS[0] + at - 40, 147], [TENS[0] + at, 107]], { width: 2.5 });
       }
     });
-    for (const [place, shown4, x] of [[THOUSANDS, thousands, 200], [HUNDREDS, hundreds, 231]]) {
-      pen.window(...place, () => {
-        pen.box(...place, { fill: "black", bare: true });
+    for (const [place2, shown4, x] of [[THOUSANDS, thousands, 200], [HUNDREDS, hundreds, 231]]) {
+      pen.window(...place2, () => {
+        pen.box(...place2, { fill: "black", bare: true });
         figures2(pen, shown4, x, 24);
-        if (place === HUNDREDS) pen.text("00", 264, 127, { size: 24, width: 3.5 });
+        if (place2 === HUNDREDS) pen.text("00", 264, 127, { size: 24, width: 3.5 });
       });
     }
-    for (const place of [TENS, THOUSANDS, HUNDREDS]) pen.box(...place, { width: 2.5 });
+    for (const place2 of [TENS, THOUSANDS, HUNDREDS]) pen.box(...place2, { width: 2.5 });
   }
   function pressure(pen, { millibars, inches }) {
     for (const [name, figure3, x] of [["MB", millibars, 78], ["IN HG", inches, 402]]) {
@@ -8718,14 +8949,14 @@ LBL`, x, y, left3),
   };
   function figures3(pen, row2, x, y, how) {
     var _a;
-    const { wide, high: high2, pitch, thick: thick2, colour = "white", lean = 0 } = how, half2 = thick2 / 2;
+    const { wide, high: high2, pitch, thick: thick2, colour: colour2 = "white", lean = 0 } = how, half2 = thick2 / 2;
     let middle = x;
-    const place = (u, v) => [middle + u - lean * v / high2, y + v];
+    const place2 = (u, v) => [middle + u - lean * v / high2, y + v];
     for (const letter2 of row2) {
       if (letter2 === ".") {
         const u = wide / 2 - pitch + (pitch - wide) / 2, v = high2 / 2;
         const dot = [[-half2, -thick2], [half2, -thick2], [half2, 0], [-half2, 0]];
-        pen.shape(dot.map(([a, b]) => place(u + a, v + b + half2)), { fill: colour, bare: true });
+        pen.shape(dot.map(([a, b]) => place2(u + a, v + b + half2)), { fill: colour2, bare: true });
         continue;
       }
       for (const bar of (_a = LIT2[letter2]) != null ? _a : "") {
@@ -8733,7 +8964,7 @@ LBL`, x, y, left3),
         const [a, b] = [(u0 - 0.5) * wide, (v0 - 1) * high2 / 2], [c, d] = [(u1 - 0.5) * wide, (v1 - 1) * high2 / 2];
         const [left5, right3, top4, foot2] = [a - half2, a + half2, b - half2, b + half2];
         const outline2 = flat2 ? [[a + gap, b], [right3, top4], [c - half2, top4], [c - gap, b], [c - half2, foot2], [right3, foot2]] : [[a, b + gap], [right3, foot2], [right3, d - half2], [a, d - gap], [left5, d - half2], [left5, foot2]];
-        pen.shape(outline2.map(([u, v]) => place(u, v)), { fill: colour, bare: true });
+        pen.shape(outline2.map(([u, v]) => place2(u, v)), { fill: colour2, bare: true });
       }
       middle += pitch;
     }
@@ -8745,21 +8976,21 @@ LBL`, x, y, left3),
   var COM_NARROW = { low: 118, high: 136, parts: every(5).filter((part) => part % 25 !== 20) };
   var NAV = { low: 108, high: 117, parts: every(50) };
   var ADF = { low: 100, high: 1749.5, outer: 10, inner: 0.5 };
-  var round = (place, count2) => (place % count2 + count2) % count2;
+  var round = (place2, count2) => (place2 % count2 + count2) % count2;
   function tuned(band3, mhz, outer, inner) {
     const khz = Math.round(mhz * 1e3), whole = Math.floor(khz / 1e3), rest = khz - whole * 1e3;
-    let place = 0;
+    let place2 = 0;
     band3.parts.forEach((part, i) => {
-      if (Math.abs(part - rest) < Math.abs(band3.parts[place] - rest)) place = i;
+      if (Math.abs(part - rest) < Math.abs(band3.parts[place2] - rest)) place2 = i;
     });
     const count2 = band3.high - band3.low + 1;
     const start = Math.min(band3.high, Math.max(band3.low, whole));
-    return band3.low + round(start - band3.low + outer, count2) + band3.parts[round(place + inner, band3.parts.length)] / 1e3;
+    return band3.low + round(start - band3.low + outer, count2) + band3.parts[round(place2 + inner, band3.parts.length)] / 1e3;
   }
   function tunedAdf(khz, outer, inner) {
     const count2 = (ADF.high - ADF.low) / ADF.inner + 1, start = Math.min(ADF.high, Math.max(ADF.low, khz));
-    const place = Math.round((start - ADF.low + outer * ADF.outer) / ADF.inner) + inner;
-    return ADF.low + round(place, count2) * ADF.inner;
+    const place2 = Math.round((start - ADF.low + outer * ADF.outer) / ADF.inner) + inner;
+    return ADF.low + round(place2, count2) * ADF.inner;
   }
   function codeAfter(code2, outer, inner) {
     const pair3 = (value3, clicks) => {
@@ -8843,23 +9074,23 @@ LBL`, x, y, left3),
       draw: drawClearance
     });
   }
-  function drawClearance(pen, picture) {
+  function drawClearance(pen, picture2) {
     const small = { size: 20, align: "left", width: 3, narrow: 0.95 };
     const figure3 = { wide: 33, high: 58, pitch: 68, thick: 7, lean: 6 };
     pen.text("1", 16, 24, small);
     pen.text("COM", 16, 72, small);
     pen.text("NAV", 16, 186, small);
-    const y = picture.cursor ? 186 : 72;
+    const y = picture2.cursor ? 186 : 72;
     pen.shape([[92, y - 15], [92, y + 15], [120, y]], { fill: "white", bare: true });
-    figures3(pen, picture.com, 143, 72, figure3);
-    figures3(pen, picture.nav, 143, 186, figure3);
-    if (picture.audio) pen.text("NAV AUDIO", 16, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
-    if (picture.squelch) pen.text("SQ", 392, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
-    if (picture.emergency) pen.text("E\nM\nR\nG", 466, 66, { size: 23, width: 3 });
+    figures3(pen, picture2.com, 143, 72, figure3);
+    figures3(pen, picture2.nav, 143, 186, figure3);
+    if (picture2.audio) pen.text("NAV AUDIO", 16, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
+    if (picture2.squelch) pen.text("SQ", 392, 130, __spreadProps(__spreadValues({}, small), { size: 17 }));
+    if (picture2.emergency) pen.text("E\nM\nR\nG", 466, 66, { size: 23, width: 3 });
   }
 
   // src/small/clock.ts
-  var MODES = ["LT", "UTC", "FLIGHT", "SW", "DC", "DATE"];
+  var MODES2 = ["LT", "UTC", "FLIGHT", "SW", "DC", "DATE"];
   var LT = 0;
   var UTC = 1;
   var FLIGHT3 = 2;
@@ -8894,7 +9125,7 @@ LBL`, x, y, left3),
     };
   }
   function clock(side2) {
-    const place = side2 === 2 ? "R" : "L";
+    const place2 = side2 === 2 ? "R" : "L";
     const sources8 = {
       time: ["E:ZULU TIME", "seconds"],
       local: ["E:LOCAL TIME", "seconds"],
@@ -8902,9 +9133,9 @@ LBL`, x, y, left3),
       day: ["E:ZULU DAY OF MONTH", "number"],
       year: ["E:ZULU YEAR", "number"],
       ground: ["SIM ON GROUND", "bool"],
-      mode: [`L:DO328_CLOCK_MODE_${place}`, "number"],
-      start: [`L:DO328_CLOCK_START_${place}`, "number"],
-      reset: [`L:DO328_CLOCK_RESET_${place}`, "number"]
+      mode: [`L:DO328_CLOCK_MODE_${place2}`, "number"],
+      start: [`L:DO328_CLOCK_START_${place2}`, "number"],
+      reset: [`L:DO328_CLOCK_RESET_${place2}`, "number"]
     };
     const day = {
       time: 51753,
@@ -8927,12 +9158,12 @@ LBL`, x, y, left3),
       start: begin,
       step(now, memory, seconds) {
         var _a;
-        const [mode2, start, reset] = memory.keys.map((key, i) => key.pressed([now.mode, now.start, now.reset][i]));
+        const [mode3, start, reset] = memory.keys.map((key, i) => key.pressed([now.mode, now.start, now.reset][i]));
         (_a = memory.ahead) != null ? _a : memory.ahead = Math.round((now.local - now.time) / HOUR);
         if (now.ground < 0.5) memory.flight += seconds;
         if (memory.watching) memory.watch = (memory.watch + seconds) % MOST5;
         count(memory, seconds);
-        if (mode2 && !memory.hours && memory.part < 0) memory.mode = (memory.mode + 1) % MODES.length;
+        if (mode3 && !memory.hours && memory.part < 0) memory.mode = (memory.mode + 1) % MODES2.length;
         const go = start && memory.alarm <= 0;
         if (start) memory.alarm = 0;
         if (memory.mode === LT) {
@@ -8946,11 +9177,11 @@ LBL`, x, y, left3),
         }
         if (memory.mode === DC2) setDown(memory, go, reset, now, seconds);
         const rings = memory.alarm > 0, send = [];
-        if (rings !== memory.told) send.push([`L:DO328_CLOCK_ALARM_${place}`, "number", rings ? 1 : 0]);
+        if (rings !== memory.told) send.push([`L:DO328_CLOCK_ALARM_${place2}`, "number", rings ? 1 : 0]);
         memory.told = rings;
         return __spreadProps(__spreadValues({ mode: memory.mode }, face(memory, now)), { send });
       },
-      draw(pen, { mode: mode2, parts, dots: dots3 }) {
+      draw(pen, { mode: mode3, parts, dots: dots3 }) {
         parts.forEach((part, i) => pen.text(
           part,
           [84, 232, 370][i],
@@ -8958,7 +9189,7 @@ LBL`, x, y, left3),
           { size: i < 2 ? 82 : 56, width: i < 2 ? 9 : 7, narrow: 0.8 }
         ));
         for (const y of dots3 ? [72, 112] : []) pen.arc(158, y, 5, 0, 360, { fill: "white", bare: true });
-        pen.text(MODES[mode2], 38 + mode2 * 73, 190, { size: 20, width: 3.5 });
+        pen.text(MODES2[mode3], 38 + mode3 * 73, 190, { size: 20, width: 3.5 });
       }
     });
   }
@@ -9022,10 +9253,10 @@ LBL`, x, y, left3),
       if (!(icao2 == null ? void 0 : icao2.ident)) return Promise.resolve(void 0);
       let asked = this.kept.get(key);
       if (!asked) {
-        asked = this.ask(icao2, key).then((place) => place, () => void 0).then((place) => {
+        asked = this.ask(icao2, key).then((place2) => place2, () => void 0).then((place2) => {
           this.awaited.delete(key);
-          if (!place) this.kept.delete(key);
-          return place;
+          if (!place2) this.kept.delete(key);
+          return place2;
         });
         this.kept.set(key, asked);
       }
@@ -9044,9 +9275,9 @@ LBL`, x, y, left3),
     }
     async start() {
       try {
-        const listener2 = await this.made(), heard = (place) => {
+        const listener2 = await this.made(), heard = (place2) => {
           var _a;
-          return (_a = this.awaited.get(keyOf(place == null ? void 0 : place.icaoStruct))) == null ? void 0 : _a(place);
+          return (_a = this.awaited.get(keyOf(place2 == null ? void 0 : place2.icaoStruct))) == null ? void 0 : _a(place2);
         };
         listener2.on("SendAirport", heard);
         listener2.on("SendIntersection", heard);
@@ -9099,20 +9330,20 @@ LBL`, x, y, left3),
       this.whole = true;
       this.from = from;
     }
-    add(place, ident, icao2, more = {}) {
+    add(place2, ident, icao2, more = {}) {
       this.last = icao2;
-      if (!placed(place)) return;
-      const before = this.fixes[this.fixes.length - 1], { lat, lon } = place;
+      if (!placed(place2)) return;
+      const before = this.fixes[this.fixes.length - 1], { lat, lon } = place2;
       if (before && before.ident === ident && course(before, { lat, lon }).distance < 0.5) {
         this.fixes[this.fixes.length - 1] = __spreadValues(__spreadValues({}, before), more);
       } else this.fixes.push(__spreadValues({ ident, lat, lon }, more));
     }
     async look(icao2, more) {
-      const place = await this.from.load(icao2);
+      const place2 = await this.from.load(icao2);
       this.last = icao2;
-      if (!placed(place)) this.whole = false;
-      else this.add(place, text(icao2 == null ? void 0 : icao2.ident), icao2, more);
-      return place;
+      if (!placed(place2)) this.whole = false;
+      else this.add(place2, text(icao2 == null ? void 0 : icao2.ident), icao2, more);
+      return place2;
     }
     /** The legs of a procedure that end at a place. Courses, turns and climbs to a height have none and are left out, and
      * so are runways, which are the airport on this scale. */
@@ -9428,7 +9659,7 @@ LBL`, x, y, left3),
   function free(now, kind, n) {
     return there(now, kind, n) && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
   }
-  function preset(now, kind, n, mhz) {
+  function preset2(now, kind, n, mhz) {
     if (!free(now, kind, n)) return [];
     const event = kind === "nav" ? `NAV${n}_STBY_SET_HZ` : n === 1 ? "COM_STBY_RADIO_SET_HZ" : "COM2_STBY_RADIO_SET_HZ";
     return [[`K:${event}`, "Hz", hertz(mhz)]];
@@ -9446,7 +9677,7 @@ LBL`, x, y, left3),
   var squelch = (now, n) => [own10(`COM${n}_SQUELCH`, of2(now, "squelch", n) > 0.5 ? 0 : 1)];
   var absolute = (n, on6) => [own10("TCAS_ABSOLUTE_" + n, on6 ? 1 : 0)];
   var view = (now, n, clicks) => [own10("TCAS_VIEW_" + n, round(Math.round(now.view) + clicks, 3))];
-  var MODES2 = ["STANDBY", "ATC ON", "ATC ALT", "TA ONLY", "TA/RA"];
+  var MODES3 = ["STANDBY", "ATC ON", "ATC ALT", "TA ONLY", "TA/RA"];
   var STATES3 = [1, 3, 4, 4, 4];
   var TRAFFIC = [0, 0, 0, 1, 2];
   function modeOf(now) {
@@ -9454,7 +9685,7 @@ LBL`, x, y, left3),
     if (now.state < 3.5) return 1;
     return now.tcas > 1.5 ? 4 : now.tcas > 0.5 ? 3 : 2;
   }
-  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES3[wanted]], own10("TCAS_MODE", TRAFFIC[wanted])];
+  var mode2 = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES3[wanted]], own10("TCAS_MODE", TRAFFIC[wanted])];
   var answers = (now, memory) => works(now, "atc", memory.radio("code"));
   function turn(now, memory, outer, inner) {
     const { cursor: cursor2 } = memory;
@@ -9462,7 +9693,7 @@ LBL`, x, y, left3),
       case "com":
       case "nav": {
         const n = memory.radio(cursor2);
-        return preset(now, cursor2, n, tuned(band2(now, cursor2, n), of2(now, `${cursor2}Next`, n), outer, inner));
+        return preset2(now, cursor2, n, tuned(band2(now, cursor2, n), of2(now, `${cursor2}Next`, n), outer, inner));
       }
       case "comName":
       case "navName": {
@@ -9473,7 +9704,7 @@ LBL`, x, y, left3),
         const known = memory.stored[kind].filter((one) => one !== void 0);
         if (!known.length) return [];
         const at = known.findIndex((one) => Math.abs(one - of2(now, `${kind}Next`, n)) < 5e-4);
-        return preset(now, kind, n, known[at < 0 ? 0 : round(at + outer + inner, known.length)]);
+        return preset2(now, kind, n, known[at < 0 ? 0 : round(at + outer + inner, known.length)]);
       }
       case "adf": {
         const n = memory.radio("adf");
@@ -9486,7 +9717,7 @@ LBL`, x, y, left3),
         return answers(now, memory) ? code(codeAfter(now.code, outer, inner)) : [];
       case "mode": {
         const at = answers(now, memory) ? modeOf(now) : 0;
-        return at ? mode(Math.min(4, Math.max(1, at + outer + inner))) : [];
+        return at ? mode2(Math.min(4, Math.max(1, at + outer + inner))) : [];
       }
       case "altitude":
         return absolute(memory.side, !(now.absolute > 0.5));
@@ -9503,7 +9734,7 @@ LBL`, x, y, left3),
   // src/small/fms_paper.ts
   var icao = (type, ident, airport = "") => ({ type, region: type === "A" ? "" : "LS", airport, ident });
   var spot = (type, ident, lat, lon, more = {}) => __spreadValues({ icaoStruct: icao(type, ident), lat, lon }, more);
-  var legs = (...words2) => words2.map((one) => {
+  var legs = (...words3) => words3.map((one) => {
     const [ident, altDesc = 0, altitude1 = 0, speedRestriction = 0] = typeof one === "string" ? [one] : one;
     if (ident.startsWith("<")) return {
       type: 2,
@@ -9518,8 +9749,8 @@ LBL`, x, y, left3),
       runway[2]
     ) : icao(ident.length === 3 ? "V" : "W", ident) };
   });
-  var way = (runwayNumber, ...words2) => ({ runwayNumber, runwayDesignation: 0, legs: legs(...words2) });
-  var via = (name, ...words2) => ({ name, legs: legs(...words2) });
+  var way = (runwayNumber, ...words3) => ({ runwayNumber, runwayDesignation: 0, legs: legs(...words3) });
+  var via = (name, ...words3) => ({ name, legs: legs(...words3) });
   var AIRPORTS = [
     spot("A", "LSZB", 46.91, 7.5, {
       length: 1,
@@ -9769,7 +10000,7 @@ LBL`, x, y, left3),
   // src/small/landing.ts
   var LOWEST2 = -1500;
   var HIGHEST2 = 14e3;
-  var STEP5 = 100;
+  var STEP6 = 100;
   var HOLD5 = 1;
   var sources5 = {
     set: ["L:DO328_PRESS_ELV_SET", "number"],
@@ -9788,7 +10019,7 @@ LBL`, x, y, left3),
       memory.held = 1e-6;
       return way2;
     }
-    memory.rest += seconds * (memory.held < 5 ? 200 : 1e3) / STEP5;
+    memory.rest += seconds * (memory.held < 5 ? 200 : 1e3) / STEP6;
     memory.held += seconds;
     const whole = Math.floor(memory.rest + 1e-6);
     memory.rest -= whole;
@@ -9811,14 +10042,14 @@ LBL`, x, y, left3),
         const moved = memory.ready && !(now.manual > 0.5) ? steps(memory, way2, seconds) : 0;
         const send = [];
         if (moved) {
-          memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP5, LOWEST2, HIGHEST2);
+          memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP6, LOWEST2, HIGHEST2);
           send.push(["L:DO328_LAND_ELEV", "number", memory.feet], ["L:DO328_LAND_ELEV_SET", "number", 1]);
         }
-        const words2 = now.manual > 0.5 ? "" : memory.feet === void 0 ? "-----" : String(memory.feet).padStart(5);
-        return { words: words2, send };
+        const words3 = now.manual > 0.5 ? "" : memory.feet === void 0 ? "-----" : String(memory.feet).padStart(5);
+        return { words: words3, send };
       },
-      draw(pen, { words: words2 }) {
-        figures3(pen, words2, 59, 40, { wide: 34, high: 52, pitch: 68, thick: 7, lean: 7 });
+      draw(pen, { words: words3 }) {
+        figures3(pen, words3, 59, 40, { wide: 34, high: 52, pitch: 68, thick: 7, lean: 7 });
       }
     });
   }
@@ -9850,13 +10081,13 @@ LBL`, x, y, left3),
         oilHeat: oilHeat(one, this.held, String(i), seconds).colour,
         oilPress: oilPress(one, this.held, String(i), seconds).colour
       }));
-      const { text: text2, colour } = this.limiter.step(now, now.ias), before = this.cautions;
+      const { text: text2, colour: colour2 } = this.limiter.step(now, now.ias), before = this.cautions;
       this.cautions = [
         ...now.cabinFail > 0.5 ? ["CPCS AUTO FAIL"] : [],
         ...now.standbyPitot > 0.5 && !(now.standbyPitotFail > 0.5) ? [] : ["PITOT S HEAT FAIL"],
         ...BOTH.filter((n) => of2(now, "vaneFed", n) < 0.5 || failed(of2(now, "vaneFail", n))).map((n) => `${"LR"[n - 1]} AOA FAIL`),
         ...BOTH.filter((n) => of2(now, "batteryFail", n) > 0.5).map((n) => `BATT ${n} FAIL`),
-        ...text2 === "RUDDER LIMITED" && colour === "amber" ? [text2] : []
+        ...text2 === "RUDDER LIMITED" && colour2 === "amber" ? [text2] : []
       ];
       this.news = page !== "engine2" && (this.news || this.cautions.some((one) => !before.includes(one)));
       return this;
@@ -9876,13 +10107,13 @@ LBL`, x, y, left3),
   }
   function fuel2(now) {
     const known = row("FQ", now, "fuel", 0, 10), [one, two2] = BOTH2.map((n) => of2(now, "fuelShown", n));
-    const told3 = (text2, shown4) => shown4 === NOTHING ? "----" : text2 + (shown4 ? "C" : "");
-    const colour = (shown4) => shown4 ? "amber" : "white";
+    const told4 = (text2, shown4) => shown4 === NOTHING ? "----" : text2 + (shown4 ? "C" : "");
+    const colour2 = (shown4) => shown4 ? "amber" : "white";
     return __spreadProps(__spreadValues({}, known), {
-      left: told3(known.left, one),
-      right: told3(known.right, two2),
-      leftColour: colour(one),
-      rightColour: colour(two2)
+      left: told4(known.left, one),
+      right: told4(known.right, two2),
+      leftColour: colour2(one),
+      rightColour: colour2(two2)
     });
   }
   function enginesOf(now, sheet, watch = new Watch().step(now, 0), clock2 = 0) {
@@ -9908,11 +10139,11 @@ LBL`, x, y, left3),
       row("OIL PRS", now, "oilPress", 0, 1, coloured("oilPress"))
     ];
     const [left5, right3] = BOTH2.map((n) => works(now, "dauA", n) || works(now, "dauB", n));
-    const told3 = rows.map((one) => one.name === "ALT DP" ? one : __spreadValues(__spreadValues(__spreadValues({}, one), left5 ? {} : { left: "---", leftColour: "amber" }), right3 ? {} : { right: "---", rightColour: "amber" }));
+    const told4 = rows.map((one) => one.name === "ALT DP" ? one : __spreadValues(__spreadValues(__spreadValues({}, one), left5 ? {} : { left: "---", leftColour: "amber" }), right3 ? {} : { right: "---", rightColour: "amber" }));
     return {
       page: "engine",
       sheet,
-      rows: told3,
+      rows: told4,
       torque: torque2,
       known: [left5, right3],
       cautions,
@@ -9924,8 +10155,8 @@ LBL`, x, y, left3),
   var FOOT3 = 226;
   var TOP5 = 66;
   var high = (value3) => FOOT3 - (FOOT3 - TOP5) * value3 / 120;
-  function drawEngines2(pen, picture) {
-    const { sheet, rows, torque: torque2, known, torqueColours, message, igniting, cautions } = picture, size = 27, narrow = 0.88;
+  function drawEngines2(pen, picture2) {
+    const { sheet, rows, torque: torque2, known, torqueColours, message, igniting, cautions } = picture2, size = 27, narrow = 0.88;
     const start = sheet === 1 ? 282 : 78;
     rows.forEach(({ name, left: left5, right: right3, leftColour, rightColour }, i) => {
       const y = start + i * 64;
@@ -9954,7 +10185,7 @@ LBL`, x, y, left3),
       pen.text("TQ", 252, 146, { size, narrow, colour: "cyan" });
       if (message) pen.text("MSG", 252, 612, { size, narrow, colour: "amber" });
     } else {
-      cautions.forEach((words2, i) => pen.text(words2, 26, 284 + i * 44, { size, narrow, align: "left", colour: "amber" }));
+      cautions.forEach((words3, i) => pen.text(words3, 26, 284 + i * 44, { size, narrow, align: "left", colour: "amber" }));
     }
     pen.text(`PAGE ${sheet === 1 ? 2 : 1}`, 26, 654, { size: 22, narrow, align: "left" });
   }
@@ -9995,37 +10226,37 @@ LBL`, x, y, left3),
   var Y7 = 492;
   var FAR2 = 300;
   var HALF = 45;
-  var missed = (value3, colour) => value3 === void 0 ? "amber" : colour;
+  var missed = (value3, colour2) => value3 === void 0 ? "amber" : colour2;
   var bearing2 = (value3) => value3 === void 0 ? "---" : heading(value3);
-  function drawNavigation2(pen, picture) {
-    compass(pen, picture.heading, picture.lost);
-    pointer3(pen, picture, picture.vor, "cyan", 0);
-    pointer3(pen, picture, picture.beacon, "white", 1);
-    course5(pen, picture);
-    if (picture.localizer) slope2(pen, picture.slope);
+  function drawNavigation2(pen, picture2) {
+    compass(pen, picture2.heading, picture2.lost);
+    pointer3(pen, picture2, picture2.vor, "cyan", 0);
+    pointer3(pen, picture2, picture2.beacon, "white", 1);
+    course5(pen, picture2);
+    if (picture2.localizer) slope2(pen, picture2.slope);
     const label2 = { size: 20, narrow: 0.9 }, value3 = { size: 24, narrow: 0.85 };
-    const missing = (words2, colour = "white") => words2.includes("-") ? "amber" : colour;
-    const tuned2 = (words2, foreign2) => foreign2 ? "amber" : missing(words2);
-    const { nav, adf: adf2, foreign, cursor: cursor2 } = picture, toward = picture.lost ? "---" : heading(picture.course) + "\xB0";
+    const missing = (words3, colour2 = "white") => words3.includes("-") ? "amber" : colour2;
+    const tuned2 = (words3, foreign2) => foreign2 ? "amber" : missing(words3);
+    const { nav, adf: adf2, foreign, cursor: cursor2 } = picture2, toward = picture2.lost ? "---" : heading(picture2.course) + "\xB0";
     corner(pen, 8, 14, "NAV", nav, tuned2(nav, foreign.nav), cursor2 === "nav");
     corner(pen, 370, 14, "ADF", adf2, tuned2(adf2, foreign.adf), cursor2 === "adf");
     corner(pen, 8, 596, "CRS", toward, missing(toward, "green"), cursor2 === "course");
-    corner(pen, 370, 596, "DME", picture.dme, missing(picture.dme, "white"), false);
-    if (picture.held) pen.text("H", 480, 614, { size: 20, narrow: 0.9, colour: "amber" });
-    if (!picture.localizer) {
-      pen.text(bearing2(picture.vor) + "\xB0", 20, 394, __spreadProps(__spreadValues({}, value3), { align: "left", colour: missed(picture.vor, "cyan") }));
+    corner(pen, 370, 596, "DME", picture2.dme, missing(picture2.dme, "white"), false);
+    if (picture2.held) pen.text("H", 480, 614, { size: 20, narrow: 0.9, colour: "amber" });
+    if (!picture2.localizer) {
+      pen.text(bearing2(picture2.vor) + "\xB0", 20, 394, __spreadProps(__spreadValues({}, value3), { align: "left", colour: missed(picture2.vor, "cyan") }));
       pen.arc(27, 426, 7, 0, 360, { colour: "cyan" });
       pen.text("VOR", 46, 426, __spreadProps(__spreadValues({}, label2), { align: "left", colour: "cyan" }));
     }
-    pen.text(bearing2(picture.beacon) + "\xB0", 20, 476, __spreadProps(__spreadValues({}, value3), { align: "left", colour: missed(picture.beacon, "white") }));
+    pen.text(bearing2(picture2.beacon) + "\xB0", 20, 476, __spreadProps(__spreadValues({}, value3), { align: "left", colour: missed(picture2.beacon, "white") }));
     pen.shape([[27, 498], [36, 508], [27, 518], [18, 508]]);
     pen.text("ADF", 46, 508, __spreadProps(__spreadValues({}, label2), { align: "left" }));
-    if (picture.way) pen.text(picture.way, 172, 646, { size: 24, colour: "green" });
-    if (picture.marker) pen.text(picture.marker.words, 332, 646, { size: 24, colour: picture.marker.colour });
+    if (picture2.way) pen.text(picture2.way, 172, 646, { size: 24, colour: "green" });
+    if (picture2.marker) pen.text(picture2.marker.words, 332, 646, { size: 24, colour: picture2.marker.colour });
   }
-  function corner(pen, x, y, name, value3, colour, boxed2) {
+  function corner(pen, x, y, name, value3, colour2, boxed2) {
     pen.text(name, x + 63, y + 18, { size: 20, narrow: 0.9 });
-    pen.text(value3, x + 63, y + 54, { size: 26, narrow: 0.82, colour });
+    pen.text(value3, x + 63, y + 54, { size: 26, narrow: 0.82, colour: colour2 });
     if (boxed2) pen.box(x, y + 34, 126, 40, { colour: "yellow", width: 4 });
   }
   function compass(pen, now, lost) {
@@ -10041,38 +10272,38 @@ LBL`, x, y, left3),
       const turn2 = at - now, long2 = at % 10 ? 9 : 17;
       pen.line([polar(X8, Y7, turn2, FAR2), polar(X8, Y7, turn2, FAR2 - long2)]);
       if (at % 30 || Math.abs(turn2) > HALF - 3) continue;
-      const words2 = (_a = { 0: "N", 9: "E", 18: "S", 27: "W" }[circle(at) / 10]) != null ? _a : String(circle(at) / 10);
-      pen.at(...polar(X8, Y7, turn2, FAR2 - 36), turn2, () => pen.text(words2, 0, 0, { size: 22 }));
+      const words3 = (_a = { 0: "N", 9: "E", 18: "S", 27: "W" }[circle(at) / 10]) != null ? _a : String(circle(at) / 10);
+      pen.at(...polar(X8, Y7, turn2, FAR2 - 36), turn2, () => pen.text(words3, 0, 0, { size: 22 }));
     }
   }
-  function pointer3(pen, { heading: now }, at, colour, row2) {
+  function pointer3(pen, { heading: now }, at, colour2, row2) {
     if (at === void 0) return;
     const turn2 = between(now, at);
     if (Math.abs(turn2) <= HALF) {
       const [x2, y2] = polar(X8, Y7, turn2, FAR2 + 13);
-      if (row2) pen.shape([[x2, y2 - 12], [x2 + 10, y2], [x2, y2 + 12], [x2 - 10, y2]], { colour, fill: "tube" });
-      else pen.arc(x2, y2, 9, 0, 360, { colour, fill: "tube" });
+      if (row2) pen.shape([[x2, y2 - 12], [x2 + 10, y2], [x2, y2 + 12], [x2 - 10, y2]], { colour: colour2, fill: "tube" });
+      else pen.arc(x2, y2, 9, 0, 360, { colour: colour2, fill: "tube" });
       return;
     }
     const way2 = Math.sign(turn2), x = X8 + way2 * 224, y = 168 + row2 * 30;
     for (const more of row2 ? [0, 9] : [0]) {
-      pen.line([[x - way2 * (12 + more), y - 9], [x - way2 * more, y], [x - way2 * (12 + more), y + 9]], { colour });
+      pen.line([[x - way2 * (12 + more), y - 9], [x - way2 * more, y], [x - way2 * (12 + more), y + 9]], { colour: colour2 });
     }
   }
-  function course5(pen, picture) {
-    pen.at(X8, Y7, picture.lost ? 0 : between(picture.heading, picture.course), () => {
+  function course5(pen, picture2) {
+    pen.at(X8, Y7, picture2.lost ? 0 : between(picture2.heading, picture2.course), () => {
       const how = { colour: "green", width: 5 };
-      if (!picture.lost) {
+      if (!picture2.lost) {
         pen.line([[0, -86], [0, -196]], how);
         pen.shape([[0, -238], [-13, -196], [13, -196]], __spreadProps(__spreadValues({}, how), { fill: "green", width: 2 }));
         pen.line([[0, 86], [0, 128]], how);
       }
       for (const x of [-96, -48, 48, 96]) pen.arc(x, 0, 5);
-      if (picture.lost) return;
-      if (picture.aside === void 0) {
+      if (picture2.lost) return;
+      if (picture2.aside === void 0) {
         pen.line([[-30, -74], [30, -24]], { colour: "red", width: 5 });
         pen.line([[30, -74], [-30, -24]], { colour: "red", width: 5 });
-      } else pen.line([[picture.aside * 96, -80], [picture.aside * 96, 80]], how);
+      } else pen.line([[picture2.aside * 96, -80], [picture2.aside * 96, 80]], how);
     });
     pen.line([[X8, Y7 - 20], [X8, Y7 + 24]], { width: 5 });
     pen.line([[X8 - 22, Y7 + 2], [X8 + 22, Y7 + 2]], { width: 5 });
@@ -10091,13 +10322,13 @@ LBL`, x, y, left3),
   }
 
   // src/small/rmu_draw.ts
-  function drawRmu(pen, picture) {
+  function drawRmu(pen, picture2) {
     pen.cover(504, 688, "tube");
-    if (picture.page === "radios") drawRadios(pen, picture);
-    else if (picture.page === "navigation") drawNavigation2(pen, picture);
-    else if (picture.page === "engine") drawEngines2(pen, picture);
-    else drawList(pen, picture);
-    if (picture.light < 1) pen.cover(504, 688, "black", 1 - picture.light);
+    if (picture2.page === "radios") drawRadios(pen, picture2);
+    else if (picture2.page === "navigation") drawNavigation2(pen, picture2);
+    else if (picture2.page === "engine") drawEngines2(pen, picture2);
+    else drawList(pen, picture2);
+    if (picture2.light < 1) pen.cover(504, 688, "black", 1 - picture2.light);
   }
   var LEFT5 = 20;
   var MIDDLE4 = 252;
@@ -10120,8 +10351,8 @@ LBL`, x, y, left3),
     adf: [NAV2, 338, 104, 33],
     adfMode: [NAV2, 394, 70, 20]
   };
-  function drawRadios(pen, picture) {
-    const { com, nav, atc, adf: adf2, tcas, test: test2, cursor: cursor2 } = picture;
+  function drawRadios(pen, picture2) {
+    const { com, nav, atc, adf: adf2, tcas, test: test2, cursor: cursor2 } = picture2;
     pen.box(LEFT5, TOP6, RIGHT4 - LEFT5, FOOT4 - TOP6, { width: 4 });
     pen.line([[MIDDLE4, TOP6], [MIDDLE4, FOOT4]], { width: 4 });
     for (const y2 of [SECOND2, THIRD]) pen.line([[LEFT5, y2], [RIGHT4, y2]], { width: 4 });
@@ -10155,14 +10386,14 @@ LBL`, x, y, left3),
     const [x, y, wide, high2] = PLACES3[cursor2];
     pen.box(x - wide, y - high2, wide * 2, high2 * 2, { colour: "yellow", width: 5 });
   }
-  function title(pen, x, y, words2, cross) {
-    const how = { size: 20, narrow: 0.88 }, long2 = Pen.long(words2, how.size, how.narrow);
+  function title(pen, x, y, words3, cross) {
+    const how = { size: 20, narrow: 0.88 }, long2 = Pen.long(words3, how.size, how.narrow);
     pen.box(x + 12, y - 12, long2 + 14, 24, { fill: "tube", bare: true });
-    pen.text(words2, x + 19, y, __spreadProps(__spreadValues({}, how), { align: "left", colour: cross ? "magenta" : "white" }));
+    pen.text(words3, x + 19, y, __spreadProps(__spreadValues({}, how), { align: "left", colour: cross ? "magenta" : "white" }));
   }
-  function big(pen, x, y, words2, colour) {
-    const colourNow = words2.includes("-") ? "amber" : colour;
-    pen.text(words2, x, y, { size: 42, narrow: words2.length > 6 ? 0.76 : 0.88, width: 5, colour: colourNow });
+  function big(pen, x, y, words3, colour2) {
+    const colourNow = words3.includes("-") ? "amber" : colour2;
+    pen.text(words3, x, y, { size: 42, narrow: words3.length > 6 ? 0.76 : 0.88, width: 5, colour: colourNow });
   }
   var tested3 = (pen, x, y, done) => pen.text(done ? "PASS" : "TEST", x, y, { size: 34, width: 4, colour: done ? "green" : "amber" });
   function drawList(pen, { title: name, items, line: line2 }) {
@@ -10174,16 +10405,16 @@ LBL`, x, y, left3),
       pen.box(252 - 84, 158, 168, 28, { fill: "tube", bare: true });
       pen.text(line2, 252, 172, { size: 20, narrow: 0.9 });
     }
-    for (const { key, words: words2, value: value3, colour = "white", size: high2 = 22, boxed: boxed2 } of items) {
+    for (const { key, words: words3, value: value3, colour: colour2 = "white", size: high2 = 22, boxed: boxed2 } of items) {
       const right3 = key[0] === "R", y = 128 + (Number(key[1]) - 1) * 96, how = { size: 22, narrow: 0.88 };
-      const rows = words2.split("\n"), first = y - (rows.length - 1) * 16.5;
+      const rows = words3.split("\n"), first = y - (rows.length - 1) * 16.5;
       if (value3 === void 0) {
-        pen.text(words2, right3 ? 484 : 20, first, __spreadProps(__spreadValues({}, how), { align: right3 ? "right" : "left" }));
+        pen.text(words3, right3 ? 484 : 20, first, __spreadProps(__spreadValues({}, how), { align: right3 ? "right" : "left" }));
         continue;
       }
-      const left5 = right3 ? 276 : 20, from = words2 ? left5 + Pen.long(words2, 22, 0.88) + 12 : left5;
-      pen.text(words2, left5, y, __spreadProps(__spreadValues({}, how), { align: "left" }));
-      pen.text(value3, high2 > 22 ? left5 + 38 : from, y, { size: high2, narrow: 0.84, align: "left", colour });
+      const left5 = right3 ? 276 : 20, from = words3 ? left5 + Pen.long(words3, 22, 0.88) + 12 : left5;
+      pen.text(words3, left5, y, __spreadProps(__spreadValues({}, how), { align: "left" }));
+      pen.text(value3, high2 > 22 ? left5 + 38 : from, y, { size: high2, narrow: 0.84, align: "left", colour: colour2 });
       if (boxed2) pen.box(left5 + 30, y - 26, 178, 52, { colour: "yellow", width: 4 });
     }
   }
@@ -10384,8 +10615,8 @@ LBL`, x, y, left3),
       if (box3 !== "code" || modeOf(now) || !answers(now, memory)) memory.cross[box3] = !memory.cross[box3];
     }
     if (key === "STO" && /^(com|nav)/.test(cursor2)) {
-      const mhz = of2(now, `${kind}Next`, memory.radio(kind)), place = memory.empty(kind);
-      if (place >= 0 && memory.place(kind, mhz) < 0) memory.stored[kind][place] = mhz;
+      const mhz = of2(now, `${kind}Next`, memory.radio(kind)), place2 = memory.empty(kind);
+      if (place2 >= 0 && memory.place(kind, mhz) < 0) memory.stored[kind][place2] = mhz;
     }
     if (key === "DME") return distance(now, memory);
     const boxes = BOXES[key];
@@ -10394,7 +10625,7 @@ LBL`, x, y, left3),
     memory.cursor = boxes[(at + 1) % boxes.length];
     if (at < 0) return [];
     if (key === "L4" && !answers(now, memory)) return [];
-    if (key === "L4") return mode(modeOf(now) ? 0 : memory.mode);
+    if (key === "L4") return mode2(modeOf(now) ? 0 : memory.mode);
     if (key === "L5") return absolute(memory.side, !(now.absolute > 0.5));
     if (key === "L6") return view(now, memory.side, 1);
     if (key === "R4") memory.adfMode = (memory.adfMode + 1) % 4;
@@ -10432,8 +10663,8 @@ LBL`, x, y, left3),
     return there(now, "nav", n) ? course4(n, circle(Math.round(of2(now, "course", n)) + outer * 10 + inner)) : [];
   }
   function stored(key, now, memory, kind) {
-    const list2 = memory.stored[kind], n = memory.radio(kind), place = ["L2", "L3", "L4", "R2", "R3", "R4"].indexOf(key);
-    if (place >= 0) memory.slot = memory.first + place;
+    const list2 = memory.stored[kind], n = memory.radio(kind), place2 = ["L2", "L3", "L4", "R2", "R3", "R4"].indexOf(key);
+    if (place2 >= 0) memory.slot = memory.first + place2;
     const boxed2 = list2[memory.slot];
     switch (key) {
       case "L1":
@@ -10466,24 +10697,24 @@ LBL`, x, y, left3),
     const cut = Math.floor(mhz * (narrow ? 1e3 : 100) + 0.01) / (narrow ? 1e3 : 100);
     return mhz >= 100 && mhz < 1e3 ? cut.toFixed(narrow ? 3 : 2) : narrow ? "---.---" : "---.--";
   };
-  var plain = (words2) => words2.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8);
+  var plain = (words3) => words3.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8);
   function radio3(now, memory, kind) {
     const n = memory.radio(kind), there2 = there(now, kind, n);
     const narrow = kind === "com" && of2(now, "spacing", n) > 0.5, next = of2(now, `${kind}Next`, n);
-    const place = memory.place(kind, next), empty = memory.empty(kind);
+    const place2 = memory.place(kind, next), empty = memory.empty(kind);
     const held2 = kind === "nav" && works(now, "dme", n) ? now[`hold${n}`] : 0;
     return {
       title: `${kind.toUpperCase()} ${n}`,
       cross: memory.cross[kind],
       active: there2 ? written3(of2(now, kind, n), narrow) : narrow ? "---.---" : "---.--",
       preset: there2 ? written3(next, narrow) : narrow ? "---.---" : "---.--",
-      name: held2 ? `DME H ${memory.tacan ? channel2(held2) : written3(held2)}` : !there2 ? "" : place >= 0 ? `MEMORY ${place + 1}` : `TEMP ${empty < 0 ? SLOTS2 : empty + 1}`,
+      name: held2 ? `DME H ${memory.tacan ? channel2(held2) : written3(held2)}` : !there2 ? "" : place2 >= 0 ? `MEMORY ${place2 + 1}` : `TEMP ${empty < 0 ? SLOTS2 : empty + 1}`,
       squelch: kind === "com" && of2(now, "squelch", n) > 0.5
     };
   }
   function radiosOf(now, memory) {
     var _a, _b;
-    const n = memory.radio("adf"), mode2 = modeOf(now), answer = answers(now, memory), { cursor: cursor2 } = memory;
+    const n = memory.radio("adf"), mode3 = modeOf(now), answer = answers(now, memory), { cursor: cursor2 } = memory;
     const box3 = (_b = (_a = /^(com|nav|adf)/.exec(cursor2)) == null ? void 0 : _a[0]) != null ? _b : "code";
     return {
       page: "radios",
@@ -10494,7 +10725,7 @@ LBL`, x, y, left3),
         cross: memory.cross.code,
         ident: answer && now.ident > 0.5,
         code: answer ? String(Math.min(7777, Math.max(0, Math.round(now.code)))).padStart(4, "0") : "----",
-        mode: !answer ? "" : mode2 ? `${memory.radio("code")} ${MODES2[mode2]}` : MODES2[0],
+        mode: !answer ? "" : mode3 ? `${memory.radio("code")} ${MODES3[mode3]}` : MODES3[0],
         flight: memory.flightShown ? plain(now.flight) : ""
       },
       adf: {
@@ -10643,12 +10874,12 @@ LBL`, x, y, left3),
     pen.box(-BALL2 * 2, down3(0), BALL2 * 4, 1e3, { fill: "ground", bare: true });
     pen.line([[-BALL2 * 2, down3(0)], [BALL2 * 2, down3(0)]], { width: 7 });
     for (const pitch of marks(-85, 85, 5)) {
-      const y = down3(pitch), colour = pitch > 0 ? "black" : "white";
+      const y = down3(pitch), colour2 = pitch > 0 ? "black" : "white";
       if (!pitch || Math.abs(y) > BALL2 + 12) continue;
       const half2 = pitch % 10 ? 18 : 48;
-      pen.line([[-half2, y], [half2, y]], { colour, width: 3.5 });
+      pen.line([[-half2, y], [half2, y]], { colour: colour2, width: 3.5 });
       if (pitch % 10) continue;
-      for (const x of [-72, 72]) pen.text(Math.abs(pitch), x, y, { size: 18, colour, width: 3.5 });
+      for (const x of [-72, 72]) pen.text(Math.abs(pitch), x, y, { size: 18, colour: colour2, width: 3.5 });
     }
   }
   function pointer4(pen) {
@@ -10726,7 +10957,7 @@ LBL`, x, y, left3),
       draw(pen, { windows }) {
         pen.cover(720, 140, "white", 0.62);
         pen.cover(720, 140, "green", 0.16);
-        windows.forEach((words2, i) => figures3(pen, words2, 92 + i * 364, 70, { wide: 46, high: 88, pitch: 84, thick: 13, colour: "black", lean: 9 }));
+        windows.forEach((words3, i) => figures3(pen, words3, 92 + i * 364, 70, { wide: 46, high: 88, pitch: 84, thick: 13, colour: "black", lean: 9 }));
         pen.box(352, 0, 16, 140, { fill: "black", bare: true });
       }
     });
@@ -10747,7 +10978,7 @@ LBL`, x, y, left3),
     });
   }
   var ROUTES = listener("JS_LISTENER_PLANNEDROUTE");
-  var [PLANS, PLACES4, TRAFFIC2] = ["FLIGHTPLAN", "FACILITY", "AIR_TRAFFIC"].map((one) => listener("JS_LISTENER_" + one));
+  var [PLANS, PLACES4, TRAFFIC2, MAPS] = ["FLIGHTPLAN", "FACILITY", "AIR_TRAFFIC", "MAPS"].map((one) => listener("JS_LISTENER_" + one));
   var routeOf = (unit2) => new Route([
     ...unit2 ? [] : [{
       number: 1,
@@ -10779,15 +11010,17 @@ LBL`, x, y, left3),
     return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit2), unit2);
   }
   var brightness = (dimmer) => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
-  function paint2(canvas, shown4, picture, light = 1) {
+  function paint2(canvas, shown4, picture2, light = 1) {
     const on6 = canvas.getContext("2d");
     if (!on6) return;
     on6.setTransform(canvas.width / shown4.width, 0, 0, canvas.height / shown4.height, 0, 0);
     const pen = new Pen(on6);
     pen.cover(shown4.width, shown4.height);
     if (light <= 0) return;
+    const { under: under2 } = picture2 != null ? picture2 : {};
+    if (under2) pen.cut(under2.x, under2.y, under2.radius, under2.open);
     on6.save();
-    shown4.draw(pen, picture);
+    shown4.draw(pen, picture2);
     on6.restore();
     if (light < 1) pen.cover(shown4.width, shown4.height, "black", 1 - light);
   }
@@ -10825,17 +11058,36 @@ LBL`, x, y, left3),
         if (own11.power && !ask(own11.power)) {
           this.memory = void 0;
           if (own11.dark) this.order(own11.dark(this.values(own11, seconds), seconds));
+          this.radar(canvas, shown4, void 0);
           paint2(canvas, shown4, void 0, 0);
           show(canvas);
           return;
         }
         (_d = this.memory) != null ? _d : this.memory = shown4.start();
-        const picture = shown4.step(this.values(shown4, seconds), this.memory, seconds);
-        const { send = [] } = picture != null ? picture : {};
+        const picture2 = shown4.step(this.values(shown4, seconds), this.memory, seconds);
+        const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);
+        this.radar(canvas, shown4, picture2 == null ? void 0 : picture2.under);
         const dimmer = own11.dimmer ? Number(ask([own11.dimmer, "number"])) : 100;
-        paint2(canvas, shown4, picture, brightness(dimmer));
+        paint2(canvas, shown4, picture2, brightness(dimmer));
         show(canvas);
+      }
+      /** The simulator's radar picture, in an image beneath the canvas. */
+      radar(canvas, { width, height: height2 }, beam) {
+        var _a, _b;
+        if (!beam && !this.scope) return;
+        (_b = this.scope) != null ? _b : this.scope = new Scope(
+          `DO328_${name.toUpperCase()}_${Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1}`,
+          MAPS,
+          (...all3) => Coherent.call(...all3)
+        );
+        this.scope.show(
+          beam,
+          () => canvas.parentNode.insertBefore(document.createElement("img"), canvas),
+          width,
+          height2,
+          this.last
+        );
       }
       values(shown4, seconds) {
         var _a, _b, _c;
@@ -10857,10 +11109,10 @@ LBL`, x, y, left3),
       choose(own11) {
         var _a, _b;
         if (!own11.stands || !running(figure2)) return (_a = this.shown) != null ? _a : this.shown = own11;
-        const place = failed(figure2("L:DO328_FAIL_REV_CTRL", "number")) ? 1 : Math.round(figure2(own11.stands.variable, "number"));
-        if (this.shown && place === this.place) return this.shown;
-        const [other, side2] = (_b = own11.stands.places[place]) != null ? _b : [];
-        this.place = place;
+        const place2 = failed(figure2("L:DO328_FAIL_REV_CTRL", "number")) ? 1 : Math.round(figure2(own11.stands.variable, "number"));
+        if (this.shown && place2 === this.place) return this.shown;
+        const [other, side2] = (_b = own11.stands.places[place2]) != null ? _b : [];
+        this.place = place2;
         this.memory = void 0;
         return this.shown = other && side2 ? all2[other](side2) : own11;
       }

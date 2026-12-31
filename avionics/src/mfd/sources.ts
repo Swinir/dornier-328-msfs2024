@@ -10,6 +10,7 @@ import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { LIMITER } from "../kit/limiter.ts";
 import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
+import { told } from "./radar.ts";
 import { UNITS } from "./sensed.ts";
 import { OTHERS } from "../kit/traffic.ts";
 
@@ -174,7 +175,7 @@ export function sources(side: number) {
     ...REDS, call: [CALL, "number"],                         // what the engine display tells: eicas/calls.ts, alerts.ts
     second1: ["L:DO328_FWC2_1", "number"], second2: ["L:DO328_FWC2_2", "number"],
     second3: ["L:DO328_FWC2_3", "number"], uninhibited: ["L:DO328_INHIBIT_CANCEL", "number"],
-    ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...PRESSURE, ...AIR,
+    ...told(side), ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...PRESSURE, ...AIR,
     key0: [`L:DO328_${mfd}_KEY_0`, "number"], key1: [`L:DO328_${mfd}_KEY_1`, "number"],
     key2: [`L:DO328_${mfd}_KEY_2`, "number"], key3: [`L:DO328_${mfd}_KEY_3`, "number"],
     key4: [`L:DO328_${mfd}_KEY_4`, "number"], key5: [`L:DO328_${mfd}_KEY_5`, "number"],
