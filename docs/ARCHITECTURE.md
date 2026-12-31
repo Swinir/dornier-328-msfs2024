@@ -21,6 +21,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/performance/` | The sums behind it: `air.py` (the standard atmosphere), `aircraft.py` (lift, drag, power and thrust as the files give them), `flight.py` (stall, level flight, climb, take-off), `figures.py` (one function for each figure), `seen.py` (what was read in the sim). |
 | `data/performance-targets.json` | The figures of that check, their tolerances, the ones known to be off, the assumptions, and what was read in the sim. |
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
+| `tools/pack_release.py` | Packs the built package into the zip of a release. See [Packing a release](#packing-a-release). |
 | `tools/make_sounds.py` | Writes the alarm sounds, WAV files of the preset's `sound/` folder. See [The sounds](#the-sounds). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
@@ -93,8 +94,8 @@ project/
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-It has no autopilot yet, which has its own issue. The sim itself moves the
-gear and the flaps without hydraulics: our module adds them, see "The systems".
+The autopilot is the sim's own (`[AUTOPILOT]` in `systems.cfg`) until our flight guidance is linked, which has its own
+issue. The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
 
 ### The sounds
 
@@ -151,6 +152,14 @@ This needs Microsoft Flight Simulator 2024 on Windows with Developer Mode on. Th
    it: **Tools > Virtual File System > Packages Folders > Open Community 2024 Folder**.
 
 What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is ignored by git.
+
+### Packing a release
+
+The version stands in one place, `Version` in `project/PackageDefinitions/swinir-aircraft-do328.xml`; the systems'
+`Cargo.toml` has to say the same, which a test checks. After a build in the sim, `python tools/pack_release.py` compares
+every built file with the package's `layout.json` and writes `build/release/swinir-aircraft-do328-<version>.zip`. The
+sim refuses a package whose files do not match that list, so nothing is added to the zip or changed in it: what a reader
+needs to know goes beside it.
 
 ### The checklists
 
@@ -283,8 +292,9 @@ their code.
 | `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`. |
 
 While `L:DO328_FGC_RUNS` is 0, which is until the guidance flies the aircraft, the buttons also send the sim's events and
-the knobs step and set the sim's own selectors, so the sim's autopilot works from the cockpit as before. `TCS` and
-go-around do nothing yet. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
+the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also
+brings the flight director when it is off, `BANK` changes between the two bank limits of `systems.cfg`, and `STBY` takes
+the modes off. `VNAV`, `TCS` and go-around do nothing yet. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
 of the TCS button (where the jet has it) and the buttons' travel.
 
 ### The hydraulics

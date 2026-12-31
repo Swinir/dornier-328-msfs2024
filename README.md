@@ -1,37 +1,66 @@
 # Dornier 328-110 for Microsoft Flight Simulator 2024
 
-A Dornier 328-110, the fast 30-seat high-wing turboprop, built for Microsoft Flight Simulator 2024.
-When this project started, in December 2026, no add-on of the 328 had been released or announced for the sim.
+A Dornier 328-110, the fast 30-seat high-wing turboprop, built from nothing for Microsoft Flight Simulator 2024: its
+shape, cockpit, screens and systems are our own. When this project started, in December 2026, no add-on of the 328 had
+been released or announced for the sim.
+
+![The aircraft in flight, a picture drawn in Blender](docs/media/aircraft_flight.png)
 
 ## Where it stands
 
-Nobody has flown it yet. There is an aircraft package with a first-guess flight model and a placeholder shape; its
-first build in the sim is [issue #7](https://github.com/Swinir/MSFS-Plane/issues/7), and
-[how to build it](docs/ARCHITECTURE.md#building-it) is written down. The aircraft is built issue by issue, in the order
-of the [milestones](https://github.com/Swinir/MSFS-Plane/milestones):
+**An early test version, 0.1.0.** The aim is study level, and this is not there yet. The version is meant for a flight
+from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
 
-1. **Foundations:** the real aircraft's numbers, a package the SDK builds, checks for its files.
-2. **It flies:** flight model, engines and propellers, checked against the published performance.
-3. **Systems:** our own simulation of electrics, hydraulics, fuel, air, engine control and their failures.
-4. **Cockpit and avionics:** the five screens of the Honeywell Primus 2000 cockpit, flight management, every switch.
-5. **Exterior model:** the airframe, its animations and its textures.
-6. **Liveries, sound and release.**
+What is in it:
 
-## What it will be
+- **Outside:** the whole airframe with its gear, doors, stairs, flaps, propellers and lights; a white livery in 8K.
+- **Cockpit:** every switch, button and circuit breaker of the panels, lit for the night.
+- **Screens:** both flight displays, both multi-function displays with eleven system pages, the engine page with its
+  messages, the radio units, clocks and standby instruments.
+- **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
+  control and crew warnings, worked out part by part in Rust. Parts can fail.
+- **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, and how dirty the
+  aircraft looks.
+- **Checklists:** the normal ones, from the flight deck preparation to the securing.
 
-The aim is study level: fly it from cold and dark to shutdown with the real checklist, and have every switch, light
-and failure behave as in the real aircraft. [Issue #33](https://github.com/Swinir/MSFS-Plane/issues/33) says what
-that means here, and in which order it is built.
+What does not work yet:
 
-- A 328-110 for the Community folder: exterior, cockpit, cabin, a few liveries.
-- Performance close to the published figures: about 335 kt cruise, 31,000 ft ceiling, short runways.
-- Systems simulated by their physics, each part able to fail.
-- Flight displays, autopilot and flight management as the crew knows them.
-- Not a certified training device. Never use anything here for real flying.
+- **The flight management system.** Its screen shows the sim's flight plan, but nothing can be entered, and the
+  autopilot does not follow it. Fly by headings, VORs and the ILS.
+- **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
+- **The APU.** Start from the batteries or from ground power.
+- **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
+- **Weather radar and traffic** on the displays.
+- About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
+- The performance follows the published figures, but not all of it was measured in the sim.
+
+The [issues](https://github.com/Swinir/MSFS-Plane/issues) hold the rest of the list, and
+[issue #33](https://github.com/Swinir/MSFS-Plane/issues/33) says what study level means here.
+
+## Installing it
+
+1. Download `swinir-aircraft-do328-<version>.zip` from the releases.
+2. Unpack it into the sim's `Community2024` folder, so that the file
+   `Community2024/swinir-aircraft-do328/manifest.json` is there. The folder lies in the sim's `Packages` folder, which the sim's General options name.
+3. Start the sim again. The aircraft is under **Dornier 328-110**.
+
+To remove it, delete that folder. The sim's own King Air 350i has to be installed for the engine sounds.
+
+## A first flight
+
+Follow the checklists in the sim's tablet. Without the flight management system:
+
+1. Tune the VOR or the ILS on the radio unit, and set the course on the display's panel.
+2. Take off with flaps 12, and rotate at about 110 kt.
+3. Above 500 ft push `YD` and `AP`, turn the heading and altitude knobs, then push `HDG` and `FLCH`.
+4. `NAV` follows the VOR and `APP` the ILS. `ALT` holds the height, `VS` a rate of climb or descent.
+5. Land with flaps 32 at about 100 to 110 kt, by weight. Take the autopilot off by 200 ft: it does not land
+   the aircraft.
 
 ## Working on it
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). The tests need Python only:
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [how it is built](docs/ARCHITECTURE.md). The tests need Python; those of the
+screens and of the systems also need Node 24 and Rust, and are left out without them:
 
 ```bash
 bash tests/ci.sh
@@ -47,4 +76,9 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraf
 Building and flying the package needs Microsoft Flight Simulator 2024 on Windows, with Developer Mode and the
 SDK. The tests cannot do that, so those checks are issues with the `needs sim` label.
 
-This project is not affiliated with Microsoft, Asobo Studio, Deutsche Aircraft or Dornier.
+## Good to know
+
+- Not a certified training device. Never use anything here for real flying.
+- Most of the code, the model and the textures were made with the help of AI, checked against the aircraft's manuals and
+  published data. [The numbers and their sources](docs/AIRCRAFT.md) are written down; estimates are marked as such.
+- This project is not affiliated with Microsoft, Asobo Studio, Deutsche Aircraft or Dornier.
