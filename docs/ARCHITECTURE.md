@@ -235,9 +235,10 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/radios.rs` | Which radios and audio panels work, by bus, breaker, failure and the button COM 1 HOT. |
 | `systems/core/src/audio.rs` | The two audio panels: their keys, and what is heard of the radios in the player's seat. |
+| `systems/core/src/calls.rs` | The buttons EMG, CABIN and GND: calls from and to the cockpit, and the chimes in the cabin. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios, `audio.rs` sets their loudness by the audio panels. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios, `audio.rs` sets their loudness by the audio panels, `calls.rs` has the call buttons. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -318,6 +319,19 @@ marker beacon away.
 the aircraft does not have: they stand for DME 1 and DME 2 while the key DME of a radio management unit holds these on a
 channel of their own. `L:DO328_DME_HOLD_1` and `_2` are the frequencies in MHz, 0 for none; `avionics/src/kit/dme.ts` has
 the orders, and gives every screen the right distance. The PFD and the MFD put an amber H beside it.
+
+**The calls.** EMG, CABIN and GND call the cabin or the ground crew. The first push lights the button and sounds a chime
+there, a second one ends the call. The simulator has nobody in the cabin, so the module answers after some seconds, the
+ground crew only on the ground. A call to the cockpit flashes in its button with a chime, and a push connects. The
+attendant calls on EMG when smoke has been found in the lavatory. Nothing of this works without the breaker of the
+passenger address system. All times are estimates.
+
+| Variables | What they are |
+|---|---|
+| `L:DO328_CALL_EMERGENCY_CALL`, `L:DO328_CALL_CABIN_CALL`, `L:DO328_CALL_GROUND_CALL` | The lights in the buttons. |
+| `L:DO328_CALL_REQUEST` | Set it to 1 (EMG), 2 (CABIN) or 3 (GND), and somebody calls the cockpit there. The module takes it back to 0. |
+| `L:DO328_CALL_ANSWER` | The line on which somebody speaks to the crew now, 1 to 3, or 0. **There are no recordings yet.** |
+| `L:DO328_SOUND_CALL_CHIME`, `_CABIN_CHIME`, `_GROUND_CALL` | 1 for a second: a call to the cockpit; one to the cabin, a sign that comes on, or the key PA; the sounder outside. **There are no recordings yet, so `sound.xml` does not play them.** |
 
 ### The crew warnings
 

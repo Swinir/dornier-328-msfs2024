@@ -127,6 +127,8 @@ pub struct Link {
     /// 0 for nothing, 1 for the captain's panel and 2 for the first officer's.
     heard: Own,
     seat: usize,
+    /// Which panels have power.
+    alive: [bool; 2],
     begun: bool,
 }
 
@@ -171,6 +173,7 @@ impl Link {
             held: [1, 2].map(|n| vars.own(&format!("DO328_DME_HOLD_{n}"))),
             heard: vars.own("DO328_AUDIO_HEARD"),
             seat: 0,
+            alive: [false; 2],
             begun: false,
         }
     }
@@ -182,6 +185,7 @@ impl Link {
                 panel.knobs.iter().zip(KNOBS).for_each(|(&own, (_, start))| vars.set_own(own, start));
             }
         }
+        self.alive = radios.audio;
         self.sit(vars);
         self.press(vars);
         let knobs = self.panels.each_ref().map(|panel| read(vars, &panel.knobs));
@@ -196,6 +200,11 @@ impl Link {
             vars.set_own(panel.key, f64::from(self.now.key(side) as u8));
         }
         vars.set_own(self.heard, heard.panel.map_or(0.0, |panel| panel as f64 + 1.0));
+    }
+
+    /// Whether a microphone key PA is in, on a panel that has power.
+    pub fn announces(&self) -> bool {
+        (0..2).any(|side| self.alive[side] && self.now.key(side) == Key::Address)
     }
 
     /// Looks in which seat the player sits. Outside, and in views of details, he stays where he was.

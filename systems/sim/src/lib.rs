@@ -11,6 +11,7 @@ mod air;
 mod apu;
 mod audio;
 mod cabin;
+mod calls;
 #[cfg(test)]
 mod drills;
 mod engines;
@@ -48,6 +49,7 @@ struct Running {
     lines: lines::Lines,
     radios: radios::Link,
     audio: audio::Link,
+    calls: calls::Link,
     electrics: Electrics,
     hydraulics: hydraulics::Link,
     engines: engines::Link,
@@ -78,6 +80,7 @@ impl Running {
             lines: lines::Lines::new(vars),
             radios: radios::Link::new(vars),
             audio: audio::Link::new(vars),
+            calls: calls::Link::new(vars),
             electrics: Electrics::default(),
             hydraulics: hydraulics::Link::new(vars),
             engines: engines::Link::new(vars),
@@ -138,6 +141,7 @@ impl Running {
         self.radios.steps(vars, due, power, faults);
         self.audio.steps(vars, due, &self.radios.now);
         self.smoke.steps(vars, due, power, faults);
+        self.calls.steps(vars, due, power, self.audio.announces());
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
         self.trims.step(vars, due, &self.electrics, &inputs.pulled);

@@ -17,6 +17,10 @@ PRESET = ROOT / "project/PackageSources/SimObjects/Airplanes/Do328-110/presets/s
 CLICKS = {"SWITCH": "do328_click_switch", "BUTTON": "do328_click_button", "KNOB": "do328_click_knob"}
 
 
+# asked for by systems/sim/src/calls.rs, but nobody has made or recorded them yet: docs/ARCHITECTURE.md
+UNRECORDED = {"DO328_SOUND_CALL_CHIME", "DO328_SOUND_CABIN_CHIME", "DO328_SOUND_GROUND_CALL"}
+
+
 def published():
     """The sound variables that systems/sim/src writes."""
     names = set()
@@ -66,7 +70,8 @@ class Alarms(unittest.TestCase):
 
     def test_every_alarm_of_the_module_is_played_once(self):
         played = [sound.get("LocalVar") for sound in sounds() if "CLICK" not in sound.get("LocalVar")]
-        self.assertEqual(sorted(played), sorted(published()))
+        self.assertLessEqual(UNRECORDED, published())
+        self.assertEqual(sorted(played), sorted(published() - UNRECORDED))
         self.assertGreaterEqual(len(played), 8)
 
     def test_each_entry_plays_a_wav_file_of_its_own_in_a_slot_of_the_sim(self):

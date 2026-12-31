@@ -5,6 +5,7 @@ pub mod air;
 pub mod apu;
 pub mod audio;
 pub mod cabin_lights;
+pub mod calls;
 pub mod clock;
 pub mod electrics;
 pub mod engines;
