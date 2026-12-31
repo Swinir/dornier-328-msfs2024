@@ -94,8 +94,8 @@ SDK. The tests cannot do that, so those checks are issues with the `needs sim` l
 Two licences, by folder; [LICENSE](LICENSE) has the exact list and terms.
 
 - **The 3D model, its textures and the scripts that make them: all rights reserved.** You may fly the released
-  aircraft and share pictures and videos of it. Copying, changing, repainting or reusing the model needs written
-  permission.
+  aircraft, share pictures and videos of it, and make repaints and share them free of charge. Otherwise copying,
+  changing or reusing the model needs written permission.
 - **Everything else: [GPL-3.0](LICENSE-GPL-3.0).**
 
 ## Good to know

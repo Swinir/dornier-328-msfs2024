@@ -33,7 +33,11 @@ You may:
   c. run the scripts and tests on your own computer, to build the aircraft for your own use;
   d. change these files on your own computer and in a GitHub fork, only to offer the change back to this project;
   e. view and fork the repository on GitHub, as GitHub's Terms of Service say for public repositories. That gives
-     no further right.
+     no further right;
+  f. make repaints (liveries) of the released aircraft and share them free of charge. A repaint may hold textures
+     made from the aircraft's own, pictures of it, and the few settings files the simulator needs to offer it. It
+     may not hold the model, the scripts or any other file of the aircraft, and it may not be sold or put behind
+     payment. Its maker answers for the names and logos on it.
 
 This part comes as it is, without any warranty, and the copyright holder is not liable for what comes of its use.
 
