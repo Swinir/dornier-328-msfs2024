@@ -68,15 +68,22 @@ impl Gear {
     }
 
     /// Moves the legs with the pressure of their line, and by hand with the litres from the hand pump. Gives the litres
-    /// that it took from the line.
-    pub fn step(&mut self, inputs: &Inputs, supply: &Supply, psi: f64, hand: f64, faults: Faults, seconds: f64) -> f64 {
+    /// that it took from the line. The two marks are that the aircraft is told to stand, and that the proximity switch
+    /// unit is dead: then the normal way may fail (QRH, PDF page 172), and that it does fail is an estimate.
+    pub fn step(
+        &mut self,
+        (inputs, supply, (stands, dead), faults): (&Inputs, &Supply, (bool, bool), Faults),
+        psi: f64,
+        hand: f64,
+        seconds: f64,
+    ) -> f64 {
         let before = self.at;
         if inputs.cover {
             self.fall(hand, seconds);
         } else {
             self.released = 0.0;
             let coil = if inputs.lever_down { supply.extend } else { supply.retract };
-            if coil && !faults.has(Fault::GearValve) {
+            if coil && !dead && !faults.has(Fault::GearValve) {
                 let speed = ((psi - PRESSURE[0]) / (PRESSURE[1] - PRESSURE[0])).clamp(0.0, 1.0) / WAY;
                 let goal = f64::from(u8::from(inputs.lever_down));
                 self.at = self.at.map(|at| toward(at, goal, speed * seconds));
@@ -84,7 +91,7 @@ impl Gear {
         }
         self.freed = (self.freed || self.released >= RELEASE) && self.at != [0.0; 3];
         self.rate = [0, 1, 2].map(|i| (self.at[i] - before[i]) / seconds);
-        self.steer(inputs, supply, psi, faults, seconds);
+        self.steer(inputs, supply, (psi, stands), faults, seconds);
         if inputs.cover { 0.0 } else { (0..3).map(|i| LITRES[i] * (self.at[i] - before[i]).abs()).sum() }
     }
 
@@ -103,8 +110,9 @@ impl Gear {
         }
     }
 
-    fn steer(&mut self, inputs: &Inputs, supply: &Supply, psi: f64, faults: Faults, seconds: f64) {
-        self.ground = if inputs.on_ground && self.at[0] >= 1.0 { self.ground + seconds } else { 0.0 };
+    /// It needs the weight on the wheels: PDF page 728.
+    fn steer(&mut self, inputs: &Inputs, supply: &Supply, (psi, stands): (f64, bool), faults: Faults, seconds: f64) {
+        self.ground = if stands && self.at[0] >= 1.0 { self.ground + seconds } else { 0.0 };
         // the unit gets its power, and tests itself, when the nose gear is down and locked: PDF page 717
         let awake = supply.steering && inputs.steering && self.at[0] >= 1.0;
         self.start_failed = awake && faults.has(Fault::SteeringStart);

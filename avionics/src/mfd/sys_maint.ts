@@ -3,6 +3,7 @@ import type { Choices } from "./choices.ts";
 import type { Colour } from "../kit/colours.ts";
 import { cabinOf } from "../kit/air.ts";
 import { brakes } from "../kit/hydraulics.ts";
+import { failed } from "../kit/limiter.ts";
 import { split, tanks } from "./fuel.ts";
 import { line, type Parts, words } from "./parts.ts";
 import { type Now, on, type Pair, pair } from "./sources.ts";
@@ -19,7 +20,7 @@ export function heat(now: Now, chosen: Choices): void {
 
 type Group = "FUEL" | "FLIGHT CONTROLS" | "ELECTR" | "CPCS" | "OXYGEN" | "ICE PROTECT" | "ENGINE" | "HYDRAULICS";
 interface Told { readonly group: Group; readonly text: string; readonly colour: Colour }
-/** The lines that hold now. Those of filters, chips and trim motors have no cause in our systems. Which are green the
+/** The lines that hold now. Those of filters and chips have no cause in our systems. Which are green the
  * manual does not say: estimate, those without an amber message. */
 export function lines(now: Now, { limiter }: Choices): readonly Told[] {
   const amber = (group: Group, text: string, there: boolean): Told[] => there ? [{ group, text, colour: "amber" }] : [];
@@ -28,11 +29,12 @@ export function lines(now: Now, { limiter }: Choices): readonly Told[] {
   return [
     ...sides("FUEL", "TRANSFER LOW", "transfer", 0.5),
     ...amber("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter.told.text === "RUDDER LIMIT FAIL"),
+    ...amber("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
     ...amber("ELECTR", "TRU FAIL", truFails(now)),
     ...amber("CPCS", "AUTO CTRL MAINT", on(now.cpcsFail) || on(now.cpcsDiffers)),
     ...amber("OXYGEN", "QTY ACCURACY", on(now.oxygenBlind)),
     ...sides("ICE PROTECT", "SWDW TEMP", "sidePane", 1.5), ...sides("ICE PROTECT", "FWDW TEMP", "frontPane", 1.5),
-    ...now.hydProxi > 0.5 ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" } as const] : [],
+    ...now.hydProxi > 0.5 || on(now.switchUnit) ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" } as const] : [],
   ];
 }
 

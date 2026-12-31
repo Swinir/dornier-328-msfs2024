@@ -61,6 +61,7 @@ impl Scene {
             ("TRAILING EDGE FLAPS LEFT ANGLE", 0.0),
             ("TRAILING EDGE FLAPS RIGHT ANGLE", 0.0),
             ("GEAR HANDLE POSITION", 0.0),
+            ("PRESSURIZATION DUMP SWITCH", 0.0),
             ("GEAR CENTER POSITION", 0.0),
             ("GEAR LEFT POSITION", 0.0),
             ("GEAR RIGHT POSITION", 0.0),

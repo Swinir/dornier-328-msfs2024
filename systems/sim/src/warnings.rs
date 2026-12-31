@@ -4,8 +4,9 @@
 use do328_core::clock::STEP;
 use do328_core::electrics::{Electrics, breakers::Pulled};
 use do328_core::faults::{Fault, Faults};
+use do328_core::hydraulics::weight::Weight;
 use do328_core::power::Power;
-use do328_core::warnings::{Warnings, sounds::Sound};
+use do328_core::warnings::{Warnings, master::Word, sounds::Sound};
 
 mod ground;
 mod reads;
@@ -18,6 +19,8 @@ const RECORDED: bool = false;
 
 /// The warnings with their variables.
 pub struct Link {
+    /// The weight on the wheels, as the aircraft is told it.
+    pub weight: Weight,
     now: Warnings,
     ground: ground::Ground,
     reads: reads::Reads,
@@ -31,6 +34,7 @@ impl Link {
     pub fn new(vars: &mut impl Vars) -> Self {
         let names = results::results(&Warnings::default());
         Link {
+            weight: Weight::default(),
             now: Warnings::default(),
             ground: ground::Ground::new(vars),
             reads: reads::Reads::new(vars),
@@ -48,7 +52,15 @@ impl Link {
         stall.powered = [0, 1].map(|i| stall.powered[i] && vanes[i]);
         stall.shakers = whole([Fault::Shaker1, Fault::Shaker2]);
         stall.pusher &= !faults.has(Fault::Pusher);
+        // GEAR DOWN for the ground proximity warning comes from the proximity switch unit: AOM volume 2, PDF page 899. Its
+        // air and ground are not in that drawing, so it keeps the truth
+        let down = inputs.gear.down;
+        inputs.gear.down = down && !self.weight.dead;
         let mut near = self.ground.inputs(vars, &inputs, power, faults);
+        // the dead unit warns of neither gear nor doors: QRH, PDF page 172, and AOM volume 2, PDF page 862
+        inputs.gear.down = down || self.weight.dead;
+        inputs.causes[Word::Doors as usize] &= !self.weight.dead;
+        inputs.flight.on_ground = self.weight.stands();
         self.reads.take(vars);
         for _ in 0..due {
             let speaks = self.ground.step(&mut near, STEP);

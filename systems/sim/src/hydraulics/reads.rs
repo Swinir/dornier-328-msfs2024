@@ -19,6 +19,7 @@ pub struct Outside {
     pub ailerons: [Option<Given>; 2],
     pub emergency: Option<Given>,
     pub ground: Option<Given>,
+    pub altitude: Option<Given>,
     pub airspeed: Option<Given>,
     pub rolling: Option<Given>,
     pub heat: Option<Given>,
@@ -37,6 +38,7 @@ pub struct Switches {
     pub cover: Own,
     pub charge: Own,
     pub hand: Own,
+    pub release: Own,
 }
 
 /// All of them.
@@ -70,6 +72,7 @@ impl Reads {
                 .map(|name| vars.given(name, "percent", None)),
             emergency: vars.given("GEAR EMERGENCY HANDLE POSITION", "bool", None),
             ground: vars.given("SIM ON GROUND", "bool", None),
+            altitude: vars.given("PRESSURE ALTITUDE", "feet", None),
             airspeed: vars.given("AIRSPEED INDICATED", "knots", None),
             rolling: vars.given("GROUND VELOCITY", "knots", None),
             heat: vars.given("AMBIENT TEMPERATURE", "celsius", None),
@@ -87,6 +90,7 @@ impl Reads {
             cover: own("HANDPUMP_COVER"),
             charge: own("HANDPUMP_SELECTOR"),
             hand: own("HANDPUMP_LEVER"),
+            release: own("GEAR_LOCK_RELEASE"),
         };
         Reads { outside, switches, stroke: 0.0 }
     }
@@ -129,6 +133,7 @@ impl Reads {
             // 0 is the lever's place under the cover, 1 to the left, 2 to the right
             hand: if by_key { self.stroke } else { (own(self.switches.hand) - 1.0).clamp(0.0, 1.0) },
             on_ground: value(self.outside.ground) > 0.5,
+            altitude: value(self.outside.altitude),
             airspeed: value(self.outside.airspeed),
             rolling: value(self.outside.rolling),
             outside: value(self.outside.heat),

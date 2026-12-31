@@ -122,6 +122,8 @@ impl Reads {
             apu_bleed: lit(self.apu_bleed),
             // the unit's own link tells it
             apu_ready: false,
+            // the hydraulics know it
+            air_mode: false,
             high: lit(self.high),
             by_hand: self.by_hand.map(lit),
             knob: self.knobs.map(|own| vars.own_value(own)),

@@ -1,4 +1,5 @@
 /** The system pages by name. AOM volume 2, PDF pages 585 to 611. */
+import { stands } from "../kit/hydraulics.ts";
 import type { Page } from "../kit/pages.ts";
 import type { Choices } from "./choices.ts";
 import type { Parts } from "./parts.ts";
@@ -25,6 +26,6 @@ export function system(now: Now, chosen: Choices): Parts | undefined {
   heat(now, chosen);
   chosen.limiter.step(now, now.ias);                        // it remembers, so it looks with any page open
   // the sensors' page is for the ground only, PDF page 488
-  if (chosen.page === "SENSOR DATA" && now.ground < 0.5) chosen.page = undefined;
+  if (chosen.page === "SENSOR DATA" && !stands(now)) chosen.page = undefined;
   return chosen.page && DRAWN[chosen.page](now, chosen);
 }

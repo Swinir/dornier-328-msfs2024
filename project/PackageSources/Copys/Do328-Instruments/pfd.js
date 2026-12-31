@@ -298,6 +298,10 @@
     lockSwitch: own3("PROXI_LOCK_FAIL"),
     weightSwitch: own3("PROXI_WOW_FAIL"),
     bypassSwitch: own3("PROXI_BYPASS_FAIL"),
+    switchUnit: own3("PROXI_SYS_FAIL"),
+    weightWrong: own3("WOW_WRONG"),
+    weightLost1: own3("WOW_1_INOP"),
+    weightLost2: own3("WOW_2_INOP"),
     bypassFail: own3("NWS_BYPASS_FAIL"),
     steeringStart: own3("NWS_PWR_UP_FAIL"),
     // left outer, left inner, right inner, right outer: degrees Celsius, degrees more in a minute, and a dead probe
@@ -335,6 +339,7 @@
     brakeHeat4: 20
   });
   var told = (now) => now.systems > 0;
+  var stands = (now) => now.ground > 0.5 !== (told(now) && now.weightWrong > 0.5);
   var HOT = 135;
   var BURNT = 400;
   function brakes(now) {
@@ -1387,7 +1392,7 @@
       const arrive = [acquired(seen2, 1), acquired(seen2, 2)];
       const sides3 = [__spreadValues(__spreadValues({}, side(seen2, 1)), differs[0].values), __spreadValues(__spreadValues({}, side(seen2, 2)), differs[1].values)];
       const [left5, right3] = sides3, from = unit(turned(seen2, "sourceSg"), 1);
-      const ground4 = seen2.ground > 0.5, stopped = left5.nh < RUNS && right3.nh < RUNS;
+      const ground4 = stands(seen2), stopped = left5.nh < RUNS && right3.nh < RUNS;
       this.air = ground4 ? 0 : this.air + seconds;
       this.wheels = ground4 ? this.wheels + seconds : 0;
       if (ground4) this.field = seen2.altitude;
@@ -1403,6 +1408,7 @@
         return (this.ran[i] || !ground4) && one.condition >= 10 && one.nh < 40;
       });
       return __spreadProps(__spreadValues({}, seen2), {
+        ground: Number(ground4),
         sides: sides3,
         stopped,
         phases: [ground4 && stopped, seen2.takeoffPhase > 0.5, this.landing],
@@ -1637,7 +1643,13 @@
     },
     { words: "HYD STBY SYS FAIL", held: "2", page: 401, when: (plane) => on(plane.hydStandbyFail) },
     { words: "NORM BRK PRSS LOW", held: "2", page: 402, when: (plane) => on(plane.hydBrakesLow) },
-    { words: "PROXI SYSTEM", held: "123", page: 402, when: (plane) => plane.hydProxi > 1.5 },
+    {
+      words: "PROXI SYSTEM",
+      held: "123",
+      page: 402,
+      when: (plane) => plane.hydProxi > 1.5 || on(plane.switchUnit)
+    },
+    // QRH, page 172
     { words: "ANTI SKID FAIL", held: "12", page: 707, when: (plane) => on(plane.skidFail) && down(plane) },
     {
       words: "BRK MAINT",
@@ -1661,6 +1673,13 @@
     { words: "BRK TEMP INOP", held: "23", page: 707, when: (plane) => brakes(plane).some(({ dead: dead2 }) => dead2) },
     { words: "NWS INOP", held: "12", page: 707, when: (plane) => on(plane.steeringOff) },
     { words: "PROXI HYD SINGLE", held: "123", page: 400, when: (plane) => Math.round(plane.hydProxi) === 1 },
+    {
+      words: "WOW # INOP",
+      each: "12",
+      held: "23",
+      page: 672,
+      when: (plane, _one, _other, i) => on(i ? plane.weightLost2 : plane.weightLost1)
+    },
     {
       words: "HYD MAIN PMP INOP",
       held: "123",
@@ -3789,6 +3808,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     door2: ["INTERACTIVE POINT OPEN:2", "percent"],
     // entrance, cargo, service
     doorSwitch: ["L:DO328_FAIL_DOOR_SWITCH", "number"],
+    trimMotor: ["L:DO328_FAIL_TRIM_ELEVATOR", "number"],
     exit1: ["L:DO328_DOOR_EXIT_LEFT", "number"],
     exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"]
   });
@@ -4114,7 +4134,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var FORMATS = ["arc", "rose", "plan"];
   var nothing = () => {
   };
-  var ground = (now) => on2(now.ground);
+  var ground = (now) => stands(now);
   var flip = (send, name, value3) => {
     send.push(["L:DO328_" + name, "number", on2(value3) ? 0 : 1]);
   };
@@ -5280,7 +5300,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     door1: 0,
     door2: 0
   }), twice3("exit", 0)), {
-    doorSwitch: 0
+    doorSwitch: 0,
+    trimMotor: 0
   });
   var PRESSED = __spreadProps(__spreadValues(__spreadProps(__spreadValues({
     key0: 0,
@@ -6230,7 +6251,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       [on2(now.levelSwitch), "PROXI LEV FAIL", "amber"],
       [on2(now.lockSwitch), "PROXI LOCK FAIL", "amber"],
       [on2(now.weightSwitch), "PROXI WOW FAIL", "amber"],
-      [on2(now.bypassSwitch), "PROXI BYPASS FAIL", "amber"]
+      [on2(now.bypassSwitch), "PROXI BYPASS FAIL", "amber"],
+      [on2(now.switchUnit), "PROXI SYS FAIL", "amber"]
     ]);
   }
   var user = (text2, x, y, wide, high2) => [
@@ -6402,12 +6424,13 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     return [
       ...sides3("FUEL", "TRANSFER LOW", "transfer", 0.5),
       ...amber("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter2.told.text === "RUDDER LIMIT FAIL"),
+      ...amber("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
       ...amber("ELECTR", "TRU FAIL", truFails(now)),
       ...amber("CPCS", "AUTO CTRL MAINT", on2(now.cpcsFail) || on2(now.cpcsDiffers)),
       ...amber("OXYGEN", "QTY ACCURACY", on2(now.oxygenBlind)),
       ...sides3("ICE PROTECT", "SWDW TEMP", "sidePane", 1.5),
       ...sides3("ICE PROTECT", "FWDW TEMP", "frontPane", 1.5),
-      ...now.hydProxi > 0.5 ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" }] : []
+      ...now.hydProxi > 0.5 || on2(now.switchUnit) ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" }] : []
     ];
   }
   var News = class {
@@ -6508,7 +6531,7 @@ LBL`, x, y, left3),
   function system2(now, chosen2) {
     heat2(now, chosen2);
     chosen2.limiter.step(now, now.ias);
-    if (chosen2.page === "SENSOR DATA" && now.ground < 0.5) chosen2.page = void 0;
+    if (chosen2.page === "SENSOR DATA" && !stands(now)) chosen2.page = void 0;
     return chosen2.page && DRAWN[chosen2.page](now, chosen2);
   }
 

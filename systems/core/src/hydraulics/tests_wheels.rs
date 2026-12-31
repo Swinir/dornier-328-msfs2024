@@ -58,3 +58,58 @@ fn a_probe_that_is_dead_tells_so() {
     scene.faults.set(Fault::BrakeProbe3, true);
     assert_eq!(scene.run(1.0).now.brakes.heat.dead, [false, false, true, false]);
 }
+
+/// AOM volume 2, PDF page 672: the two messages come on the ground only, for a system that tells the air there, or that
+/// still told the ground 400 ft above the field on the last flight.
+#[test]
+fn a_weight_system_that_stays_is_found_on_the_ground() {
+    let flown = Scene::ready().fail(Fault::Weight1);
+    let flown = flown.with(|now| (now.on_ground, now.altitude) = (false, 350.0)).run(1.0);
+    let low = flown.with(|now| now.on_ground = true).run(1.0);
+    assert_eq!(low.now.weight.inoperative, [false; 2], "it never went over 400 ft");
+    let high = low.with(|now| (now.on_ground, now.altitude) = (false, 800.0)).run(1.0);
+    assert_eq!((high.now.weight.told, high.now.weight.inoperative), ([true, false], [false; 2]));
+    assert!(high.now.notes.proximity[2] && high.now.notes.switches == 1, "two switches that disagree");
+    let landed = high.with(|now| now.on_ground = true).run(1.0);
+    assert!(landed.now.weight.inoperative == [true, false] && landed.now.weight.stands());
+
+    let air = Scene::cruise().fail(Fault::Weight2).run(1.0).with(|now| now.on_ground = true).run(1.0);
+    assert_eq!((air.now.weight.told, air.now.weight.inoperative), ([true, false], [false, true]));
+    let mended = air.mend(Fault::Weight2).run(1.0);
+    assert_eq!((mended.now.weight.told, mended.now.weight.inoperative), ([true; 2], [false; 2]));
+}
+
+/// PDF pages 723 and 728, and the handbook's page 179: anti-skid and steering are switched off for the landing.
+#[test]
+fn without_weight_on_the_wheels_neither_brakes_nor_steering_work() {
+    for fault in [Fault::ProxiWeight, Fault::ProximityUnit, Fault::Weight1] {
+        let flight = Scene::cruise().fail(fault).run(1.0).with(|now| (now.on_ground, now.lever_down) = (true, true));
+        let landed = flight.with(|now| (now.rolling, now.pedals) = (90.0, [1.0; 2])).run(4.0);
+        assert!(landed.now.brakes.withheld && landed.now.brakes.limits() == [0.0; 2], "{fault:?}");
+        assert_eq!(landed.now.gear.steering, 0.0, "{fault:?}");
+        let braked = landed.with(|now| (now.skid, now.pedals) = (false, [0.4; 2])).run(1.0);
+        assert!(!braked.now.brakes.withheld && braked.now.brakes.limits() == [1.0; 2], "{fault:?}");
+    }
+    let whole = Scene::cruise().with(|now| (now.on_ground, now.lever_down) = (true, true)).run(30.0);
+    assert!(!whole.now.brakes.withheld && whole.now.gear.steering == 1.0);
+}
+
+/// The handbook, PDF page 172: the unit takes with it what it tells, the normal extension and the priority valve's AUTO.
+#[test]
+fn a_dead_proximity_unit_says_only_that() {
+    let flight = Scene::cruise().fail(Fault::ProximityUnit).fail(Fault::ProxiA).fail(Fault::ProxiLock).run(1.0);
+    let notes = &flight.now.notes;
+    assert!(notes.unit && notes.switches == 0 && notes.proximity == [false; 4] && notes.quantity_failed == [false; 2]);
+    let down = flight.with(|now| now.lever_down = true).run(30.0);
+    assert!(down.now.gear.at.iter().all(|&leg| leg < 0.01), "{:?}", down.now.gear.at);
+    let again = down.mend(Fault::ProximityUnit).run(30.0);
+    assert!(!again.now.notes.unit && again.now.gear.at.iter().all(|&leg| leg > 0.99));
+}
+
+/// The gear lever is free once both switches of each leg tell the air: PDF page 719.
+#[test]
+fn one_system_that_tells_the_ground_locks_the_lever() {
+    assert!(Scene::ready().now.weight.locks_lever() && !Scene::cruise().now.weight.locks_lever());
+    let stays = Scene::ready().fail(Fault::Weight2).with(|now| now.on_ground = false).run(1.0);
+    assert!(stays.now.weight.locks_lever() && !stays.now.weight.stands());
+}

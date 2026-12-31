@@ -64,7 +64,10 @@ impl Control {
             return 0.0;
         }
         let (outside, fast) = (inputs.pressure, inputs.speed.iter().any(|&speed| speed > BEFORE.1));
-        let goal = if inputs.on_ground {
+        // in the air it holds the cabin at the schedule, so on a high field pressure stays after the landing: CAB DUMP
+        // takes it away, QRH, PDF page 179
+        let on_ground = inputs.on_ground && !inputs.air_mode;
+        let goal = if on_ground {
             if fast { pressure(altitude(outside) - BEFORE.0) } else { outside }
         } else {
             let wanted = schedule(altitude(outside)).max(inputs.landing.unwrap_or(f64::NEG_INFINITY));
@@ -76,7 +79,7 @@ impl Control {
         self.pace += (left.clamp(-most, most) - self.pace).clamp(-harder, harder);
         let step = (self.pace * seconds).clamp(left.min(0.0), left.max(0.0));
         self.held = pressure(now + step).min(outside + MOST * PSI);
-        if inputs.on_ground && !fast && self.held <= outside + 30.0 {
+        if on_ground && !fast && self.held <= outside + 30.0 {
             self.learned = 1.0;
             return 1.0;
         }

@@ -58,6 +58,8 @@ pub struct Inputs {
     pub landing: Option<f64>,
     /// The wheels are on the ground.
     pub on_ground: bool,
+    /// The switches at the wheels do not tell that they stand, so the controller believes that the aircraft flies.
+    pub air_mode: bool,
     /// A door or an emergency exit is open.
     pub door: bool,
     /// Knots indicated.

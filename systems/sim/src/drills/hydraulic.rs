@@ -143,3 +143,57 @@ fn a_dead_pressure_sensor_looks_like_two_dead_pumps() {
     let flight = Flight::cruise().breaks("HYD_SENSOR").wait(60.0).lit(&["HYD_MAIN_PMP_FAIL", "HYD_STBY_FAIL"]);
     flight.below("HYD_PSI", 1.0).above("HYD_LINE_PSI", 2_500.0).set("HYD_VALVE", 2.0).lit(&["HYD_ROLL_ONLY"]);
 }
+
+/// The gear lever goes down and the aircraft lands, rolling at 90 kt with the pedals down.
+fn lands(flight: Flight) -> Flight {
+    let flight = flight.set("GEAR HANDLE POSITION", 1.0).wait(30.0);
+    let landing = [("SIM ON GROUND", 1.0), ("AIRSPEED INDICATED", 90.0), ("GROUND VELOCITY", 90.0)];
+    let flight = landing.iter().fold(flight, |flight, &(name, value)| flight.set(name, value));
+    flight.set("BRAKE LEFT POSITION", 0.4).wait(4.0)
+}
+
+/// Pages 172 and 173: the proximity switch unit is dead. The gear goes down by hand, and for the landing steering and
+/// anti-skid are off and the cabin is dumped.
+#[test]
+fn a_dead_proximity_unit_is_a_landing_by_hand() {
+    let flight = Flight::cruise().breaks("PSEU").lit(&["PROXI_SYS_FAIL"]).dark(&["HYD_PROXI_FAILED", "PROXI_WOW_FAIL"]);
+    let flight = flight.set("GEAR HANDLE POSITION", 1.0).wait(30.0);
+    let mut flight = GEAR.iter().fold(flight, |flight, leg| flight.below(leg, 0.5)).set("HANDPUMP_COVER", 1.0);
+    for _ in 0..60 {
+        flight = flight.set("HANDPUMP_LEVER", 2.0).set("HANDPUMP_LEVER", 1.0);
+    }
+    GEAR.iter().for_each(|leg| assert!(flight.value(leg) > 99.0, "{leg} {}", flight.value(leg)));
+    let flight = lands(flight).lit(&["WOW_WRONG", "WOW_1_INOP", "WOW_2_INOP"]);
+    assert_eq!(flight.0.sim.given["BRAKE LEFT POSITION"], 0.0, "the protection holds the brakes off");
+    let flight = flight.set("ANTI_SKID", 1.0).set("BRAKE LEFT POSITION", 0.4).wait(1.0);
+    assert_eq!(flight.0.sim.given["BRAKE LEFT POSITION"], 0.4);
+}
+
+/// Pages 174, 175 and 179: one switch of the weight on wheels. On a field 5,000 ft up, whose elevation nobody has
+/// set, the cabin keeps some pressure until it is dumped, and the brakes do not work before the anti-skid is off.
+#[test]
+fn a_failed_weight_switch_leaves_the_cabin_under_pressure() {
+    let land = |flight: Flight| {
+        let field = [("PRESSURE ALTITUDE", 5_000.0), ("AMBIENT PRESSURE", 843.1), ("RADIO HEIGHT", 0.0)];
+        let flight = lands(field.iter().fold(flight, |flight, &(name, value)| flight.set(name, value)).wait(900.0));
+        flight.set("TURB ENG N1:1", 70.0).set("TURB ENG N1:2", 70.0).wait(900.0)
+    };
+    let whole = land(Flight::cruise()).dark(&["WOW_WRONG", "PROXI_WOW_FAIL"]).below("CABIN_PSI", 0.05);
+    assert_eq!(whole.0.sim.given["BRAKE LEFT POSITION"], 0.4);
+    let failed = land(Flight::cruise().breaks("PROXI_WOW")).lit(&["WOW_WRONG", "PROXI_WOW_FAIL"]);
+    assert_eq!(failed.0.sim.given["BRAKE LEFT POSITION"], 0.0);
+    failed.above("CABIN_PSI", 1.0).set("PRESSURIZATION DUMP SWITCH", 1.0).wait(60.0).below("CABIN_PSI", 0.05);
+}
+
+/// Page 214, and AOM volume 2, PDF page 719: a system that still tells the ground after the take-off keeps the gear
+/// lever at DN until DN LCK REL is pushed.
+#[test]
+fn a_weight_system_that_stays_locks_the_gear_lever() {
+    let flight = lands(Flight::cruise()).trips("WOW_1").set("SIM ON GROUND", 0.0).set("PRESSURE ALTITUDE", 26_000.0);
+    let flight = flight.wait(5.0).lit(&["PROXI_WOW_FAIL"]).dark(&["WOW_1_INOP"]).set("GEAR HANDLE POSITION", 0.0);
+    assert_eq!(flight.0.sim.given["GEAR HANDLE POSITION"], 1.0);
+    let flight = flight.set("GEAR_LOCK_RELEASE", 1.0).set("GEAR_LOCK_RELEASE", 0.0).set("GEAR HANDLE POSITION", 0.0);
+    let flight = flight.wait(30.0);
+    assert_eq!(flight.0.sim.given["GEAR HANDLE POSITION"], 0.0, "a lever that is up stays up");
+    lands(flight).lit(&["WOW_1_INOP"]).dark(&["WOW_2_INOP"]);
+}

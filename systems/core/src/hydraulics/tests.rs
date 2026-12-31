@@ -27,6 +27,7 @@ fn powered() -> Supply {
         skid: [true; 2],
         gauges: [true; 2],
         proxi: [true; 3],
+        unit: true,
     }
 }
 
@@ -531,11 +532,17 @@ fn the_electrics_and_their_breakers_reach_the_parts() {
     for place in ["D9", "D7", "B14", "C10", "C11", "C4", "C3", "D11", "C2", "E21", "E22"] {
         inputs.pulled.pull(place);
     }
-    let left =
-        Supply { main: true, control: true, skid: [false, true], proxi: [false, true, false], ..Default::default() };
+    let left = Supply {
+        main: true,
+        control: true,
+        skid: [false, true],
+        proxi: [false, true, false],
+        unit: true,
+        ..Default::default()
+    };
     assert_eq!(Supply::of(&electrics, &inputs.pulled), left);
-    // the other feed of the anti-skid system and of proximity switch B
-    for place in ["W3", "V7"] {
+    // the other feed of the anti-skid system and of proximity switch B, and the last of the proximity switch unit
+    for place in ["W3", "V7", "V8"] {
         inputs.pulled.pull(place);
     }
     assert_eq!(Supply::of(&electrics, &inputs.pulled), Supply { main: true, control: true, ..Default::default() });

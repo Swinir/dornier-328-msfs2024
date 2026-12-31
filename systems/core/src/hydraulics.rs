@@ -16,6 +16,7 @@ pub mod notes;
 pub mod pumps;
 pub mod store;
 pub mod supply;
+pub mod weight;
 use brakes::Brakes;
 use flaps::Flaps;
 use gear::Gear;
@@ -26,6 +27,7 @@ use notes::Notes;
 use pumps::Pumps;
 use store::Store;
 use supply::Supply;
+use weight::Weight;
 
 /// Between these pressures the sensing valve closes and opens again. Estimates: the manual gives no numbers. It must
 /// open under the 2,886 psi at which the standby pump stops, and close under the 1,958 psi at which that one starts.
@@ -60,6 +62,8 @@ pub struct Hydraulics {
     pub roll_only: bool,
     /// The pressure sensing valve is open.
     pub sensing: bool,
+    /// The weight on the wheels, as it is told.
+    pub weight: Weight,
     /// Gear and steering.
     pub gear: Gear,
     /// Flaps.
@@ -87,6 +91,7 @@ impl Default for Hydraulics {
             pumps: Pumps::default(),
             roll_only: false,
             sensing: false,
+            weight: Weight::default(),
             gear: Gear::default(),
             flaps: Flaps::default(),
             spoilers: [0.0; 2],
@@ -113,6 +118,7 @@ impl Hydraulics {
 
     /// One step.
     pub fn step(&mut self, inputs: &Inputs, supply: &Supply, faults: Faults, seconds: f64) {
+        self.weight.step(inputs.on_ground, inputs.altitude, supply.unit, faults);
         self.levels.step(supply, faults, seconds);
         let psi = self.line.psi();
         // what is told by the sensor: to the pumps' control, the flaps' and the gauge (QRH, PDF page 182)
@@ -120,7 +126,8 @@ impl Hydraulics {
         let wanted = supply.control
             && match inputs.valve {
                 Priority::All => false,
-                Priority::Auto => self.levels.critical(),
+                // the unit gives the order: PDF page 412
+                Priority::Auto => self.levels.critical() && !self.weight.dead,
                 Priority::Roll => true,
             };
         let closed = wanted || faults.has(Fault::PriorityCloses);
@@ -132,10 +139,11 @@ impl Hydraulics {
 
         let hand = self.pump_by_hand(inputs);
         let (legs, charge) = if inputs.charge { (0.0, hand) } else { (hand, 0.0) };
-        let gear = self.gear.step(inputs, supply, self.main.psi(), legs, faults, seconds);
+        let weight = (self.weight.stands(), self.weight.dead);
+        let gear = self.gear.step((inputs, supply, weight, faults), self.main.psi(), legs, seconds);
         self.levels.main += self.main.take(gear);
         let line = (&mut self.main, self.sensing);
-        self.brakes.step((inputs, supply, faults), line, &mut self.levels, charge, seconds);
+        self.brakes.step((inputs, supply, faults, weight.0), line, &mut self.levels, charge, seconds);
         self.brakes.warm(inputs, [self.gear.at[1], self.gear.at[2]], seconds);
         let normal = [psi, felt].map(|psi| if self.roll_only { 0.0 } else { psi });
         let flaps = self.flaps.step(inputs, supply.flaps, normal, faults, seconds);

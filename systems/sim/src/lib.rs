@@ -142,7 +142,8 @@ impl Running {
         self.hydraulics.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.engines.send(vars, due);
         self.apu.send(vars, &self.electrics, due);
-        self.air.unit = self.apu.ready();
+        let weight = self.hydraulics.weight();
+        (self.air.unit, self.air.stands) = (self.apu.ready(), weight.stands());
         self.air.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.writes.send(vars, &self.electrics, &inputs);
         self.tablet.send(vars, &self.electrics, &inputs);
@@ -153,6 +154,7 @@ impl Running {
         self.audio.steps(vars, due, &self.radios.now);
         self.smoke.steps(vars, due, power, faults);
         self.calls.steps(vars, due, power, self.audio.announces());
+        self.warnings.weight = weight;
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.traffic.steps(vars, due, power, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);

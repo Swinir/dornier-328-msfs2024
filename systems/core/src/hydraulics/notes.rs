@@ -40,6 +40,8 @@ pub struct Notes {
     pub proximity: [bool; 4],
     /// How many of them all.
     pub switches: usize,
+    /// The unit that listens to them is dead: it says so, and nothing else of what it should tell. QRH, PDF page 172.
+    pub unit: bool,
     pub uplock: bool,
     times: Times,
 }
@@ -69,10 +71,15 @@ impl Notes {
         self.cover_open = inputs.cover;
         self.quantity_failed = [now.levels.failed[0], now.levels.failed[2]];
         self.quantity_low = now.levels.low();
-        let gear = [Fault::ProxiLock, Fault::ProxiWeight, Fault::ProxiBypass].map(|fault| faults.has(fault));
+        let gear = [faults.has(Fault::ProxiLock), now.weight.doubted, faults.has(Fault::ProxiBypass)];
         self.proximity = [now.levels.failed.contains(&true), gear[0], gear[1], gear[2]];
         self.switches = now.levels.failed.iter().chain(&gear).filter(|&&failed| failed).count();
         // the hand pump may free it: QRH, PDF page 211
         self.uplock = faults.has(Fault::GearUplock) && now.gear.down() && !now.gear.freed;
+        self.unit = now.weight.dead;
+        if self.unit {
+            (self.quantity_failed, self.quantity_low, self.uplock) = ([false; 2], [false; 2], false);
+            (self.proximity, self.switches) = ([false; 4], 0);
+        }
     }
 }

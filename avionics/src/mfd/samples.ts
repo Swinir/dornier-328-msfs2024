@@ -64,7 +64,7 @@ const SYSTEMS = {
   cockpitKnob: 45, high: 0, cabinAltitude: 5200, cabinRate: 0, cabinPressure: 6.2, pressureManual: 0, oxygenOff: 0,
   masks: 0, ice: 0, iceTest: 0, ...twice("intake", 0), ...twice("screenOff", 0), ...twice("propHeat", 1),
   ...twice("bootsOff", 0), ...twice("horns", 0), iceCycle: 1, iceSingle: 0, door0: 0, door1: 0, door2: 0,
-  ...twice("exit", 0), doorSwitch: 0,
+  ...twice("exit", 0), doorSwitch: 0, trimMotor: 0,
 };
 const PRESSED = {
   key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, vlKey: 0,

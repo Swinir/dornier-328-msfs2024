@@ -31,6 +31,8 @@ const MOST_BLEED: f64 = 0.25;
 pub struct Link {
     /// The auxiliary power unit has air to give.
     pub unit: bool,
+    /// The weight on the wheels, as the aircraft is told it.
+    pub stands: bool,
     now: Found,
     reads: reads::Reads,
     results: Vec<Own>,
@@ -43,6 +45,7 @@ impl Link {
         let names = results::results(&Found::default());
         Link {
             unit: false,
+            stands: true,
             now: Found::default(),
             reads: reads::Reads::new(vars),
             results: names.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
@@ -63,7 +66,7 @@ impl Link {
     /// The steps that are due, and what comes of them.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
         let (mut air, ice, mut oxygen) = self.reads.inputs(vars);
-        air.apu_ready = self.unit;
+        (air.apu_ready, air.air_mode) = (self.unit, !self.stands);
         let power = Power { electrics: now, pulled };
         for _ in 0..due {
             self.now.air.step(&air, power, faults, STEP);

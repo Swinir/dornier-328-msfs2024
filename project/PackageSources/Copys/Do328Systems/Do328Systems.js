@@ -1409,6 +1409,8 @@
       { name: "Priority valve", parts: [["Stuck", "HYD_PRIO_VALVE"], ["Closes", "HYD_PRIO_CLOSES"]] },
       { name: "Reservoir switch", parts: [["A", "PROXI_A"], ["B", "PROXI_B"], ["C", "PROXI_C"]] },
       { name: "Gear switch", parts: [["Lock", "PROXI_LOCK"], ["Weight", "PROXI_WOW"], ["Bypass", "PROXI_BYPASS"]] },
+      one("Proximity switch unit dead", "PSEU"),
+      numbers("Weight on wheels stays", "WOW"),
       one("Gear valve stuck", "GEAR_VALVE"),
       one("Gear uplock signal wrong", "GEAR_UPLOCK"),
       one("Right flap stuck", "FLAP_JAM"),
