@@ -152,6 +152,8 @@ fn jet_pumps_stop_by_a_valve_that_needs_power() {
 #[test]
 fn crossfeed_feeds_both_engines_from_one_side() {
     // page 370: LH is the left engine from the right group; its own pumps go off and the other side's AUTO runs
+    let own = Scene::cruise().now.drawn;
+    assert!(own.iter().all(|flow| (flow - 700.0).abs() < 1.0), "closed, each engine drinks from its own side: {own:?}");
     let scene = Scene::cruise().with(|i| i.crossfeed = Crossfeed::Left);
     assert_eq!((scene.now.crossfeed.open, scene.now.jets[L], scene.now.runs), (1.0, 0.0, [false, true]));
     assert!(scene.now.inlet[L] > 15.0 && (scene.now.inlet[L] - scene.now.inlet[R]).abs() < 1e-9);

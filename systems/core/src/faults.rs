@@ -273,6 +273,32 @@ faults! {
     ApuNoLight = "APU_NO_LIGHT",
     /// There is a fire round it.
     ApuFire = "APU_FIRE",
+    /// The left engine is on fire.
+    EngineFire1 = "FIRE_ENG_LH",
+    /// The right one.
+    EngineFire2 = "FIRE_ENG_RH",
+    /// A short circuit in the left engine's fire detection: it tells itself, and no fire.
+    LoopShort1 = "FIRE_SHORT_LH",
+    /// In the right one's.
+    LoopShort2 = "FIRE_SHORT_RH",
+    /// In that of the auxiliary power unit.
+    LoopShortApu = "FIRE_SHORT_APU",
+    /// The left engine's fire detection has a break, which only its test finds.
+    LoopOpen1 = "FIRE_OPEN_LH",
+    /// The right one's.
+    LoopOpen2 = "FIRE_OPEN_RH",
+    /// That of the auxiliary power unit.
+    LoopOpenApu = "FIRE_OPEN_APU",
+    /// The left engine's first extinguisher has leaked.
+    Bottle1Left = "BOTTLE_LH_1",
+    /// Its second one.
+    Bottle2Left = "BOTTLE_LH_2",
+    /// The right engine's first.
+    Bottle1Right = "BOTTLE_RH_1",
+    /// Its second one.
+    Bottle2Right = "BOTTLE_RH_2",
+    /// That of the auxiliary power unit.
+    BottleApu = "BOTTLE_APU",
     /// Its fuel shut-off valve stays where it is.
     ApuFuelValve = "FUEL_SOV_APU",
     /// Its generator gives nothing.

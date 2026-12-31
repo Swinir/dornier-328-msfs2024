@@ -23,7 +23,6 @@ pub struct Link {
     /// START and STOP: the cockpit sets them to 1, and we take them back.
     pushed: [Own; 2],
     fire: Own,
-    bottle: Own,
     generator_off: Own,
     altitude: Option<Given>,
     outside: Option<Given>,
@@ -45,7 +44,6 @@ impl Link {
             master: own("APU_MASTER"),
             pushed: ["APU_START_PRESSED", "APU_STOP_PRESSED"].map(&mut own),
             fire: own("FIRE_APU"),
-            bottle: own("FIRE_BOTTLE_APU"),
             generator_off: own("ELEC_GEN_APU"),
             results: names.iter().map(|(name, _)| own(name)).collect(),
             altitude: vars.given("PRESSURE ALTITUDE", "feet", None),
@@ -76,7 +74,7 @@ impl Link {
             start: lit(self.pushed[0]),
             stop: lit(self.pushed[1]),
             fire: lit(self.fire),
-            bottle: lit(self.bottle),
+            agent: false,
             fuel,
             altitude: value(self.altitude),
             outside: value(self.outside),
@@ -86,6 +84,11 @@ impl Link {
         buses.unit.generator = !lit(self.generator_off);
         buses.unit.fire = self.inputs.fire;
         self.pushed.into_iter().for_each(|own| vars.set_own(own, 0.0));
+    }
+
+    /// The extinguisher has been emptied into its bay.
+    pub fn agent(&mut self, there: bool) {
+        self.inputs.agent = there;
     }
 
     /// One step, before that of the electrics, which it tells its speed.

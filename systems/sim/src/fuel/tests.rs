@@ -70,7 +70,7 @@ fn the_simulator_s_pumps_and_valves_follow_the_core() {
     assert_eq!((sim.own["DO328_FUEL_XFEED_FLOW_LEVEL"], sim.own["DO328_FUEL_XFEED_FLOW_BAR"]), (1.0, 0.0));
     sim.own.insert("DO328_FUEL_XFEED".into(), 1.0);
     sim.own.insert("DO328_CONDITION_L".into(), 0.0);
-    sim.own.insert("DO328_FIRE_RH".into(), 1.0);
+    aircraft.link.cut[1] = true;
     aircraft.run(&mut sim, 8);
     assert_eq!(state(&sim), (vec![], vec![1, 2]));
     assert_eq!((sim.own["DO328_FUEL_FLOW_LH_BAR"], sim.own["DO328_FUEL_FLOW_LH_LEVEL"]), (0.0, 1.0));

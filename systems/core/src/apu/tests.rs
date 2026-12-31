@@ -193,13 +193,11 @@ fn the_fire_button_stops_all_of_it() {
     scene.buses.unit.generator = true;
     let scene = scene.fail(Fault::ApuFire).run(1.0);
     assert!(scene.apu.burning && scene.electrics.unit.generator.online && scene.apu.ready());
-    let scene = scene.with(|inputs| inputs.bottle = true).with(|inputs| inputs.bottle = false);
-    assert!(scene.apu.burning, "the bottle needs the button out");
     let scene = scene.with(|inputs| inputs.fire = true).run(2.0);
     assert!(!scene.electrics.unit.generator.online && !scene.apu.valve.passes() && !scene.apu.lit);
     assert_eq!(scene.apu.trip, Some(Trip::Fire));
     assert!(scene.apu.failed() && scene.apu.burning);
-    let scene = scene.with(|inputs| inputs.bottle = true);
+    let scene = scene.with(|inputs| inputs.agent = true).with(|inputs| inputs.agent = false);
     assert!(!scene.apu.burning);
     let scene = scene.run(60.0).master(false).run(1.0).master(true).start().run(5.0);
     assert_eq!(scene.apu.speed, 0.0, "no start with the button out");

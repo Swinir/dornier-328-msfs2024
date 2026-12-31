@@ -223,6 +223,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `gauges.rs` has what the gauges show of each engine. `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
 | `systems/core/src/apu.rs` | The auxiliary power unit: its control unit with the start and the automatic shutdowns, its fire, speed, exhaust gas and fuel. Its starter/generator is in `electrics/unit.rs`, its bleed air in `air/bleed.rs`. |
+| `systems/core/src/fire.rs` | Fires in the engines, the loops that find them, the extinguishers and the fire panel, also for the auxiliary power unit. |
 | `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
 | `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance, not linked to the sim yet: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
@@ -232,7 +233,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -467,6 +468,22 @@ read them through `avionics/src/kit/fuel.ts`, which names what they read of the 
 Seen in the sim (1.9.37.0): the pumps and valves obey the two events, the electric pump hands over to the jet pump after
 the start, and an engine without fuel pressure goes out. Not tried yet: whether fuel runs from tank to tank as fast as the
 lines say.
+
+### The fire panel
+
+`systems/core/src/fire.rs` runs it for both engines and the auxiliary power unit. The sim lets nobody light its engine
+fire from outside, so ours comes from `L:DO328_FAIL_FIRE_ENG_LH` and `_RH`; a fire that the sim lights itself starts ours
+as well, and is put out in the sim when ours is.
+
+| What | Where |
+|---|---|
+| Switches | `L:DO328_FIRE_LH`, `_RH`, `_APU` (1 is out), `L:DO328_FIRE_BOTTLE_1_LH` and so on (set to 1, the module takes them back), `L:DO328_FIRE_TEST_LH` and so on (0 FAIL AGN, 1 OFF, 2 FIRE SQUIB). |
+| Buttons | Out, a button arms the extinguishers, shuts the fuel, the bleed air and the generator off and feathers the propeller. Back in, the fuel stays shut until the condition lever has been at FUEL OFF, and generator and bleed air stay off until their own buttons are pressed. |
+| Extinguishers | Two for each engine, one for the unit. Most fires end with the first, some with the second, a few go on; with fuel still flowing none ends. The shares are estimates. |
+| Loops | One break in a loop still finds a fire, and only the test shows it. A short circuit lights LOOP FAIL by itself and finds no fire. |
+| Breakers | C17, C21 and C19 for the loops, C18, C22 and C20 for the extinguishers. |
+| Results | `L:DO328_FIRE_ALARM_LH` and so on for the red words and the bell, `L:DO328_ENG_FIRE_LH` and `_RH` while it burns, and the words of the buttons by the names of their lamps. |
+| Failures | `FIRE_ENG_LH`, `FIRE_SHORT_LH`, `FIRE_OPEN_LH`, the same for `_RH`, `APU_FIRE`, `FIRE_SHORT_APU`, `FIRE_OPEN_APU`, `BOTTLE_LH_1`, `_LH_2`, `_RH_1`, `_RH_2` and `BOTTLE_APU`. A repair fills the extinguishers again. |
 
 ### The auxiliary power unit
 

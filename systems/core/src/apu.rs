@@ -99,8 +99,8 @@ pub struct Inputs {
     pub stop: bool,
     /// The fire button is out.
     pub fire: bool,
-    /// The bottle's button has been pushed.
-    pub bottle: bool,
+    /// The extinguisher is emptied into its bay: `fire.rs`.
+    pub agent: bool,
     /// There is pressure in the right side's fuel pipe, which feeds it: the right electric pump stays on AUTO for it,
     /// AOM volume 1, PDF page 178.
     pub fuel: bool,
@@ -137,7 +137,6 @@ pub struct Apu {
     rest: f64,
     time: f64,
     dry: f64,
-    bottle: bool,
     spent: bool,
 }
 
@@ -194,7 +193,7 @@ impl Apu {
         let turned = power.electrics.unit.generator.starting && power.electrics.at(Bus::Main2) > TURNS;
         self.turn(turned, faults, seconds);
         self.warm(inputs, power.electrics.unit.generator.amps.max(0.0), faults, seconds);
-        self.put_out(inputs, power, faults);
+        self.put_out(inputs, faults);
     }
 
     /// What MASTER does to the control.
@@ -282,11 +281,10 @@ impl Apu {
         self.heat += (goal - self.heat) * (seconds / follows).min(1.0);
     }
 
-    /// The fire that should not be, and the only bottle against it: QRH, PDF page 54.
-    fn put_out(&mut self, inputs: &Inputs, power: Power, faults: Faults) {
-        let pushed = !std::mem::replace(&mut self.bottle, inputs.bottle) && inputs.bottle;
+    /// The fire that should not be, until the only extinguisher ends it: QRH, PDF page 54.
+    fn put_out(&mut self, inputs: &Inputs, faults: Faults) {
         let there = faults.has(Fault::ApuFire);
-        self.spent = there && (self.spent || pushed && inputs.fire && power.fed("C20"));
+        self.spent = there && (self.spent || inputs.agent);
         self.burning = there && !self.spent;
     }
 }
