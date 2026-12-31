@@ -38,7 +38,32 @@ def samples(path):
         return data[::file.getnchannels()], file.getframerate(), file.getsampwidth()
 
 
+def strength(data, rate, hertz, start, seconds=0.1):
+    """How loud the tone of `hertz` is in the `seconds` from `start` on, as the height of its wave."""
+    part = data[round(start * rate):round((start + seconds) * rate)]
+    turns = [2 * math.pi * hertz * number / rate for number in range(len(part))]
+    return 2 / len(part) * math.hypot(sum(v * math.sin(t) for v, t in zip(part, turns)),
+                                      sum(v * math.cos(t) for v, t in zip(part, turns)))
+
+
 class Alarms(unittest.TestCase):
+    def test_the_single_chime_is_one_fading_beep_of_809_hz(self):
+        data, rate, _ = samples(PRESET / "do328_single_chime.wav")
+        first = strength(data, rate, 809, 0.02)
+        self.assertGreater(first, 5000)
+        self.assertGreater(strength(data, rate, 3 * 809, 0.02), 0.7 * first)
+        self.assertLess(strength(data, rate, 809, 0.45), 0.7 * first)
+
+    def test_the_triple_chime_is_three_pairs_of_beeps_of_912_hz(self):
+        data, rate, _ = samples(PRESET / "do328_triple_chime.wav")
+        for start in (0.0, 0.47, 1.255, 1.725, 2.51, 2.98):
+            first = strength(data, rate, 912, start + 0.02)
+            self.assertGreater(first, 5000, start)
+            self.assertGreater(strength(data, rate, 3 * 912, start + 0.02), 0.7 * first, start)
+            self.assertLess(strength(data, rate, 912, start + 0.35), 0.7 * first, start)
+        for start in (0.95, 2.20):
+            self.assertLess(max(map(abs, data[round(start * rate):round((start + 0.29) * rate)])), 200, start)
+
     def test_every_alarm_of_the_module_is_played_once(self):
         played = [sound.get("LocalVar") for sound in sounds() if "CLICK" not in sound.get("LocalVar")]
         self.assertEqual(sorted(played), sorted(published()))

@@ -174,7 +174,7 @@ fn an_amber_message_a_lamp_test_and_a_stall_test_are_heard() {
     assert_eq!((on(&scene), scene.own("NEW_CAUTION")), (vec!["SOUND_SINGLE_CHIME"], 0.0));
     let scene = quiet().set(&[("LAMP_TEST", 1.0)]).run(0.5);
     assert_eq!(on(&scene), ["SOUND_TRIPLE_CHIME"]);
-    assert_eq!(on(&scene.run(3.0)), ["SOUND_FIRE_BELL"]);
+    assert_eq!(on(&scene.run(4.0)), ["SOUND_FIRE_BELL"]);
     let scene = lined_up().set(&[("TEST_STALL_LH", 1.0)]).run(1.0);
     assert_eq!((on(&scene), scene.own("PUSHER")), (vec!["SHAKER_LH", "SOUND_STICK_SHAKER"], 0.0));
     let scene = scene.set(&[("TEST_STALL_RH", 1.0)]).run(1.0);

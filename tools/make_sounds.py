@@ -1,8 +1,10 @@
 """Writes the cockpit's alarm sounds, one WAV file each. Usage: python tools/make_sounds.py [folder]
 
-No manual says what the alarms of the 328 sound like. Each of these is our own imitation of the usual sound of its
-kind: every pitch, rhythm and length here is an estimate. The chimes last as long as systems/core's player gives them
-(src/warnings/sounds.rs). Another file of the same name takes a sound's place; this tool must then leave it alone.
+No manual says what the alarms of the 328 sound like. Each of these is our own imitation: every pitch, rhythm and
+length here is an estimate. Those of the two chimes were measured in the sounds of a freeware X-Plane 328 that the
+owner gave (issue 85); nothing shows that they were recorded in a real one. The others are the usual sound of their
+kind. The chimes last as long as systems/core's player gives them (src/warnings/sounds.rs). Another file of the same
+name takes a sound's place; this tool must then leave it alone.
 
 The clicks of the switches are not made here: they are recordings, see LICENSE.txt beside them. Standard library only.
 """
@@ -50,11 +52,12 @@ def knock(seconds, decay, hertz, noise, source):
             for number in range(round(seconds * RATE))]
 
 
-def chimes(strikes, seconds, apart):
+def chimes(hertz, starts, length, seconds, decay):
+    """Beeps with strong odd overtones that fade, one from each of `starts` on."""
     sound = silence(seconds)
-    for number in range(strikes):
-        length = min(0.7, seconds - number * apart)
-        add(sound, number * apart, tone(length, ((660, 1.0), (1320, 0.35), (1980, 0.15)), decay=0.2))
+    beep = tone(length, ((hertz, 1.0), (3 * hertz, 0.93), (5 * hertz, 0.24), (7 * hertz, 0.05)), decay=decay)
+    for start in starts:
+        add(sound, start, beep)
     return sound
 
 
@@ -109,8 +112,8 @@ SOUNDS = {  # file name -> (samples, loudest sample)
     "do328_takeoff_horn": (takeoff_horn, 22000),
     "do328_overspeed": (overspeed, 24000),
     "do328_gear_horn": (gear_horn, 20000),
-    "do328_triple_chime": (lambda: chimes(3, 1.8, 0.55), 22000),
-    "do328_single_chime": (lambda: chimes(1, 0.8, 0.0), 22000),
+    "do328_triple_chime": (lambda: chimes(912, (0.0, 0.47, 1.255, 1.725, 2.51, 2.98), 0.465, 3.45, 0.45), 22000),
+    "do328_single_chime": (lambda: chimes(809, (0.0,), 0.65, 0.65, 0.58), 22000),
     "do328_clock_alarm": (clock_alarm, 12000),
 }
 

@@ -21,8 +21,8 @@ pub enum Sound {
 }
 
 /// Seconds that each chime takes, and that are quiet after it.
-const TRIPLE: f64 = 1.8;
-const SINGLE: f64 = 0.8;
+const TRIPLE: f64 = 3.45;
+const SINGLE: f64 = 0.65;
 const PAUSE: f64 = 0.3;
 /// Seconds after which a single chime that found no gap is not worth hearing any more.
 const STALE: f64 = 5.0;
