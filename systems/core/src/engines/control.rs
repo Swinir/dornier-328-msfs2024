@@ -22,6 +22,9 @@ const OVERSPEED_TEST: f64 = 60.0;
 const TRIM: f64 = 0.25;
 /// Percent NH missing at full power on the hydro-mechanical schedule, which is the lower one. Estimate.
 const LOWER: f64 = 4.0;
+/// Percent NH a second that the engine gains at the most on that schedule. The handbook says only that it is slower than
+/// with the electronic control, PDF page 33: estimate.
+const SLOWLY: f64 = 3.0;
 /// Percent NP above which the electronic control takes fuel away to hold 105 at the most: NH for each percent.
 const FAST: (f64, f64) = (100.0, 3.0);
 /// Percent NP from which the second stage of the overspeed governor takes fuel away too, whether the electronic control
@@ -54,6 +57,7 @@ pub struct Control {
     latched: bool,
     frozen: Option<f64>,
     held: f64,
+    risen: f64,
 }
 
 /// Percent NP that the electronic control holds with fuel while the lever has the blades: up to flight idle.
@@ -101,8 +105,10 @@ impl Control {
             let fast = if one.np > FAST.0 { (one.np - FAST.0) * FAST.1 } else { 0.0 };
             schedule + one.trim * TRIM + self.held - fast
         } else {
-            schedule - LOWER * lever / 100.0
+            // from where the engine is, and never held back when the lever goes down
+            (schedule - LOWER * lever / 100.0).min(self.risen.max(one.nh) + SLOWLY * seconds)
         };
+        self.risen = wanted;
         // that stage cannot put the engine out
         let wanted = wanted.min((wanted - (one.np - SECOND).max(0.0) * FAST.1).max(IDLE - HOLDS));
         let wanted = wanted.min(hung.unwrap_or(f64::INFINITY));

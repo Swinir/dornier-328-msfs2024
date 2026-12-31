@@ -313,6 +313,28 @@ fn a_lost_control_leaves_the_lower_schedule_and_the_lamp() {
     assert!(fed.now.each[0].control.on, "one of its two feeds is enough");
 }
 
+/// Quick reference handbook, PDF page 33: the engine gains speed slower with the electronic control off.
+#[test]
+fn without_the_electronic_control_power_comes_slower_but_goes_at_once() {
+    let order = |power: f64, seconds: f64| {
+        let mut one = Scene::cruise().with(|inputs| inputs.each[0].manual = true).inputs.each[0].clone();
+        let mut control = super::control::Control::default();
+        (one.power, one.nh) = (100.0 - power, 80.0 - power / 100.0);
+        for _ in 0..50 {
+            control.step(&one, true, true, false, false, None, STEP);
+        }
+        one.power = power;
+        for _ in 0..(seconds / STEP) as usize {
+            control.step(&one, true, true, false, false, None, STEP);
+        }
+        control.nh
+    };
+    let (soon, late) = (order(100.0, 2.0).unwrap(), order(100.0, 10.0).unwrap());
+    assert!((84.0..87.0).contains(&soon), "{soon}");
+    assert!((late - 96.0).abs() < 0.1, "{late}");
+    assert!(order(0.0, 2.0 * STEP).is_none_or(|nh| nh < 76.0));
+}
+
 #[test]
 fn a_fault_at_take_off_costs_no_power() {
     let scene = Scene::take_off();
