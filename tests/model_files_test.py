@@ -633,7 +633,8 @@ class ControlsTest(unittest.TestCase):
                  "sim": {"FIRE": {"toggle": ["ON"], "after": "(L:DO328_FIRE) (>K:PUMP)"}}}
         self.assertEqual(controls.problems(table), [])
         text = "\n".join(controls.code(table, ["CTL_FIRE"])[1])
-        self.assertIn("<ON_EVENT>(L:DO328_FIRE) ! (&gt;L:DO328_FIRE) (L:DO328_FIRE) (&gt;K:PUMP)</ON_EVENT>", text)
+        self.assertIn("<ON_EVENT>(L:DO328_FIRE) ! (&gt;L:DO328_FIRE) (L:DO328_FIRE) (&gt;K:PUMP)"
+                      " (L:DO328_CLICK_BUTTON) ! (&gt;L:DO328_CLICK_BUTTON)</ON_EVENT>", text)
         self.assertNotIn("ON_RELEASE", text)
 
     def test_our_own_variables_start_where_the_controls_stand(self):

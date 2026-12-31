@@ -21,6 +21,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/performance/` | The sums behind it: `air.py` (the standard atmosphere), `aircraft.py` (lift, drag, power and thrust as the files give them), `flight.py` (stall, level flight, climb, take-off), `figures.py` (one function for each figure), `seen.py` (what was read in the sim). |
 | `data/performance-targets.json` | The figures of that check, their tolerances, the ones known to be off, the assumptions, and what was read in the sim. |
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
+| `tools/make_sounds.py` | Writes the alarm sounds, WAV files of the preset's `sound/` folder. See [The sounds](#the-sounds). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
 | `tools/package_ground.py` | Where doors, fuel hose and ground power cable are, from the 3D model: the simulator's vehicles drive there. |
@@ -84,12 +85,21 @@ project/
                                           the part that holds their glass (tools/model/panel_cfg.py)
     common/wasm/do328.wasm                the systems' own simulation: see "The systems"
     common/model/, common/texture/        the 3D model: see "How a model is made"
-    presets/swinir/passenger/             the one preset: title, seats, thumbnails (placeholders), empty panel and sound
+    presets/swinir/passenger/             the one preset: title, seats, thumbnails (placeholders), an empty panel, and the sounds (see "The sounds")
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-It has no sound files or autopilot yet, and carries no passengers or baggage. Each has its own issue. The sim itself moves the
+It has no autopilot yet, and carries no passengers or baggage. Each has its own issue. The sim itself moves the
 gear and the flaps without hydraulics: our module adds them, see "The systems".
+
+### The sounds
+
+The preset's `sound/` folder holds plain 16-bit WAV files and a `sound.xml` that plays them without Wwise, in the slots
+that the sim keeps for this (`WwiseData="false"`, `custom_…_sound_NN`): one per alarm, triggered by its
+`L:DO328_SOUND_…`, looped while that is 1 (the chimes play once), and three clicks for the controls. `python
+tools/make_sounds.py` writes the alarms, which are our own imitations and estimates: no manual says what they sound
+like. The clicks are CC0 recordings, with their source in `LICENSE.txt` beside them. A file of the same name takes a
+sound's place (then take it out of the tool). Engines, gear, flaps and wheels are not ours yet.
 
 ### Where the numbers come from
 
@@ -201,8 +211,9 @@ They run after the other systems and read their red words. `systems/sim/src/warn
 |---|---|
 | `L:DO328_WARN_<LAMP>` | The words of the red panel, named as its lamps. The systems that own BAT OVHT, OXYGEN and CAB ALT write those themselves. LAV FIRE, CARG FIRE and GAL FIRE have no cause yet. |
 | `L:DO328_MASTER_WARNING` | 1 while the red halves of the MASTER buttons flash. A button sets `L:DO328_MASTER_PRESSED` to 1, and the module takes that back. |
-| `L:DO328_SOUND_STICK_SHAKER`, `_FIRE_BELL`, `_TAKEOFF_HORN`, `_OVERSPEED`, `_GEAR_HORN`, `_TRIPLE_CHIME`, `_SINGLE_CHIME` | 1 for as long as the sound should be heard, in the order of their importance; never two at a time. No sound files hang on them yet. |
+| `L:DO328_SOUND_STICK_SHAKER`, `_FIRE_BELL`, `_TAKEOFF_HORN`, `_OVERSPEED`, `_GEAR_HORN`, `_TRIPLE_CHIME`, `_SINGLE_CHIME` | 1 for as long as the sound should be heard, in the order of their importance; never two at a time. `sound.xml` plays a file for each. |
 | `L:DO328_SOUND_CLOCK_ALARM` | The alarm of the captain's clock, while the clock has power and no other sound is heard. The clock sets `L:DO328_CLOCK_ALARM_L`. |
+| `L:DO328_CLICK_SWITCH`, `_BUTTON`, `_KNOB` | Turned over by the behaviour code at each click of such a control (guards are switches, knobs include the endless ones); any change plays the click. Levers and knobs without positions are silent. |
 | `L:DO328_LAMP_GEAR_LEVER` | The lamp in the gear lever flashes, with the gear horn. |
 | `L:DO328_PHASE_TAKEOFF`, `L:DO328_TO_CONF_FLAPS`, `_TRIM`, `_PROPS`, `_BRAKE`, `_FEATHER` | The take-off phase and what is wrong for a take-off, for the engine display's messages. |
 | `L:DO328_SHAKER_LH`, `_RH`, `L:DO328_PUSHER` | The stall warning's test on the ground; the pusher from 0 to 1. |
