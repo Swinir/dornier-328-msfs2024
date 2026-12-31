@@ -1179,17 +1179,17 @@
     "\u25A1": "0006464000",
     " ": ""
   };
-  function read(text) {
-    return text.split(" ").filter((part) => part.length >= 4).map((part) => {
+  function read(text2) {
+    return text2.split(" ").filter((part) => part.length >= 4).map((part) => {
       const points = [];
       for (let i = 0; i + 1 < part.length; i += 2) points.push([Number(part[i]), Number(part[i + 1])]);
       return points;
     });
   }
-  var LETTERS = new Map(Object.keys(STROKES).map((letter) => [letter, read(STROKES[letter])]));
-  var strokes = (letter) => {
+  var LETTERS = new Map(Object.keys(STROKES).map((letter2) => [letter2, read(STROKES[letter2])]));
+  var strokes = (letter2) => {
     var _a;
-    return (_a = LETTERS.get(letter)) != null ? _a : LETTERS.get("\u25A1");
+    return (_a = LETTERS.get(letter2)) != null ? _a : LETTERS.get("\u25A1");
   };
   var ADVANCE = 5.6;
   var HIGH = 6;
@@ -1251,8 +1251,8 @@
         const long2 = _Pen.long(row2, size, narrow), foot2 = y + size / 2 + down3 * size * 1.5;
         let left5 = align === "left" ? x : align === "right" ? x - long2 : x - long2 / 2;
         this.on.beginPath();
-        for (const letter of row2) {
-          for (const stroke of strokes(letter)) {
+        for (const letter2 of row2) {
+          for (const stroke of strokes(letter2)) {
             stroke.forEach(([u, v], i) => i ? this.on.lineTo(left5 + u * wide, foot2 - v * high2) : this.on.moveTo(left5 + u * wide, foot2 - v * high2));
           }
           left5 += ADVANCE * wide;
@@ -1515,9 +1515,9 @@
 
   // src/eicas/draw-words.ts
   function drawMessages(pen, { rows, above, below }) {
-    rows.forEach(({ text, colour }, i) => {
-      if (text === "END") pen.text(text, 581, 34 + i * 26, { size: 18 });
-      else if (text) pen.text(text, 451, 34 + i * 26, { size: 18, align: "left", colour });
+    rows.forEach(({ text: text2, colour }, i) => {
+      if (text2 === "END") pen.text(text2, 581, 34 + i * 26, { size: 18 });
+      else if (text2) pen.text(text2, 451, 34 + i * 26, { size: 18, align: "left", colour });
     });
     const count2 = (sign, many, x) => many && pen.text(sign + String(many).padStart(2, "0") + sign, x, 401, { size: 18 });
     count2("\u2191", above, 530);
@@ -2874,7 +2874,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     ], { colour, fill: "black", width: 2 });
   }
   function plan(pen, { line: line2, points }) {
-    if (line2.length > 1) pen.line(line2, { width: 2 });
+    if (line2.length > 1) pen.line(line2, { width: 2, colour: "magenta" });
     for (const { x, y, ident, colour } of points) {
       star(pen, x, y, colour);
       pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });
@@ -2895,19 +2895,17 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pen.arc(x, y, full, -open2, open2);
     card(pen, x, y, full, up != null ? up : 0, open2);
     pen.arc(x, y, half2, -84, 84, { width: 2 });
-    if (map2) {
-      for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * half2, y + 6, { size: 18 });
-      if (map2.traffic) {
-        for (let angle2 = 0; angle2 < 360; angle2 += 30) {
-          pen.arc(...polar(x, y, angle2, map2.traffic), 2, 0, 360, { fill: "white", width: 1 });
-        }
+    for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * half2, y + 6, { size: 18 });
+    if (map2.traffic) {
+      for (let angle2 = 0; angle2 < 360; angle2 += 30) {
+        pen.arc(...polar(x, y, angle2, map2.traffic), 2, 0, 360, { fill: "white", width: 1 });
       }
-      pen.inside(HOLE, () => {
-        plan(pen, map2);
-        if (map2.level) pen.arc(x, y, map2.level, -14, 14, { colour: "green", dash: [9, 7] });
-        cursor(pen, map2);
-      });
     }
+    pen.inside(HOLE, () => {
+      plan(pen, map2);
+      if (map2.level) pen.arc(x, y, map2.level, -14, 14, { colour: "green", dash: [9, 7] });
+      cursor(pen, map2);
+    });
     if (bug2) {
       pen.at(x, y, bug2.angle, () => {
         if (bug2.off) {
@@ -2936,14 +2934,12 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     const { x, y, radius } = PLAN2;
     pen.arc(x, y, radius, -84, 84, { width: 2 });
     pen.arc(x, y, radius, 96, 264, { width: 2 });
-    if (map2) {
-      for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * radius, y, { size: 18 });
-      pen.inside(FIELD, () => {
-        plan(pen, map2);
-        if (up !== void 0) aircraft(pen, map2.aircraft.x, map2.aircraft.y, map2.aircraft.turn);
-        cursor(pen, map2);
-      });
-    }
+    for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * radius, y, { size: 18 });
+    pen.inside(FIELD, () => {
+      plan(pen, map2);
+      if (up !== void 0) aircraft(pen, map2.aircraft.x, map2.aircraft.y, map2.aircraft.turn);
+      cursor(pen, map2);
+    });
     if (up === void 0) pen.text("HDG FAIL", x, y - radius + 24, { colour: "red", size: 22 });
   }
 
@@ -2991,8 +2987,15 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     const at = y + slope3 * DOT;
     pen.shape([[x + 11, at], [x + 29, at - 12], [x + 29, at + 12]], { colour, fill: colour, width: 1 });
   }
-  function drawRose(pen, { rose: rose2, up, bug: bug2, drift }) {
+  var INNER = ROSE.radius - 52;
+  var INSIDE = Array.from({ length: 72 }, (_, i) => polar(ROSE.x, ROSE.y, i * 5, INNER));
+  function drawRose(pen, { rose: rose2, map: map2, up, bug: bug2, drift }) {
     const { x, y, radius } = ROSE;
+    if (map2.line.length) {
+      pen.inside(INSIDE, () => plan(pen, { line: map2.line, points: [] }));
+      plan(pen, { line: [], points: map2.points.filter((one) => Math.hypot(one.x - x, one.y - y) < INNER) });
+      pen.text(map2.labels + "NM", x + 176, y + 166, { size: 17, align: "left" });
+    }
     card(pen, x, y, radius, up != null ? up : 0, 180);
     pen.shape([[x, y - radius - 4], [x - 13, y - radius - 25], [x + 13, y - radius - 25]], { width: 2.5 });
     for (const side2 of [-1, 1]) pen.line([[x + side2 * (radius + 5), y], [x + side2 * (radius + 25), y]]);
@@ -3025,7 +3028,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   // src/mfd/draw_nav.ts
   var left2 = { align: "left" };
   var right = { align: "right" };
-  var say = (pen, { text, colour }, x, y, how = {}) => pen.text(text, x, y, __spreadValues({ size: 21, colour }, how));
+  var say = (pen, { text: text2, colour }, x, y, how = {}) => pen.text(text2, x, y, __spreadValues({ size: 21, colour }, how));
   function top(pen, shown2) {
     const { format, heading: heading2, selected, flight: flight2, source, preview, shared } = shown2;
     if (format === "plan") {
@@ -3073,7 +3076,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     pen.text(course6.label, LEFT2, 545, __spreadProps(__spreadValues({}, left2), { size: 21, colour: course6.value.colour }));
     say(pen, course6.value, LEFT2, 573, left2);
     pen.text(aside, 176, 573, __spreadProps(__spreadValues({}, left2), { size: 19, colour: "magenta" }));
-    if (map2) pen.text(map2.cursorText, 566, 573, __spreadProps(__spreadValues({}, right), { size: 19, colour: "cyan" }));
+    pen.text(map2.cursorText, 566, 573, __spreadProps(__spreadValues({}, right), { size: 19, colour: "cyan" }));
   }
   var FLYING = [[-34, -16], [-26, -16], [-14, -3], [18, -3], [34, 5], [18, 8], [-24, 8]];
   function box(pen, { format, radar: radar2, air, profile: profile2 }) {
@@ -3204,7 +3207,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     return { word: "VOR" + which, bearing: ok ? circle(now[`radial${which}`] + 180) : void 0 };
   }
 
-  // src/mfd/geo.ts
+  // src/kit/geo.ts
   var TURN2 = Math.PI / 180;
   var MILES = 60;
   function course2(from, to) {
@@ -3233,25 +3236,43 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   var SOON = 60;
   var RING = 2;
   var NEAR = 25;
+  var MOVES = 40;
+  function nearest2(route2, now) {
+    const here = { lat: now.lat, lon: now.lon }, moves = now.groundSpeed > MOVES;
+    let best = 1, least = Infinity;
+    for (let i = 1; i < route2.length; i++) {
+      const leg2 = course2(route2[i - 1], route2[i]), away = course2(route2[i - 1], here);
+      const angle2 = (away.bearing - leg2.bearing) * Math.PI / 180, along2 = away.distance * Math.cos(angle2);
+      const aside = Math.abs(away.distance * Math.sin(angle2));
+      let far = along2 < 0 ? away.distance : along2 > leg2.distance ? course2(route2[i], here).distance : aside;
+      if (moves && Math.abs(between(now.track - now.heading + now.trueHeading, leg2.bearing)) > 90) far += 5;
+      if (far < least) [best, least] = [i, far];
+    }
+    return best;
+  }
   function ahead(now) {
-    const { route, wpId } = now;
+    const { route: route2, wpId } = now;
     let at = -1;
-    route.forEach((fix, i) => {
+    route2.forEach((fix, i) => {
       if (fix.ident === wpId && (at < 0 || Math.abs(i - now.wpIndex) < Math.abs(at - now.wpIndex))) at = i;
     });
+    if (at < 0 && route2.length > 1) at = nearest2(route2, now);
     if (at < 0) {
       const known = wpId !== "" && (now.wpLat !== 0 || now.wpLon !== 0);
       return { fixes: known ? [{ ident: wpId, lat: now.wpLat, lon: now.wpLon }] : [], active: 0 };
     }
     const first = Math.max(0, at - 1);
-    return { fixes: route.slice(first, first + MOST2), active: at - first };
+    return { fixes: route2.slice(first, first + MOST2), active: at - first };
   }
   function chart(now, chosen, middle2) {
     const range2 = RANGES[chosen.range];
-    return chosen.format === "plan" ? { middle: middle2, x: PLAN2.x, y: PLAN2.y, up: 0, scale: PLAN2.radius / range2 } : { middle: middle2, x: ARC2.x, y: ARC2.y, up: now.trueHeading, scale: ARC2.full / range2 };
+    if (chosen.format === "plan") return { middle: middle2, x: PLAN2.x, y: PLAN2.y, up: 0, scale: PLAN2.radius / range2 };
+    const { x, y, radius } = chosen.format === "rose" ? ROSE : __spreadProps(__spreadValues({}, ARC2), { radius: ARC2.full });
+    return { middle: middle2, x, y, up: now.trueHeading, scale: radius / range2 };
   }
   function map(now, chosen, lit2) {
     const here = { lat: now.lat, lon: now.lon }, plan2 = chosen.format === "plan", range2 = RANGES[chosen.range];
+    const arc2 = chosen.format === "arc";
     const { fixes, active: active2 } = on2(now.failHeading) || on2(now.failNav) ? { fixes: [], active: 0 } : ahead(now);
     const scrolled = fixes[clamp(active2 + chosen.scroll, 0, Math.max(0, fixes.length - 1))];
     const drawn = chart(now, chosen, plan2 && scrolled ? scrolled : here), places = fixes.map((fix) => project(drawn, fix));
@@ -3262,7 +3283,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       colour: i === active2 ? "magenta" : "white",
       ident: i === active2 && soon && !lit2 ? "" : fix.ident
     })) : [];
-    const { cursor: cursor2 } = chosen;
+    const cursor2 = chosen.format === "rose" ? void 0 : chosen.cursor;
     if ((cursor2 == null ? void 0 : cursor2.to) !== void 0 && scrolled) {
       const { bearing: bearing3, distance } = course2(here, scrolled);
       Object.assign(cursor2, { bearing: bearing3 - now.trueHeading + now.heading, distance });
@@ -3275,9 +3296,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       cursor: spot && project(drawn, spot),
       aircraft: { x, y, turn: plan2 ? now.trueHeading : 0 },
       cursorText: cursor2 ? `${Math.round((cursor2.bearing % 360 + 360) % 360)}\xB0/${cursor2.distance.toFixed(1)}NM` : "",
-      labels: String(plan2 ? range2 : range2 / 2),
-      level: !plan2 && level2 < ARC2.full ? level2 : 0,
-      traffic: !plan2 && chosen.tcas && range2 <= NEAR ? RING * drawn.scale : 0
+      labels: String(arc2 ? range2 / 2 : range2),
+      level: arc2 && level2 < ARC2.full ? level2 : 0,
+      traffic: arc2 && chosen.tcas && range2 <= NEAR ? RING * drawn.scale : 0
     };
   }
   function levelOff(now) {
@@ -3305,7 +3326,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   }
 
   // src/mfd/nav.ts
-  var gone = (text) => ({ text, colour: "amber" });
+  var gone = (text2) => ({ text: text2, colour: "amber" });
   function radar(now, chosen) {
     if (!chosen.radar) return [];
     const { mode: mode2, tilt } = chosen, said = [];
@@ -3338,7 +3359,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     const { format } = chosen, plan2 = format === "plan", failed2 = on2(now.failHeading);
     const exceed = chosen.menu === "MAIN 2/2" && chosen.exceed;
     const guided2 = guide2(now, panel.nav), colour = guided2.fms ? "magenta" : "green";
-    const said = (text, dashes) => text === void 0 ? gone(dashes) : { text, colour };
+    const said = (text2, dashes) => text2 === void 0 ? gone(dashes) : { text: text2, colour };
     const turn2 = between(now.heading, now.selHeading), edge = format === "arc" && Math.abs(turn2) > ARC2.open;
     const { distance, minutes: minutes2 } = guided2;
     const course6 = failed2 || guided2.fms && !guided2.ok ? void 0 : heading(guided2.course);
@@ -3370,7 +3391,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
         ["TAS", { text: String(Math.round(clamp(now.tas, 0, 999))), colour: "white" }],
         ["GS", { text: String(Math.round(clamp(now.groundSpeed, 0, 999))), colour: "magenta" }]
       ],
-      map: format === "rose" ? void 0 : map(now, chosen, lit2),
+      map: map(now, chosen, lit2),
       profile: format === "rose" || exceed ? void 0 : profile(now, chosen),
       rose: format === "rose" ? rose(now, panel, guided2) : void 0,
       note: exceed ? "NO EXCEEDANCE\nRECORDED" : ""
@@ -3380,25 +3401,25 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
   // src/mfd/parts.ts
   var SMALL = 16;
   var HIGH2 = 26;
-  var words = (text, x, y, how = {}) => ({ kind: "words", words: text, x, y, how: __spreadValues({ size: SMALL, narrow: 0.95 }, how) });
+  var words = (text2, x, y, how = {}) => ({ kind: "words", words: text2, x, y, how: __spreadValues({ size: SMALL, narrow: 0.95 }, how) });
   var line = (places, how = {}) => ({ kind: "line", places, how: __spreadValues({ width: 2.5 }, how) });
   var shape = (places, how = {}) => ({ kind: "shape", places, how: __spreadValues({ width: 2.5 }, how) });
   var ring = (x, y, radius, how = {}) => ({ kind: "ring", x, y, radius, how: __spreadValues({ width: 2.5 }, how) });
   var box2 = (x, y, wide, high2, how = {}) => shape([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], how);
-  function value(text, x, y, wide, unit2 = "", colour = "white", before = false) {
+  function value(text2, x, y, wide, unit2 = "", colour = "white", before = false) {
     const half2 = wide / 2;
     return [
       box2(x - half2, y - HIGH2 / 2, wide, HIGH2, { colour: "cyan", width: 2, fill: "black" }),
-      words(text, x + half2 - 7, y, { align: "right", colour, size: 17 }),
+      words(text2, x + half2 - 7, y, { align: "right", colour, size: 17 }),
       unit2 !== "" && words(unit2, before ? x - half2 - 6 : x + half2 + 6, y, { align: before ? "right" : "left" })
     ];
   }
-  function note(text, x, y, colour, wide = 0) {
-    const long2 = Math.max(wide, Pen.long(text, SMALL, 0.95) + 16);
-    return [box2(x - long2 / 2, y - 12, long2, 24, { colour, width: 2, fill: "black" }), words(text, x, y, { colour })];
+  function note(text2, x, y, colour, wide = 0) {
+    const long2 = Math.max(wide, Pen.long(text2, SMALL, 0.95) + 16);
+    return [box2(x - long2 / 2, y - 12, long2, 24, { colour, width: 2, fill: "black" }), words(text2, x, y, { colour })];
   }
   function notes(x, y, wide, told3) {
-    return told3.filter(([holds]) => holds).map(([, text, colour], i) => note(text, x, y + i * 26, colour, wide));
+    return told3.filter(([holds]) => holds).map(([, text2, colour], i) => note(text2, x, y + i * 26, colour, wide));
   }
   function valve(x, y, open2, pipe, colour, radius = 20) {
     const upright = open2 === (pipe === "up"), end = radius - 1;
@@ -3828,8 +3849,8 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     return value(seen2 ? heat3.toFixed(0) : "---", 354, y, 54, "\xB0C");
   }
   function estimated(now) {
-    const runs = pair(now, "burning"), taps = pair(now, "bleed").map(on2), cross = on2(now.crossBleed), open2 = pair(now, "packOff").map((off) => !on2(off));
-    const taken = taps.map((tap, i) => tap && on2(runs[i]));
+    const runs2 = pair(now, "burning"), taps = pair(now, "bleed").map(on2), cross = on2(now.crossBleed), open2 = pair(now, "packOff").map((off) => !on2(off));
+    const taken = taps.map((tap, i) => tap && on2(runs2[i]));
     return {
       cross,
       taps,
@@ -3990,7 +4011,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       words("ESS-DC", 409, 490),
       truFails(now) && note("FAIL", 350, 578, "amber"),
       [0, 1].map((i) => {
-        const x = i ? 608 : 76, near = i ? 490 : 186, runs = on2(inverters[i]), low = lows[i];
+        const x = i ? 608 : 76, near = i ? 490 : 186, runs2 = on2(inverters[i]), low = lows[i];
         return [
           volts(highs[i], x, 630, AC),
           bus(x, 650, 76, good(highs[i], AC)),
@@ -3998,7 +4019,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
           bus(near, 650, 66, good(low, LOW)),
           line([[near, 658], [near, 676]]),
           line([[x, 658], [x, 722]]),
-          !runs && note("FAIL", x, 704, "amber"),
+          !runs2 && note("FAIL", x, 704, "amber"),
           words(`INV ${i + 1}`, x, 738)
         ];
       }),
@@ -4029,7 +4050,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     ];
   }
   function engine4(now) {
-    const nh = pair(now, "nh"), runs = pair(now, "burning"), rate = rating(now);
+    const nh = pair(now, "nh"), runs2 = pair(now, "burning"), rate = rating(now);
     const row2 = (name, y, unit2, values, places, limits, last) => [
       words(name, 240, y),
       values.map((one, i) => value(one.toFixed(places), XS[i] - 22, y, 76, unit2, band(one, limits, last)))
@@ -4050,7 +4071,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       row2("NH", 182, "%", nh, 1, [[64, "amber"], [102.7, "white"]], "red"),
       row2("NL", 222, "%", nh.map(spool), 1, [[104, "white"]], "red"),
       // the blades are below their finest pitch in flight: estimate for the model's propeller
-      pair(now, "blade").map((pitch, i) => runs[i] > 0.5 && pitch < 10 && note("B", XS[i], 262, "white")),
+      pair(now, "blade").map((pitch, i) => runs2[i] > 0.5 && pitch < 10 && note("B", XS[i], 262, "white")),
       words("OIL\nTEMP", 240, 306),
       pair(now, "oilHeat").map((heat3, i) => {
         const colour = band(heat3, [[45, "amber"], [115.5, "white"], [125.5, "amber"]], "red");
@@ -4074,7 +4095,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
           line([[x, 470], [x, 706]], { colour: open2 ? "green" : "white" }),
           on2(now[`igniting${side2}`]) && note("IGN", x, 466, "cyan"),
           value((now[`flow${side2}`] * KILOGRAMS).toFixed(0), x, 526, 74),
-          runs[i] > 0.5 && feed2 < LOW2 && note("PRSS LOW", x, 580, "amber"),
+          runs2[i] > 0.5 && feed2 < LOW2 && note("PRSS LOW", x, 580, "amber"),
           valve(x, 648, open2, "up", stuck ? "amber" : "green", 25),
           stuck && note("FAIL", x, 686, "amber"),
           words("FUEL", x, 726)
@@ -4149,7 +4170,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       words("RUD", x, 500),
       box2(363, 372, 9, 136, { width: 2 }),
       box2(364, 412, 7, 40, { colour: "green", fill: "green", width: 1 }),
-      [..."ELEV"].map((letter, i) => words(letter, 332, 404 + i * 26)),
+      [..."ELEV"].map((letter2, i) => words(letter2, 332, 404 + i * 26)),
       words("NU", 408, 382),
       words("ND", 408, 500),
       on2(now.elevatorSignal1) && tip(361, nose, 90),
@@ -4236,10 +4257,10 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       ];
     });
   }
-  var pump = (name, x, y, runs, fails, across) => note(`${name} ${fails ? "FAIL" : runs ? "ON" : "OFF"}`, x, y, fails || across ? "amber" : "cyan", 128);
+  var pump = (name, x, y, runs2, fails, across) => note(`${name} ${fails ? "FAIL" : runs2 ? "ON" : "OFF"}`, x, y, fails || across ? "amber" : "cyan", 128);
   function feed(now, which) {
-    const x = XS2[which - 1], open2 = on2(now[`valve${which}`]), runs = on2(now[`burning${which}`]);
-    const heat3 = now[`feedHeat${which}`], colour = runs && open2 ? "green" : "white", press = now[`feed${which}`];
+    const x = XS2[which - 1], open2 = on2(now[`valve${which}`]), runs2 = on2(now[`burning${which}`]);
+    const heat3 = now[`feedHeat${which}`], colour = runs2 && open2 ? "green" : "white", press = now[`feed${which}`];
     const inside4 = which === 1 ? 1 : -1, stuck = on2(now[`valveFail${which}`]);
     const jetOff = on2(now[`jetOff${which}`]) || now.crossFeed === (which === 1 ? 0 : 2);
     return [
@@ -4248,7 +4269,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       tip(x, 106, 0, colour, 18),
       value(heat3.toFixed(0), x + inside4 * 74, 144, 54, "\xB0C", band(heat3, [[3, "amber"], [58, "white"]], "amber")),
       on2(now[`filter${which}`]) && note("HP FILTER", x, 204, "amber", 116),
-      runs && press < LOW2 && note("PRSS LOW", x, 252, "amber", 116),
+      runs2 && press < LOW2 && note("PRSS LOW", x, 252, "amber", 116),
       valve(x, 334, open2, "up", stuck ? "amber" : "green", 27),
       stuck && note("FAIL", x + inside4 * 66, 334, "amber"),
       pump("ELPMP", x, 482, on2(now[`pump${which}`]), on2(now[`pumpFail${which}`]), on2(now[`pumpAcross${which}`])),
@@ -4351,9 +4372,9 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     ]);
   }
   var brakes = (now) => [now.brake1, now.brake1 * 1.06, now.brake2 * 1.06, now.brake2].map((heat3) => clamp(heat3, -60, 1200));
-  var user = (text, x, y, wide, high2) => [
+  var user = (text2, x, y, wide, high2) => [
     box2(x - wide / 2, y - high2 / 2, wide, high2, { colour: "cyan", width: 2, fill: "black" }),
-    words(text, x, y - (text.split("\n").length - 1) * 12)
+    words(text2, x, y - (text2.split("\n").length - 1) * 12)
   ];
   function brake(x, heat3, outside) {
     const y = (degrees2) => 742 - clamp(degrees2 / 250, 0, 1) * 102, colour = heat3 >= HOT ? "amber" : "white";
@@ -4450,13 +4471,13 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     });
   }
   function iceProtect(now) {
-    const cycle = Math.round(now.iceCycle), single = on2(now.iceSingle), runs = pair(now, "burning"), y = 490, pipe = 588;
+    const cycle = Math.round(now.iceCycle), single = on2(now.iceSingle), runs2 = pair(now, "burning"), y = 490, pipe = 588;
     const airfoil = single ? "SINGLE" : cycle < 1 ? "SLOW" : cycle > 1 ? "FAST" : "OFF";
-    const valves = pair(now, "bootsOff").map((off) => !on2(off)), air = [0, 1].map((i) => on2(runs[i]) && valves[i]);
+    const valves = pair(now, "bootsOff").map((off) => !on2(off)), air = [0, 1].map((i) => on2(runs2[i]) && valves[i]);
     const works = airfoil !== "OFF" && air.some(Boolean), flow = works ? "green" : "white", ours2 = told2(now);
     const [outer, second, third, middle2, inner] = ours2 ? [now.boot1, now.boot2, now.boot3, now.boot4, now.boot5] : [works, works, works, works, works].map(Number);
     const failed2 = on2(now.airfoilFail) && airfoil !== "OFF";
-    const intakes = ours2 ? pair(now, "intakeBoot") : [0, 1].map((i) => Number(on2(pair(now, "intake")[i]) && on2(runs[i])));
+    const intakes = ours2 ? pair(now, "intakeBoot") : [0, 1].map((i) => Number(on2(pair(now, "intake")[i]) && on2(runs2[i])));
     return [
       words("LH", 48, 58),
       words("RH", 682, 58),
@@ -4477,7 +4498,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       [0, 1].map((i) => {
         const way = i ? 1 : -1, x = (far) => 355 + way * far, side2 = i + 1;
         const intake = on2(now[`intake${side2}`]), heat3 = Math.round(now[`propHeat${side2}`]) !== 1;
-        const bleed = on2(runs[i]) ? "green" : "white", colour = valves[i] ? "green" : "white";
+        const bleed = on2(runs2[i]) ? "green" : "white", colour = valves[i] ? "green" : "white";
         return [
           on2(now[`propFail${side2}`]) ? note("FAIL", x(136), 268, "amber", 52) : note(heat3 ? "ON" : "OFF", x(136), 268, "cyan", 52),
           intakes[i] > 1.5 ? note("FAIL", x(66), 352, "amber", 52) : note(intake ? "ON" : "OFF", x(66), 352, "cyan", 52),
@@ -4490,7 +4511,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
           words("BLEED", x(276), 556),
           tip(x(284), pipe, i ? 270 : 90, bleed),
           // without our systems the engines' air is taken to be weak at a standstill only
-          ours2 && on2(now[`iceBlind${side2}`]) ? note("SENS FAIL", x(216), pipe, "amber") : (ours2 ? on2(now[`iceLow${side2}`]) : !on2(runs[i])) && note("PRSS LOW", x(216), pipe, "amber"),
+          ours2 && on2(now[`iceBlind${side2}`]) ? note("SENS FAIL", x(216), pipe, "amber") : (ours2 ? on2(now[`iceLow${side2}`]) : !on2(runs2[i])) && note("PRSS LOW", x(216), pipe, "amber"),
           ring(x(80), pipe, 24, { colour, fill: "black" }),
           words("SOV", x(80), pipe, { colour }),
           // the outer half of one side fills with the inner half of the other: PDF page 448
@@ -4513,7 +4534,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
   }
   function maintenance(now, { hottest: hottest2 }) {
     const [outerLeft, innerLeft, innerRight, outerRight] = hottest2, tru = truFails(now);
-    const group = (title2, x, y, told3 = []) => [words(title2, x, y, left3), told3.map((text, i) => words(text, x, y + (i + 1) * ROW3, __spreadProps(__spreadValues({}, left3), { colour: "amber" })))];
+    const group = (title2, x, y, told3 = []) => [words(title2, x, y, left3), told3.map((text2, i) => words(text2, x, y + (i + 1) * ROW3, __spreadProps(__spreadValues({}, left3), { colour: "amber" })))];
     return [
       group("FUEL", 44, 52),
       group("FLIGHT CONTROLS", 400, 52),
@@ -4537,7 +4558,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     const shut = (way) => way > 1 ? 0 : 1;
     const doors2 = [now.door0, now.door1, now.door2, now.exit1, now.exit2].reduce((sum, way, i) => sum + shut(way) * 2 ** i, 0);
     const boxes = (labels, first) => labels.split(" ").map((label2, i) => [label2, i ? 1 : first]);
-    const list = (title2, x, y, rows) => [
+    const list2 = (title2, x, y, rows) => [
       words(`${title2}:
 LBL`, x, y, left3),
       rows.map(([label2, value2], i) => [
@@ -4547,7 +4568,7 @@ LBL`, x, y, left3),
     ];
     return [
       line([[366, 44], [366, 762]], { width: 2 }),
-      list("L FUEL QTY", 40, 52, [
+      list2("L FUEL QTY", 40, 52, [
         ["261", one.inner],
         ["262", one.outer],
         ["263", one.feeder],
@@ -4556,7 +4577,7 @@ LBL`, x, y, left3),
         ["273", 1],
         ["275", 1]
       ]),
-      list("R FUEL QTY", 380, 52, [
+      list2("R FUEL QTY", 380, 52, [
         ["256", two.inner],
         ["257", two.outer],
         ["260", two.feeder],
@@ -4564,10 +4585,10 @@ LBL`, x, y, left3),
         ["270", 1],
         ["271", 1]
       ]),
-      list("CPCS CONTROLLER", 40, 292, [["057", cabinOf(now).altitude]]),
-      list("GPWS", 380, 268, [["350", 987], ["351", 1]]),
-      list("L PROXI BOX", 40, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2)),
-      list("R PROXI BOX", 380, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2))
+      list2("CPCS CONTROLLER", 40, 292, [["057", cabinOf(now).altitude]]),
+      list2("GPWS", 380, 268, [["350", 987], ["351", 1]]),
+      list2("L PROXI BOX", 40, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2)),
+      list2("R PROXI BOX", 380, 420, boxes("270 271 272 273 274 275 276 277 300 301", doors2))
     ];
   }
 
@@ -4625,7 +4646,14 @@ LBL`, x, y, left3),
       return { nav: mine ? right3 : left5, preview, same: left5 === right3, bearings: this.bearings };
     }
   };
-  function mfd(side2, page) {
+  var FORMATS2 = ["arc", "rose", "plan"];
+  function opened(side2, first) {
+    if (!first || !FORMATS2.includes(first)) return new Controls(side2, first);
+    const controls = new Controls(side2);
+    controls.chosen.format = first;
+    return controls;
+  }
+  function mfd(side2, first) {
     return display({
       width: 730,
       height: 895,
@@ -4639,7 +4667,7 @@ LBL`, x, y, left3),
         variable: "L:DO328_SOURCE_MFD" + side2,
         places: side2 === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] }
       },
-      start: () => ({ controls: new Controls(side2, page), panel: new Chosen(side2), clock: 0 }),
+      start: () => ({ controls: opened(side2, first), panel: new Chosen(side2), clock: 0 }),
       step(now, memory, seconds) {
         const { controls, panel } = memory, { chosen } = controls;
         memory.clock = (memory.clock + seconds) % 3600;
@@ -5059,8 +5087,8 @@ LBL`, x, y, left3),
   var AUTOPILOT = { on: ["AP", "green"], off: ["AP", "red"], tcs: ["TCS", "white"] };
   function drawAround(pen, ball2, mode2, sources8, tested4) {
     if (mode2.autopilot) {
-      const [text2, colour2] = AUTOPILOT[mode2.autopilot];
-      pen.text(text2, 184, 128, { colour: colour2, size: 21 });
+      const [text3, colour2] = AUTOPILOT[mode2.autopilot];
+      pen.text(text3, 184, 128, { colour: colour2, size: 21 });
     }
     if (mode2.categoryTwo && !ball2.declutter) pen.text("CAT 2", 524, 128, { colour: "green", size: 19 });
     if (ball2.fail) boxed(pen, tested4 ? "ATT\nTEST" : "ATT\nFAIL", X2, Y2 - 84, tested4 ? "amber" : "red", 21);
@@ -5071,9 +5099,9 @@ LBL`, x, y, left3),
     if (ball2.glide) boxed(pen, "BELOW\nGLIDE", X2 + 98, Y2 - 62, "amber", 16);
     if (ball2.radio) pen.text(ball2.radio.text, X2, Y2 + 122, { colour: ball2.radio.colour, size: 23 });
     if (!ball2.minimum) return;
-    const { text, label: label2, colour } = ball2.minimum;
-    pen.text(text, 506, 506, { colour, size: 18, align: "right" });
-    pen.text(label2, 516, 506, { colour: text[0] === "-" ? "cyan" : colour, size: 18, align: "left" });
+    const { text: text2, label: label2, colour } = ball2.minimum;
+    pen.text(text2, 506, 506, { colour, size: 18, align: "right" });
+    pen.text(label2, 516, 506, { colour: text2[0] === "-" ? "cyan" : colour, size: 18, align: "left" });
   }
   var BEAM = [[8, -5], [22, -13], [22, 13], [8, 5]];
   var PATH = [[-8, 0], [-24, -11], [-24, 11]];
@@ -5312,8 +5340,8 @@ LBL`, x, y, left3),
       pen.line([polar(X4, Y5, angle2, R5), polar(X4, Y5, angle2, R5 - (mark2 % 10 ? 13 : 20))], { width: 2.5 });
     }
     if (rose2.fail) return;
-    for (const { angle: angle2, text } of rose2.labels) {
-      pen.at(...polar(X4, Y5, angle2, R5 - 34), angle2, () => pen.text(text, 0, 0, { size: 17 }));
+    for (const { angle: angle2, text: text2 } of rose2.labels) {
+      pen.at(...polar(X4, Y5, angle2, R5 - 34), angle2, () => pen.text(text2, 0, 0, { size: 17 }));
     }
   }
   function bug(pen, at, reach) {
@@ -6500,14 +6528,14 @@ LBL`, x, y, left3),
     const { wide, high: high2, pitch, thick, colour = "white", lean = 0 } = how, half2 = thick / 2;
     let middle2 = x;
     const place = (u, v) => [middle2 + u - lean * v / high2, y + v];
-    for (const letter of row2) {
-      if (letter === ".") {
+    for (const letter2 of row2) {
+      if (letter2 === ".") {
         const u = wide / 2 - pitch + (pitch - wide) / 2, v = high2 / 2;
         const dot = [[-half2, -thick], [half2, -thick], [half2, 0], [-half2, 0]];
         pen.shape(dot.map(([a, b]) => place(u + a, v + b + half2)), { fill: colour, bare: true });
         continue;
       }
-      for (const bar of (_a = LIT[letter]) != null ? _a : "") {
+      for (const bar of (_a = LIT[letter2]) != null ? _a : "") {
         const [u0, v0, u1, v1] = BARS[bar], flat2 = v0 === v1, gap = thick * 0.12;
         const [a, b] = [(u0 - 0.5) * wide, (v0 - 1) * high2 / 2], [c, d] = [(u1 - 0.5) * wide, (v1 - 1) * high2 / 2];
         const [left5, right3, top4, foot2] = [a - half2, a + half2, b - half2, b + half2];
@@ -6832,15 +6860,15 @@ LBL`, x, y, left3),
     const y = height2(row2) + (small ? 4 : 0), size = small ? 24 : 32;
     if (inverse) pen.box(LEFT4 + at * WIDE - 2, y - 22, words2.length * WIDE + 4, 44, { fill: colour, bare: true });
     const ink = inverse ? "black" : colour, width = small ? 3.4 : 4.4, narrow = small ? 1.3 : 1.25;
-    [...words2].forEach((letter, i) => {
+    [...words2].forEach((letter2, i) => {
       const x = middle(at + i);
-      if (letter === "\u25C0" || letter === "\u25B6") {
-        const way = letter === "\u25C0" ? -1 : 1;
+      if (letter2 === "\u25C0" || letter2 === "\u25B6") {
+        const way = letter2 === "\u25C0" ? -1 : 1;
         pen.shape([[x + way * 9, y], [x - way * 7, y - 12], [x - way * 7, y + 12]], { fill: ink, bare: true });
-      } else if (letter !== " ") {
-        pen.text(letter, x, y, { size, narrow, width, colour: ink });
+      } else if (letter2 !== " ") {
+        pen.text(letter2, x, y, { size, narrow, width, colour: ink });
         const [aside, up] = [size * 0.15, size * 0.2];
-        if (letter === "0") pen.line([[x - aside, y + up], [x + aside, y - up]], { colour: ink, width: width * 0.8 });
+        if (letter2 === "0") pen.line([[x - aside, y + up], [x + aside, y - up]], { colour: ink, width: width * 0.8 });
       }
     });
   }
@@ -6876,7 +6904,7 @@ LBL`, x, y, left3),
 
   // src/small/fms_plan.ts
   var TURN3 = Math.PI / 180;
-  var MOVES = 40;
+  var MOVES2 = 40;
   function leg(from, to) {
     const [a, b, over] = [from.lat * TURN3, to.lat * TURN3, (to.lon - from.lon) * TURN3];
     const across = Math.sin(over) * Math.cos(b);
@@ -6889,24 +6917,24 @@ LBL`, x, y, left3),
   }
   function placesOf(now) {
     if (!(now.plan > 0.5) || !(now.route.length > 1 || now.next)) return [];
-    const { route } = now, distance = clamp(now.distance, 0, 9999);
-    const index = clamp(Math.round(now.index), 1, Math.max(1, route.length - 1));
-    const known = route.length > 1 && (!now.next || route[index].ident === now.next);
-    const found2 = [{ ident: (known ? route[index - 1].ident : now.previous) || "-----" }];
+    const { route: route2 } = now, distance = clamp(now.distance, 0, 9999);
+    const index = clamp(Math.round(now.index), 1, Math.max(1, route2.length - 1));
+    const known = route2.length > 1 && (!now.next || route2[index].ident === now.next);
+    const found2 = [{ ident: (known ? route2[index - 1].ident : now.previous) || "-----" }];
     let far = distance;
-    const wait = () => now.speed > MOVES ? far / now.speed * 3600 : void 0;
+    const wait = () => now.speed > MOVES2 ? far / now.speed * 3600 : void 0;
     found2.push({
-      ident: (known ? route[index].ident : now.next) || "-----",
+      ident: (known ? route2[index].ident : now.next) || "-----",
       course: circle(now.track),
       miles: distance,
       far,
       wait: wait(),
       height: now.height > 0 && now.height < 6e4 ? now.height : void 0
     });
-    for (let i = index + 1; known && i < route.length; i++) {
-      const { course: course6, miles } = leg(route[i - 1], route[i]);
+    for (let i = index + 1; known && i < route2.length; i++) {
+      const { course: course6, miles } = leg(route2[i - 1], route2[i]);
       far += miles;
-      found2.push({ ident: route[i].ident, course: circle(course6 - now.magvar), miles, far, wait: wait() });
+      found2.push({ ident: route2[i].ident, course: circle(course6 - now.magvar), miles, far, wait: wait() });
     }
     return found2;
   }
@@ -7381,12 +7409,12 @@ LBL`, x, y, left3),
       this.message = "";
       this.held = 0;
     }
-    write(letter) {
+    write(letter2) {
       this.message = "";
       if (this.entry === DELETE) this.entry = "";
-      if (letter === "-" && this.entry.endsWith("-")) this.entry = this.entry.slice(0, -1) + "+";
-      else if (letter === "-" && this.entry.endsWith("+")) this.entry = this.entry.slice(0, -1) + "-";
-      else if (this.entry.length < LONG4) this.entry += letter;
+      if (letter2 === "-" && this.entry.endsWith("-")) this.entry = this.entry.slice(0, -1) + "+";
+      else if (letter2 === "-" && this.entry.endsWith("+")) this.entry = this.entry.slice(0, -1) + "-";
+      else if (this.entry.length < LONG4) this.entry += letter2;
     }
     delete() {
       if (!this.message) this.entry = DELETE;
@@ -7633,7 +7661,7 @@ LBL`, x, y, left3),
           memory.passed = memory.next && now.next && !(now.ground > 0.5) ? now.time : void 0;
           memory.next = now.next;
         }
-        for (const [key, letter] of LETTERS2) if (memory.pressed(now, key)) pad.write(letter);
+        for (const [key, letter2] of LETTERS2) if (memory.pressed(now, key)) pad.write(letter2);
         if (memory.pressed(now, "DEL")) pad.delete();
         if (memory.pressed(now, "CLR")) pad.clear();
         pad.hold(down2(now, "CLR") > 0.5, seconds);
@@ -7721,7 +7749,7 @@ LBL`, x, y, left3),
   }
   function fuel2(now) {
     const known = row("FQ", now, "fuel", 0, Infinity, 10), [one, two] = BOTH.map((n) => of2(now, "fuelShown", n));
-    const told3 = (text, shown2) => shown2 === NOTHING ? "----" : text + (shown2 ? "C" : "");
+    const told3 = (text2, shown2) => shown2 === NOTHING ? "----" : text2 + (shown2 ? "C" : "");
     const colour = (shown2) => shown2 ? "amber" : "white";
     return __spreadProps(__spreadValues({}, known), {
       left: told3(known.left, one),
@@ -8220,9 +8248,9 @@ LBL`, x, y, left3),
     return of2(now, "navThere", n) > 0.5 ? course4(n, circle(Math.round(of2(now, "course", n)) + outer * 10 + inner)) : [];
   }
   function stored(key, now, memory, kind) {
-    const list = memory.stored[kind], n = memory.radio(kind), place = ["L2", "L3", "L4", "R2", "R3", "R4"].indexOf(key);
+    const list2 = memory.stored[kind], n = memory.radio(kind), place = ["L2", "L3", "L4", "R2", "R3", "R4"].indexOf(key);
     if (place >= 0) memory.slot = memory.first + place;
-    const boxed2 = list[memory.slot];
+    const boxed2 = list2[memory.slot];
     switch (key) {
       case "L1":
         return boxed2 === void 0 ? [] : active(now, kind, n, boxed2);
@@ -8235,12 +8263,12 @@ LBL`, x, y, left3),
         open(memory, "radios");
         break;
       case "R5":
-        list.length = Math.max(list.length, memory.slot);
-        list.splice(memory.slot, 0, of2(now, `${kind}Next`, n));
-        list.length = Math.min(list.length, SLOTS);
+        list2.length = Math.max(list2.length, memory.slot);
+        list2.splice(memory.slot, 0, of2(now, `${kind}Next`, n));
+        list2.length = Math.min(list2.length, SLOTS);
         break;
       case "R6":
-        delete list[memory.slot];
+        delete list2[memory.slot];
         break;
     }
     return [];
@@ -8336,7 +8364,7 @@ LBL`, x, y, left3),
   }
   function pictureOf(now, memory) {
     const { page } = memory;
-    const list = (title2, items, line2 = "") => ({ page: "list", title: title2, items, line: line2 });
+    const list2 = (title2, items, line2 = "") => ({ page: "list", title: title2, items, line: line2 });
     switch (page) {
       case "radios":
         return radiosOf(now, memory);
@@ -8346,14 +8374,14 @@ LBL`, x, y, left3),
       case "engine2":
         return enginesOf(now, page === "engine1" ? 1 : 2);
       case "menu":
-        return list(`SYSTEM ${memory.side} PAGE MENU`, MENU2);
+        return list2(`SYSTEM ${memory.side} PAGE MENU`, MENU2);
       case "com":
       case "nav": {
         const n = memory.radio(page), narrow = of2(now, "spacing", n) > 0.5 ? "NARROW" : "WIDE";
-        return list(page === "com" ? `COM ${n} ${narrow}` : `NAV ${n}`, memories(now, memory, page), "MEMORIES");
+        return list2(page === "com" ? `COM ${n} ${narrow}` : `NAV ${n}`, memories(now, memory, page), "MEMORIES");
       }
       case "traffic":
-        return list("ATC/TCAS CONTROL", [
+        return list2("ATC/TCAS CONTROL", [
           { key: "L1", words: "INTRUDER ALTITUDE:", value: now.absolute > 0.5 ? "FL" : "REL", colour: "green" },
           { key: "L2", words: "TA DISPLAY:", value: memory.manualTraffic ? "MANUAL" : "AUTO", colour: "green" },
           { key: "L3", words: "FLIGHT ID:", value: plain(now.flight), colour: "green" },
@@ -8366,7 +8394,7 @@ LBL`, x, y, left3),
           { key: "L6", words: "RETURN TO\nRADIOS" }
         ]);
       case "setup":
-        return list("RMU SETUP", [
+        return list2("RMU SETUP", [
           { key: "L2", words: "TCAS DISPLAY:", value: memory.trafficShown ? "ENABLED" : "DISABLED", colour: "green" },
           { key: "L3", words: "ATC FLIGHT ID:", value: memory.flightShown ? "ENABLED" : "DISABLED", colour: "green" },
           { key: "L6", words: "RETURN TO\nRADIOS" }
@@ -8531,6 +8559,193 @@ LBL`, x, y, left3),
     volts: volts2
   };
 
+  // src/kit/facilities.ts
+  var PROCEDURES = 7;
+  var START2 = 2;
+  var COME = 6;
+  var keyOf = (icao) => [icao == null ? void 0 : icao.type, (icao == null ? void 0 : icao.type) === "A" ? "" : icao == null ? void 0 : icao.region, icao == null ? void 0 : icao.airport, icao == null ? void 0 : icao.ident].map((one) => String(one != null ? one : "").trim()).join("|");
+  var Facilities = class {
+    constructor(made, unit2 = 1e3) {
+      // milliseconds in a second; less in tests
+      this.kept = /* @__PURE__ */ new Map();
+      this.awaited = /* @__PURE__ */ new Map();
+      this.made = made;
+      this.unit = unit2;
+    }
+    /** The place, or undefined. A place that did not come is asked for again the next time. */
+    load(icao) {
+      const key = keyOf(icao);
+      if (!(icao == null ? void 0 : icao.ident)) return Promise.resolve(void 0);
+      let asked = this.kept.get(key);
+      if (!asked) {
+        asked = this.ask(icao, key).then((place) => place, () => void 0).then((place) => {
+          this.awaited.delete(key);
+          if (!place) this.kept.delete(key);
+          return place;
+        });
+        this.kept.set(key, asked);
+      }
+      return asked;
+    }
+    async ask(icao, key) {
+      var _a;
+      const listener2 = await ((_a = this.ready) != null ? _a : this.ready = this.start());
+      return new Promise((done, failed2) => {
+        this.awaited.set(key, done);
+        setTimeout(() => done(void 0), COME * this.unit);
+        (icao.type === "A" ? listener2.call("LOAD_AIRPORT_FROM_STRUCT", icao, PROCEDURES) : listener2.call("LOAD_INTERSECTION_FROM_STRUCT", icao)).then((there) => {
+          if (!there) done(void 0);
+        }, failed2);
+      });
+    }
+    async start() {
+      try {
+        const listener2 = await this.made(), heard = (place) => {
+          var _a;
+          return (_a = this.awaited.get(keyOf(place == null ? void 0 : place.icaoStruct))) == null ? void 0 : _a(place);
+        };
+        listener2.on("SendAirport", heard);
+        listener2.on("SendIntersection", heard);
+        await new Promise((done) => setTimeout(done, START2 * this.unit));
+        return listener2;
+      } catch (wrong) {
+        this.ready = void 0;
+        throw wrong;
+      }
+    }
+  };
+
+  // src/kit/planned.ts
+  var AIRWAY = 120;
+  var FEET = 3.28084;
+  var KINDS = ["", "GPS", "VOR", "NDB", "ILS", "LOC", "SDF", "LDA", "VORDME", "NDBDME", "RNAV", "BLOC"];
+  var list = (value2) => Array.isArray(value2) ? value2 : [];
+  var text = (value2) => String(value2 != null ? value2 : "").trim();
+  var named3 = (all, name) => text(name) ? list(all).find((one) => text(one == null ? void 0 : one.name) === text(name)) : void 0;
+  var placed = (one) => Number.isFinite(one == null ? void 0 : one.lat) && Number.isFinite(one == null ? void 0 : one.lon) && Math.abs(one.lat) <= 90 && Math.abs(one.lon) <= 180 && (one.lat !== 0 || one.lon !== 0);
+  var LETTERS3 = ["", "L", "R", "C", "W", "A", "B"];
+  var letter = (value2) => {
+    var _a;
+    return (_a = LETTERS3[Number(text(value2) || 0)]) != null ? _a : text(value2).toUpperCase().replace("NONE", "").charAt(0);
+  };
+  function runs(one, runway) {
+    var _a;
+    return Number(one == null ? void 0 : one.runwayNumber) === Number(runway == null ? void 0 : runway.number) && letter((_a = one == null ? void 0 : one.runwayDesignation) != null ? _a : one == null ? void 0 : one.runwayDesignator) === letter(runway == null ? void 0 : runway.designator);
+  }
+  var LIMITS = { 1: "at", 2: "above", 3: "below", 4: "above" };
+  var Found = class {
+    constructor(from) {
+      this.fixes = [];
+      this.whole = true;
+      this.from = from;
+    }
+    add(place, ident, icao, more = {}) {
+      this.last = icao;
+      if (!placed(place)) return;
+      const before = this.fixes[this.fixes.length - 1], { lat, lon } = place;
+      if (before && before.ident === ident && course2(before, { lat, lon }).distance < 0.5) {
+        this.fixes[this.fixes.length - 1] = __spreadValues(__spreadValues({}, before), more);
+      } else this.fixes.push(__spreadValues({ ident, lat, lon }, more));
+    }
+    async look(icao, more) {
+      const place = await this.from.load(icao);
+      this.last = icao;
+      if (!placed(place)) this.whole = false;
+      else this.add(place, text(icao == null ? void 0 : icao.ident), icao, more);
+      return place;
+    }
+    /** The legs of a procedure that end at a place. Courses, turns and climbs to a height have none and are left out, and
+     * so are runways, which are the airport on this scale. */
+    async legs(legs) {
+      for (const leg2 of list(legs)) {
+        const icao = leg2 == null ? void 0 : leg2.fixIcaoStruct, limit = LIMITS[leg2 == null ? void 0 : leg2.altDesc], feet = Math.round((leg2 == null ? void 0 : leg2.altitude1) * FEET);
+        if (!text(icao == null ? void 0 : icao.ident) || icao.type === "R" || icao.type === "A") continue;
+        await this.look(icao, limit && feet > 0 ? { feet, limit } : {});
+      }
+    }
+    /** The places of an airway between the last place and `to`, which is not added. */
+    async airway(via, to) {
+      var _a;
+      const from = this.last, goal = keyOf(to);
+      if (!via || !from) return;
+      for (const way of ["nextIcaoStruct", "prevIcaoStruct"]) {
+        const passed = [], seen2 = /* @__PURE__ */ new Set([keyOf(from)]);
+        let at = await this.from.load(from);
+        for (let i = 0; i < AIRWAY && at; i++) {
+          const next = (_a = named3(at.routes, via)) == null ? void 0 : _a[way], key = keyOf(next);
+          if (key === goal) {
+            for (const one of passed) this.add(one, text(one.icaoStruct.ident), one.icaoStruct);
+            return;
+          }
+          if (!text(next == null ? void 0 : next.ident) || seen2.has(key)) break;
+          seen2.add(key);
+          at = await this.from.load(next);
+          if (at) passed.push(at);
+        }
+      }
+    }
+  };
+  async function enroute(found2, leg2, from) {
+    var _a, _b;
+    const icao = leg2 == null ? void 0 : leg2.fixIcao, { altitude: height3, isFlightLevel } = (_a = leg2 == null ? void 0 : leg2.altitude) != null ? _a : {};
+    const feet = Number(height3) * (isFlightLevel && height3 < 1e3 ? 100 : 1);
+    const more = feet > 0 ? { feet, limit: "at" } : {}, ident = text(icao == null ? void 0 : icao.ident) || text(leg2 == null ? void 0 : leg2.name);
+    if (leg2 == null ? void 0 : leg2.hasLatLon) return found2.add(leg2, ident || "WPT", void 0, more);
+    if (leg2 == null ? void 0 : leg2.hasPointBearingDistance) {
+      const at = await from.load(leg2.referenceIcao);
+      if (!placed(at)) {
+        found2.whole = false;
+        return;
+      }
+      return found2.add(
+        beyond2(at, Number(leg2.bearing), Number(leg2.distance)),
+        ident || text((_b = leg2.referenceIcao) == null ? void 0 : _b.ident),
+        void 0,
+        more
+      );
+    }
+    if (!text(icao == null ? void 0 : icao.ident)) return;
+    await found2.airway(text(leg2.via), icao);
+    await found2.look(icao, more);
+  }
+  async function resolve(route2, from) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const found2 = new Found(from), { departureRunway, destinationRunway, approach: approach2 } = route2 != null ? route2 : {};
+    if (text((_a = route2 == null ? void 0 : route2.departureAirport) == null ? void 0 : _a.ident)) {
+      const airport = await found2.look(route2.departureAirport), out = named3(airport == null ? void 0 : airport.departures, route2.departure);
+      await found2.legs((_b = list(out == null ? void 0 : out.runwayTransitions).find((one) => runs(one, departureRunway))) == null ? void 0 : _b.legs);
+      await found2.legs(out == null ? void 0 : out.commonLegs);
+      await found2.legs((_c = named3(out == null ? void 0 : out.enRouteTransitions, route2.departureTransition)) == null ? void 0 : _c.legs);
+    }
+    for (const leg2 of list(route2 == null ? void 0 : route2.enroute)) await enroute(found2, leg2, from);
+    if (text((_d = route2 == null ? void 0 : route2.destinationAirport) == null ? void 0 : _d.ident)) {
+      const airport = await from.load(route2.destinationAirport), arrival = named3(airport == null ? void 0 : airport.arrivals, route2.arrival);
+      await found2.legs((_e = named3(arrival == null ? void 0 : arrival.enRouteTransitions, route2.arrivalTransition)) == null ? void 0 : _e.legs);
+      await found2.legs(arrival == null ? void 0 : arrival.commonLegs);
+      await found2.legs((_f = list(arrival == null ? void 0 : arrival.runwayTransitions).find((one) => runs(one, destinationRunway))) == null ? void 0 : _f.legs);
+      const kind = text(approach2 == null ? void 0 : approach2.type).toUpperCase(), last = kind && list(airport == null ? void 0 : airport.approaches).find((one) => KINDS[Number(one == null ? void 0 : one.approachType)] === kind && runs(one, approach2.runway) && text(one == null ? void 0 : one.approachSuffix) === text(approach2.suffix));
+      if (last) {
+        await found2.legs((_g = named3(last.transitions, route2.approachTransition)) == null ? void 0 : _g.legs);
+        await found2.legs(last.finalLegs);
+      }
+      await found2.look(route2.destinationAirport);
+    }
+    return found2;
+  }
+  function planned(ask2, from) {
+    let known = "", fixes = [];
+    return async () => {
+      var _a;
+      const route2 = await ask2(), now = (_a = JSON.stringify(route2)) != null ? _a : "";
+      if (now !== known) {
+        const found2 = await resolve(route2, from);
+        fixes = found2.fixes;
+        known = found2.whole ? now : "";
+      }
+      return fixes;
+    };
+  }
+
   // src/kit/route.ts
   var number3 = (value2) => typeof value2 === "number" ? value2 : NaN;
   function read2(plan2) {
@@ -8543,31 +8758,73 @@ LBL`, x, y, left3),
     }
     return found2;
   }
+  var EVERY = 5;
+  var PATIENCE = 60;
   var Route = class {
-    constructor(asked) {
+    constructor(sources8, patience = PATIENCE) {
       this.fixes = [];
+      /** The source that answered, 0 for none. */
+      this.source = 0;
+      this.name = "none";
       this.wait = 0;
       this.busy = false;
-      this.asked = asked;
+      this.sources = sources8;
+      this.patience = patience;
     }
     update(seconds) {
       this.wait -= seconds;
       if (this.wait <= 0 && !this.busy) {
-        this.wait = 5;
+        this.wait = EVERY;
         this.busy = true;
-        Promise.resolve().then(this.asked).then((plan2) => {
-          this.fixes = read2(plan2);
-        }, () => {
-          this.fixes = [];
-        }).then(() => {
+        this.first().then(() => {
           this.busy = false;
         });
       }
       return this.fixes;
     }
+    async first() {
+      for (const { number: number4, name, ask: ask2 } of this.sources) {
+        const fixes = await this.answer(ask2);
+        if (fixes.length > 1) {
+          Object.assign(this, { fixes, source: number4, name });
+          return;
+        }
+      }
+      Object.assign(this, { fixes: [], source: 0, name: "none" });
+    }
+    /** What the source says; nothing when it throws, refuses or keeps silent. */
+    answer(ask2) {
+      return new Promise((done) => {
+        const late = setTimeout(() => done([]), this.patience * 1e3);
+        const end = (fixes) => {
+          clearTimeout(late);
+          done(fixes);
+        };
+        Promise.resolve().then(ask2).then((fixes) => end(Array.isArray(fixes) ? fixes : []), () => end([]));
+      });
+    }
   };
 
   // src/kit/sim.ts
+  function listener(name) {
+    let made;
+    return () => made != null ? made : made = new Promise((done) => {
+      const one = RegisterViewListener(name, () => setTimeout(() => done(one), 0), true);
+      setTimeout(() => done(one), 2e3);
+    }).catch((wrong) => {
+      made = void 0;
+      throw wrong;
+    });
+  }
+  var [ROUTES, PLANS, PLACES2] = ["PLANNEDROUTE", "FLIGHTPLAN", "FACILITY"].map((one) => listener("JS_LISTENER_" + one));
+  var route = () => new Route([
+    {
+      number: 1,
+      name: "GET_EFB_ROUTE",
+      ask: planned(async () => (await ROUTES()).call("GET_EFB_ROUTE"), new Facilities(PLACES2))
+    },
+    { number: 2, name: "GET_FLIGHTPLAN", ask: async () => read2(await (await PLANS()).call("GET_FLIGHTPLAN")) }
+  ]);
   var LONGEST2 = 1;
   function clean(value2, unit2) {
     if (unit2 === "string") return typeof value2 === "string" ? value2 : "";
@@ -8604,6 +8861,8 @@ LBL`, x, y, left3),
       constructor() {
         super(...arguments);
         this.last = 0;
+        this.route = route();
+        this.told = "";
       }
       get templateID() {
         return "DO328_" + name.toUpperCase();
@@ -8650,10 +8909,19 @@ LBL`, x, y, left3),
         this.memory = void 0;
         return this.shown = other && side2 ? all[other](side2) : own5;
       }
+      /** The flight plan. Which source gave it, and how many places, is to be seen from outside: two variables for each
+       * screen, and a line on the console when that changes. */
       plan(seconds) {
         var _a;
-        (_a = this.route) != null ? _a : this.route = new Route(() => RegisterViewListener("JS_LISTENER_FLIGHTPLAN").call("GET_FLIGHTPLAN"));
-        return this.route.update(seconds);
+        const { route: asked } = this, fixes = asked.update(seconds), said = `${asked.name}, ${fixes.length} places`;
+        if (said !== this.told) {
+          const screen = `${name.toUpperCase()}_${Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1}`;
+          this.told = said;
+          console.info(`DO328 ${screen} flight plan: ${said}`);
+          SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_" + screen, "number", asked.source);
+          SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_" + screen, "number", fixes.length);
+        }
+        return fixes;
       }
     }
     registerInstrument("do328-" + name, Screen);

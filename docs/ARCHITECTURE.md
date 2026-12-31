@@ -452,7 +452,7 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts` (the flight plan), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts`, `planned.ts`, `facilities.ts` and `geo.ts` (the flight plan, see below), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
@@ -463,6 +463,21 @@ picture on a canvas. So the first is tested without a sim or a browser. `sim.ts`
 values a screen lists in `sources`, calls `step` and `draw`, sends what `step` asks for, dims the picture by the
 cockpit's knob and leaves the glass dark without supply. A variable that our systems write may name others that are read
 while they do not run.
+
+**The flight plan** comes from the sim, for the maps and the flight management unit. `kit/route.ts` asks every five
+seconds, first for the route of the 2024 sim's flight bag (`GET_EFB_ROUTE` of `JS_LISTENER_PLANNEDROUTE`), and when that
+gives nothing the older `GET_FLIGHTPLAN`. The first one has names only, so `kit/planned.ts` works out the places of its
+procedures, airways and approach from the sim's navigation data (`kit/facilities.ts`). Whatever goes wrong there leaves
+the map without legs, and nothing else. Two variables a screen say which source answered:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_ROUTE_SOURCE_MFD_1`, `_MFD_2`, `_FMS_1` | 1 the flight bag's route, 2 the older call, 0 neither. |
+| `L:DO328_ROUTE_PLACES_MFD_1`, `_MFD_2`, `_FMS_1` | How many places the plan has. |
+
+The page's console has the same in a line, `DO328 MFD_1 flight plan: GET_EFB_ROUTE, 12 places`, when it changes. The
+legs are magenta on the arc, the compass rose and the north-up plan. The manual has none on the rose: that is our wish.
+When the sim's GPS does not fly the route, the map takes the leg nearest to the aircraft as the active one.
 
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the

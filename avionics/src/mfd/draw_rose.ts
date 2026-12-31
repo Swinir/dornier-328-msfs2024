@@ -1,6 +1,6 @@
 /** The full compass rose. AOM volume 2, PDF pages 569 to 574. */
-import type { Pen } from "../kit/pen.ts";
-import { aircraft, card } from "./draw_map.ts";
+import { type Pen, polar, type Places } from "../kit/pen.ts";
+import { aircraft, card, plan } from "./draw_map.ts";
 import { ROSE } from "./layout.ts";
 import type { NavPicture, RosePicture } from "./nav.ts";
 
@@ -52,8 +52,18 @@ function slope(pen: Pen, { slope, colour }: RosePicture): void {
   pen.shape([[x + 11, at], [x + 29, at - 12], [x + 29, at + 12]], { colour, fill: colour, width: 1 });
 }
 
-export function drawRose(pen: Pen, { rose, up, bug, drift }: NavPicture): void {
+/** The inner edge of the card's names: the legs and waypoints stay inside, so that both can be read. */
+const INNER = ROSE.radius - 52;
+const INSIDE: Places = Array.from({ length: 72 }, (_, i) => polar(ROSE.x, ROSE.y, i * 5, INNER));
+
+export function drawRose(pen: Pen, { rose, map, up, bug, drift }: NavPicture): void {
   const { x, y, radius } = ROSE;
+  if (map.line.length) {
+    pen.inside(INSIDE, () => plan(pen, { line: map.line, points: [] }));
+    plan(pen, { line: [], points: map.points.filter(one => Math.hypot(one.x - x, one.y - y) < INNER) });
+    // how far the edge of the card is: our own label, as there is no plan on the manual's rose
+    pen.text(map.labels + "NM", x + 176, y + 166, { size: 17, align: "left" });
+  }
   card(pen, x, y, radius, up ?? 0, 180);
   pen.shape([[x, y - radius - 4], [x - 13, y - radius - 25], [x + 13, y - radius - 25]], { width: 2.5 });
   for (const side of [-1, 1]) pen.line([[x + side * (radius + 5), y], [x + side * (radius + 25), y]]);

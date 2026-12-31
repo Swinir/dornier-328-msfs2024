@@ -4,7 +4,9 @@
  * "JavaScript instruments" of the 2024 SDK. */
 import type { Display, Orders, Source, Values } from "./display.ts";
 import { Pen } from "./pen.ts";
-import { type Fix, Route } from "./route.ts";
+import { Facilities, type Listener } from "./facilities.ts";
+import { planned } from "./planned.ts";
+import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
 
 declare class BaseInstrument extends HTMLElement {
@@ -14,11 +16,29 @@ declare class BaseInstrument extends HTMLElement {
   Update(): void;
 }
 declare function registerInstrument(tag: string, made: CustomElementConstructor): void;
-declare function RegisterViewListener(name: string): { call(name: string): Promise<unknown> };
+declare function RegisterViewListener(name: string, ready?: () => void, once?: boolean): Listener;
 declare const SimVar: {
   GetSimVarValue(name: string, unit: string): unknown;
   SetSimVarValue(name: string, unit: string, value: number): Promise<unknown>;
 };
+
+/** A listener of the simulator, made at the first use and once for the whole page, as the SDK asks. It may be called
+ * once the simulator has said that it is there; when it never says so, after two seconds (estimate). One that cannot be
+ * made is tried again the next time. */
+function listener(name: string): () => Promise<Listener> {
+  let made: Promise<Listener> | undefined;
+  return () => made ??= new Promise<Listener>(done => {
+    const one: Listener = RegisterViewListener(name, () => setTimeout(() => done(one), 0), true);
+    setTimeout(() => done(one), 2000);
+  }).catch(wrong => { made = undefined; throw wrong; });
+}
+const [ROUTES, PLANS, PLACES] = ["PLANNEDROUTE", "FLIGHTPLAN", "FACILITY"].map(one => listener("JS_LISTENER_" + one));
+/** Where the flight plan comes from: the route of the 2024 simulator, or else the call before it (route.ts). */
+const route = (): Route => new Route([
+  { number: 1, name: "GET_EFB_ROUTE",
+    ask: planned(async () => (await ROUTES()).call("GET_EFB_ROUTE"), new Facilities(PLACES)) },
+  { number: 2, name: "GET_FLIGHTPLAN", ask: async () => read(await (await PLANS()).call("GET_FLIGHTPLAN")) },
+]);
 
 type Any = Display<any, any, any>;
 /** More seconds than this between two pictures were a pause or a load, and do not count. */
@@ -72,7 +92,8 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private place?: number;
     private memory: unknown;
     private last = 0;
-    private route?: Route;
+    private readonly route = route();
+    private told = "";
 
     get templateID(): string {
       return "DO328_" + name.toUpperCase();
@@ -121,9 +142,18 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       return this.shown = other && side ? all[other](side) : own;
     }
 
+    /** The flight plan. Which source gave it, and how many places, is to be seen from outside: two variables for each
+     * screen, and a line on the console when that changes. */
     private plan(seconds: number): readonly Fix[] {
-      this.route ??= new Route(() => RegisterViewListener("JS_LISTENER_FLIGHTPLAN").call("GET_FLIGHTPLAN"));
-      return this.route.update(seconds);
+      const { route: asked } = this, fixes = asked.update(seconds), said = `${asked.name}, ${fixes.length} places`;
+      if (said !== this.told) {
+        const screen = `${name.toUpperCase()}_${Number(this.urlConfig?.index) || 1}`;
+        this.told = said;
+        console.info(`DO328 ${screen} flight plan: ${said}`);
+        SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_" + screen, "number", asked.source);
+        SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_" + screen, "number", fixes.length);
+      }
+      return fixes;
     }
   }
   registerInstrument("do328-" + name, Screen);

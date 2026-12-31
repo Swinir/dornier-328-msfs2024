@@ -3,7 +3,7 @@ import type { Colour } from "../kit/colours.ts";
 import { circle, marks } from "../kit/numbers.ts";
 import { type Pen, polar, type Places } from "../kit/pen.ts";
 import { ARC, PLAN } from "./layout.ts";
-import type { MapPicture, Point } from "./map.ts";
+import type { MapPicture } from "./map.ts";
 import type { NavPicture } from "./nav.ts";
 
 const NAMES: Readonly<Record<number, string>> = { 0: "N", 90: "E", 180: "S", 270: "W" };
@@ -35,9 +35,11 @@ export function star(pen: Pen, x: number, y: number, colour: Colour, size = 11):
     [x - near, y + near], [x - size, y], [x - near, y - near]], { colour, fill: "black", width: 2 });
 }
 
-function plan(pen: Pen, { line, points }: MapPicture): void {
-  if (line.length > 1) pen.line(line, { width: 2 });
-  for (const { x, y, ident, colour } of points as readonly Point[]) {
+/** The legs in magenta, as all that comes from the flight management, PDF pages 556 and 569; the waypoints white but
+ * for the active one, page 558. */
+export function plan(pen: Pen, { line, points }: Pick<MapPicture, "line" | "points">): void {
+  if (line.length > 1) pen.line(line, { width: 2, colour: "magenta" });
+  for (const { x, y, ident, colour } of points) {
     star(pen, x, y, colour);
     pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });
   }
@@ -61,19 +63,17 @@ export function drawArc(pen: Pen, { map, up, bug, drift }: NavPicture): void {
   pen.arc(x, y, full, -open, open);
   card(pen, x, y, full, up ?? 0, open);
   pen.arc(x, y, half, -84, 84, { width: 2 });
-  if (map) {
-    for (const side of [-1, 1]) pen.text(map.labels, x + side * half, y + 6, { size: 18 });
-    if (map.traffic) {
-      for (let angle = 0; angle < 360; angle += 30) {
-        pen.arc(...polar(x, y, angle, map.traffic), 2, 0, 360, { fill: "white", width: 1 });
-      }
+  for (const side of [-1, 1]) pen.text(map.labels, x + side * half, y + 6, { size: 18 });
+  if (map.traffic) {
+    for (let angle = 0; angle < 360; angle += 30) {
+      pen.arc(...polar(x, y, angle, map.traffic), 2, 0, 360, { fill: "white", width: 1 });
     }
-    pen.inside(HOLE, () => {
-      plan(pen, map);
-      if (map.level) pen.arc(x, y, map.level, -14, 14, { colour: "green", dash: [9, 7] });
-      cursor(pen, map);
-    });
   }
+  pen.inside(HOLE, () => {
+    plan(pen, map);
+    if (map.level) pen.arc(x, y, map.level, -14, 14, { colour: "green", dash: [9, 7] });
+    cursor(pen, map);
+  });
   if (bug) {
     pen.at(x, y, bug.angle, () => {
       if (bug.off) {
@@ -97,13 +97,11 @@ export function drawPlan(pen: Pen, { map, up }: NavPicture): void {
   const { x, y, radius } = PLAN;
   pen.arc(x, y, radius, -84, 84, { width: 2 });
   pen.arc(x, y, radius, 96, 264, { width: 2 });
-  if (map) {
-    for (const side of [-1, 1]) pen.text(map.labels, x + side * radius, y, { size: 18 });
-    pen.inside(FIELD, () => {
-      plan(pen, map);
-      if (up !== undefined) aircraft(pen, map.aircraft.x, map.aircraft.y, map.aircraft.turn);
-      cursor(pen, map);
-    });
-  }
+  for (const side of [-1, 1]) pen.text(map.labels, x + side * radius, y, { size: 18 });
+  pen.inside(FIELD, () => {
+    plan(pen, map);
+    if (up !== undefined) aircraft(pen, map.aircraft.x, map.aircraft.y, map.aircraft.turn);
+    cursor(pen, map);
+  });
   if (up === undefined) pen.text("HDG FAIL", x, y - radius + 24, { colour: "red", size: 22 });
 }

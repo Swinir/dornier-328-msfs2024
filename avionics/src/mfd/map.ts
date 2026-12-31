@@ -3,8 +3,8 @@ import type { Colour } from "../kit/colours.ts";
 import { between, clamp } from "../kit/numbers.ts";
 import type { Fix } from "../kit/route.ts";
 import { type Choices, RANGES } from "./choices.ts";
-import { beyond, type Chart, course, project, type Spot } from "./geo.ts";
-import { ARC, FOOT, LINE, PLAN, PROFILE, WALLS } from "./layout.ts";
+import { beyond, type Chart, course, project, type Spot } from "../kit/geo.ts";
+import { ARC, FOOT, LINE, PLAN, PROFILE, ROSE, WALLS } from "./layout.ts";
 import { on, type Now } from "./sources.ts";
 
 /** PDF page 490. */
@@ -26,6 +26,27 @@ export interface MapPicture {
   readonly level: number;                                   // where the chosen altitude is reached, 0 when not shown
 }
 
+/** Knots from which the track says which way the aircraft goes. Estimate. */
+const MOVES = 40;
+
+/** The place that the leg nearest to the aircraft leads to, for a plan that the simulator's GPS does not fly: it is
+ * then on the flight bag only. Of legs that lie on each other the one along the track counts. Our own choice, no
+ * source: estimate. */
+function nearest(route: readonly Fix[], now: Now): number {
+  const here = { lat: now.lat, lon: now.lon }, moves = now.groundSpeed > MOVES;
+  let best = 1, least = Infinity;
+  for (let i = 1; i < route.length; i++) {
+    const leg = course(route[i - 1], route[i]), away = course(route[i - 1], here);
+    const angle = (away.bearing - leg.bearing) * Math.PI / 180, along = away.distance * Math.cos(angle);
+    const aside = Math.abs(away.distance * Math.sin(angle));
+    let far = along < 0 ? away.distance : along > leg.distance ? course(route[i], here).distance : aside;
+    // against the track: as if it were five miles farther
+    if (moves && Math.abs(between(now.track - now.heading + now.trueHeading, leg.bearing)) > 90) far += 5;
+    if (far < least) [best, least] = [i, far];
+  }
+  return best;
+}
+
 /** The legs that are still ahead: the waypoint that was left, the active one and those after it. Without a flight plan
  * the active waypoint alone. */
 export function ahead(now: Now): { fixes: readonly Fix[]; active: number } {
@@ -35,6 +56,7 @@ export function ahead(now: Now): { fixes: readonly Fix[]; active: number } {
   route.forEach((fix, i) => {
     if (fix.ident === wpId && (at < 0 || Math.abs(i - now.wpIndex) < Math.abs(at - now.wpIndex))) at = i;
   });
+  if (at < 0 && route.length > 1) at = nearest(route, now);
   if (at < 0) {
     const known = wpId !== "" && (now.wpLat !== 0 || now.wpLon !== 0);
     return { fixes: known ? [{ ident: wpId, lat: now.wpLat, lon: now.wpLon }] : [], active: 0 };
@@ -45,12 +67,16 @@ export function ahead(now: Now): { fixes: readonly Fix[]; active: number } {
 
 export function chart(now: Now, chosen: Choices, middle: Spot): Chart {
   const range = RANGES[chosen.range];
-  return chosen.format === "plan" ? { middle, x: PLAN.x, y: PLAN.y, up: 0, scale: PLAN.radius / range }
-    : { middle, x: ARC.x, y: ARC.y, up: now.trueHeading, scale: ARC.full / range };
+  if (chosen.format === "plan") return { middle, x: PLAN.x, y: PLAN.y, up: 0, scale: PLAN.radius / range };
+  const { x, y, radius } = chosen.format === "rose" ? ROSE : { ...ARC, radius: ARC.full };
+  return { middle, x, y, up: now.trueHeading, scale: radius / range };
 }
 
+/** The manual shows the plan on the arc and on the north-up plan. On the compass rose it is our own wish (issue #93):
+ * the legs and their names alone, the card's edge being the range. */
 export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
   const here = { lat: now.lat, lon: now.lon }, plan = chosen.format === "plan", range = RANGES[chosen.range];
+  const arc = chosen.format === "arc";
   const { fixes, active } = on(now.failHeading) || on(now.failNav) ? { fixes: [], active: 0 } : ahead(now);
   const scrolled = fixes[clamp(active + chosen.scroll, 0, Math.max(0, fixes.length - 1))];
   const drawn = chart(now, chosen, plan && scrolled ? scrolled : here), places = fixes.map(fix => project(drawn, fix));
@@ -59,7 +85,7 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
     x: places[i][0], y: places[i][1], colour: i === active ? "magenta" : "white",
     ident: i === active && soon && !lit ? "" : fix.ident,
   })) : [];
-  const { cursor } = chosen;
+  const cursor = chosen.format === "rose" ? undefined : chosen.cursor;
   if (cursor?.to !== undefined && scrolled) {
     const { bearing, distance } = course(here, scrolled);
     Object.assign(cursor, { bearing: bearing - now.trueHeading + now.heading, distance });
@@ -69,8 +95,8 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
   return {
     points, line: places, cursor: spot && project(drawn, spot), aircraft: { x, y, turn: plan ? now.trueHeading : 0 },
     cursorText: cursor ? `${Math.round((cursor.bearing % 360 + 360) % 360)}\u00b0/${cursor.distance.toFixed(1)}NM` : "",
-    labels: String(plan ? range : range / 2), level: !plan && level < ARC.full ? level : 0,
-    traffic: !plan && chosen.tcas && range <= NEAR ? RING * drawn.scale : 0,
+    labels: String(arc ? range / 2 : range), level: arc && level < ARC.full ? level : 0,
+    traffic: arc && chosen.tcas && range <= NEAR ? RING * drawn.scale : 0,
   };
 }
 

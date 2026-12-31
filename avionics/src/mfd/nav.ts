@@ -27,7 +27,7 @@ export interface NavPicture {
   readonly traffic: string;
   readonly radar: readonly Said[];
   readonly air: readonly (readonly [label: string, value: Said])[];
-  readonly map: MapPicture | undefined;
+  readonly map: MapPicture;
   readonly profile: ProfilePicture | undefined;
   readonly rose: RosePicture | undefined;
   readonly note: string;
@@ -114,7 +114,7 @@ export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean
     air: [["SAT", { text: String(Math.round(now.outside)), colour: "white" }],
       ["TAS", { text: String(Math.round(clamp(now.tas, 0, 999))), colour: "white" }],
       ["GS", { text: String(Math.round(clamp(now.groundSpeed, 0, 999))), colour: "magenta" }]],
-    map: format === "rose" ? undefined : map(now, chosen, lit),
+    map: map(now, chosen, lit),
     profile: format === "rose" || exceed ? undefined : profile(now, chosen),
     rose: format === "rose" ? rose(now, panel, guided) : undefined,
     note: exceed ? "NO EXCEEDANCE\nRECORDED" : "",

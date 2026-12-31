@@ -97,3 +97,37 @@ test("a screen shows another one's picture when its knob says so, on its own sup
   assert.deepEqual(seen, ["map21", "speed11", "speed12", "map21"]);
   assert.deepEqual(sent.map((one: any) => one[0]), ["K:map", "K:speed", "K:map"]);
 });
+
+test("a screen says which source gave its flight plan, and missing listeners do not stop it", async () => {
+  const seen: number[] = [], wait = (time: number) => new Promise(done => setTimeout(done, time));
+  register("plan", { plan: () => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: { route: [] } }, sources: { route: ["", "route"] },
+    start: () => 0, draw: () => {}, step: now => { seen.push(now.route.length); },
+  }) });
+  sent.length = 0;
+  const lines: string[] = [], { info } = console;
+  console.info = (line: string) => { lines.push(line); };
+  try {
+    const old = new Made();                                 // RegisterViewListener is not there at all
+    for (let i = 0; i < 3; i++) { await wait(3); old.Update(); }
+    assert.deepEqual(sent,
+      [["L:DO328_ROUTE_SOURCE_PLAN_2", "number", 0], ["L:DO328_ROUTE_PLACES_PLAN_2", "number", 0]]);
+    const made: string[] = [];
+    Object.assign(globalThis, { RegisterViewListener: (name: string, ready?: () => void) => {
+      made.push(name);
+      ready?.();
+      return { on: () => {}, call: async (asked: string) => {
+        if (asked === "GET_EFB_ROUTE") throw new Error("not in this simulator");
+        return { waypoints: [1, 2, 3].map(lat => ({ ident: "P" + lat, lla: { lat, long: 7 } })) };
+      } };
+    } });
+    const now = new Made();
+    for (let i = 0; i < 15; i++) { await wait(3); now.Update(); }
+    assert.deepEqual([seen.at(-1), made], [3, ["JS_LISTENER_PLANNEDROUTE", "JS_LISTENER_FLIGHTPLAN"]]);
+    assert.deepEqual(sent.slice(-2),
+      [["L:DO328_ROUTE_SOURCE_PLAN_2", "number", 2], ["L:DO328_ROUTE_PLACES_PLAN_2", "number", 3]]);
+    assert.equal(lines.at(-1), "DO328 PLAN_2 flight plan: GET_FLIGHTPLAN, 3 places");
+  } finally {
+    console.info = info;
+  }
+});
