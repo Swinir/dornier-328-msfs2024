@@ -46,6 +46,7 @@ struct Broken {
     sensor: [bool; 2],
     low: [bool; 2],
     filter: [bool; 2],
+    dirty: [bool; 2],
 }
 
 /// The state of the fuel system, left side first.
@@ -121,8 +122,11 @@ impl Fuel {
     /// One step.
     pub fn step(&mut self, inputs: &Inputs, supply: &Supply, faults: Faults, seconds: f64) {
         let pair = |one, two| [faults.has(one), faults.has(two)];
+        let (gauge, dirty) = (pair(Fault::Gauge1, Fault::Gauge2), pair(Fault::FuelDirty1, Fault::FuelDirty2));
         self.broken = Broken {
-            gauge: pair(Fault::Gauge1, Fault::Gauge2),
+            // in dirty fuel the sensors measure nothing: QRH, PDF page 152
+            gauge: [gauge[0] || dirty[0], gauge[1] || dirty[1]],
+            dirty,
             sensor: pair(Fault::Sensor1, Fault::Sensor2),
             low: pair(Fault::LowSensor1, Fault::LowSensor2),
             filter: pair(Fault::FuelFilter1, Fault::FuelFilter2),

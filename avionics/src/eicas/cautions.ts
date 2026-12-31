@@ -55,6 +55,7 @@ export const CAUTIONS: readonly Message[] = [
   { words: "# FUEL LOW FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.lowFail) },
   { words: "# FEED TANK LOW", each: "LR", held: "23", page: 374, when: (_plane, one) => one.feeder < LOW_FEED },
   { words: "# FUEL QTY FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.fuelFail) },
+  { words: "# FUEL CONTAMIN", each: "LR", held: "123", page: 374, when: (_plane, one) => on(one.dirty) },
   { words: "# FUEL PRSS LOW", each: "LR", held: "1", page: 375,            // not with the lever on FUEL OFF: estimate
     when: (_plane, one) => one.feed < 5 && one.condition >= 10 },
   { words: "# FUEL SOV CLSD", each: "LR", held: "12", page: 376, wait: 5,

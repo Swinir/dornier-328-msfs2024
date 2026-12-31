@@ -136,6 +136,8 @@ test("a failed fuel gauge leaves the calculated figure or dashes", () => {
   assert.deepEqual([fuel, fuelColour], ["1000C", "amber"]);
   assert.equal(run(1, { fuelShown1: 2 }).engines.sides[0].fuel, "----");
   assert.ok(lines().includes("L FUEL QTY FAIL"));
+  assert.ok(!lines().includes("L FUEL CONTAMIN"));
+  assert.ok(start("cruise", { dirty2: 1 }).lines(1).includes("R FUEL CONTAMIN"));
 });
 
 test("the fuel system's own conditions become messages", () => {

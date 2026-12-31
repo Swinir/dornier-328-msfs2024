@@ -263,6 +263,15 @@ fn a_failed_gauge_counts_down_from_the_start_or_shows_dashes() {
     assert_eq!(Scene::cruise().fail(Fault::Sensor2).told().quantity_inexact, [false, true]);
 }
 
+/// QRH, PDF page 152.
+#[test]
+fn dirty_fuel_is_told_and_blinds_the_gauge_of_its_side() {
+    let scene = Scene::cruise().fail(Fault::FuelDirty1);
+    let told = scene.told();
+    assert_eq!((told.dirty, told.quantity_fail, told.filter), ([true, false], [true, false], [false; 2]));
+    assert_eq!((scene.now.gauges[L].shown, scene.now.gauges[R].shown), (Shown::Calculated, Shown::Gauged));
+}
+
 #[test]
 fn the_heater_keeps_the_engine_s_fuel_warm() {
     // chapter 73: full heat under 10 degrees, none above 32; the page's photo has 30 at the engine, -10 in the tank

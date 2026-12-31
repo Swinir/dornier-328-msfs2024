@@ -47,6 +47,8 @@ pub struct Signals {
     pub quantity_fail: [bool; 2],
     /// One of a gauge's sensors is broken: the figure is less exact.
     pub quantity_inexact: [bool; 2],
+    /// There is water or mud in the wing's fuel: AOM volume 2, PDF page 374.
+    pub dirty: [bool; 2],
     /// The test before the start found too little flow from tank to tank.
     pub transfer: [bool; 2],
     /// The engine's fuel filter is blocked and passed by.
@@ -81,6 +83,7 @@ impl Fuel {
             slow: (0..2).any(|i| self.broken.low[i] && feeder_low[i]),
             quantity_fail: self.broken.gauge,
             quantity_inexact: side(&|i| self.broken.sensor[i] && !self.broken.gauge[i]),
+            dirty: self.broken.dirty,
             transfer: self.weak,
             filter: self.broken.filter,
             panel_open: inputs.panel.master || self.refuel.connect.passes(),

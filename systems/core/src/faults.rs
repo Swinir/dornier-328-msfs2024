@@ -221,6 +221,10 @@ faults! {
     NacelleLeak1 = "FUEL_LEAK_ENG_LH",
     /// In the right one.
     NacelleLeak2 = "FUEL_LEAK_ENG_RH",
+    /// Water or mud in the tanks of the left wing.
+    FuelDirty1 = "FUEL_CONTAMIN_LH",
+    /// In those of the right wing.
+    FuelDirty2 = "FUEL_CONTAMIN_RH",
     /// The left engine's fuel filter is blocked.
     FuelFilter1 = "FUEL_FILTER_LH",
     /// The right one's.
