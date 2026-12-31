@@ -225,7 +225,12 @@ fn cold_cross_start_asks_for_the_tie_while_the_starter_turns() {
     assert!(!scene.now.crossing());
     let scene = scene.with(|inputs| inputs.each[1].start = true);
     assert!(scene.now.crossing());
-    assert!(!scene.with(|inputs| inputs.each[1].start = false).now.crossing());
+    let scene = scene.with(|inputs| inputs.each[1].start = false);
+    assert!(!scene.now.crossing());
+    let scene = scene.with(|inputs| inputs.each[0].start = true);
+    assert!(scene.now.orders()[0].starter && !scene.now.crossing(), "once for each engine: AOM volume 1, page 233");
+    let scene = scene.with(|inputs| inputs.cold_cross = false).with(|inputs| inputs.cold_cross = true);
+    assert!(scene.now.crossing());
 }
 
 #[test]
@@ -314,8 +319,25 @@ fn a_fault_at_take_off_costs_no_power() {
     let before = scene.inputs.each[0].nh;
     let scene = scene.fail(Fault::EngineControl1).run(10.0);
     assert!((scene.inputs.each[0].nh - before).abs() < 0.5);
-    let scene = scene.with(|inputs| inputs.each[0].power = 50.0).run(10.0);
+    let climb = scene.with(|inputs| inputs.each[0].condition = 60.0).run(10.0);
+    assert!(climb.inputs.each[0].nh < before - 2.0, "the condition lever ends it too: chapter 73, page 14");
+    let scene = Scene::take_off().fail(Fault::EngineControl1).with(|inputs| inputs.each[0].power = 50.0).run(10.0);
     assert!(scene.inputs.each[0].nh < 88.0);
+}
+
+/// P&WC training manual, pages 154 and 156.
+#[test]
+fn the_second_overspeed_stage_cuts_fuel_without_the_electronic_control() {
+    let mut scene = Scene::cruise().with(|inputs| inputs.each[0].manual = true);
+    let mut asked = |np: f64| {
+        scene.inputs.each[0].np = np;
+        scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        scene.now.orders()[0].nh.unwrap()
+    };
+    let calm = asked(100.0);
+    assert_eq!(asked(109.0), calm);
+    assert!((asked(112.0) - (calm - 9.0)).abs() < 1e-6);
+    assert_eq!(asked(160.0), control::IDLE - 8.0, "the fire stays lit");
 }
 
 #[test]

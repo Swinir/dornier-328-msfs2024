@@ -278,6 +278,8 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | vmo | 270 kt | type certificate | `easa-tcds` | Indicated, from sea level to 20,000 ft. |
 | vmo altitude max | 6096 m (20000 ft) | type certificate | `easa-tcds` | 20,000 ft: above it the Mach limit applies. |
 | mmo | 0.59 mach | type certificate | `easa-tcds` | From 20,000 ft to 31,000 ft. |
+| vmo fuel | 225 kt | manufacturer | `qrh` | VMO while a wing's low level sensors have failed and its feeder tank is low. PDF page 153. |
+| mmo fuel | 0.49 mach | manufacturer | `qrh` | MMO in the same case. PDF page 153. |
 | vd | 324 kt | type certificate | `easa-tcds` | Design dive speed, up to 16,800 ft. |
 | vd altitude max | 5120.64 m (16800 ft) | type certificate | `easa-tcds` | 16,800 ft. |
 | md | 0.66 mach | type certificate | `easa-tcds` | Design dive Mach number, above 16,800 ft. |

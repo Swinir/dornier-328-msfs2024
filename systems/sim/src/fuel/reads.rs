@@ -137,11 +137,13 @@ impl Reads {
         }
     }
 
-    /// Puts what came or went on the ground into the simulator's tanks.
+    /// Puts what came or went into the simulator's tanks. One whose fuel is the same is not touched.
     pub fn fill(&self, vars: &mut impl Vars, tanks: [[f64; 3]; 2]) {
         let density = self.density(vars);
         for (given, pounds) in self.tanks.iter().flatten().zip(tanks.into_iter().flatten()) {
-            if let Some(given) = *given {
+            if let Some(given) = *given
+                && (vars.given_value(given) - pounds / density).abs() > 1e-6
+            {
                 vars.set_given(given, pounds / density);
             }
         }

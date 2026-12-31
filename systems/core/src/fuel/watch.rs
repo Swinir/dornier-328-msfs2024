@@ -7,6 +7,8 @@ use super::{ELECTRIC_LEAST, Fuel, Inputs, JET_LEAST, RUNS};
 const CALM: f64 = 5.0;
 /// Seconds that the pumps run before the start until the flow from tank to tank is judged. Estimate.
 const TEST: f64 = 10.0;
+/// Pounds in the feeder under which that is tested at all: with more there is nothing to see. QRH, PDF page 153.
+const TESTS: f64 = 160.0;
 /// Pounds in the feeder and in the outer tank under which the level is low, PDF page 375.
 const LOW: [f64; 2] = [180.0, 70.0];
 /// Seconds after which the fuel in a wing has come two thirds of the way to the air's temperature. Estimate.
@@ -43,7 +45,10 @@ impl Fuel {
             let jet_on = inputs.jet[i] && fed != Some(i);
             held(&mut self.no_jet[i], jet_on && self.jets[i] < JET_LEAST, seconds);
 
-            let testing = inputs.on_ground && inputs.speed[i] < RUNS && self.electrics[i] > ELECTRIC_LEAST;
+            let testing = inputs.on_ground
+                && inputs.speed[i] < RUNS
+                && inputs.tanks[i][2] < TESTS
+                && self.electrics[i] > ELECTRIC_LEAST;
             held(&mut self.tested[i], testing, seconds);
             self.weak[i] = transfer[i] && (self.weak[i] || self.tested[i] >= TEST);
         }

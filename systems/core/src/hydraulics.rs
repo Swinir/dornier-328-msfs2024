@@ -112,6 +112,8 @@ impl Hydraulics {
     pub fn step(&mut self, inputs: &Inputs, supply: &Supply, faults: Faults, seconds: f64) {
         self.levels.step(supply, faults, seconds);
         let psi = self.line.psi();
+        // what is told by the sensor: to the pumps' control, the flaps' and the gauge (QRH, PDF page 182)
+        let felt = if faults.has(Fault::HydSensor) { 0.0 } else { psi };
         let wanted = supply.control
             && match inputs.valve {
                 Priority::All => false,
@@ -123,7 +125,7 @@ impl Hydraulics {
             self.roll_only = closed;
         }
         self.sensing = !self.roll_only && psi > SENSING[usize::from(!self.sensing)];
-        self.pumps.step(inputs, supply, wanted, psi, faults, seconds);
+        self.pumps.step(inputs, supply, wanted, felt, faults, seconds);
 
         let hand = self.pump_by_hand(inputs);
         let (legs, charge) = if inputs.charge { (0.0, hand) } else { (hand, 0.0) };
@@ -131,7 +133,7 @@ impl Hydraulics {
         self.levels.main += self.main.take(gear);
         let line = (&mut self.main, self.sensing);
         self.brakes.step((inputs, supply, faults), line, &mut self.levels, charge, seconds);
-        let normal = if self.roll_only { 0.0 } else { psi };
+        let normal = [psi, felt].map(|psi| if self.roll_only { 0.0 } else { psi });
         let flaps = self.flaps.step(inputs, supply.flaps, normal, faults, seconds);
         let spoilers = flaps::spoil(&mut self.spoilers, inputs.ailerons, psi, seconds);
         self.settle((flaps, spoilers), faults, seconds);
@@ -143,7 +145,8 @@ impl Hydraulics {
             (false, false) => 0.0,
         };
         self.heat += (inputs.outside + warmer - self.heat) * seconds / HEAT.1;
-        let shown = [self.line.psi(), self.brakes.normal.psi()];
+        let told = if faults.has(Fault::HydSensor) { 0.0 } else { self.line.psi() };
+        let shown = [told, self.brakes.normal.psi()];
         self.gauges = [0, 1].map(|i| if supply.gauges[i] { shown[i] } else { 0.0 });
         let able = match inputs.standby {
             Standby::Off => false,

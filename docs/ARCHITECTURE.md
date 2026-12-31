@@ -322,6 +322,10 @@ the flaps still move. It treats these variables of the sim so:
 | `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
+Two failures last longer than their cause, as in the handbook: a tripped flap control unit and flaps locked apart are
+reset only once the aircraft stands on the ground. `HYD_SENSOR` is a dead pressure sensor: the gauge reads 0, both pumps
+look failed and the flap control unit stops, while the pressure is there.
+
 The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
 `GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read
 them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
@@ -437,7 +441,10 @@ open valve reaches it.
 | The core | Which pump has pressure and which valve is open, by switches, buses, breakers, engine speed and failures. |
 | `systems/sim/src/fuel.rs` | Tells the sim's pumps 3 and 4 (electric) and valves 1 to 5 (jet pumps, shut-off, crossfeed) with `FUELSYSTEM_PUMP_SET` and `FUELSYSTEM_VALVE_SET`, only when one is not as the core has it. Nothing else may switch them. The numbers are those of `flight_model.cfg`; `tests/systems_test.py` compares them. |
 
-Only refuelling on the ground writes into the sim's tanks. The panel under the wing is not in the 3D model yet; its
+Only refuelling on the ground, and a leak (`FUEL_LEAK_WING_LH`, `FUEL_LEAK_ENG_LH` and the right ones of `faults.rs`),
+write into the sim's tanks. A leak in a nacelle ends with the shut-off valve, one in a wing goes on. While the low level
+sensors of a side have failed and its feeder tank is low, `L:DO328_FUEL_VMO_LOW` is 1: the overspeed clacker then starts
+at 225 KIAS or Mach 0.49. The speed tape does not follow it yet. The panel under the wing is not in the 3D model yet; its
 switches are the variables `L:DO328_REFUEL_MASTER`, `L:DO328_REFUEL_TRUCK` (a truck is coupled), `L:DO328_REFUEL_VALVE_LH`
 and `_RH` (1 refuel, 2 defuel) and `L:DO328_REFUEL_TRANSFER` (1 to the left wing, 2 to the right one). The amount is set
 with the cockpit's REFUEL QTY switch.

@@ -27,6 +27,9 @@ class Warnings(unittest.TestCase):
         core, gear = read(CORE.with_suffix(".rs")), read(CORE / "gear.rs")
         self.assertEqual([number(core, "VMO"), number(core, "MMO")],
                          [datasheet.get("limits.vmo", "kt"), datasheet.get("limits.mmo")])
+        slow = re.search(r"const SLOW: \[f64; 2\] = \[([\d.]+), ([\d.]+)\];", core)
+        self.assertEqual([float(one) for one in slow.groups()],
+                         [datasheet.get("limits.vmo_fuel", "kt"), datasheet.get("limits.mmo_fuel")])
         self.assertEqual([number(gear, "HEAVIEST"), number(gear, "ICE")],
                          [datasheet.get("weights.max_takeoff", "kg"),
                           datasheet.get("systems.stall_warning_shift_horn_heat", "kt")])

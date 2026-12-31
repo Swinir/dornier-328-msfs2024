@@ -65,6 +65,8 @@ faults! {
     HydStandbyPump = "HYD_STBY_PUMP",
     /// The main pump's regulator lets the pressure run up.
     HydRegulator = "HYD_REGULATOR",
+    /// The sensor of the hydraulic pressure tells that there is none.
+    HydSensor = "HYD_SENSOR",
     /// The main hydraulic system loses its oil.
     HydLeak = "HYD_LEAK",
     /// The auxiliary reservoir loses its oil.
@@ -159,6 +161,22 @@ faults! {
     ShutOff2 = "FUEL_SOV_RH",
     /// The fuel crossfeed valve stays where it is.
     Crossfeed = "FUEL_XFEED",
+    /// The left electric fuel pump runs though it is switched off.
+    ElectricStays1 = "ELPMP_ON_LH",
+    /// The right one.
+    ElectricStays2 = "ELPMP_ON_RH",
+    /// The left jet pump runs though it is switched off.
+    JetStays1 = "JETPMP_ON_LH",
+    /// The right one.
+    JetStays2 = "JETPMP_ON_RH",
+    /// The tanks of the left wing leak.
+    WingLeak1 = "FUEL_LEAK_WING_LH",
+    /// Those of the right wing.
+    WingLeak2 = "FUEL_LEAK_WING_RH",
+    /// Fuel leaks in the left nacelle, behind the shut-off valve.
+    NacelleLeak1 = "FUEL_LEAK_ENG_LH",
+    /// In the right one.
+    NacelleLeak2 = "FUEL_LEAK_ENG_RH",
     /// The left engine's fuel filter is blocked.
     FuelFilter1 = "FUEL_FILTER_LH",
     /// The right one's.

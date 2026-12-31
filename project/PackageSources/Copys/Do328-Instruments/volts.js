@@ -277,6 +277,8 @@
     pumpAcross: (n) => result("ELPMP_#_XFEED", n),
     jetFail: (n) => result("JETPMP_#_FAIL", n),
     jetAcross: (n) => result("JETPMP_#_XFEED", n),
+    pumpStays: (n) => result("ELPMP_#_STAYS", n),
+    jetStays: (n) => result("JETPMP_#_STAYS", n),
     transfer: (n) => result("TRANSFER_#", n),
     filter: (n) => result("FILTER_#", n),
     tankHeat: (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
@@ -967,9 +969,19 @@
       // engine-off rule: page 87
       when: either((one, plane) => on(one.jetFail) && news2(plane, one))
     },
-    { words: "FUEL JETPMP ON", held: "23", page: 373, when: either((one) => on(one.jetAcross)) },
+    {
+      words: "FUEL JETPMP ON",
+      held: "23",
+      page: 373,
+      when: either((one) => on(one.jetAcross) || on(one.jetStays))
+    },
     { words: "FUEL ELPMP FAIL", held: "23", page: 373, when: either((one) => on(one.pumpFail)) },
-    { words: "FUEL ELPMP ON", held: "23", page: 373, when: either((one) => on(one.pumpAcross)) },
+    {
+      words: "FUEL ELPMP ON",
+      held: "23",
+      page: 373,
+      when: either((one) => on(one.pumpAcross) || on(one.pumpStays))
+    },
     { words: "FUEL XFEED PMP", held: "23", page: 374, when: either((one) => on(one.jetAcross) || on(one.pumpAcross)) },
     { words: "FUEL XFEED FAIL", held: "2", page: 374, when: (plane) => on(plane.crossFail) },
     { words: "FUEL TANK TEMP", held: "23", page: 374, when: either((one) => beyond(one.tankHeat, TANK_HEAT)) },
@@ -1797,6 +1809,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pumpAcross: 0,
     jetFail: 0,
     jetAcross: 0,
+    pumpStays: 0,
+    jetStays: 0,
     transfer: 0,
     filter: 0,
     tankHeat: -10,

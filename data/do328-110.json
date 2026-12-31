@@ -968,6 +968,14 @@
       "value": 0.59, "unit": "mach", "source": "easa-tcds", "confidence": "type certificate",
       "note": "From 20,000 ft to 31,000 ft."
     },
+    "limits.vmo_fuel": {
+      "value": 225, "unit": "kt", "source": "qrh", "confidence": "manufacturer",
+      "note": "VMO while a wing's low level sensors have failed and its feeder tank is low. PDF page 153."
+    },
+    "limits.mmo_fuel": {
+      "value": 0.49, "unit": "mach", "source": "qrh", "confidence": "manufacturer",
+      "note": "MMO in the same case. PDF page 153."
+    },
     "limits.vd": {
       "value": 324, "unit": "kt", "source": "easa-tcds", "confidence": "type certificate",
       "note": "Design dive speed, up to 16,800 ft."

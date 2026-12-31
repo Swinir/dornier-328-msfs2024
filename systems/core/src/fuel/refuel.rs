@@ -128,7 +128,7 @@ impl Fuel {
         tanks
     }
 
-    /// Whether fuel comes or goes by the refuelling valves or from wing to wing.
+    /// Whether fuel comes or goes by the refuelling valves, from wing to wing or through a leak.
     pub fn refuelling(&self) -> bool {
         self.refuel.came != [0.0; 2]
     }

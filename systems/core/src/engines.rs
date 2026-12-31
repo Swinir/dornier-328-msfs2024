@@ -66,7 +66,8 @@ pub struct Engines {
     /// The synchrophaser.
     pub sync: Sync,
     begun: [bool; 2],
-    crossing: bool,
+    /// The engine that the COLD/CROSS button was pressed for.
+    crossed: Option<usize>,
 }
 
 const FLAME_OUT: [Fault; 2] = [Fault::FlameOut1, Fault::FlameOut2];
@@ -116,7 +117,9 @@ impl Engines {
         }
         let feathered = self.each.iter().any(|engine| engine.propeller.feathered);
         self.sync.step(inputs, supply.sync, feathered, seconds);
-        self.crossing = inputs.cold_cross && self.each.iter().any(|engine| engine.start.cranking);
+        // it goes for one engine; before the other one it has to be put out and in again: AOM volume 1, PDF page 233
+        let first = self.each.iter().position(|engine| engine.start.cranking);
+        self.crossed = if inputs.cold_cross { self.crossed.or(first) } else { None };
     }
 
     /// The simulator has set this engine running, or a flight has begun: the next step takes it as it then is.
@@ -155,7 +158,7 @@ impl Engines {
     /// COLD/CROSS START while an engine starts: the control of the buses then joins the main buses and leaves both
     /// non-essential ones without power (training manual, chapter 24, pages 27 and 28).
     pub fn crossing(&self) -> bool {
-        self.crossing
+        self.crossed.is_some_and(|side| self.each[side].start.cranking)
     }
 }
 

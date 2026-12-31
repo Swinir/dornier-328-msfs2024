@@ -240,6 +240,9 @@ fn too_fast_is_heard_by_speed_and_by_mach() {
     };
     assert_eq!((heard(270.0, 0.59), heard(271.0, 0.4)), (None, Some(Sound::Overspeed)));
     assert_eq!(heard(230.0, 0.6), Some(Sound::Overspeed));
+    let mut scene = Scene::new(cruise());
+    scene.run(1.0, |it| (it.flight.airspeed, it.flight.mach, it.flight.slow) = (230.0, 0.4, true));
+    assert_eq!(scene.now.player.heard, Some(Sound::Overspeed), "225 with little fuel that no sensor watches");
 }
 
 #[test]

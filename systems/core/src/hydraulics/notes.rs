@@ -52,12 +52,14 @@ impl Notes {
             *time > most
         };
         let low = psi < LIMITS[0];
-        self.pump_failed = since(&mut t.main, now.pumps.main && low, 15.0)
+        // a dead sensor makes both pumps look failed, but the handbook does not name PRSS LOW with it: QRH, PDF page 182
+        let idle = low || faults.has(Fault::HydSensor);
+        self.pump_failed = since(&mut t.main, now.pumps.main && idle, 15.0)
             | since(&mut t.helped, now.pumps.main && now.pumps.standby == Reason::Demand, 20.0);
         self.pressure_high = since(&mut t.high, psi > LIMITS[1], 10.0);
         self.pressure_low = since(&mut t.low, now.pumps.ordered() && low, 10.0);
         // the manual names no time for the standby system: estimate
-        self.standby_failed = since(&mut t.standby, now.pumps.standby != Reason::Off && low, 15.0);
+        self.standby_failed = since(&mut t.standby, now.pumps.standby != Reason::Off && idle, 15.0);
         self.brakes_low = since(&mut t.brakes, now.brakes.normal.psi() < LIMITS[0], 2.0);
         self.pump_off = !now.pumps.main;
         self.standby_off = now.pumps.standby == Reason::Off && !standby;

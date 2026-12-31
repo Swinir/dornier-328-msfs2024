@@ -21,6 +21,14 @@ pub const FLIGHT_IDLE: f64 = 10.5;
 /// Percent of the power lever above which it is in the take-off range. Estimate: the mark NORM T/O is at 93.
 const TAKE_OFF: f64 = 88.0;
 
+/// Percent of the condition lever's way from which it stands at take-off. Estimate: just under its stop at MAX.
+const HIGHEST: f64 = 95.0;
+
+/// Whether the condition lever stands as for a take-off.
+pub fn highest(condition: f64) -> bool {
+    condition >= HIGHEST
+}
+
 /// Whether a power lever is in the take-off range.
 pub fn take_off(power: f64) -> bool {
     power >= TAKE_OFF
