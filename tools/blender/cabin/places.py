@@ -28,6 +28,7 @@ DOORWAY_CUT = 0.185         # its upper right corner is cut off by so much each 
 LAVATORY_SIDE = 0.160       # its side beside the aisle: PLAN
 GALLEY_SIDE = 0.070
 WINDBREAK_SIDE = -0.500
+BEAM = -0.655              # the beam from the front partition to the windbreak, over the entrance: photos
 
 SEAT_DEPTH = 0.655          # front of the cushion to the back's rear: PLAN
 SEATS_RIGHT = tuple(4.020 + 0.7874 * row for row in range(10))      # fronts; pitch 31 in: PLAN

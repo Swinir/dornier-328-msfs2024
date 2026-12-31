@@ -33,7 +33,7 @@ from model import behaviours, control_list, controls, install, model_files, modu
 LOCAL = TOOLS.parent / ".local" / "parts"
 SCENE, OUT = LOCAL / "aircraft.blend", LOCAL / "export" / "aircraft"
 PARTS = {"body": "Body", "wing": "Wing", "tail": "Tail", "nacelle": "Nacelle", "propeller": "Propeller",
-         "gear": "Gear", "cockpit": "Cockpit", "panels": "Panels", "cabin": "Cabin"}  # script folder -> part
+         "gear": "Gear", "cockpit": "Cockpit", "seats": "Seats", "panels": "Panels", "cabin": "Cabin"}  # folder -> part
 
 
 def build(names):
@@ -80,10 +80,10 @@ def draw_textures(folder):
     steps = {"sheets": lambda: draw_sheets(folder), "panes": lambda: glass.shade_panes(panes),
              "livery": livery.make, "labels": labels.make, "touched": touched.make}
     failed = {}
-    for part in SHADED:
-        things = [one for one in parts.things_of(part.title()) if one.type == "MESH"]
+    for sheet, users in SHADED.items():
+        things = [one for part in users for one in parts.things_of(part) if one.type == "MESH"]
         if things:
-            steps["shade of " + part] = lambda part=part, things=things: bake.to_texture(part, things)
+            steps["shade of " + sheet] = lambda sheet=sheet, things=things: bake.to_texture(sheet, things)
     for name, step in steps.items():
         started = time.time()
         try:

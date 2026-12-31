@@ -7,7 +7,8 @@ from model import document, modular
 
 COLLECTIONS = {  # part -> the collections of the Blender scene that make it
     "Body": ("body",), "Wing": ("wing",), "Tail": ("tail",), "Nacelle": ("nacelle",), "Propeller": ("propeller",),
-    "Gear": ("gear",), "Cockpit": ("cockpit",), "Panels": ("panels",), "Cabin": ("cabin",)}
+    "Gear": ("gear",), "Cockpit": ("cockpit",), "Seats": ("seats",), "Panels": ("panels",),
+    "Cabin": ("cabin",)}
 
 UNSHADED = 0.3  # square metres of a material in a part: the baked shade of less is hardly seen, an estimate
 

@@ -117,12 +117,12 @@ def brake_handle():
 
 
 def flap_lever():
-    """The block of the flap lever, as wide as its gate: white plastic that light shines into, so its white core lies
-    under a clear skin. Its face slants to the rear under a raised front edge; it runs in a hollow, so most of it lies
-    under the drum's surface."""
-    side = [(0.0150, 0.2660), (0.0150, 0.2960), (0.0135, 0.2975), (0.0100, 0.2975), (0.0085, 0.2945), (-0.0145, 0.2850),
-            (-0.0160, 0.2830), (-0.0160, 0.2660)]
-    half = 0.0253
+    """The flap lever, as wide as its gate: a block of white plastic that light shines into, so its white core lies
+    under a clear skin, and a whiter plate on its front edge. The block's face slants to the rear (photos fr25449_p1420063
+    and 035). The lever runs in a hollow, so most of it lies under the drum's surface."""
+    side = [(0.0145, 0.2660), (0.0145, 0.2915), (0.0135, 0.2925), (0.0010, 0.2925), (-0.0005, 0.2920),
+            (-0.0142, 0.2838), (-0.0155, 0.2818), (-0.0160, 0.2800), (-0.0160, 0.2660)]
+    half = 0.0250
     ends = [(half * way + way * along, less) for way, pairs in (
         (-1, ((0, 0.0010), (-0.0003, 0.0003), (-0.0010, 0))), (1, ((-0.0010, 0), (-0.0003, 0.0003), (0, 0.0010))))
         for along, less in pairs]           # both ends are rounded by a millimetre
@@ -130,8 +130,12 @@ def flap_lever():
                 floor=True)
     skin = loft([[(x, y, z) for y, z in (shrunk(side, less) if less else side)] for x, less in ends], paints.GLASS,
                 floor=True)
-    pin = lathe([(0.0022, 0.0), (0.0022, 0.0008), (0.0012, 0.0010)], paints.METAL, 10).turned("X", 22)
-    return body + skin + block(0.0080, 0.0120, 0.2500, 0.2670, paints.KNOB) + pin.moved(0, -0.0060, 0.2884)
+    plate = block(0.0510, 0.0158, 0.2936, 0.2982, paints.WHITE, 0.0008, 0.0012, True).moved(0, 0.0074)
+    gap = block(0.0488, 0.0130, 0.2920, 0.2940, paints.GREY).moved(0, 0.0074)      # the dark line under the plate
+    pin = lathe([(0.0019, -0.0010), (0.0019, 0.0003), (0.0015, 0.0006), (0.0008, 0.0006), (0.0007, 0.0002)],
+                paints.METAL, 14).turned("X", 31)
+    stem = block(0.0080, 0.0150, 0.2500, 0.2670, paints.KNOB)
+    return body + skin + plate + gap + stem + pin.moved(0, -0.0088, 0.2872)
 
 
 def gust_lock():

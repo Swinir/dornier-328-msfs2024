@@ -5,7 +5,7 @@ import math
 
 from mathutils import Vector
 
-from blender.cockpit import fit
+from blender.cockpit import fit, smooth, wall
 from blender.cockpit.names import BLUE, LINING
 from blender.cockpit.places import SIDES
 from blender.cockpit.shapes import Solid, frame, place
@@ -22,8 +22,12 @@ RECESS_Y, RECESS_FOOT, RECESS_HALF, RECESS_HIGH = -2.272, -0.318, 0.078, 0.215
 def ledge_slots(solid, side):
     """A row of narrow air slots in the ledge under the side window."""
     for i in range(26):
-        at = fit.on_wall(-2.400 - 0.0085 * i, 0.012, side, 0.0006)
-        solid.mark(0.0032, 0.016, "BLACK", at)
+        points, back = [], 2.400 + 0.0085 * i
+        for j in range(5):                      # each bends with the ledge, a little above its lip
+            far = side * (wall.lip(back) * wall.ROUND_METRES - 0.017 - 0.004 * j)
+            at = frame(wall.point(back, far / wall.ROUND_METRES), smooth.leaning(back, far))
+            points += [at @ Vector((x, 0, 0.0006)) for x in (-0.0016, 0.0016)]
+        solid.add(points, [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(4)], "BLACK")
 
 
 def under_glareshield(solid, side):

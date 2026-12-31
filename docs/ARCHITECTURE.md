@@ -232,7 +232,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
 | `systems/core/src/smoke.rs` | Smoke and fire in the lavatory and the baggage compartment, their detectors, and the air that clears them. |
 | `systems/core/src/controls.rs` | The flight controls that fail: a jam with its disconnect unit, the two speeds and the two tabs of the elevator's trim. |
-| `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries; the button TRIM TEST. |
+| `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries (in the model: `tools/blender/cabin/emergency.py` and the lamps outside in `tools/blender/body/ports.py`); the button TRIM TEST. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/radios.rs` | Which radios and audio panels work, by bus, breaker, failure and the button COM 1 HOT. |
 | `systems/core/src/audio.rs` | The two audio panels: their keys, and what is heard of the radios in the player's seat. |
@@ -1013,8 +1013,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   closed shapes that are inside out (`tools/blender/look.py`); open sheets it cannot judge.
 - **One model per part.** The sim picks a level of detail by its number of vertices, so a heavy aircraft in one file
   would show its best level only when it fills the screen. Each part (body, wing, tail, nacelle, propeller, gear,
-  cockpit, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
-  `attached_objects.cfg` hangs them on an empty base model.
+  cockpit, seats, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
+  `attached_objects.cfg` hangs them on an empty base model. The seats are apart from the cockpit's room only because
+  one file may hold 250,000 vertices; both share the room's picture of baked shade.
 - **Levels of detail.** `levels.py` leaves out small objects and decals and thins the rest; `far.py` makes the last
   level, a few smooth lumps of at most 100 triangles. `modular.py` works out from the vertices at which height on
   screen a level may show.

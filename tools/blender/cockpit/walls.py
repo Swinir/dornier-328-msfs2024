@@ -1,5 +1,7 @@
 """What is fixed to the side walls and the window belt: the document hatch with its latch, frames round the side
 breaker panels, small lamp boxes under the windscreen's corners, hooks, screws and panel joints."""
+import math
+
 from mathutils import Vector
 
 from blender.cockpit import fit, wall
@@ -68,12 +70,14 @@ def lamp_box(solid, side):
 
 def shade_seal(solid, side):
     """A black rubber strip that closes the joint between the end of the glareshield and the belt, so that the sunlit
-    ledge of the windscreen does not shine through. Photo 031 shows no light there; the strip itself is an estimate."""
-    rings = []
-    for x, y, z in smooth_path(SHADE_END, 5):
+    ledge of the windscreen does not shine through. Photo 031 shows no light there; the strip itself is an estimate.
+    Towards the window it draws in under the glareshield, so that no cut end shows."""
+    rings, stations = [], smooth_path(SHADE_END, 6)
+    for i, (x, y, z) in enumerate(stations):
+        late = max(0.0, i / (len(stations) - 1) - 0.35) / 0.65
         edge = Vector((side * x, y, z))
         goal, out = wall.near(edge + Vector((side * 0.030, 0, -0.012)))
-        goal -= out * 0.006
+        goal = edge.lerp(goal - out * 0.006, math.sqrt(max(0.0, 1 - late * late)) * 0.98 + 0.02)
         middle = edge.lerp(goal, 0.5) - Vector((0, 0, 0.004))
         line = [edge, middle, goal]
         rings.append([(p.x, p.y, p.z + 0.0015) for p in line] + [(p.x, p.y, p.z - 0.0015) for p in line[::-1]])

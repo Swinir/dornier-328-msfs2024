@@ -462,6 +462,12 @@ class LightsTest(unittest.TestCase):
         for kind, number in asked:
             self.assertGreaterEqual(kinds.count("CIRCUIT_LIGHT_" + kind), int(number or 1), kind)
 
+    def test_the_emergency_lights_do_not_hang_on_the_cabin_s_circuit(self):
+        for node in ("CABIN_EMERGENCY_LAMPS", "BODY_EMERGENCY_LAMPS"):
+            self.assertEqual(behaviours.lamp_code(self.table, self.cockpit, node),
+                             "(L:DO328_EMERGENCY_LIGHTS_LIT)")
+        self.assertIn("LIGHT CABIN", behaviours.lamp_code(self.table, self.cockpit, "CABIN_LAMPS"))
+
 
 class BehavioursTest(unittest.TestCase):
     def test_every_row_can_be_written(self):
@@ -658,13 +664,24 @@ class ControlsTest(unittest.TestCase):
         text = " ".join(controls.start(CONTROLS["controls"], {"DIM": row}))
         self.assertIn("50 (&gt;L:DO328_DIM) 1 (&gt;K:LAMP)", text)
 
+    def test_a_spring_loaded_switch_goes_back(self):
+        """The cabin pressure panel's ELV SET; the sim's template lets it go."""
+        table = controls.load()
+        self.assertEqual(table["sim"]["PRESS_ELV_SET"]["springs"], "HOLD")
+        text = "\n".join(controls.code(table, ["CTL_PRESS_ELV_SET"])[0])
+        for place, count in (("POS", 1), ("POS_2", 1), ("HOLD", 0)):
+            line = "<POS_%s_MOMENTARY_RELEASE_TARGET>HOLD</" % place
+            self.assertEqual(text.count(line), count, place)
+        self.assertNotIn("MOMENTARY", self.text, "the others stay where they are put")
+
     def test_faults_in_the_list(self):
         broken = json.loads(json.dumps(CONTROLS))
         broken["controls"][0]["kind"] = "wheel"
         broken["controls"][1]["clip"] = "CTL_DIM"
         broken["sim"]["NOBODY"] = {}
+        broken["sim"]["MODE"] = {"toggle": [], "springs": "AWAY"}
         found = "\n".join(controls.problems(broken))
-        for words in ("wheel is not one of", "CTL_DIM: is there twice", "CTL_NOBODY is no control"):
+        for words in ("springs back to AWAY", "wheel is not one of", "CTL_DIM: is there twice", "CTL_NOBODY is no control"):
             self.assertIn(words, found)
 
 

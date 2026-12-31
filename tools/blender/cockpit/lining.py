@@ -21,7 +21,7 @@ def flat(place):
 
 def outline(name, side, grow=0.0):
     """A pane's edge on the sheet, moved outwards on the skin by `grow`, counter-clockwise in the flat."""
-    line = openings.pane(name, side, steps=12)
+    line = openings.pane(name, side, steps=12, longest=0.026)
     points = [surface.place(*spot) for spot in line]
     moved = []
     for i, here in enumerate(points):
@@ -90,7 +90,7 @@ def border():
 
 def lip_rows():
     """Lines along the belt's lip, close together where it turns."""
-    backs = np.arange(1.62, 3.10, 0.030)
+    backs = np.arange(1.62, 3.10, 0.014)
     rows = []
     for off in (-0.012, 0.0, 0.003, 0.006, 0.0085, 0.0100, 0.0108, 0.0114, 0.0118, 0.0121, 0.0135, 0.020, 0.036, 0.060):
         for side in (-1, 1):
@@ -106,6 +106,17 @@ def cover_rows():
             spots = [spot for spot in openings.fine(outline("FRONT", side, grow), 0.03)
                      if spot[0] < 2.4 and wall.recess(*spot) < wall.COVER]
             rows.append([flat(spot) for spot in sorted(spots)])
+    return rows
+
+
+def pane_rows():
+    """Lines round every pane where the belt rolls over into the reveal: without them its rounded edge, seen from the
+    side, has the straight steps of the big triangles beyond."""
+    rows = []
+    for name, side in PANES:
+        for grow in (0.0265, 0.034, 0.044):
+            ring = outline(name, side, grow)
+            rows.append([flat(spot) for spot in ring + ring[:1]])
     return rows
 
 
@@ -136,7 +147,7 @@ def fine_ring(ring, parts=4):
 def build(into):
     """The lining as one object, and the reveals round the panes with their seals."""
     holes = [[flat(spot) for spot in outline(name, side, 0.020)] for name, side in PANES]
-    spots, faces = fill(border(), holes, outside(lip_rows() + cover_rows(), holes), STEP)
+    spots, faces = fill(border(), holes, outside(lip_rows() + cover_rows(), holes) + outside(pane_rows(), holes, 0.005), STEP)
     points = [wall.point(back, around / wall.ROUND_METRES) for back, around in spots]
     middle = Vector((0, -2.6, -0.1))
     faces = [tuple(face) for face in faces]
@@ -145,7 +156,7 @@ def build(into):
         faces = [face[::-1] for face in faces]
     skin = Solid().add(points, faces, LINING)
     made = skin.thing("COCKPIT_LINING", into, sharp=50)
-    smooth.lining(made, spots)
+    smooth.lining(made, spots, holes)
     smooth.unfold(made)
     for name, side in PANES:
         reveal(name, side, into)

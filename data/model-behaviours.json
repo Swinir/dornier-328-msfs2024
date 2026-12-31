@@ -51,6 +51,7 @@
     {"node": "TAIL_LAMP", "code": "(A:LIGHT NAV ON, bool)", "about": "the white light at the tail"},
     {"node": "NOSE_LAMP", "code": "(A:LIGHT TAXI ON, bool) (A:GEAR CENTER POSITION, percent) 99 > *", "about": "the two lamps on the nose leg: off while the gear is up, AOM volume 2, PDF page 751"},
     {"node": "LOGO", "code": "(A:LIGHT LOGO ON, bool)"},
+    {"node": "EMERGENCY_LAMPS", "code": "(L:DO328_EMERGENCY_LIGHTS_LIT)", "about": "exit signs, floor, ceiling and outside: systems/core/src/cabin_lights.rs. They only shine; the simulator's lights need its own circuits, and these burn when those are dead", "check": "switch EMG LIGHTS at ON: exit signs and floor lights shine, also with both batteries off"},
     {"node": "CABIN", "code": "(A:LIGHT CABIN ON:1, bool)", "about": "the cabin's ceiling and the baggage hold; the second cabin circuit is the cockpit's ceiling lamp"},
     {"node": "STAIRS", "code": "(A:LIGHT CABIN ON:1, bool) (A:INTERACTIVE POINT OPEN EX1:'Entrance'_n, percent) 1 > *", "about": "the lamps in the steps: on while the door is open, as the attendant's switch does at AUTO, AOM volume 2, PDF page 736; that they hang on the cabin's circuit is an estimate"}
   ],
@@ -181,7 +182,7 @@
       {"nodes": "PANELS_(LETTERS_INSTRUMENTS_INNER$|MFD2_KEY_)", "knob": "INSTRUMENTS_INNER"},
       {"nodes": "PANELS_(LETTERS_INSTRUMENTS_CENTER$|EICAS_KEY_|CLEARANCE_|CRS_|HDG_|DH_MDA_|BARO_|FMT_|BRG_|V_L_|MLS_|FMS_|AP_|YD_|CPL)", "knob": "INSTRUMENTS_CENTER"},
       {"nodes": "PANELS_LETTERS_STBY$", "knob": "STBY", "power": "STBY_LETTERS"},
-      {"nodes": "PANELS_(STATIC$|BREAKER_|LEVER_|PUMP_)|COCKPIT_", "knob": "", "about": "printed only, it never shines"}
+      {"nodes": "PANELS_(STATIC$|BREAKER_|LEVER_|PUMP_)|COCKPIT_|SEATS_", "knob": "", "about": "printed only, it never shines"}
     ]
   },
   "dirt": {
