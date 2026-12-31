@@ -1,6 +1,6 @@
 /** What the keys of the other screens' TEST menu do to this one while they are held: AOM volume 2, PDF pages 493 to
- * 496, and volume 1, PDF page 134. The traffic warning's test has no picture yet, as there is no traffic warning; the
- * ground proximity warning tests itself, see systems/core/src/ground_proximity/voice.rs. */
+ * 496, and volume 1, PDF page 134. The traffic warning and the ground proximity warning test themselves, see traffic.rs
+ * and ground_proximity/voice.rs in systems/core/src. */
 import type { Now } from "./sources.ts";
 
 /** The number of a key on the TEST menu, in `L:DO328_TEST_MFD1` and `L:DO328_TEST_MFD2`. */

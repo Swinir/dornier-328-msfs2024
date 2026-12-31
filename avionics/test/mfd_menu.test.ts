@@ -68,7 +68,7 @@ test("the DISPLAY menu asks the simulator only at a press", () => {
   assert.deepEqual(step({ key2: 1 }).send, [["L:DO328_FD_CROSS", "number", 1]]);
   assert.deepEqual(step({ key2: 1 }).send, []);
   press(4);
-  assert.equal(step().nav?.traffic, "");
+  assert.equal(step().nav?.traffic, undefined);
 });
 
 test("the cursor scrolls along the plan and turns with the knob", () => {

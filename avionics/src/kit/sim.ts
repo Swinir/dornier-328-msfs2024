@@ -10,6 +10,7 @@ import { planned } from "./planned.ts";
 import { failed } from "./limiter.ts";
 import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
+import { Feeler } from "./traffic.ts";
 
 declare class BaseInstrument extends HTMLElement {
   get templateID(): string;
@@ -35,7 +36,7 @@ function listener(name: string): () => Promise<Listener> {
   }).catch(wrong => { made = undefined; throw wrong; });
 }
 export const ROUTES = listener("JS_LISTENER_PLANNEDROUTE");
-const [PLANS, PLACES] = ["FLIGHTPLAN", "FACILITY"].map(one => listener("JS_LISTENER_" + one));
+const [PLANS, PLACES, TRAFFIC] = ["FLIGHTPLAN", "FACILITY", "AIR_TRAFFIC"].map(one => listener("JS_LISTENER_" + one));
 /** Where the flight plan comes from: the route of the 2024 simulator, or else the call before it (route.ts). The flight
  * management unit looks after the first one itself (small/fms_tablet.ts), with a listener of its own for the places. */
 const routeOf = (unit: boolean): Route => new Route([
@@ -45,9 +46,12 @@ const routeOf = (unit: boolean): Route => new Route([
 ]);
 
 type Any = Display<any, any, any>;
-/** Supplies and failures change seldom and are many: they are read once in so many seconds, estimate. */
+/** Supplies, failures and the places of the traffic change seldom and are many: they are read once in so many seconds,
+ * estimate. */
 const SELDOM = 0.5;
-const seldom = ([name, unit]: Source): boolean => unit === "supply" || name.startsWith("L:DO328_FAIL_");
+const seldom = ([name, unit]: Source): boolean => unit === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
+/** One page tells our systems of the traffic, also while its screen is dark. */
+const feels = (name: string, index: number): boolean => name === "mfd" && index === 1;
 /** More seconds than this between two pictures were a pause or a load, and do not count. */
 const LONGEST = 1;
 
@@ -109,6 +113,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private told = "";
     private kept: Record<string, unknown> = {};             // what is read seldom, and when it was
     private keptAt = 0;
+    private readonly feeler = new Feeler(TRAFFIC);
 
     get templateID(): string {
       return "DO328_" + name.toUpperCase();
@@ -117,6 +122,9 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     Update(): void {
       super.Update();
       const canvas = this.querySelector("canvas"), now = Date.now() / 1000;
+      if (feels(name, Number(this.urlConfig?.index) || 1)) {
+        void this.feeler.update(now, (...one) => figure(...one), (...one) => void SimVar.SetSimVarValue(...one));
+      }
       if (!canvas) return;
       const own = this.own ??= all[name](Number(this.urlConfig?.index) || 1), gone = now - this.last;
       if (gone >= 0 && gone < 1 / own.rate) return;

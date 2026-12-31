@@ -80,7 +80,7 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
     nav: /NAV ?(\d)/, dme: /DME ?(\d)/, adf: /ADF ?(\d)/, atc: /ATC ?(\d)/, com: /COM (\d)/, tone: /TONE? GEN(\d)/,
     rmu: /RMU(\d)/, vane: /AOA\/STALL WARN ([LR])H/ };
   const things: Record<string, RegExp> = { glass1: /PFD 1/, glass2: /MFD 1/, glass3: /EICAS/, glass4: /MFD 2/,
-    glass5: /PFD 2/, managerFed: /FMS CDU/, recorderFed: /FDR/, trafficFed: /TCAS/ };
+    glass5: /PFD 2/, managerFed: /FMS CDU/, recorderFed: /FDR/ };
   const health = Object.entries(AVIONICS).filter(one => (one[1] as any)[1] === "supply");
   assert.equal(health.length, Object.keys(units).length * 2 + Object.keys(things).length);
   for (const [key, [feeds]] of health as [string, readonly [string]][]) {

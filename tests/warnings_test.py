@@ -48,6 +48,16 @@ class Warnings(unittest.TestCase):
         band = re.search(r"PITCH = (.*)", read(ROOT / "avionics/src/eicas/flight.ts"))[1]
         self.assertRegex(band, r"4\.5.*10\.5")
 
+    def test_the_traffic_warning_and_the_screens_have_the_same_numbers(self):
+        link, kit = read(LINK.parent / "traffic.rs"), read(ROOT / "avionics/src/kit/traffic.ts")
+        key = re.search(r'test\("TCAS", (\d+), ground\)', read(ROOT / "avionics/src/mfd/menu.ts"))[1]
+        self.assertEqual(number(link, "KEY"), float(key))
+        core = read(CORE.parent / "traffic.rs")
+        self.assertEqual(re.search(r"MOST: usize = (\d+)", core)[1], re.search(r"MOST = (\d+)", kit)[1])
+        states = re.search(r"pub enum State \{(.*?)\n\}", core, re.S)[1]
+        self.assertEqual(re.findall(r"^    (\w+),", states, re.M), ["Off", "TrafficOnly", "Full", "Test", "Fail"])
+        self.assertIn("TESTS = 3, FAILS = 4", kit)
+
     def test_the_ground_proximity_warning_and_the_screens_have_the_same_numbers(self):
         link = read(LINK / "ground.rs")
         key = re.search(r'test\("GPWS", (\d+), ground\)', read(ROOT / "avionics/src/mfd/menu.ts"))[1]

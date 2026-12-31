@@ -5,6 +5,7 @@ import { type Fix, nearest } from "../kit/route.ts";
 import { type Choices, RANGES } from "./choices.ts";
 import { beyond, type Chart, course, project, type Spot } from "../kit/geo.ts";
 import { ARC, FOOT, LINE, PLAN, PROFILE, ROSE, WALLS } from "./layout.ts";
+import { type Other, others } from "./others.ts";
 import { on, type Now } from "./sources.ts";
 
 /** PDF page 490. */
@@ -24,6 +25,7 @@ export interface MapPicture {
   readonly cursorText: string;
   readonly labels: string;                                  // at both ends of the range ring
   readonly traffic: number;                                 // the ring of dots, 0 when not shown
+  readonly others: readonly Other[];
   readonly level: number;                                   // where the chosen altitude is reached, 0 when not shown
 }
 
@@ -76,12 +78,13 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
   }
   const spot = cursor && beyond(here, cursor.bearing - now.heading + now.trueHeading, cursor.distance);
   const level = levelOff(now) * drawn.scale;
+  const traffic = arc && chosen.tcas && range <= NEAR;
   return {
     points, line: places, gaps: fixes.map((fix, i) => fix.gap ? i : 0).filter(Boolean),
     cursor: spot && project(drawn, spot), aircraft: { x, y, turn: plan ? now.trueHeading : 0 },
     cursorText: cursor ? `${Math.round((cursor.bearing % 360 + 360) % 360)}\u00b0/${cursor.distance.toFixed(1)}NM` : "",
     labels: String(arc ? range / 2 : range), level: arc && level < ARC.full ? level : 0,
-    traffic: arc && chosen.tcas && range <= NEAR ? RING * drawn.scale : 0,
+    traffic: traffic ? RING * drawn.scale : 0, others: traffic && !on(now.failHeading) ? others(now, drawn) : [],
   };
 }
 

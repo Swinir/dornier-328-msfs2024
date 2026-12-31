@@ -5,6 +5,7 @@ import { type Pen, polar, type Places } from "../kit/pen.ts";
 import { ARC, PLAN } from "./layout.ts";
 import type { MapPicture } from "./map.ts";
 import type { NavPicture } from "./nav.ts";
+import { drawOthers } from "./others.ts";
 
 const NAMES: Readonly<Record<number, string>> = { 0: "N", 90: "E", 180: "S", 270: "W" };
 /** The words of the card, each 30 degrees: N 3 6 E. */
@@ -76,6 +77,7 @@ export function drawArc(pen: Pen, { map, up, bug, drift }: NavPicture): void {
     plan(pen, map);
     if (map.level) pen.arc(x, y, map.level, -14, 14, { colour: "green", dash: [9, 7] });
     cursor(pen, map);
+    drawOthers(pen, map.others);
   });
   if (bug) {
     pen.at(x, y, bug.angle, () => {

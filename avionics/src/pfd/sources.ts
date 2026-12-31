@@ -100,6 +100,9 @@ export function sources(side: number) {
     test1: ["L:DO328_TEST_MFD1", "number"], test2: ["L:DO328_TEST_MFD2", "number"],        // see self_test.ts
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
     groundWarning: ["L:DO328_GPWS_WARNING", "number"], belowGlide: ["L:DO328_GPWS_BELOW_GLIDE", "number"],
+    trafficState: ["L:DO328_TCAS_STATE", "number"], redLow: ["L:DO328_TCAS_RED_LOW", "number"],
+    redHigh: ["L:DO328_TCAS_RED_HIGH", "number"], greenLow: ["L:DO328_TCAS_GREEN_LOW", "number"],
+    greenHigh: ["L:DO328_TCAS_GREEN_HIGH", "number"],
   } as const;
 }
 export type Now = Values<ReturnType<typeof sources>>;

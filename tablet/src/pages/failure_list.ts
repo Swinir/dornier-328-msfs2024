@@ -79,7 +79,7 @@ export const GROUPS: readonly Group[] = [
     { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
     one("Yaw damper servo dead", "YD_SERVO"),
     { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] },
-    one("Ground proximity dead", "GPWS")] },
+    one("Ground proximity dead", "GPWS"), one("Traffic warning dead", "TCAS")] },
   { id: "avionics", name: "Avionics", rows: [
     numbers("Air data computer dead", "ADC"), numbers("Air data wrong", "ADC_WRONG"),
     numbers("Attitude unit dead", "AHRS"), numbers("Attitude and heading wrong", "AHRS_WRONG"),

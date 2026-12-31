@@ -52,7 +52,7 @@ function sides(pen: Pen, shown: NavPicture): void {
     });
     pen.text(wind.text, LEFT + 42, y, { ...left, colour: "magenta", size: 19 });
   }
-  if (traffic) pen.text(`TCAS\n${traffic}`, RIGHT, 420, { ...right, size: 17, colour: "cyan" });
+  if (traffic) pen.text(`TCAS\n${traffic.text}`, RIGHT, 420, { ...right, size: 17, colour: traffic.colour });
   say(pen, distance, RIGHT, 518, right);
   say(pen, ident, RIGHT, 545, right);
   say(pen, { text: label, colour: colour === "amber" ? time.colour : colour }, 592, 573, left);

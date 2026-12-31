@@ -27,12 +27,12 @@ What is in it:
 
 - **Outside:** the whole airframe with its gear, doors, stairs, flaps, propellers and lights; a white livery in 8K.
 - **Cockpit:** every switch, button and circuit breaker of the panels, lit for the night.
-- **Screens:** both flight displays, both multi-function displays with eleven system pages, the engine page with its
+- **Screens:** both flight displays, both multi-function displays with twelve system pages, the engine page with its
   messages, the radio units, clocks and standby instruments.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
-  control, the APU and crew warnings, worked out part by part in Rust. Parts can fail.
+  control, the APU, crew, ground proximity and traffic warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
-  (by hand or from your SimBrief plan), more than 100 failures to choose (now, at a moment of the flight or by
+  (by hand or from your SimBrief plan), more than 180 failures to choose (now, at a moment of the flight or by
   chance), and how dirty the aircraft looks.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
 
@@ -43,7 +43,8 @@ What does not work yet:
   and there are no holds, no vertical path and no performance. Fly by headings, VORs and the ILS.
 - **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
-- **Weather radar and traffic** on the displays.
+- **Weather radar** on the displays. The traffic warning (TCAS) and the ground proximity warning draw and decide, but
+  their voices are not recorded yet, and neither was tried in the sim.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - The performance follows the published figures, but not all of it was measured in the sim.
 

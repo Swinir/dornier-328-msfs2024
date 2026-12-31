@@ -267,6 +267,8 @@ faults! {
     MaskSwitch = "MASK_SWITCH",
     /// The computer of the ground proximity warning.
     GroundProximity = "GPWS",
+    /// The computer of the traffic warning.
+    TrafficWarning = "TCAS",
     /// The flight guidance computer.
     Guidance = "FGC",
     /// The autopilot's servo at the ailerons.

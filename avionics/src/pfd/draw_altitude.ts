@@ -78,6 +78,9 @@ const PIVOT = { x: 766, y: ZERO };
 export function drawVertical(pen: Pen, scale: VerticalScale): void {
   pen.line([[right, ZERO - REACH], [left, ZERO - REACH], [left, ZERO + REACH], [right, ZERO + REACH]], { width: 2.5 });
   if (!scale.fail) {
+    for (const { low, high, colour } of scale.bands) {
+      pen.box(left + 1, ZERO - high, 11, high - low, { fill: colour, bare: true });
+    }
     for (const way of [-1, 1]) {                            // the outer marks lean towards the needle's pivot
       for (const feet of [500, 1000, 2000, 3000]) {
         const y = ZERO - way * rung(feet), lean = way * rung(feet) * 0.1;
@@ -96,7 +99,8 @@ export function drawVertical(pen: Pen, scale: VerticalScale): void {
   pen.box(643, ZERO - 14, right - 643, 28, { fill: "black", width: 2.5 });
   if (scale.fail) crossed(pen, left, ZERO - REACH, right - left, 2 * REACH);
   else pen.text(scale.text, right - 5, ZERO, { size: 17, align: "right", narrow: 0.92 });
-  pen.text("TCAS OFF", 658, ZERO + REACH + 20, { size: 14 });             // photos; there is no traffic warning yet
+  const { text, colour } = scale.traffic;
+  if (text) pen.text(text === "TA ONLY" ? text : "TCAS " + text, 658, ZERO + REACH + 20, { size: 14, colour });
   if (!scale.target) return;
   pen.text(scale.target.text, 658, ZERO - REACH - 17, { colour: scale.target.colour, size: 17 });
 }

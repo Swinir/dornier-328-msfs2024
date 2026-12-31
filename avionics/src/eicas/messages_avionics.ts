@@ -6,6 +6,7 @@ import type { Source } from "../kit/display.ts";
 import { attitude, generator, NORMAL, REVERSION, type Two, type Unit, units, warner, working, works }
   from "../kit/health.ts";
 import { failed } from "../kit/limiter.ts";
+import { FAILS } from "../kit/traffic.ts";
 import { on, type Message } from "./message.ts";
 import { altimetersApart } from "../kit/apart.ts";
 
@@ -19,13 +20,13 @@ export const AVIONICS = {
   glass1: feed("ESS:A11 DISPLAY:A11"), glass2: feed("ESS:A12 DISPLAY:A12"), glass3: feed("ESS:A13 DISPLAY:A13"),
   glass4: feed("BUS_2:A28 DISPLAY:A28"), glass5: feed("BUS_2:A27 DISPLAY:A27"),
   managerFed: feed("BUS_1:B04"), recorderFed: feed("INV_BUS_2:REAR_T5"),
-  trafficFed: feed("INV_BUS_1:REAR_S7"),
+  trafficState: own("TCAS_STATE"),
   staticTest1: own("TEST_MADC_1"), staticTest2: own("TEST_MADC_2"),                     // 0 SSEC DISABLE, 1 NORM
 } as const satisfies Readonly<Record<string, Source>>;
 /** Made-up values: all of it works. */
 export const WHOLE: Readonly<Record<keyof typeof AVIONICS, number>> = {
   ...working(...NEEDED), ...NORMAL, trimApart: 0, glass1: 1, glass2: 1, glass3: 1, glass4: 1, glass5: 1, managerFed: 1,
-  recorderFed: 1, trafficFed: 1, staticTest1: 1, staticTest2: 1,
+  recorderFed: 1, trafficState: 2, staticTest1: 1, staticTest2: 1,
 };
 
 type When = Message["when"];
@@ -56,7 +57,7 @@ export const AVIONICS_CAUTIONS: readonly Message[] = [
   { words: "REV CTRL FAIL", held: "23", page: 656, when: plane => failed(plane.reversionFail) },
   { words: "RMU # FAIL", each: "12", held: "23", page: 190, when: without("rmu") },
   { words: "FDR FAIL", held: "23", page: 656, when: plane => !on(plane.recorderFed) },
-  { words: "TCAS FAIL", held: "23", page: 656, when: plane => !on(plane.trafficFed) },
+  { words: "TCAS FAIL", held: "23", page: 656, when: plane => Math.round(plane.trafficState) === FAILS },
   { words: "# AOA FAIL", each: "LR", held: "23", page: 656, when: without("vane") },
   // the switches count on the ground only: page 821
   { words: "SSEC # DISABLED", each: "12", held: "23", page: 656,

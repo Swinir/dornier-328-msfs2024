@@ -6,6 +6,7 @@ import { Setting, wheels } from "./flash.ts";
 import { ALTITUDE, TAPE } from "./layout.ts";
 import type { Panel } from "./panel.ts";
 import type { Now } from "./sources.ts";
+import { stateOf } from "../kit/traffic.ts";
 
 /** The alert: boxed from this far before the chosen altitude, and a departure from it beyond the second figure.
  * Estimates: the manual gives no figures, these are the usual ones. */
@@ -80,8 +81,13 @@ export function climb(feet: number): string {
 /** The scale, and the target while the vertical speed mode flies: amber when the speed protection does not reach it. */
 export function vertical(now: Now, target: boolean, limiting = false) {
   const wanted = now.selVertical;
+  const band = (low: number, high: number, colour: Colour) => high > low
+    ? [{ low: rung(low), high: rung(high), colour }] : [];
   return {
     fail: now.failVertical > 0.5, up: rung(now.vertical), text: climb(now.vertical),
+    // what the traffic warning wants: AOM volume 2, PDF pages 537 and 885
+    bands: [...band(now.redLow, now.redHigh, "red"), ...band(now.greenLow, now.greenHigh, "green")],
+    traffic: stateOf(now.trafficState),
     target: !target ? undefined : {
       text: `VS${wanted < 0 ? "\u2193" : "\u2191"}${Math.min(9900, Math.abs(Math.round(wanted)))}`,
       up: rung(wanted), beyond: Math.abs(wanted) > 3500, colour: (limiting ? "amber" : "cyan") as Colour,
