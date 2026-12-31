@@ -2,6 +2,7 @@
  * Colours: PDF page 918. */
 import type { Colour } from "../kit/colours.ts";
 import { clamp, heading } from "../kit/numbers.ts";
+import type { Brain } from "./fms_brain.ts";
 import type { Flight } from "./fms_flight.ts";
 import { Page } from "./fms_page.ts";
 import { activeOf, clockOf, milesOf, type Place, placesOf, spanOf } from "./fms_plan.ts";
@@ -12,19 +13,20 @@ export const kilos = (value: number): string => String(Math.round(clamp(value, 0
 export type Tuned = readonly [number?, number?];
 
 /** The first page: the next place and the last one, what tunes the position, the radios. */
-function progress1(now: Now, tuned: Tuned): Page {
-  const page = new Page("PROGRESS", 1, 3), places = placesOf(now), burn = now.flow1 + now.flow2;
+function progress1(now: Now, { perf }: Brain, tuned: Tuned): Page {
+  const page = new Page("PROGRESS", 1, 3), places = placesOf(now), ahead = perf.ahead(now, places);
   page.put(2, 1, "TO", { small: true }).put(2, 7, "DIST", { small: true }).put(2, 13, "ETE", { small: true })
     .right(2, "FUEL", { small: true }).put(4, 1, "DEST", { small: true });
-  const line = (row: number, place: Place | undefined, colour: Colour) => {
+  const line = (row: number, n: number, colour: Colour) => {
+    const place = places[n] as Place | undefined, then = ahead[n];
     page.put(row, 0, place?.ident ?? "-----", { colour });
-    page.put(row, 7, milesOf(place?.far), { colour: "green" }).put(row, 13, spanOf(place?.wait), { colour: "green" });
-    const left = place?.wait === undefined ? undefined : now.fuel - burn * place.wait / 3600;
+    page.put(row, 7, milesOf(place?.far), { colour: "green" }).put(row, 13, spanOf(then?.seconds), { colour: "green" });
+    const left = then && perf.weights(now).fuel - then.fuel;
     const short = left !== undefined && left < 0;
     page.right(row, left === undefined ? "----" : kilos(left), { colour: short ? "amber" : "green" });
   };
-  line(3, places[1], "magenta");
-  line(5, places.length > 2 ? places[places.length - 1] : places[1], "green");
+  line(3, 1, "magenta");
+  line(5, Math.max(1, places.length - 1), "green");
   page.put(6, 1, "GPS", { small: true, colour: "green" }).right(6, "1 LRN USED", { small: true, colour: "green" });
   // the letter says who tunes: M by hand here, R on a radio management unit (issue #41); by itself it tunes none
   const radio = (there: number, ident: string, mhz: number, mine?: number) => {
@@ -40,19 +42,17 @@ function progress1(now: Now, tuned: Tuned): Page {
 }
 
 /** The second page: what is selected, the ends of the climb and of the descent, fuel and weight. */
-function progress2(now: Now): Page {
-  const page = new Page("PROGRESS", 2, 3), places = placesOf(now), far = places[places.length - 1]?.far;
-  const { altitude, climb, speed, wanted, wantedSpeed, landing } = now;
+function progress2(now: Now, { perf, plan }: Brain): Page {
+  const page = new Page("PROGRESS", 2, 3), { altitude, climb, speed, wanted, wantedSpeed } = now;
   const both = (miles: number | undefined) => miles === undefined || !(miles >= 0) || speed < 40 ? "---NM/--+--"
     : `${milesOf(miles)}NM/${spanOf(miles / speed * 3600)}`;
   const top = climb > 200 && wanted > altitude + 100 ? (wanted - altitude) / climb / 60 * speed : undefined;
-  // Three degrees down to the landing elevation of the pressure panel, 318 ft a mile: our own reckoning, an estimate.
-  const highest = climb > 200 ? Math.max(altitude, wanted) : altitude;
-  const start = far === undefined ? undefined : far - (highest - landing) / 318;
+  // down to the landing elevation of the pressure panel at the angle of PERF INIT
+  const start = perf.descent(now, placesOf(now), leg => ["arrival", "approach"].includes(plan.legs[leg]?.part));
   const order = (value: number, most: number) => value > 0 && value < most ? String(Math.round(value)) : "---";
   page.label(2, "SPD/ALT CMD", "VS AT TOD");
   page.put(3, 0, `${order(wantedSpeed, 1000)}/${order(wanted, 60000)}`, { colour: "blue" });
-  const sink = start === undefined || speed < 40 ? "----" : `${Math.round(speed * 5.3 / 100) * 100}\u2193`;
+  const sink = start === undefined || speed < 40 ? "----" : `${Math.round(speed / 60 * perf.slope / 100) * 100}\u2193`;
   page.right(3, sink, { colour: "blue" });
   page.label(4, "TOC", "FUEL QTY").put(5, 0, both(top), { colour: "green" });
   page.right(5, kilos(now.fuel), { colour: "green" });
@@ -88,8 +88,8 @@ export function placeOf(now: Now): string {
   return `${write(now.lat, 2, "NS")} ${write(now.lon, 3, "EW")}`;
 }
 
-export const progressPage = (now: Now, sheet: number, tuned: Tuned = []): Page =>
-  [progress1, progress2, progress3][clamp(sheet, 1, 3) - 1](now, tuned);
+export const progressPage = (now: Now, sheet: number, brain: Brain, tuned: Tuned = []): Page =>
+  sheet <= 1 ? progress1(now, brain, tuned) : sheet === 2 ? progress2(now, brain) : progress3(now);
 
 /** What the flight took. The averages are over the time in the air. */
 export function summaryPage(flight: Flight): Page {

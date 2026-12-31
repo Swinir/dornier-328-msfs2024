@@ -711,6 +711,7 @@ When neither the unit nor the sim's GPS flies the route, the maps take the leg n
 | `avionics/src/small/fms_procs.ts` | The runways and procedures of an airport and their legs. |
 | `avionics/src/small/fms_tablet.ts`, `avionics/src/small/fms_load.ts` | The route of the sim's tablet: asking for it, and turning it into a plan and back. |
 | `avionics/src/small/fms_steer.ts`, `avionics/src/small/fms_send.ts`, `avionics/src/small/fms_plan.ts` | Where the aircraft is on the plan, what goes to the other screens, and the figures of the pages. |
+| `avionics/src/small/fms_perf.ts`, `avionics/src/small/fms_perf_pages.ts`, `avionics/src/kit/airspeed.ts` | Speeds, times, fuel and the top of the descent, the pages `PERF INIT` and `PERF DATA`, and the sums between indicated, true and Mach speed. |
 | `avionics/src/small/fms_msfs.ts`, `avionics/src/small/fms_paper.ts` | The two worlds behind the brain: Microsoft's framework in the sim, a few made-up places for tests and pictures. |
 
 `avionics/src/small/fms_msfs.ts` alone uses **Microsoft's avionics framework**, the npm package `@microsoft/msfs-sdk` in the exact version
@@ -738,6 +739,14 @@ changes the active leg in the air waits for a yes.
 **In the third case the sim's autopilot does not follow the unit.** In `NAV` on the FMS it goes on along the sim's own
 route, or nowhere, while maps and needles show the unit's plan. That stays so until our guidance flies the plan (issue
 16).
+
+**Performance** works by the pilot's speeds and fuel flow, the second of the real unit's three ways. After `PERF INIT`,
+where only the cruise altitude has to be typed, times and fuel come from the table of trips in volume 1 of the
+operating manual (`avionics/test/fms_perf.test.ts` flies that table: fuel within 1 percent, time within 3). Before it,
+and in the mode `CURRENT GS/FF`, they come from the speed and the fuel flow of the moment. `SPD CMD` on the first page of
+the plan shows what the unit asks for in each part of the flight, or `SPD INTV` with a speed that was typed over it.
+Nothing flies these speeds yet (issue 16). The approach speeds with flaps, step climbs, the way to the alternate and the
+real unit's learned table are missing.
 
 The other screens read the plan as plain numbers, with names packed into them by `pack` in `kit/flown.ts`:
 

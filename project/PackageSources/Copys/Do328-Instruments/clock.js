@@ -8836,6 +8836,16 @@ LBL`, x, y, left3),
   // src/small/fms_plan.ts
   var TURN3 = Math.PI / 180;
 
+  // src/small/fms_perf.ts
+  var LEVELS = [
+    { feet: 17e3, minutes: [103, 283], light: [2380, 6250], heavy: [2430, 6370] },
+    { feet: 25e3, minutes: [105, 285], light: [2040, 5120], heavy: [2140, 5340] },
+    { feet: 31e3, minutes: [107, 287], light: [1900, 4590], heavy: [2040, 4910] }
+  ];
+  var SHORT = 500;
+  var LONG5 = 1400;
+  var CRUISE2 = (LONG5 - SHORT) / (LEVELS[0].minutes[1] - LEVELS[0].minutes[0]) * 60;
+
   // src/kit/planned.ts
   var AIRWAY = 120;
   var FEET2 = 3.28084;
@@ -9479,6 +9489,8 @@ LBL`, x, y, left3),
     wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
     wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
     landing: ["L:DO328_LAND_ELEV", "number"],
+    flaps: ["FLAPS HANDLE INDEX", "number"],
+    tail: ["ATC ID", "string"],
     sat: ["AMBIENT TEMPERATURE", "celsius"],
     standard: ["STANDARD ATM TEMPERATURE", "celsius"],
     wind: ["AMBIENT WIND DIRECTION", "degrees"],
@@ -9535,6 +9547,8 @@ LBL`, x, y, left3),
       wanted: 14e3,
       wantedSpeed: 230,
       landing: 1400,
+      flaps: 0,
+      tail: "HB-AEE",
       sat: -12,
       standard: -12.7,
       wind: 250,
@@ -9569,6 +9583,7 @@ LBL`, x, y, left3),
     summary: sample3({ NAV: 1, NEXT: 1, LINE_R4: 1 }),
     weights: sample3({ PERF: 1, LINE_L1: 1 }),
     cruise: sample3({ PERF: 1, LINE_R1: 1 }),
+    fuel: sample3({ PERF: 1, NEXT: 1, LINE_L3: 1 }),
     air: sample3({ PROG: 1, NEXT: 1, LINE_L4: 1 }),
     refused: sample3({ NAV: 1, LINE_L1: 1 }),
     last: sample3({ NEXT: 1 })

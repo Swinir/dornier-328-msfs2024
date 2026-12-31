@@ -8,6 +8,7 @@ import type { Orders } from "../kit/display.ts";
 import { type Base, EMPTY, type Keeper, type Leg, type Message, type Plan, Refused } from "./fms_base.ts";
 import { Finder, legOf, limits } from "./fms_entry.ts";
 import { fromFixes, fromRoute, toRoute, useful } from "./fms_load.ts";
+import { Perf } from "./fms_perf.ts";
 import { caught, closed, divert, insert, limit, open, remove, setDestination, setOrigin, shown } from "./fms_route.ts";
 import { Sender } from "./fms_send.ts";
 import type { Now } from "./fms_sources.ts";
@@ -36,6 +37,8 @@ export class Brain {
   /** The pilot has typed something into this plan: the tablet's route does not replace it by itself any more. */
   touched = false;
   plan: Plan = EMPTY;
+  /** Speeds, times and fuel. */
+  readonly perf = new Perf();
   found: Steer | undefined;
   /** The unit follows the legs itself; else the simulator's GPS flies the same plan and says where we are. */
   leads = false;
@@ -212,6 +215,7 @@ export class Brain {
       this.keep({ ...this.plan, active: next.leg });
       this.found = steer(this.plan, now);
     }
+    this.perf.follow(now, this.found?.rest);
     return this.sender.orders(this.found, this.leads, messages);
   }
 

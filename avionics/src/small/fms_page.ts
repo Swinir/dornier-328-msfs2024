@@ -18,7 +18,7 @@ export interface Piece {
 type How = Partial<Pick<Piece, "colour" | "small" | "inverse">>;
 
 export type PageName = "plan" | "direct" | "progress" | "perf" | "index" | "summary" | "air" | "sensors" | "tune"
-  | "ident" | "weights" | "cruise" | "procedure" | "change";
+  | "ident" | "weights" | "cruise" | "fuel" | "procedure" | "change";
 /** What an entry in the plan ends with: the words that the unit says about it, "asks" when it wants a yes first. */
 export type Said = Promise<Message | "asks" | undefined>;
 /** What a line key does: opens a page, copies words to the empty scratch pad, or takes an entry; `take` gives nothing
@@ -29,8 +29,8 @@ export interface Action {
   sheet?: number;
   copy?: string;
   take?: (entry: string) => Orders | undefined;
-  enter?: (entry: string) => Said;
-  erase?: () => Said;
+  enter?: (entry: string) => Said | void;
+  erase?: () => Said | void;
   run?: () => Said | void;
 }
 

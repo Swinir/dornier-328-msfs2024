@@ -9,6 +9,7 @@ import type { Brain } from "./fms_brain.ts";
 import type { Chooser } from "./fms_choose.ts";
 import { type Action, Page } from "./fms_page.ts";
 import { clockOf, letterOf, levelOf, milesOf, type Place, placesOf } from "./fms_plan.ts";
+import { MOST } from "./fms_perf.ts";
 import type { LineKey, Now } from "./fms_sources.ts";
 
 type Line = { readonly place: Place; readonly n: number } | { readonly gap: number } | { readonly open: number }
@@ -33,11 +34,12 @@ function linesOf(places: readonly Place[], { plan, openEnd }: Brain): Line[] {
 }
 
 /** The limits of a place as they are written and typed: 120/7000A. */
-const limitsOf = ({ speed, height, limit }: Place): string =>
-  `${speed ?? "---"}/${levelOf(height)}${height === undefined ? "" : letterOf(limit)}`;
+const limitsOf = ({ speed, height, limit }: Place, transition?: number): string =>
+  `${speed ?? "---"}/${levelOf(height, transition)}${height === undefined ? "" : letterOf(limit)}`;
 /** The course, length, time and limits of one leg, over and on its line; for the review of a procedure too, which has
  * no time yet: null. */
-export function placeLine(page: Page, i: number, place: Place, colour: Colour, time?: number | null): void {
+export function placeLine(page: Page, i: number, place: Place, colour: Colour, time?: number | null,
+  transition?: number): void {
   const row = 3 + i * 2;
   page.put(row, 0, place.ident, { colour });
   if (place.course !== undefined) {
@@ -45,7 +47,7 @@ export function placeLine(page: Page, i: number, place: Place, colour: Colour, t
       page.put(row - 1, 1, heading(place.course) + "\u00b0", { small: true, colour: "green" });
       page.put(row - 1, 8, `${milesOf(place.miles)} NM`, { small: true, colour: "green" });
     }
-    page.right(row, limitsOf(place), { colour: "blue" });
+    page.right(row, limitsOf(place, transition), { colour: "blue" });
   }
   if (time !== null) page.put(row, 9, clockOf(time) + "Z", { small: true, colour: "green" });
 }
@@ -53,9 +55,9 @@ export function placeLine(page: Page, i: number, place: Place, colour: Colour, t
 /** Three lines to a page. `passed` is when we flew over the place behind us. */
 export function planPage(now: Now, brain: Brain, chooser: Chooser, asked: number, direct: boolean,
   passed: number | undefined): Page {
-  const { plan } = brain, flown = placesOf(now), first = plan.legs[0];
+  const { plan, perf } = brain, { transition } = perf.set, flown = placesOf(now), first = plan.legs[0];
   const places = flown.length || !first?.at ? flown : [{ ident: first.ident, leg: 0 }];
-  const lines = linesOf(places, brain), sheets = Math.max(1, Math.ceil(lines.length / 3));
+  const ahead = perf.ahead(now, places), lines = linesOf(places, brain), sheets = Math.max(1, Math.ceil(lines.length / 3));
   const sheet = clamp(asked, 1, sheets);
   const page = new Page(direct ? "ACTIVE FLIGHT PLAN" : "ACTIVE FLT PLAN", sheet, sheets);
   if (!places.length) return emptyPlan(page, brain);
@@ -71,12 +73,12 @@ export function planPage(now: Now, brain: Brain, chooser: Chooser, asked: number
       const colour: Colour = n === 0 ? "yellow" : n === 1 ? "magenta" : "green";
       // the runway stands before the airport, where the time is on other lines: PDF page 923
       placeLine(page, i, start ? { ...place, ident: `${start.name} ${place.ident}` } : place, colour,
-        start ? null : n === 0 ? passed : after(place.wait, now));
+        start ? null : n === 0 ? passed : after(now.ground > 0.5 ? place.wait : ahead[n]?.seconds, now), transition);
       if (n === 0 && leg === 0) page.put(row - 1, 1, "ORIGIN", { small: true });
       page.keys[left] = leg === undefined ? { copy: place.ident } : { ...entries(brain, leg), copy: place.ident,
         ...(leg === 0 && { enter: (entry: string) => brain.origin(entry) }) };
       if (n > 0 && leg !== undefined) {
-        page.keys[right] = { ...(place.speed || place.height ? { copy: limitsOf(place).replace("---/", "") } : {}),
+        page.keys[right] = { ...(place.speed || place.height ? { copy: limitsOf(place, transition).replace("---/", "") } : {}),
           enter: entry => brain.limits(leg, entry), erase: () => brain.limits(leg, undefined) };
       }
     }
@@ -89,9 +91,15 @@ export function planPage(now: Now, brain: Brain, chooser: Chooser, asked: number
     return page.prompt(8, "LINE_L4", "PATTERN", {}).prompt(8, "LINE_R4", "INTERCEPT", {});
   }
   if (sheet === 1) {
-    page.right(2, "SPD CMD", { small: true });
-    const { wantedSpeed } = now;
-    page.right(3, wantedSpeed > 0 && wantedSpeed < 1000 ? String(Math.round(wantedSpeed)) : "---", { colour: "blue" });
+    const asked = perf.asks(now, places), typed = perf.typed !== undefined;
+    page.right(2, typed ? "SPD INTV" : "SPD CMD", { small: true });
+    page.right(3, asked === undefined ? "---" : String(asked), { colour: "blue" });
+    page.keys.LINE_R1 = { copy: asked === undefined ? "---" : String(asked), erase: () => { perf.typed = undefined; },
+      enter: entry => {
+        const speed = /^\d{2,3}$/.test(entry) ? Number(entry) : 0;
+        if (speed < 80 || speed > MOST.cas) return Promise.resolve("INVALID ENTRY" as const);
+        perf.typed = speed;
+      } };
   }
   const way = sheet === sheets && sheets > 1 ? "arrival" : "departure";
   page.prompt(8, "LINE_L4", way.toUpperCase(), chooser.prompt(way));
