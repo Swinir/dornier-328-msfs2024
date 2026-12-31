@@ -20,6 +20,9 @@ All pictures are from the simulator.
 **An early test version, 0.1.0.** The aim is study level, and this is not there yet. The version is meant for a flight
 from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
 
+It was flown that way in the simulator: Oberpfaffenhofen to Friedrichshafen, with the autopilot in `HDG`, `FLCH`, `ALT`,
+`VS` and `APP`, an ILS, a landing by hand and a full stop.
+
 What is in it:
 
 - **Outside:** the whole airframe with its gear, doors, stairs, flaps, propellers and lights; a white livery in 8K.
@@ -40,6 +43,7 @@ What does not work yet:
 - **The APU.** Start from the batteries or from ground power.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **Weather radar and traffic** on the displays.
+- **The flare:** the aircraft slides to the left when the nose comes up. Hold it with bank and rudder.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - The performance follows the published figures, but not all of it was measured in the sim.
 
