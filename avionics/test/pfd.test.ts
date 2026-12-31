@@ -194,8 +194,8 @@ test("steep attitudes clear the small print", () => {
 
 test("the radio height: steps of 5 ft below 200 and of 10 above, and an amber RA without power", () => {
   assert.deepEqual([197, 203, 204, 206, 1512, 2496].map(height), [195, 200, 200, 210, 1510, 2500]);
-  const { ball } = fly("approach", [[{}, 1], [{ radio: 190, radioFed: 0, gsi1: -90 }, 6]]);
-  assert.deepEqual([ball.radio, ball.alert, ball.glide], [{ text: "RA", colour: "amber" }, "", false]);
+  const { ball } = fly("approach", [[{}, 1], [{ radio: 190, radioFed: 0 }, 6]]);
+  assert.deepEqual([ball.radio, ball.alert], [{ text: "RA", colour: "amber" }, ""]);
 });
 
 test("take-off and go-around show the bars although the menu has switched them off", () => {
@@ -205,15 +205,18 @@ test("take-off and go-around show the bars although the menu has switched them o
   assert.equal(bars("approach", { directorOff: 1, takeoff: 1, gsActive: 0 }), true);
 });
 
-test("BELOW GLIDE, and its cancel key", () => {
-  const low: Change = { gsi1: 90, radio: 500 };
-  assert.equal(fly("approach", [[low, 6]]).ball.glide, false);                 // needle down: too high, not too low
-  assert.equal(fly("approach", [[{ ...low, gsi1: -90 }, 6]]).ball.glide, true);
-  assert.equal(fly("approach", [[{ ...low, gsi1: -90, cancelRight: 1 }, 6]]).ball.glide, false);
-  // from 1,000 down to 150 ft at 1.3 dots: AOM volume 2, PDF page 896
-  assert.deepEqual([1010, 990, 160, 140].map(radio => fly("approach", [[{ ...low, radio, gsi1: -90 }, 6]]).ball.glide),
-    [false, true, true, false]);
-  assert.deepEqual([-79, -75].map(gsi1 => fly("approach", [[{ ...low, gsi1 }, 6]]).ball.glide), [true, false]);
+test("the ground proximity warning: a red GPWS in the place of BELOW GLIDE, and both flash at first", () => {
+  const lit = (now: Change, seconds = 6) => {
+    const { ball } = fly("approach", [[now, seconds]]);
+    return [ball.ground, ball.glide];
+  };
+  assert.deepEqual([lit({}), lit({ belowGlide: 1 }), lit({ groundWarning: 1 })],
+    [[false, false], [false, true], [true, false]]);
+  const flashes = Array.from({ length: 80 }, (_, i) => lit({ groundWarning: 1 }, i / 20 + 0.05)[0]);
+  assert.ok(flashes.includes(false) && flashes.includes(true));
+  assert.deepEqual(lit({ groundWarning: 1, belowGlide: 1, pitch: -40 }), [true, false]);      // too steep for the amber
+  const words = shows(SHOWN[0], "approach", { groundWarning: 1, belowGlide: 1 });
+  assert.ok(words.includes("GPWS") && !words.includes("BELOW\nGLIDE"));
 });
 
 test("failed data gives crosses, dashes and red words, not old values", () => {
@@ -239,16 +242,19 @@ test("the TEST menu of the other screens tests this one while its key is held", 
   const screens = fly("ground", [[{ test2: 4 }, 6]]);
   assert.ok(screens.speed.fail && screens.altitude.fail && screens.rose.fail && screens.rose.source === "TEST");
   assert.equal(fly("ground", [[{ test2: 4 }, 2]]).altitude.fail, false);
-  assert.equal(fly("ground", [[{ test1: 5 }, 1]], 2).ball.glide, true);
   assert.equal(fly("ground", [[{ test1: 4 }, 6], [{ test1: 0 }, 0.1]]).altitude.fail, false);
   assert.ok(shows(pfd(1), "ground", { test1: 2 }).includes("ATT\nTEST"));
 });
 
-test("the altitude knob is told the minimum descent altitude when it changes", () => {
+test("the systems are told the minimum descent altitude and the decision height when they change", () => {
   const told = (...steps: [Change, number][]) => fly("cruise", [[{ minimumPush: 0 }, 1], ...steps]).send;
   assert.deepEqual(told(), []);
   assert.deepEqual(told([{ minimumRing: 5 }, 1], [{ minimumPush: 1 }, 0.05]), [["L:DO328_MDA_SET_L", "number", 1500]]);
   assert.deepEqual(told([{ minimumRing: 5 }, 1], [{ minimumPush: 1 }, 1], [{}, 1]), []);
-  assert.deepEqual(fly("cruise", []).send, [["L:DO328_MDA_SET_L", "number", 0]]);             // nothing set at first
-  assert.deepEqual(pfd(2).step(pfd(2).samples.cruise, pfd(2).start(), 0.1).send, [["L:DO328_MDA_SET_R", "number", 0]]);
+  assert.deepEqual(told([{ minimumPush: 1 }, 0.05]), [["L:DO328_DH_SET_L", "number", 200]]);
+  assert.deepEqual(told([{ minimumPush: 1 }, 1], [{ minimumRing: 5 }, 0.05]), [["L:DO328_DH_SET_L", "number", 0]]);
+  assert.deepEqual(fly("cruise", []).send, [["L:DO328_MDA_SET_L", "number", 0],
+    ["L:DO328_DH_SET_L", "number", 0]]);                    // nothing set at first
+  assert.deepEqual(pfd(2).step(pfd(2).samples.cruise, pfd(2).start(), 0.1).send, [["L:DO328_MDA_SET_R", "number", 0],
+    ["L:DO328_DH_SET_R", "number", 0]]);
 });

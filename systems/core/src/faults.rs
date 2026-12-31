@@ -249,6 +249,8 @@ faults! {
     OxygenLeak = "OXYGEN_LEAK",
     /// The altitude switch does not let the passengers' masks fall.
     MaskSwitch = "MASK_SWITCH",
+    /// The computer of the ground proximity warning.
+    GroundProximity = "GPWS",
     /// The flight guidance computer.
     Guidance = "FGC",
     /// The autopilot's servo at the ailerons.

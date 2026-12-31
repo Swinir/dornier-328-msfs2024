@@ -48,6 +48,16 @@ class Warnings(unittest.TestCase):
         band = re.search(r"PITCH = (.*)", read(ROOT / "avionics/src/eicas/flight.ts"))[1]
         self.assertRegex(band, r"4\.5.*10\.5")
 
+    def test_the_ground_proximity_warning_and_the_screens_have_the_same_numbers(self):
+        link = read(LINK / "ground.rs")
+        key = re.search(r'test\("GPWS", (\d+), ground\)', read(ROOT / "avionics/src/mfd/menu.ts"))[1]
+        self.assertEqual(number(link, "KEY"), float(key))
+        told = read(ROOT / "avionics/src/pfd/sources.ts") + read(ROOT / "avionics/src/eicas/sources.ts")
+        lamps = read(ROOT / "data/model-behaviours.json")
+        for name in ("GPWS_WARNING", "GPWS_BELOW_GLIDE", "GPWS_FAIL", "GPWS_FLAPS_OVERRIDE"):
+            self.assertIn('"%s"' % name, link)
+            self.assertIn(name, told + lamps)
+
     def test_each_red_word_is_a_lamp_of_the_panel(self):
         panel = read(ROOT / "tools/blender/panels/main_panel.py")
         table = ast.literal_eval(re.search(r"^WARNINGS = (\(.*?\)\))$", panel, re.M | re.S)[1])

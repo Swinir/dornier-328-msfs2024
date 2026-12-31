@@ -124,7 +124,7 @@ impl Running {
         self.tablet.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
-        self.warnings.steps(vars, due, &self.electrics, &inputs.pulled);
+        self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
         self.trims.step(vars, due, &self.electrics, &inputs.pulled);
         self.steps += f64::from(due);

@@ -10,6 +10,7 @@ pub mod engines;
 pub mod faults;
 pub mod fire;
 pub mod fuel;
+pub mod ground_proximity;
 pub mod guidance;
 pub mod hydraulics;
 pub mod ice;

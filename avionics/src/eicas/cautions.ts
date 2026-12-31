@@ -94,6 +94,8 @@ export const CAUTIONS: readonly Message[] = [
     when: (_plane, one) => one.inverterVolts < ALTERNATING },
   { words: "NON-ESS # FAIL", each: "12", held: "12", page: 241,
     when: (plane, one) => one.extraVolts < DIRECT && (running(one) || !on(plane.ground)) },
+  // its self test shows it too, page 897; when it is held back is an estimate
+  { words: "GPWS FAIL", held: "23", page: 656, when: plane => on(plane.groundFail) },
   ...APU_CAUTIONS,
   ...HYDRAULIC_CAUTIONS,
   ...AIR_CAUTIONS,

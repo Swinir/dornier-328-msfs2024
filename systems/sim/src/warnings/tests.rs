@@ -152,7 +152,8 @@ fn the_gear_horn_flashes_its_lamp_and_the_button_tests_both() {
     let retarded =
         ["GENERAL ENG THROTTLE LEVER POSITION:1", "GENERAL ENG THROTTLE LEVER POSITION:2"].map(|it| (it, 10.5));
     let both = ["LAMP_GEAR_LEVER", "SOUND_GEAR_HORN"];
-    let scene = quiet().give(&retarded).run(0.5);
+    // without the ground proximity warning, whose voice would go first
+    let scene = quiet().set(&[("BREAKER_REAR_S5", 1.0)]).give(&retarded).run(0.5);
     assert_eq!(on(&scene), [""; 0], "a descent from cruise");
     let scene = scene.give(&[("RADIO HEIGHT", 400.0)]).run(0.5);
     assert_eq!(on(&scene), both);

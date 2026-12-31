@@ -1,9 +1,10 @@
 /** What the keys of the other screens' TEST menu do to this one while they are held: AOM volume 2, PDF pages 493 to
- * 496, and volume 1, PDF page 134. The traffic warning's test has no picture yet, as there is no traffic warning. */
+ * 496, and volume 1, PDF page 134. The traffic warning's test has no picture yet, as there is no traffic warning; the
+ * ground proximity warning tests itself, see systems/core/src/ground_proximity/voice.rs. */
 import type { Now } from "./sources.ts";
 
 /** The number of a key on the TEST menu, in `L:DO328_TEST_MFD1` and `L:DO328_TEST_MFD2`. */
-const RADIO = 1, UNITS = 2, SCREENS = 4, GROUND = 5;
+const RADIO = 1, UNITS = 2, SCREENS = 4;
 /** Seconds that the test figures show before the failure flags or the second figures. Estimates. */
 const FIGURES = 4;
 /** Feet a second at which the radio altimeter climbs to its test figure of 100 feet. Estimate. */
@@ -20,11 +21,11 @@ export class SelfTest {
   update(now: Now, seconds: number, side: number) {
     const own = side === 2 ? now.test2 : now.test1, other = side === 2 ? now.test1 : now.test2;
     // the radio altimeter and the units are those of the pilot who asks, the rest shows on both sides
-    const key = own > 0.5 ? own : other === SCREENS || other === GROUND ? other : 0;
+    const key = own > 0.5 ? own : other === SCREENS ? other : 0;
     this.time = key === this.key ? this.time + seconds : 0;
     this.key = key;
     return { now: this.values(now), trend: key !== UNITS ? undefined : this.time < FIGURES ? -TREND : TREND,
-      units: key === UNITS, screens: key === SCREENS, glide: key === GROUND, radio: own === RADIO || other === RADIO };
+      units: key === UNITS, screens: key === SCREENS, radio: own === RADIO || other === RADIO };
   }
 
   private values(now: Now): Now {
