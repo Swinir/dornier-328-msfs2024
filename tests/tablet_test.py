@@ -54,6 +54,11 @@ class Tablet(unittest.TestCase):
                               capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_the_figures_of_the_load_sheet_are_current(self):
+        done = subprocess.run([sys.executable, ROOT / "tools/make_tablet_loading.py", "--check"],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_no_dependency_reaches_the_simulator(self):
         self.assertNotIn("dependencies", json.loads((HOME / "package.json").read_text()))
 

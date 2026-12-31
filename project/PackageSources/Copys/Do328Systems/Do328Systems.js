@@ -291,25 +291,25 @@
   var HIGH = 0.56;
   var LEAST = 70;
   var MOST = 100;
-  var cell = (scheme, sheet) => [sheet.wide / scheme.columns, sheet.high / scheme.rows];
-  function spot(scheme, sheet, [column, row3]) {
-    const [wide, high] = cell(scheme, sheet);
-    return [(column + 0.5) * wide, (row3 + 0.5) * high];
+  var cell = (scheme, sheet2) => [sheet2.wide / scheme.columns, sheet2.high / scheme.rows];
+  function spot(scheme, sheet2, [column, row4]) {
+    const [wide, high] = cell(scheme, sheet2);
+    return [(column + 0.5) * wide, (row4 + 0.5) * high];
   }
-  function box(scheme, sheet, part3) {
+  function box(scheme, sheet2, part3) {
     var _a;
-    const [wide, high] = cell(scheme, sheet), [column, row3] = part3.at;
+    const [wide, high] = cell(scheme, sheet2), [column, row4] = part3.at;
     const [from, to] = (_a = part3.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
     const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
-    return { x: (from + 0.5) * wide, y: (row3 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
+    return { x: (from + 0.5) * wide, y: (row4 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
   }
-  function edge({ x, y, wide, high }, inside, next) {
-    if (Math.abs(next[0] - inside[0]) < 1) return [inside[0], next[1] > inside[1] ? y + high : y];
-    return [next[0] > inside[0] ? x + wide : x, inside[1]];
+  function edge({ x: x2, y: y2, wide, high }, inside, next) {
+    if (Math.abs(next[0] - inside[0]) < 1) return [inside[0], next[1] > inside[1] ? y2 + high : y2];
+    return [next[0] > inside[0] ? x2 + wide : x2, inside[1]];
   }
-  function way(scheme, sheet, wire2) {
-    const spots = wire2.way.map((place) => spot(scheme, sheet, place));
-    const at = (id) => box(scheme, sheet, scheme.parts.find((part3) => part3.id === id));
+  function way(scheme, sheet2, wire2) {
+    const spots = wire2.way.map((place) => spot(scheme, sheet2, place));
+    const at = (id) => box(scheme, sheet2, scheme.parts.find((part3) => part3.id === id));
     const last = spots.length - 1, first = edge(at(wire2.from), spots[0], spots[1]);
     const end = edge(at(wire2.to), spots[last], spots[last - 1]);
     return [first, ...spots.slice(1, last), end];
@@ -348,11 +348,11 @@
     return into;
   }
   function h(tag, attributes = {}, ...children) {
-    const kept = {};
+    const kept2 = {};
     for (const [name, value2] of Object.entries(attributes)) {
-      if (value2 !== void 0 && value2 !== false) kept[name] = String(value2);
+      if (value2 !== void 0 && value2 !== false) kept2[name] = String(value2);
     }
-    return { tag, attributes: kept, children: flat(children) };
+    return { tag, attributes: kept2, children: flat(children) };
   }
   var SVG = "http://www.w3.org/2000/svg";
   function make(node, inside) {
@@ -404,69 +404,69 @@
   var SEEN = 4;
   var REACH = 32;
   var NAME = 23;
-  var points = (spots) => spots.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  var points = (spots) => spots.map(([x2, y2]) => `${x2.toFixed(1)},${y2.toFixed(1)}`).join(" ");
   var line = (from, to, kind) => h("polyline", { points: points([from, to]), class: kind });
   var size = (pixels) => `width:${pixels}px;height:${pixels}px`;
-  function mark(power, fault, x, y) {
+  function mark(power, fault, x2, y2) {
     if (fault) {
       return h(
         "g",
         { class: "fault" },
-        h("polygon", { points: points([[x, y - 11], [x + 12, y + 10], [x - 12, y + 10]]) }),
-        h("rect", { x: x - 1.5, y: y - 4, width: 3, height: 7, class: "cut" }),
-        h("rect", { x: x - 1.5, y: y + 5, width: 3, height: 3, class: "cut" })
+        h("polygon", { points: points([[x2, y2 - 11], [x2 + 12, y2 + 10], [x2 - 12, y2 + 10]]) }),
+        h("rect", { x: x2 - 1.5, y: y2 - 4, width: 3, height: 7, class: "cut" }),
+        h("rect", { x: x2 - 1.5, y: y2 + 5, width: 3, height: 3, class: "cut" })
       );
     }
-    if (power === "dead") return h("rect", { x: x - 8, y: y - 2, width: 16, height: 4, class: "dead" });
-    return h("circle", { cx: x, cy: y, r: power === "live" ? 8 : 6.5, class: power });
+    if (power === "dead") return h("rect", { x: x2 - 8, y: y2 - 2, width: 16, height: 4, class: "dead" });
+    return h("circle", { cx: x2, cy: y2, r: power === "live" ? 8 : 6.5, class: power });
   }
-  var sign = (count2, x, y) => h(
+  var sign = (count2, x2, y2) => h(
     "g",
     { class: "pulled" },
-    h("rect", { x: x - 32, y: y - 9, width: 12, height: 7 }),
-    h("rect", { x: x - 29, y: y - 2, width: 6, height: 9 }),
-    h("text", { x: x - 14, y: y + 7 }, String(count2))
+    h("rect", { x: x2 - 32, y: y2 - 9, width: 12, height: 7 }),
+    h("rect", { x: x2 - 29, y: y2 - 2, width: 6, height: 9 }),
+    h("text", { x: x2 - 14, y: y2 + 7 }, String(count2))
   );
-  function part(one2, { x, y, wide, high }, now2, blind, picked) {
+  function part(one2, { x: x2, y: y2, wide, high }, now2, blind, picked) {
     var _a, _b;
     const seen = blind ? { power: "dead", values: ["-"] } : one2.read(now2);
-    const { power, fault, values } = seen, count2 = blind ? 0 : (_b = (_a = one2.pulled) == null ? void 0 : _a.call(one2, now2)) != null ? _b : 0, top = y + high * 0.42, low = y + high * 0.84;
+    const { power, fault, values } = seen, count2 = blind ? 0 : (_b = (_a = one2.pulled) == null ? void 0 : _a.call(one2, now2)) != null ? _b : 0, top = y2 + high * 0.42, low = y2 + high * 0.84;
     return h(
       "g",
       {
         "data-press": one2.id,
         class: `part ${one2.kind} ${power}${fault ? " fault" : ""}${picked ? " picked" : ""}`
       },
-      h("rect", { x, y, width: wide, height: high, rx: one2.kind === "source" ? 14 : 3, class: "body" }),
-      one2.kind === "bus" && h("rect", { x, y, width: wide, height: 8, class: "bar" }),
+      h("rect", { x: x2, y: y2, width: wide, height: high, rx: one2.kind === "source" ? 14 : 3, class: "body" }),
+      one2.kind === "bus" && h("rect", { x: x2, y: y2, width: wide, height: 8, class: "bar" }),
       h("text", {
-        x: x + 12,
+        x: x2 + 12,
         y: top,
         class: "name",
         style: `font-size:${fitting(one2.name, NAME, wide - 44)}px`
       }, one2.name),
-      !blind && mark(power, !!fault, x + wide - 20, top - 8),
-      count2 > 0 && sign(count2, x + wide - 34, top - 8),
-      fault ? h("text", { x: x + 12, y: low, class: "value" }, fault) : values.map((value2, i) => h("text", { x: i ? x + wide - 12 : x + 12, y: low, class: i ? "value right" : "value" }, value2))
+      !blind && mark(power, !!fault, x2 + wide - 20, top - 8),
+      count2 > 0 && sign(count2, x2 + wide - 34, top - 8),
+      fault ? h("text", { x: x2 + 12, y: low, class: "value" }, fault) : values.map((value2, i) => h("text", { x: i ? x2 + wide - 12 : x2 + 12, y: low, class: i ? "value right" : "value" }, value2))
     );
   }
   function valve(place, open2) {
-    const [x, y] = place(0, 0);
+    const [x2, y2] = place(0, 0);
     return [
-      h("circle", { cx: x, cy: y, r: 14, class: "body" }),
+      h("circle", { cx: x2, cy: y2, r: 14, class: "body" }),
       open2 ? line(place(-14, 0), place(14, 0), "blade") : line(place(0, -14), place(0, 14), "blade")
     ];
   }
   function contact(one2, corners, power, now2, blind, picked) {
     var _a, _b, _c;
-    const { at: [x, y], long: long2, level } = middle(corners, (_a = one2.leg) != null ? _a : 0), HALF = Math.min(LONG, long2 / 2 - SEEN);
+    const { at: [x2, y2], long: long2, level } = middle(corners, (_a = one2.leg) != null ? _a : 0), HALF = Math.min(LONG, long2 / 2 - SEEN);
     const closed = !blind && one2.passes(now2);
-    const place = (along, aside) => level ? [x + along, y + aside] : [x + aside, y + along];
+    const place = (along, aside) => level ? [x2 + along, y2 + aside] : [x2 + aside, y2 + along];
     if (blind) {
       return h(
         "g",
         { "data-press": one2.id, class: "contact" + (picked ? " picked" : "") },
-        h("rect", { x: x - REACH, y: y - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
+        h("rect", { x: x2 - REACH, y: y2 - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
         [-HALF, HALF].map((along) => h("circle", { cx: place(along, 0)[0], cy: place(along, 0)[1], r: 4, class: "gone" }))
       );
     }
@@ -474,11 +474,11 @@
     const state = `${closed ? "passes" : "stops"} ${broken2 ? "fault" : closed ? power : ""}`.trim();
     const kind = `contact ${one2.kind} ${state}${picked ? " picked" : ""}`;
     const size2 = (long3, thick) => level ? { width: long3, height: thick } : { width: thick, height: long3 };
-    const [left, top] = level ? [x - HALF, y - 9] : [x - 9, y - HALF];
+    const [left, top] = level ? [x2 - HALF, y2 - 9] : [x2 - 9, y2 - HALF];
     return h(
       "g",
       { "data-press": one2.id, class: kind },
-      h("rect", { x: x - REACH, y: y - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
+      h("rect", { x: x2 - REACH, y: y2 - REACH, width: 2 * REACH, height: 2 * REACH, class: "reach" }),
       line(place(-HALF, 0), place(HALF, 0), "gap"),
       one2.kind === "valve" ? valve(place, closed) : one2.kind === "fuse" ? [
         h("rect", __spreadProps(__spreadValues({ x: left, y: top }, size2(2 * HALF, 18)), { rx: 4, class: "body" })),
@@ -511,9 +511,9 @@
     const better = from === "live" || to === "live" ? "live" : "dead";
     return !one2.contact ? [from, from] : passes ? [better, better] : [from, to];
   }
-  function wire(one2, scheme, sheet, power, now2, blind, open2) {
+  function wire(one2, scheme, sheet2, power, now2, blind, open2) {
     var _a, _b;
-    const corners = way(scheme, sheet, one2), ends = [power(one2.from), power(one2.to)];
+    const corners = way(scheme, sheet2, one2), ends = [power(one2.from), power(one2.to)];
     const closed = one2.contact ? !blind && one2.contact.passes(now2) : true;
     const [first, second] = halves(ends, one2, closed, scheme.flows);
     const leg = (_b = (_a = one2.contact) == null ? void 0 : _a.leg) != null ? _b : 0, at = middle(corners, leg).at;
@@ -524,21 +524,21 @@
     const lines = !one2.contact ? [half(corners, first)] : [half([...corners.slice(0, leg + 1), at], first), half([at, ...corners.slice(leg + 1)], second)];
     return { live: closed && first === "live", lines: h("g", {}, lines), contact: one2.contact && contact(one2.contact, corners, first, now2, blind, open2 === one2.contact.id) };
   }
-  function picture(scheme, sheet, now2, blind, open2) {
+  function picture(scheme, sheet2, now2, blind, open2) {
     const power = (id) => blind ? "dead" : scheme.parts.find((one2) => one2.id === id).read(now2).power;
-    const wires7 = scheme.wires.map((one2) => wire(one2, scheme, sheet, power, now2, blind, open2));
+    const wires7 = scheme.wires.map((one2) => wire(one2, scheme, sheet2, power, now2, blind, open2));
     const order2 = [...wires7].sort((one2, other) => Number(one2.live) - Number(other.live));
     return h(
       "svg",
       {
         class: "scheme",
-        viewBox: `0 0 ${sheet.wide} ${sheet.high}`,
-        width: sheet.wide,
-        height: sheet.high
+        viewBox: `0 0 ${sheet2.wide} ${sheet2.high}`,
+        width: sheet2.wide,
+        height: sheet2.high
       },
       order2.map((one2) => one2.lines),
       wires7.map((one2) => one2.contact),
-      scheme.parts.map((one2) => part(one2, box(scheme, sheet, one2), now2, blind, open2 === one2.id))
+      scheme.parts.map((one2) => part(one2, box(scheme, sheet2, one2), now2, blind, open2 === one2.id))
     );
   }
 
@@ -622,7 +622,7 @@
         h("path", { d: "M0 54 L400 54 L400 63 L0 65 Z", class: "streak", "fill-opacity": 0.25 })
       ],
       h("polyline", { points: "0,58 400,58", class: "seam" }),
-      rivets.map((x) => h("circle", { cx: x, cy: 70, r: 3.5, class: "rivet" }))
+      rivets.map((x2) => h("circle", { cx: x2, cy: 70, r: 3.5, class: "rivet" }))
     );
   }
   var aircraft = (now2) => h(
@@ -823,7 +823,7 @@
   // src/pages/ground_plan.ts
   var WIDE2 = 250;
   var HIGH2 = 236;
-  var both = (half) => [...half, ...[...half].reverse().map(([x, y]) => [-x, y])].map((spot2) => spot2.join(",")).join(" ");
+  var both = (half) => [...half, ...[...half].reverse().map(([x2, y2]) => [-x2, y2])].map((spot3) => spot3.join(",")).join(" ");
   var BODY = "M0 0 C5 3 10 14 12 32 L12 145 C11 172 5 196 0 210 C-5 196 -11 172 -12 145 L-12 32 C-10 14 -5 3 0 0 Z";
   var WING = both([[0, 77], [41, 77], [93, 83], [105, 94], [104, 97], [35, 100], [0, 100]]);
   var TAIL = both([[0, 192], [30, 198], [34, 206], [33, 209], [0, 209]]);
@@ -854,13 +854,13 @@
         h("path", { d: "M-18 54.5 L18 54.5", class: "blades" })
       )),
       h("path", { d: "M-7 19 Q0 13 7 19 L6 24 Q0 20 -6 24 Z", class: "glass" }),
-      VEHICLES.map(([id, x, y, wide, long2, [from, to]]) => {
+      VEHICLES.map(([id, x2, y2, wide, long2, [from, to]]) => {
         const { power } = state(id);
         return h(
           "g",
           { class: "vehicle " + power },
           h("polyline", { points: `${from.join(",")} ${to.join(",")}`, class: "line" }),
-          h("rect", { x: x - wide / 2, y: y - long2 / 2, width: wide, height: long2, rx: 3 })
+          h("rect", { x: x2 - wide / 2, y: y2 - long2 / 2, width: wide, height: long2, rx: 3 })
         );
       }),
       DOORS.map(([id, side, back, long2]) => {
@@ -1006,11 +1006,368 @@
     );
   }
 
+  // src/pages/loading.json
+  var loading_default = {
+    about: "Written by tools/make_tablet_loading.py. Pounds, feet aft of the datum, gallons, percent of chord.",
+    empty: 19665,
+    empty_arm: 32.44,
+    chord: 6.6831,
+    chord_from: 30.7677,
+    passenger: 189,
+    limits: {
+      zero_fuel: 27800,
+      ramp: 31019,
+      takeoff: 30843,
+      landing: 29167,
+      least: 20723
+    },
+    forward: [
+      [
+        20723,
+        16
+      ],
+      [
+        23616,
+        16
+      ],
+      [
+        27800,
+        20.2
+      ],
+      [
+        29167,
+        21.3
+      ],
+      [
+        30843,
+        22.5
+      ],
+      [
+        31019,
+        22.7
+      ]
+    ],
+    aft: 40,
+    stations: [
+      {
+        station: 1,
+        name: "Pilot",
+        arm: 13.12
+      },
+      {
+        station: 2,
+        name: "Copilot",
+        arm: 13.12
+      },
+      {
+        station: 3,
+        name: "Jump seat",
+        arm: 15.2
+      },
+      {
+        station: 4,
+        name: "Rows 1 and 2",
+        arm: 20.3,
+        seats: 5
+      },
+      {
+        station: 5,
+        name: "Rows 3 and 4",
+        arm: 25.7,
+        seats: 6
+      },
+      {
+        station: 6,
+        name: "Rows 5 to 8",
+        arm: 33.2,
+        seats: 12
+      },
+      {
+        station: 7,
+        name: "Rows 9 to 11",
+        arm: 42.1,
+        seats: 7
+      },
+      {
+        station: 8,
+        name: "Row 12",
+        arm: 48.5,
+        seats: 2
+      },
+      {
+        station: 9,
+        name: "Front baggage",
+        arm: 51.7,
+        most: 882
+      },
+      {
+        station: 10,
+        name: "Rear baggage",
+        arm: 55.6,
+        most: 772
+      }
+    ],
+    tanks: [
+      {
+        tank: 1,
+        name: "LeftInner",
+        gallons: 328.6,
+        arm: 33.44
+      },
+      {
+        tank: 2,
+        name: "RightInner",
+        gallons: 328.6,
+        arm: 33.44
+      },
+      {
+        tank: 3,
+        name: "LeftOuter",
+        gallons: 210.1,
+        arm: 33.44
+      },
+      {
+        tank: 4,
+        name: "RightOuter",
+        gallons: 210.1,
+        arm: 33.44
+      },
+      {
+        tank: 5,
+        name: "LeftFeeder",
+        gallons: 28.2,
+        arm: 33.44
+      },
+      {
+        tank: 6,
+        name: "RightFeeder",
+        gallons: 28.2,
+        arm: 33.44
+      }
+    ]
+  };
+
+  // src/pages/load_picture.ts
+  var WIDE3 = 560;
+  var HIGH3 = 330;
+  var LEFT = 86;
+  var FOOT = 40;
+  var TOP = 12;
+  var RIGHT = 14;
+  var PERCENT = [10, 45];
+  var POUNDS = [19e3, 32e3];
+  var x = (at) => LEFT + (at - PERCENT[0]) / (PERCENT[1] - PERCENT[0]) * (WIDE3 - LEFT - RIGHT);
+  var y = (weight) => HIGH3 - FOOT - (weight - POUNDS[0]) / (POUNDS[1] - POUNDS[0]) * (HIGH3 - FOOT - TOP);
+  var kept = (value2, low, high) => Math.min(Math.max(value2, low), high);
+  var spot2 = ({ weight, at }) => [x(kept(at, ...PERCENT)), y(kept(weight, ...POUNDS))].map((value2) => Math.round(value2 * 10) / 10);
+  function envelope(dry, full, high) {
+    const { forward: forward2, aft, limits } = loading_default, takeoff = limits.takeoff;
+    const inside = forward2.filter(([pounds]) => pounds <= takeoff);
+    const field = [...inside.map(([weight, at]) => [at, weight]), [aft, takeoff], [aft, inside[0][0]]].map(([at, weight]) => spot2({ weight, at }).join(",")).join(" ");
+    const [from, to] = [spot2(dry), spot2(full)];
+    return h(
+      "svg",
+      {
+        class: "envelope",
+        viewBox: `0 0 ${WIDE3} ${HIGH3}`,
+        style: `width:${Math.round(high * WIDE3 / HIGH3)}px;height:${high}px`
+      },
+      [2e4, 24e3, 28e3, 32e3].map((weight) => [
+        h("path", { class: "grid", d: `M${LEFT} ${y(weight)} H${WIDE3 - RIGHT}` }),
+        h("text", { x: LEFT - 8, y: y(weight) + 6, class: "right" }, String(weight / 1e3) + ",000")
+      ]),
+      [10, 20, 30, 40].map((at) => [
+        h("path", { class: "grid", d: `M${x(at)} ${TOP} V${HIGH3 - FOOT}` }),
+        h("text", { x: x(at), y: HIGH3 - 14, class: "middle" }, at + " %")
+      ]),
+      h("polygon", { points: field, class: "field" }),
+      h("path", { class: "limit", d: `M${x(forward2[0][1])} ${y(limits.zero_fuel)} H${x(aft)}` }),
+      h("polyline", { points: `${from.join(",")} ${to.join(",")}`, class: "burn" }),
+      h("circle", { cx: from[0], cy: from[1], r: 7, class: "dry" }),
+      h("circle", { cx: to[0], cy: to[1], r: 9, class: "full" })
+    );
+  }
+
+  // src/pages/load.ts
+  var STATIONS = loading_default.stations;
+  var { tanks: TANKS, limits: LIMITS, passenger: EACH } = loading_default;
+  var ROWS = STATIONS.filter(({ seats }) => seats);
+  var HOLDS = STATIONS.filter(({ most }) => most);
+  var SEATS = ROWS.reduce((sum, { seats }) => sum + seats, 0);
+  var BAGS = 100;
+  var FUEL = 500;
+  var DENSITY = 6.7;
+  var FILLS = ["Feeder", "Outer", "Inner"];
+  var LOADED = __spreadValues(__spreadValues({
+    LOAD_DENSITY: ["A:FUEL WEIGHT PER GALLON", "pounds"]
+  }, named(STATIONS.map(({ station: n }) => ["LOAD_" + n, "A:PAYLOAD STATION WEIGHT:" + n, "pounds"]))), named(TANKS.map(({ tank: n }) => ["LOAD_TANK_" + n, "A:FUELSYSTEM TANK QUANTITY:" + n, "gallons"])));
+  function named(rows) {
+    const all = {};
+    for (const [name, variable, unit] of rows) all[name] = [variable, unit];
+    return all;
+  }
+  var density = (now2) => now2("LOAD_DENSITY") || DENSITY;
+  var on2 = (now2, { station }) => now2("LOAD_" + station);
+  var sitting = (now2, row4) => Math.round(on2(now2, row4) / EACH);
+  var fuel = (now2) => TANKS.reduce((sum, { tank }) => sum + now2("LOAD_TANK_" + tank), 0) * density(now2);
+  var mostFuel = (now2) => TANKS.reduce((sum, { gallons }) => sum + gallons, 0) * density(now2);
+  function balance(now2) {
+    const items = [[loading_default.empty, loading_default.empty_arm], ...STATIONS.map((one2) => [on2(now2, one2), one2.arm])];
+    const all = [...items, ...TANKS.map(({ tank, arm }) => [now2("LOAD_TANK_" + tank) * density(now2), arm])];
+    const of = (parts4) => {
+      const weight = parts4.reduce((sum, [pounds]) => sum + pounds, 0);
+      const arm = parts4.reduce((sum, [pounds, back]) => sum + pounds * back, 0) / weight;
+      return { weight, at: 100 * (arm - loading_default.chord_from) / loading_default.chord };
+    };
+    return { dry: of(items), full: of(all) };
+  }
+  function forward(weight) {
+    const corners = loading_default.forward, i = corners.findIndex(([pounds]) => pounds >= weight);
+    if (i < 1) return corners[i < 0 ? corners.length - 1 : 0][1];
+    const [[light, low], [heavy, high]] = [corners[i - 1], corners[i]];
+    return low + (high - low) * (weight - light) / (heavy - light);
+  }
+  var said = (pounds) => String(Math.round(pounds)).replace(/\B(?=(\d{3})+$)/g, ",") + " lb";
+  function wrong(now2) {
+    const { dry, full } = balance(now2), found = [];
+    const over = (is2, most, what) => {
+      if (is2 > most + 0.5) found.push(`${said(is2 - most)} over the ${what}`);
+    };
+    over(dry.weight, LIMITS.zero_fuel, "zero fuel weight");
+    over(full.weight, LIMITS.takeoff, "take-off weight");
+    HOLDS.forEach((hold) => over(on2(now2, hold), hold.most, `limit of the ${hold.name.toLowerCase()}`));
+    if (full.weight < LIMITS.least) found.push(`${said(LIMITS.least - full.weight)} under the least weight for flight`);
+    for (const [one2, when] of [[dry, "without fuel"], [full, "with fuel"]]) {
+      if (one2.at < forward(one2.weight)) found.push("Too heavy in front " + when);
+      if (one2.at > loading_default.aft) found.push("Too heavy behind " + when);
+    }
+    return found;
+  }
+  function seated(count2) {
+    const seats = ROWS.map((row4) => row4.seats), all = seats.map((many) => Math.floor(many * count2 / SEATS));
+    const rest = () => count2 - all.reduce((sum, many) => sum + many, 0);
+    for (const i of [2, 1, 3, 0, 4]) while (rest() > 0 && all[i] < seats[i]) all[i]++;
+    return all;
+  }
+  function filled(pounds, now2) {
+    let rest = Math.min(Math.max(pounds, 0), mostFuel(now2)) / density(now2) / 2;
+    const each = {};
+    for (const kind of FILLS) {
+      each[kind] = Math.min(rest, TANKS.find(({ name }) => name === "Left" + kind).gallons);
+      rest -= each[kind];
+    }
+    return TANKS.map(({ name }) => each[name.replace(/^(Left|Right)/, "")]);
+  }
+  var weigh = ({ station }, value2) => ({ variable: "A:PAYLOAD STATION WEIGHT:" + station, unit: "pounds", value: Math.max(value2, 0) });
+  var seat = (count2) => seated(count2).map((many, i) => weigh(ROWS[i], many * EACH));
+  var pump = (pounds, now2) => filled(pounds, now2).map((value2, i) => ({ variable: "A:FUELSYSTEM TANK QUANTITY:" + TANKS[i].tank, unit: "gallons", value: value2 }));
+  function load(name, now2) {
+    var _a;
+    const [, kind, what] = (_a = /^load-([a-z]+)([-+\d]*)$/.exec(name)) != null ? _a : [];
+    if (!kind || !parked(now2)) return [];
+    if (kind === "all") return seat(Math.round(SEATS * Number(what) / 2));
+    if (kind === "fuel") return pump(mostFuel(now2) * Number(what) / 4, now2);
+    const more = what[0] === "+" ? 1 : -1, one2 = STATIONS.find(({ station }) => station === Number(what.slice(1)));
+    if (kind === "tank") return pump(Math.round(fuel(now2) / FUEL + more) * FUEL, now2);
+    if (kind !== "station" || !one2) return [];
+    return [one2.seats ? weigh(one2, Math.min(sitting(now2, one2) + more, one2.seats) * EACH) : weigh(one2, Math.min(Math.round(on2(now2, one2) / BAGS + more) * BAGS, one2.most))];
+  }
+  function row3(name, value2, id, may) {
+    const button4 = (sign2, allowed2) => h(
+      "div",
+      {
+        class: "step" + (allowed2 ? "" : " off"),
+        role: "button",
+        "aria-disabled": String(!allowed2),
+        "data-press": allowed2 && `load-${id.replace("*", sign2)}`
+      },
+      sign2 === "+" ? "+" : "\u2212"
+    );
+    return h(
+      "div",
+      { class: "loaded" },
+      h("div", { class: "what" }, name),
+      button4("-", may[0]),
+      h("div", { class: "value" }, value2),
+      button4("+", may[1])
+    );
+  }
+  var quick = (names, id, free, first) => h(
+    "div",
+    { class: "quick" },
+    names.map((name, i) => h("div", {
+      class: "chip" + (free ? "" : " off"),
+      role: "button",
+      "aria-disabled": String(!free),
+      "data-press": free && `load-${id}${i + first}`
+    }, name))
+  );
+  function sheet(lying, now2) {
+    const free = parked(now2), { dry, full } = balance(now2), bad = wrong(now2), kerosene = fuel(now2);
+    const people = ROWS.reduce((sum, one2) => sum + sitting(now2, one2), 0);
+    const line4 = (name, is2, most, fault) => h(
+      "div",
+      { class: "sum" + (fault ? " fault" : "") },
+      h("span", { class: "grow" }, name),
+      h("span", {}, is2),
+      h("span", { class: "most" }, most)
+    );
+    const land = full.weight - LIMITS.landing;
+    return h(
+      "div",
+      { class: "load" },
+      h(
+        "div",
+        { class: "goods" },
+        h(
+          "div",
+          { class: "head" },
+          h("h3", {}, `Passengers: ${people} of ${SEATS}`),
+          quick(["None", "Half", "Full"], "all", free, 0)
+        ),
+        ROWS.map((one2) => row3(
+          one2.name,
+          `${sitting(now2, one2)} of ${one2.seats}`,
+          "station*" + one2.station,
+          [free && sitting(now2, one2) > 0, free && sitting(now2, one2) < one2.seats]
+        )),
+        h("div", { class: "head" }, h("h3", {}, "Baggage")),
+        HOLDS.map((one2) => row3(
+          one2.name.replace(" baggage", " part"),
+          said(on2(now2, one2)),
+          "station*" + one2.station,
+          [free && on2(now2, one2) > 0, free && on2(now2, one2) < one2.most]
+        )),
+        h("div", { class: "head" }, h("h3", {}, "Fuel"), quick(["\xBC", "\xBD", "\xBE", "Full"], "fuel", free, 1)),
+        row3("Both wings", said(kerosene), "tank*", [free && kerosene > 0, free && kerosene < mostFuel(now2) - 1])
+      ),
+      h(
+        "div",
+        { class: "result" },
+        envelope(dry, full, lying ? 330 : 420),
+        line4("Without fuel", said(dry.weight), "of " + said(LIMITS.zero_fuel), dry.weight > LIMITS.zero_fuel),
+        line4("Take-off", said(full.weight), "of " + said(LIMITS.takeoff), full.weight > LIMITS.takeoff),
+        line4(
+          "Balance",
+          `${full.at.toFixed(1)} %`,
+          `${forward(full.weight).toFixed(1)} to ${loading_default.aft} %`,
+          full.at < forward(full.weight) || full.at > loading_default.aft
+        ),
+        h(
+          "div",
+          { class: "verdict" + (bad.length ? " fault" : "") },
+          bad.length ? bad.slice(0, 5).map((text) => h("div", {}, text)) : land > 0 ? `Inside the limits. Burn ${said(land)} before landing.` : "Inside the limits."
+        ),
+        !free && h("p", {}, "Loading needs a parked aircraft.")
+      )
+    );
+  }
+
   // src/kit/sides.ts
   var SIDES = ["LH", "RH"];
   var WORDS = ["left", "right"];
   var mirror = (side) => (column) => side ? 4 - column : column;
-  var mirrored = (side, ...places) => places.map(([column, row3]) => [mirror(side)(column), row3]);
+  var mirrored = (side, ...places) => places.map(([column, row4]) => [mirror(side)(column), row4]);
   var spanned = (side, from, to) => side ? [4 - to, 4 - from] : [from, to];
   var both2 = (make3) => [...make3(0), ...make3(1)];
 
@@ -1917,7 +2274,7 @@
   function pumps(side) {
     const name = SIDES[side], at = mirror(side), jet = "FUEL_JETPMP_" + name, electric = "FUEL_ELPMP_" + name;
     const fed = powered(side ? "C25" : "C14");
-    const pump = (id, words, place, about, variable, off, rows, failed) => ({
+    const pump2 = (id, words, place, about, variable, off, rows, failed) => ({
       id: id + side,
       name: `${words} ${name}`,
       kind: "unit",
@@ -1927,7 +2284,7 @@
       rows: [["Pressure", (now2) => fine(now2(variable + "_PRSS"))], ...rows]
     });
     return [
-      pump(
+      pump2(
         "jet",
         "Jet pump",
         0,
@@ -1937,7 +2294,7 @@
         [["Its button", (now2) => on(now2(jet)) ? "OFF" : "In"], ...plugs(side ? "C24" : "C15")],
         (now2) => on(now2(jet + "_FAIL")) && now2("ENG_NH_" + name) > TURNS2 ? "No pressure" : void 0
       ),
-      pump(
+      pump2(
         "electric",
         "El. pump",
         1,
@@ -2066,7 +2423,7 @@
       }
     ];
   };
-  var fuel = {
+  var fuel2 = {
     columns: 5,
     rows: 5,
     flows: true,
@@ -2366,7 +2723,7 @@
       id: "fuel",
       name: "Fuel",
       icon: ["M12 3 C16 9 18 12 18 15 A6 6 0 0 1 6 15 C6 12 8 9 12 3 Z"],
-      scheme: fuel
+      scheme: fuel2
     },
     {
       id: "hydraulics",
@@ -2391,6 +2748,7 @@
       name: "Ground",
       icon: ["M3 8 L14 8 L14 17 L3 17 Z", "M14 11 L18 11 L21 14 L21 17 L14 17", "M7 17 L7 20", "M17 17 L17 20"]
     },
+    { id: "load", name: "Load", icon: ["M8 9 L16 9 L20 21 L4 21 Z", "M12 3 A3 3 0 1 0 12 9 A3 3 0 1 0 12 3"] },
     { id: "failures", name: "Failures", icon: ["M12 3 L22 20 L2 20 Z", "M12 9 L12 14", "M12 16.8 L12 17.4"] },
     { id: "aircraft", name: "Aircraft", icon: ["M12 2 L12 22", "M3 12 L21 12", "M8 20 L16 20"] }
   ];
@@ -2432,7 +2790,8 @@
         const [choice2, orders] = pick(name, now2, this.choice);
         this.choice = choice2;
         return orders;
-      } else if (name.startsWith("do-")) {
+      } else if (name.startsWith("load-")) return load(name, now2);
+      else if (name.startsWith("do-")) {
         const given = order(name, now2);
         if (given) this.called[name.slice(3)] = now2("GROUND_TIME");
         return given ? [given] : [];
@@ -2442,16 +2801,16 @@
     /** The app on a glass of this many pixels. */
     view(wide, high, now2, pulse) {
       const lying = wide >= high, scale = wide / (lying ? LYING : STANDING), notice = this.page.scheme && NOTICES[pulse];
-      const sheet = { wide: Math.round(wide / scale), high: Math.round(high / scale) };
+      const sheet2 = { wide: Math.round(wide / scale), high: Math.round(high / scale) };
       const room2 = {
-        wide: sheet.wide - (lying ? RAIL : 0),
-        high: sheet.high - BAR - DOCK - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0)
+        wide: sheet2.wide - (lying ? RAIL : 0),
+        high: sheet2.high - BAR - DOCK - HEAD - (lying ? 0 : BUTTONS) - (notice ? NOTICE : 0)
       };
       return h(
         "div",
         {
           class: "do328 " + (lying ? "lying" : "standing"),
-          style: `width:${sheet.wide}px;height:${sheet.high}px;transform:scale(${scale.toFixed(4)})`
+          style: `width:${sheet2.wide}px;height:${sheet2.high}px;transform:scale(${scale.toFixed(4)})`
         },
         h("div", { class: "nav" }, PAGES.map((one2) => h(
           "div",
@@ -2486,6 +2845,7 @@
     inside(room2, now2, blind) {
       const { scheme } = this.page;
       if (this.page.id === "failures") return [failures(room2.wide > room2.high, now2, this.choice)];
+      if (this.page.id === "load") return [sheet(room2.wide > room2.high, now2)];
       if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
@@ -2547,8 +2907,8 @@
   // src/sim.ts
   var KEPT = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures" };
   var now = (name) => {
-    var _a;
-    const [variable, unit] = (_a = GIVEN[name]) != null ? _a : ["L:DO328_" + name, "number"];
+    var _a, _b;
+    const [variable, unit] = (_b = (_a = GIVEN[name]) != null ? _a : LOADED[name]) != null ? _b : ["L:DO328_" + name, "number"];
     return SimVar.GetSimVarValue(variable, unit) || 0;
   };
   var storedDirt = () => GetStoredData(KEPT["L:" + DIRT]) === "1" ? 1 : 0;

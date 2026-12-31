@@ -51,6 +51,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`. |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
 | `tablet/` | The app for the sim's tablet, in TypeScript. See [The tablet](#the-tablet). |
+| `tools/make_tablet_loading.py` | Writes the figures of the app's load sheet, `tablet/src/pages/loading.json`, from `flight_model.cfg` and the data sheet. |
 | `tools/make_tablet_breakers.py` | Writes the app's list of circuit breakers, `tablet/src/pages/electrics/breakers.json`, from the systems and the 3D panels. |
 | `project/PackageSources/Copys/Do328Systems/` | The built app. Written by `npm run build` in `tablet/`; never edited by hand. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/` | The model: `model.cfg`, `exterior.xml` and the glTF files. Written by `tools/make_model.py`; never edited by hand. |
@@ -493,15 +494,17 @@ paint on a canvas does not count, so `kit/sim.ts` changes a style after each pic
 ## The tablet
 
 The app "Do 328 systems" shows on the sim's own tablet (EFB) what the systems do. It works nothing out itself: every
-state and number is a variable that `systems/sim/` writes. Only the page for the ground shows states of the simulator's
-own (`GIVEN` in `ground.ts`).
+state and number is a variable that `systems/sim/` writes. Only the page for the ground and the load sheet show states of
+the simulator's own (`GIVEN` in `ground.ts`, `LOADED` in `load.ts`). The load sheet changes the simulator's stations and
+tanks at once, and only while the aircraft is parked. The simulator's own tablet page of the weights is known not to
+follow such a change ([its forum](https://devsupport.flightsimulator.com/t/17939)).
 
 | Path | What it holds |
 |---|---|
 | `tablet/src/app.ts` | The app as the tablet takes it. `tablet/src/sim.ts` reads and writes the sim's variables and stored settings. |
 | `tablet/src/frame.ts`, `tablet/src/screen.ts` | The frame round the pages as plain data, and what puts it on the glass. |
 | `tablet/src/kit/` | The drawing kit: `scheme.ts` (what a schematic is), `geometry.ts` and `draw.ts` (its picture), `details.ts` (what a tap opens), `letters.ts` (what fits into a box), `breakers.ts` (the breakers, and what has power), `sides.ts` (left and right as in a mirror), `tree.ts` (data to elements), `alive.ts` (whether the module runs). |
-| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `failures.ts` with its list `failure_list.ts` breaks and repairs parts, `aircraft.ts` is the choice between clean and dirty. |
+| `tablet/src/pages/` | The pages; `index.ts` lists them. `electrics/`, `fuel.ts`, `hydraulics.ts`, `air.ts` and `engines.ts` are schematics, `ground.ts` with its picture `ground_plan.ts` has the doors and the airport's vehicles, `load.ts` with its picture `load_picture.ts` is the load sheet, `failures.ts` with its list `failure_list.ts` breaks and repairs parts, `aircraft.ts` is the choice between clean and dirty. |
 | `tablet/tools/` | `build.mjs` builds the app, `picture.mjs` draws it in a headless browser, `preview.mjs` makes a page to click through. |
 | `tablet/test/` | The tests. `stands.ts` has made-up stands for the page about the ground, `scenes.json` made-up flights, written by the built module: `TABLET_SCENES=1 node --test systems/scenes.test.mjs`. |
 

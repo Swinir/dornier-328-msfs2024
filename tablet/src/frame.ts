@@ -8,6 +8,7 @@ import { h, type Node } from "./kit/tree.ts";
 import { aircraft, DIRT, type Dirt } from "./pages/aircraft.ts";
 import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
 import { ground, order, type Order } from "./pages/ground.ts";
+import { load, sheet } from "./pages/load.ts";
 import { type Page, PAGES } from "./pages/index.ts";
 
 /** The app is drawn on a sheet this wide lying, this wide standing, and then scaled to the glass. */
@@ -46,7 +47,8 @@ export class Frame {
       const [choice, orders] = pick(name, now, this.choice);
       this.choice = choice;
       return orders;
-    } else if (name.startsWith("do-")) {
+    } else if (name.startsWith("load-")) return load(name, now);
+    else if (name.startsWith("do-")) {
       const given = order(name, now);
       if (given) this.called[name.slice(3)] = now("GROUND_TIME");
       return given ? [given] : [];
@@ -77,6 +79,7 @@ export class Frame {
   private inside(room: { wide: number; high: number }, now: Now, blind: boolean): readonly (Node | undefined)[] {
     const { scheme } = this.page;
     if (this.page.id === "failures") return [failures(room.wide > room.high, now, this.choice)];
+    if (this.page.id === "load") return [sheet(room.wide > room.high, now)];
     if (!scheme) return [this.page.id === "ground" ? ground(room, now, this.called) : aircraft(this.dirt)];
     return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
   }

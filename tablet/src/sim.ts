@@ -4,6 +4,7 @@ import type { Now } from "./kit/scheme.ts";
 import { DIRT, type Dirt } from "./pages/aircraft.ts";
 import { RATE } from "./pages/failures.ts";
 import { GIVEN, type Order } from "./pages/ground.ts";
+import { LOADED } from "./pages/load.ts";
 
 declare const SimVar: {
   GetSimVarValue(name: string, unit: string): number | null;
@@ -16,7 +17,7 @@ declare function SetStoredData(key: string, value: string): unknown;
 const KEPT: Readonly<Record<string, string>> = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures" };
 
 export const now: Now = name => {
-  const [variable, unit] = GIVEN[name] ?? ["L:DO328_" + name, "number"];
+  const [variable, unit] = GIVEN[name] ?? LOADED[name] ?? ["L:DO328_" + name, "number"];
   return SimVar.GetSimVarValue(variable, unit) || 0;
 };
 

@@ -1,0 +1,139 @@
+{
+ "about": "Written by tools/make_tablet_loading.py. Pounds, feet aft of the datum, gallons, percent of chord.",
+ "empty": 19665.0,
+ "empty_arm": 32.44,
+ "chord": 6.6831,
+ "chord_from": 30.7677,
+ "passenger": 189,
+ "limits": {
+  "zero_fuel": 27800,
+  "ramp": 31019,
+  "takeoff": 30843,
+  "landing": 29167,
+  "least": 20723
+ },
+ "forward": [
+  [
+   20723,
+   16.0
+  ],
+  [
+   23616,
+   16.0
+  ],
+  [
+   27800,
+   20.2
+  ],
+  [
+   29167,
+   21.3
+  ],
+  [
+   30843,
+   22.5
+  ],
+  [
+   31019,
+   22.7
+  ]
+ ],
+ "aft": 40.0,
+ "stations": [
+  {
+   "station": 1,
+   "name": "Pilot",
+   "arm": 13.12
+  },
+  {
+   "station": 2,
+   "name": "Copilot",
+   "arm": 13.12
+  },
+  {
+   "station": 3,
+   "name": "Jump seat",
+   "arm": 15.2
+  },
+  {
+   "station": 4,
+   "name": "Rows 1 and 2",
+   "arm": 20.3,
+   "seats": 5
+  },
+  {
+   "station": 5,
+   "name": "Rows 3 and 4",
+   "arm": 25.7,
+   "seats": 6
+  },
+  {
+   "station": 6,
+   "name": "Rows 5 to 8",
+   "arm": 33.2,
+   "seats": 12
+  },
+  {
+   "station": 7,
+   "name": "Rows 9 to 11",
+   "arm": 42.1,
+   "seats": 7
+  },
+  {
+   "station": 8,
+   "name": "Row 12",
+   "arm": 48.5,
+   "seats": 2
+  },
+  {
+   "station": 9,
+   "name": "Front baggage",
+   "arm": 51.7,
+   "most": 882
+  },
+  {
+   "station": 10,
+   "name": "Rear baggage",
+   "arm": 55.6,
+   "most": 772
+  }
+ ],
+ "tanks": [
+  {
+   "tank": 1,
+   "name": "LeftInner",
+   "gallons": 328.6,
+   "arm": 33.44
+  },
+  {
+   "tank": 2,
+   "name": "RightInner",
+   "gallons": 328.6,
+   "arm": 33.44
+  },
+  {
+   "tank": 3,
+   "name": "LeftOuter",
+   "gallons": 210.1,
+   "arm": 33.44
+  },
+  {
+   "tank": 4,
+   "name": "RightOuter",
+   "gallons": 210.1,
+   "arm": 33.44
+  },
+  {
+   "tank": 5,
+   "name": "LeftFeeder",
+   "gallons": 28.2,
+   "arm": 33.44
+  },
+  {
+   "tank": 6,
+   "name": "RightFeeder",
+   "gallons": 28.2,
+   "arm": 33.44
+  }
+ ]
+}
