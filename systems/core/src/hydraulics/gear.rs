@@ -34,6 +34,10 @@ pub struct Gear {
     pub steering: f64,
     /// The steering does not work though it should.
     pub steering_failed: bool,
+    /// The steering is on although it should let the wheel turn freely, or could not do so.
+    pub bypass_failed: bool,
+    /// The control unit has not passed its test.
+    pub start_failed: bool,
     /// The hand pump has opened the uplocks since the gear was last up.
     pub freed: bool,
     released: f64,
@@ -48,6 +52,8 @@ impl Default for Gear {
             rate: [0.0; 3],
             steering: 0.0,
             steering_failed: false,
+            bypass_failed: false,
+            start_failed: false,
             freed: false,
             released: 0.0,
             ground: 0.0,
@@ -99,9 +105,15 @@ impl Gear {
 
     fn steer(&mut self, inputs: &Inputs, supply: &Supply, psi: f64, faults: Faults, seconds: f64) {
         self.ground = if inputs.on_ground && self.at[0] >= 1.0 { self.ground + seconds } else { 0.0 };
+        // the unit gets its power, and tests itself, when the nose gear is down and locked: PDF page 717
+        let awake = supply.steering && inputs.steering && self.at[0] >= 1.0;
+        self.start_failed = awake && faults.has(Fault::SteeringStart);
+        // a valve that stays shut shows itself with the button out too: PDF page 707
+        self.bypass_failed = faults.has(Fault::SteeringBypass);
         let able = supply.steering && !faults.has(Fault::Steering) && psi > STEER_PRESSURE;
         self.steering_failed = inputs.steering && self.at[0] >= 1.0 && !able;
-        self.steering = if able && inputs.steering && self.ground > STEER[0] {
+        let wanted = (inputs.steering || self.bypass_failed) && !self.start_failed;
+        self.steering = if able && wanted && self.ground > STEER[0] {
             (self.steering + seconds / (STEER[1] - STEER[0])).min(1.0)
         } else {
             0.0

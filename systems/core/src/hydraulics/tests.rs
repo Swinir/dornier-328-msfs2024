@@ -4,6 +4,9 @@ use super::*;
 use crate::clock::STEP;
 use crate::electrics::{self, Electrics};
 
+#[path = "tests_wheels.rs"]
+mod wheels;
+
 struct Scene {
     now: Hydraulics,
     inputs: Inputs,

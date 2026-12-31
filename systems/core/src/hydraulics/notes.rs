@@ -36,7 +36,9 @@ pub struct Notes {
     pub standby_failed: bool,
     pub standby_off: bool,
     pub brakes_low: bool,
-    /// How many of the three proximity switches have failed.
+    /// The proximity switches of the levels, the locks, the weight on the wheels and the steering's bypass have failed.
+    pub proximity: [bool; 4],
+    /// How many of them all.
     pub switches: usize,
     pub uplock: bool,
     times: Times,
@@ -67,7 +69,9 @@ impl Notes {
         self.cover_open = inputs.cover;
         self.quantity_failed = [now.levels.failed[0], now.levels.failed[2]];
         self.quantity_low = now.levels.low();
-        self.switches = now.levels.failed.iter().filter(|&&failed| failed).count();
+        let gear = [Fault::ProxiLock, Fault::ProxiWeight, Fault::ProxiBypass].map(|fault| faults.has(fault));
+        self.proximity = [now.levels.failed.contains(&true), gear[0], gear[1], gear[2]];
+        self.switches = now.levels.failed.iter().chain(&gear).filter(|&&failed| failed).count();
         // the hand pump may free it: QRH, PDF page 211
         self.uplock = faults.has(Fault::GearUplock) && now.gear.down() && !now.gear.freed;
     }

@@ -1408,12 +1408,20 @@
       { name: "Oil leak", parts: [["Main", "HYD_LEAK"], ["Auxiliary", "HYD_AUX_LEAK"]] },
       { name: "Priority valve", parts: [["Stuck", "HYD_PRIO_VALVE"], ["Closes", "HYD_PRIO_CLOSES"]] },
       { name: "Reservoir switch", parts: [["A", "PROXI_A"], ["B", "PROXI_B"], ["C", "PROXI_C"]] },
+      { name: "Gear switch", parts: [["Lock", "PROXI_LOCK"], ["Weight", "PROXI_WOW"], ["Bypass", "PROXI_BYPASS"]] },
       one("Gear valve stuck", "GEAR_VALVE"),
       one("Gear uplock signal wrong", "GEAR_UPLOCK"),
       one("Right flap stuck", "FLAP_JAM"),
       one("Flap control unit dead", "FLAP_CTRL"),
       one("Anti-skid dead", "ANTI_SKID"),
       one("Nose wheel steering dead", "NWS"),
+      { name: "Steering", parts: [["Bypass shut", "NWS_BYPASS"], ["No start", "NWS_PWR_UP"]] },
+      { name: "Brake heat probe", parts: [
+        ["Left out", "BRAKE_PROBE_1"],
+        ["Left in", "BRAKE_PROBE_2"],
+        ["Right in", "BRAKE_PROBE_3"],
+        ["Right out", "BRAKE_PROBE_4"]
+      ] },
       one("Parking brake leaks", "PARK_BRAKE_LEAK")
     ] },
     { id: "air", name: "Air", rows: [

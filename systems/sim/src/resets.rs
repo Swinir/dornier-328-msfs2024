@@ -34,8 +34,8 @@ const RESETS: [(Switch, [f64; 2], &[&str], u32); 21] = [
     // an engine whose fire has gone out may be started again; the page for the shut-off valve is 142
     (Ours("CONDITION_L"), FUEL_OFF, &["ENG_FLAMEOUT_LH", "FUEL_SOV_LH"], 31),
     (Ours("CONDITION_R"), FUEL_OFF, &["ENG_FLAMEOUT_RH", "FUEL_SOV_RH"], 31),
-    // the button of the steering is the one for the anti-skid too, page 188
-    (Ours("NWS"), LIT, &["NWS", "ANTI_SKID"], 207),
+    // the button of the steering is the one for the anti-skid too, page 188; 205 and 209 for its other two
+    (Ours("NWS"), LIT, &["NWS", "ANTI_SKID", "NWS_BYPASS", "NWS_PWR_UP"], 207),
     (Ours("FUEL_XFEED"), MIDDLE, &["FUEL_XFEED"], 139),
     (Ours("FUEL_ELPMP_AUTO_LH"), LIT, &["ELPMP_AUTO_LH"], 146),
     (Ours("FUEL_ELPMP_AUTO_RH"), LIT, &["ELPMP_AUTO_RH"], 146),

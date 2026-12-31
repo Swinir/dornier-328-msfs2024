@@ -15,6 +15,9 @@ const MANUAL: f64 = 3300.0;
 /// Litres a second of the main and of the standby pump. Estimates: the main one moves the gear without the pressure
 /// falling much, the standby one cannot (AOM volume 2, PDF page 413).
 const MOST: [f64; 2] = [0.35, 0.06];
+/// Amperes at 28 V of the standby pump's motor: turning, and more while it gives all it can. Estimates: 0.06 l/s at
+/// 3,010 psi are 1.2 kW, and motor and pump make about 60 % of it. No manual gives its current.
+const MOTOR: [f64; 2] = [8.0, 66.0];
 /// Seconds to come up to speed, estimate.
 const START: f64 = 1.0;
 
@@ -70,6 +73,11 @@ impl Pumps {
         let manual = self.standby == Reason::Manual;
         let stops = [if self.runaway { RUNAWAY } else { NOMINAL.0 }, if manual { MANUAL } else { NOMINAL.0 }];
         [0, 1].map(|i| MOST[i] * self.speed[i] * ((stops[i] - psi) / NOMINAL.1).clamp(0.0, 1.0))
+    }
+
+    /// Amperes that the standby pump's motor takes against a pressure.
+    pub fn draws(&self, psi: f64) -> f64 {
+        self.speed[1] * MOTOR[0] + self.give(psi)[1] / MOST[1] * MOTOR[1]
     }
 
     /// Whether one is ordered to run.

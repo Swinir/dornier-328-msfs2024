@@ -219,7 +219,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/` | The simulation. It knows nothing of the sim, steps in even steps of a twentieth of a second (`clock.rs`), and gives the same results for the same inputs. |
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
-| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes, nose wheel. `notes.rs` has the conditions of the messages with their times. |
+| `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes with their heat (`heat.rs`), nose wheel. `notes.rs` has the conditions of the messages with their times. |
 | `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `gauges.rs` has what the gauges show of each engine. `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
 | `systems/core/src/apu.rs` | The auxiliary power unit: its control unit with the start and the automatic shutdowns, its fire, speed, exhaust gas and fuel. Its starter/generator is in `electrics/unit.rs`, its bleed air in `air/bleed.rs`. |
@@ -342,7 +342,7 @@ the flaps still move. It treats these variables of the sim so:
 |---|---|
 | `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
 | `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
-| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, or the BRAKE selector is at MAX |
+| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, the BRAKE selector is at MAX, or a wheel slides because the anti-skid is off or has failed |
 | `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
@@ -350,10 +350,17 @@ Two failures last longer than their cause, as in the handbook: a tripped flap co
 reset only once the aircraft stands on the ground. `HYD_SENSOR` is a dead pressure sensor: the gauge reads 0, both pumps
 look failed and the flap control unit stops, while the pressure is there.
 
+The sim has no switch for its own anti-skid. So without ours a wheel locks in the module when the pedal goes beyond a
+limit (less above 80 kt than under it), and brakes half until the pedal is let go. The sim's own brake temperatures are
+not used while the module runs: `L:DO328_BRAKE_HEAT_1` to `_4` (left outer, left inner, right inner, right outer) and
+`L:DO328_BRAKE_TREND_1` to `_4`, the change in a minute that the HYDR page draws in magenta. `BRAKE_PROBE_FAIL_1` to
+`_4` say that a probe is dead. The standby pump's motor loads the electrics while it turns.
+
 The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
-`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read
-them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
-model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+`GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `NWS_BYPASS_FAIL`, `NWS_PWR_UP_FAIL`,
+`PROXI_LEV_FAIL`, `PROXI_LOCK_FAIL`, `PROXI_WOW_FAIL`, `PROXI_BYPASS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The
+screens read them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the
+switches. The model's roll spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
 
 The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (1 open), `L:DO328_HANDPUMP_SELECTOR`
 (1 pulled up: it charges the parking brake) and `L:DO328_HANDPUMP_LEVER` (0 stowed, 1 left, 2 right; each click is a

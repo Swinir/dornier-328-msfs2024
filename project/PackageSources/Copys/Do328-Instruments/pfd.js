@@ -217,10 +217,29 @@
     hydStandbyOff: own2("HYD_STBY_OFF"),
     hydBrakesLow: own2("HYD_BRAKES_LOW"),
     hydProxi: own2("HYD_PROXI_FAILED"),
-    // how many of the switches A, B and C
+    // how many of all the switches
     uplockFail: own2("GEAR_UPLOCK_FAIL"),
     skidFail: own2("ANTI_SKID_FAIL"),
     skidInop: own2("ANTI_SKID_INOP"),
+    levelSwitch: own2("PROXI_LEV_FAIL"),
+    lockSwitch: own2("PROXI_LOCK_FAIL"),
+    weightSwitch: own2("PROXI_WOW_FAIL"),
+    bypassSwitch: own2("PROXI_BYPASS_FAIL"),
+    bypassFail: own2("NWS_BYPASS_FAIL"),
+    steeringStart: own2("NWS_PWR_UP_FAIL"),
+    // left outer, left inner, right inner, right outer: degrees Celsius, degrees more in a minute, and a dead probe
+    brakeHeat1: own2("BRAKE_HEAT_1"),
+    brakeHeat2: own2("BRAKE_HEAT_2"),
+    brakeHeat3: own2("BRAKE_HEAT_3"),
+    brakeHeat4: own2("BRAKE_HEAT_4"),
+    brakeTrend1: own2("BRAKE_TREND_1"),
+    brakeTrend2: own2("BRAKE_TREND_2"),
+    brakeTrend3: own2("BRAKE_TREND_3"),
+    brakeTrend4: own2("BRAKE_TREND_4"),
+    brakeDead1: own2("BRAKE_PROBE_FAIL_1"),
+    brakeDead2: own2("BRAKE_PROBE_FAIL_2"),
+    brakeDead3: own2("BRAKE_PROBE_FAIL_3"),
+    brakeDead4: own2("BRAKE_PROBE_FAIL_4"),
     steeringFail: own2("NWS_FAIL"),
     flapFail: own2("FLAP_CTRL_FAIL"),
     flapApart: own2("FLAP_ASYM"),
@@ -231,10 +250,31 @@
   var silent = {};
   for (const key of Object.keys(HYDRAULICS)) silent[key] = 0;
   var SILENT = silent;
-  var HEALTHY = __spreadProps(__spreadValues({}, SILENT), { systems: 100, hydPsi: 3e3, hydBrakePsi: 3e3, hydHeat: 60, hydMainRuns: 1 });
+  var HEALTHY = __spreadProps(__spreadValues({}, SILENT), {
+    systems: 100,
+    hydPsi: 3e3,
+    hydBrakePsi: 3e3,
+    hydHeat: 60,
+    hydMainRuns: 1,
+    brakeHeat1: 20,
+    brakeHeat2: 20,
+    brakeHeat3: 20,
+    brakeHeat4: 20
+  });
   var told = (now) => now.systems > 0;
   var HOT = 135;
   var BURNT = 400;
+  function brakes(now) {
+    if (!told(now)) {
+      return [now.brake1, now.brake1 * 1.06, now.brake2 * 1.06, now.brake2].map((heat3) => ({ heat: heat3, trend: 0, dead: false }));
+    }
+    return [1, 2, 3, 4].map((i) => ({
+      heat: now[`brakeHeat${i}`],
+      trend: now[`brakeTrend${i}`],
+      dead: now[`brakeDead${i}`] > 0.5
+    }));
+  }
+  var hot = ({ heat: heat3, trend, dead: dead2 }) => !dead2 && Math.max(heat3, heat3 + trend) >= HOT;
   var APART = 3.5;
   var flapsApart = (now, left5, right3) => now.flapApart > 0.5 || Math.abs(left5 - right3) > APART;
 
@@ -1084,7 +1124,6 @@
   var down = (plane) => Math.max(plane.gearLeft, plane.gearRight) > 99;
   var powered = (one) => one.np >= RUNS && !on(one.alternatorOff);
   var apart2 = (plane) => flapsApart(plane, plane.flapLeft, plane.flapRight);
-  var hottest = (plane) => Math.max(plane.brake1, plane.brake2);
   var HYDRAULIC_CAUTIONS = [
     { words: "FLAP ASYM", held: "12", page: 652, when: apart2 },
     // it comes with FLAP ASYM too: page 652, and the quick reference handbook, page 121
@@ -1114,10 +1153,17 @@
     { words: "NORM BRK PRSS LOW", held: "2", page: 402, when: (plane) => on(plane.hydBrakesLow) },
     { words: "PROXI SYSTEM", held: "123", page: 402, when: (plane) => plane.hydProxi > 1.5 },
     { words: "ANTI SKID FAIL", held: "12", page: 707, when: (plane) => on(plane.skidFail) && down(plane) },
-    { words: "BRK MAINT", held: "23", page: 707, when: (plane) => hottest(plane) > BURNT },
-    { words: "BRK TEMP HIGH", held: "", page: 707, when: (plane) => hottest(plane) >= HOT },
+    {
+      words: "BRK MAINT",
+      held: "23",
+      page: 707,
+      when: (plane) => brakes(plane).some(({ heat: heat3, dead: dead2 }) => !dead2 && heat3 > BURNT)
+    },
+    { words: "BRK TEMP HIGH", held: "", page: 707, when: (plane) => brakes(plane).some(hot) },
     { words: "GEAR UPLOCK FAIL", held: "3", page: 707, when: (plane) => on(plane.uplockFail) },
-    { words: "NWS FAIL", held: "12", page: 707, when: (plane) => on(plane.steeringFail) }
+    { words: "NWS BYPASS FAIL", held: "12", page: 707, when: (plane) => on(plane.bypassFail) },
+    { words: "NWS FAIL", held: "12", page: 707, when: (plane) => on(plane.steeringFail) },
+    { words: "NWS PWR UP FAIL", held: "23", page: 707, when: (plane) => on(plane.steeringStart) }
   ];
   var HYDRAULIC_ADVISORIES = [
     {
@@ -1126,6 +1172,7 @@
       page: 707,
       when: (plane) => (told(plane) ? on(plane.skidInop) : on(plane.skidOff)) && down(plane)
     },
+    { words: "BRK TEMP INOP", held: "23", page: 707, when: (plane) => brakes(plane).some(({ dead: dead2 }) => dead2) },
     { words: "NWS INOP", held: "12", page: 707, when: (plane) => on(plane.steeringOff) },
     { words: "PROXI HYD SINGLE", held: "123", page: 400, when: (plane) => Math.round(plane.hydProxi) === 1 },
     {
@@ -1411,8 +1458,8 @@
   }
   function heat({ itt, nh }, held, name, seconds) {
     const starting = nh < RUNS;
-    const warm = held.time(name + "warm", itt > 800, seconds), hot = held.time(name + "hot", itt > 850, seconds);
-    const red = warm > 20 || itt > 950 || (starting ? hot > 5 : itt > 850);
+    const warm = held.time(name + "warm", itt > 800, seconds), hot2 = held.time(name + "hot", itt > 850, seconds);
+    const red = warm > 20 || itt > 950 || (starting ? hot2 > 5 : itt > 850);
     const ranges = [range(HEAT, 0, 800, "white")];
     if (starting) ranges.push(range(HEAT, 800, 950, red ? "red" : "amber", true));
     else if (itt > 800) ranges.push(range(HEAT, 800, 850, red ? "red" : "amber", true));
@@ -1452,10 +1499,10 @@
   var DOUBTS = ["tq", "np", "itt", "nh", "oilHeat", "oilPress", "fuel"];
   var share = (value3, { low, high: high2 }) => clamp((value3 - low) / (high2 - low), 0, 1);
   function oilHeat({ oilHeat: value3 }, held, name, seconds) {
-    const { cold, warm, hot } = OIL_HEAT, long2 = held.time(name + "oil", value3 > warm, seconds) > 20 * 60;
-    const colour = value3 > hot || long2 ? "red" : value3 < cold || value3 > warm ? "amber" : "white";
-    const { low, high: high2 } = OIL_HEAT, ranges = [[low, cold], [cold, warm], [warm, hot], [hot, high2]];
-    const [from, to] = ranges[value3 < cold ? 0 : value3 <= warm ? 1 : value3 <= hot ? 2 : 3];
+    const { cold, warm, hot: hot2 } = OIL_HEAT, long2 = held.time(name + "oil", value3 > warm, seconds) > 20 * 60;
+    const colour = value3 > hot2 || long2 ? "red" : value3 < cold || value3 > warm ? "amber" : "white";
+    const { low, high: high2 } = OIL_HEAT, ranges = [[low, cold], [cold, warm], [warm, hot2], [hot2, high2]];
+    const [from, to] = ranges[value3 < cold ? 0 : value3 <= warm ? 1 : value3 <= hot2 ? 2 : 3];
     return { at: share(value3, OIL_HEAT), colour, band: colour === "white" ? void 0 : { from, to, colour } };
   }
   function oilPress({ oilPress: value3, nh }, held, name, seconds) {
@@ -1970,10 +2017,10 @@
   var along = (x, value3, { low, high: high2 }) => x + (value3 - low) / (high2 - low) * LONG2;
   var thick = (pen, x, y, ends, { from, to, colour }) => pen.box(along(x, from, ends), y - 9, along(x, to, ends) - along(x, from, ends), 9, { colour, fill: colour });
   function oilHeat2(pen, x, y, { at, colour, band: band3 }) {
-    const { cold, warm, hot } = OIL_HEAT, place = (value3) => along(x, value3, OIL_HEAT);
+    const { cold, warm, hot: hot2 } = OIL_HEAT, place = (value3) => along(x, value3, OIL_HEAT);
     pen.line([[x, y - 11], [x, y], [place(cold), y]], { colour: "amber" });
-    pen.line([[place(warm), y], [place(hot), y]], { colour: "amber" });
-    pen.line([[place(hot), y], [x + LONG2, y], [x + LONG2, y - 11]], { colour: "red" });
+    pen.line([[place(warm), y], [place(hot2), y]], { colour: "amber" });
+    pen.line([[place(hot2), y], [x + LONG2, y], [x + LONG2, y - 11]], { colour: "red" });
     pen.box(place(cold), y - 10, place(warm) - place(cold), 10);
     if (band3) thick(pen, x, y, OIL_HEAT, band3);
     if (at !== void 0) under(pen, x + at * LONG2, y, colour);
@@ -4611,9 +4658,16 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       hydAccuLow: 1,
       hydCover: 1,
       hydProxi: 1,
+      levelSwitch: 1,
       spoiler1: 60,
       steeringFail: 1,
-      flapFail: 1
+      flapFail: 1,
+      // the magenta line up, a hot one that cools, a dead probe and a cold one
+      brakeHeat1: 95,
+      brakeTrend1: 60,
+      brakeHeat2: 160,
+      brakeTrend2: -40,
+      brakeDead3: 1
     }),
     faults: __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, cruise), {
       failHeading: 1,
@@ -5324,24 +5378,30 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
     return notes(572, 204, 230, [
       [on2(now.skidFail), "ANTI SKID FAIL", "amber"],
       [off, "ANTI SKID INOP", "cyan"],
+      [on2(now.bypassFail), "NWS BYPASS FAIL", "amber"],
       [on2(now.steeringFail), "NWS FAIL", "amber"],
       [on2(now.steeringOff), "NWS INOP", "cyan"],
       [on2(now.hydCover), "HANDPMP COVER OPEN", "amber"],
-      [now.hydProxi > 0.5, "PROXI LEV FAIL", "amber"]
+      [on2(now.levelSwitch), "PROXI LEV FAIL", "amber"],
+      [on2(now.lockSwitch), "PROXI LOCK FAIL", "amber"],
+      [on2(now.weightSwitch), "PROXI WOW FAIL", "amber"],
+      [on2(now.bypassSwitch), "PROXI BYPASS FAIL", "amber"]
     ]);
   }
-  var brakes = (now) => [now.brake1, now.brake1 * 1.06, now.brake2 * 1.06, now.brake2].map((heat3) => clamp(heat3, -60, 1200));
   var user = (text2, x, y, wide, high2) => [
     box2(x - wide / 2, y - high2 / 2, wide, high2, { colour: "cyan", width: 2, fill: "black" }),
     words(text2, x, y - (text2.split("\n").length - 1) * 12)
   ];
-  function brake(x, heat3, outside) {
-    const y = (degrees2) => 742 - clamp(degrees2 / 250, 0, 1) * 102, colour = heat3 >= HOT ? "amber" : "white";
+  function brake(x, now, outside) {
+    const y = (degrees2) => 742 - clamp(degrees2 / 250, 0, 1) * 102, { heat: heat3, trend, dead: dead2 } = now, colour = hot(now) ? "amber" : "white", side2 = x + outside * 8;
     return [
       box2(x - 6, 640, 12, 102, { width: 2 }),
       line([[x - 6, y(HOT)], [x + 6, y(HOT)]], { width: 2, colour: "amber" }),
-      tip(x + outside * 8, y(heat3), outside < 0 ? 90 : 270, colour, 12),
-      value2(clamp(heat3, 0, 800).toFixed(0), x + outside * 80, 690, 52, "\xB0C", colour)
+      !dead2 && [
+        tip(side2, y(heat3), outside < 0 ? 90 : 270, colour, 12),
+        Math.abs(y(heat3) - y(heat3 + trend)) > 1 && line([[side2, y(heat3)], [side2, y(heat3 + trend)]], { width: 4, colour: "magenta" })
+      ],
+      value2(dead2 ? "---" : clamp(heat3, 0, 800).toFixed(0), x + outside * 80, 690, 52, "\xB0C", colour)
     ];
   }
   function hydr(now) {
@@ -5389,7 +5449,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       words("LH", 48, 608),
       words("RH", 682, 608),
       words("BRAKE TEMP", 365, 608),
-      Math.max(...heats) >= HOT && note("BRK TEMP HIGH", 365, 638, "amber"),
+      heats.some(hot) && note("BRK TEMP HIGH", 365, 638, "amber"),
       brake(152, heats[0], -1),
       brake(188, heats[1], 1),
       brake(522, heats[2], -1),
@@ -5487,12 +5547,12 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
   var left3 = { align: "left" };
   var ROW3 = 25;
   function heat2(now, chosen2) {
-    brakes(now).forEach((degrees2, i) => {
-      chosen2.hottest[i] = Math.max(chosen2.hottest[i], degrees2);
+    brakes(now).forEach(({ heat: degrees2, dead: dead2 }, i) => {
+      if (!dead2) chosen2.hottest[i] = Math.max(chosen2.hottest[i], degrees2);
     });
   }
-  function maintenance(now, { hottest: hottest2 }) {
-    const [outerLeft, innerLeft, innerRight, outerRight] = hottest2, tru = truFails(now);
+  function maintenance(now, { hottest }) {
+    const [outerLeft, innerLeft, innerRight, outerRight] = hottest, tru = truFails(now);
     const group = (title2, x, y, told3 = []) => [words(title2, x, y, left3), told3.map((text2, i) => words(text2, x, y + (i + 1) * ROW3, __spreadProps(__spreadValues({}, left3), { colour: "amber" })))];
     return [
       group("FUEL", 44, 52),

@@ -53,6 +53,8 @@ pub struct Inputs {
     pub speed: [f64; 2],
     /// Percent of the propeller's speed.
     pub propeller: [f64; 2],
+    /// Amperes of the standby hydraulic pump's motor.
+    pub motor: f64,
     /// Degrees Celsius around the batteries.
     pub outside: f64,
     /// TEST BAT is held.

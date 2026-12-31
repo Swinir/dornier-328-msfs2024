@@ -20,6 +20,7 @@ pub struct Outside {
     pub emergency: Option<Given>,
     pub ground: Option<Given>,
     pub airspeed: Option<Given>,
+    pub rolling: Option<Given>,
     pub heat: Option<Given>,
 }
 
@@ -70,6 +71,7 @@ impl Reads {
             emergency: vars.given("GEAR EMERGENCY HANDLE POSITION", "bool", None),
             ground: vars.given("SIM ON GROUND", "bool", None),
             airspeed: vars.given("AIRSPEED INDICATED", "knots", None),
+            rolling: vars.given("GROUND VELOCITY", "knots", None),
             heat: vars.given("AMBIENT TEMPERATURE", "celsius", None),
         };
         let mut own = |name: &str| vars.own(&format!("DO328_{name}"));
@@ -128,6 +130,7 @@ impl Reads {
             hand: if by_key { self.stroke } else { (own(self.switches.hand) - 1.0).clamp(0.0, 1.0) },
             on_ground: value(self.outside.ground) > 0.5,
             airspeed: value(self.outside.airspeed),
+            rolling: value(self.outside.rolling),
             outside: value(self.outside.heat),
         }
     }

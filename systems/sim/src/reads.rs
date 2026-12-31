@@ -120,7 +120,8 @@ impl Reads {
             propeller: self.propeller.map(value),
             outside: value(self.outside),
             test: lit(self.test),
-            // apu.rs fills it in
+            // lib.rs and apu.rs fill these in
+            motor: 0.0,
             unit: Default::default(),
             pulled: self.breakers.iter().filter(|&&(_, own)| lit(own)).map(|&(place, _)| place).collect(),
         }

@@ -160,6 +160,28 @@ test("HYDR: a brake is hot from 135 degrees", () => {
   assert.equal(seen("BRK TEMP HIGH", "HYDR", { brake1: 130 }), "amber");       // the inner ones are warmer
 });
 
+test("HYDR: the magenta line warns before a brake is hot, and a dead probe shows nothing", () => {
+  const brake = (more: Partial<Now>) => {
+    const all = parts("HYDR", { brakeTrend1: 0, brakeHeat2: 20, brakeTrend2: 0, brakeDead3: 0, ...more }, "leak");
+    return { hot: all.some(part => part.kind === "words" && part.words === "BRK TEMP HIGH"),
+      lines: all.filter(part => part.kind === "line" && part.how.colour === "magenta").length,
+      dashes: all.filter(part => part.kind === "words" && part.words === "---").length };
+  };
+  assert.deepEqual(brake({ brakeHeat1: 115 }), { hot: false, lines: 0, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 115, brakeTrend1: 10 }), { hot: false, lines: 1, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 115, brakeTrend1: 60 }), { hot: true, lines: 1, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 160, brakeTrend1: -60 }), { hot: true, lines: 1, dashes: 0 });
+  assert.deepEqual(brake({ brakeHeat1: 300, brakeDead1: 1 }), { hot: false, lines: 0, dashes: 1 });
+});
+
+test("HYDR: the switches of the gear have a line each", () => {
+  const note = (more: Partial<Now>) => ["LEV", "LOCK", "WOW", "BYPASS"]
+    .filter(word => seen(`PROXI ${word} FAIL`, "HYDR", { levelSwitch: 0, ...more }, "leak") === "amber");
+  assert.deepEqual([note({ lockSwitch: 1 }), note({ weightSwitch: 1 }), note({ bypassSwitch: 1, levelSwitch: 1 })],
+    [["LOCK"], ["WOW"], ["LEV", "BYPASS"]]);
+  assert.equal(seen("NWS BYPASS FAIL", "HYDR", { bypassFail: 1 }, "leak"), "amber");
+});
+
 test("ECS: no figures in manual, and air from the other side", () => {
   assert.ok(seen("---", "ECS", { cabinManual: 1 }));
   assert.equal(seen("---", "ECS"), undefined);

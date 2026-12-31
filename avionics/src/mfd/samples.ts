@@ -97,7 +97,9 @@ export const SAMPLES = {
   /** The main hydraulic system has lost its oil, and the hand pump's cover is open. */
   leak: {
     ...cruise, ...HEALTHY, hydPsi: 2880, hydBrakePsi: 1790, hydStandbyRuns: 3, hydRollOnly: 1, hydQtyLow: 1,
-    hydAccuLow: 1, hydCover: 1, hydProxi: 1, spoiler1: 60, steeringFail: 1, flapFail: 1,
+    hydAccuLow: 1, hydCover: 1, hydProxi: 1, levelSwitch: 1, spoiler1: 60, steeringFail: 1, flapFail: 1,
+    // the magenta line up, a hot one that cools, a dead probe and a cold one
+    brakeHeat1: 95, brakeTrend1: 60, brakeHeat2: 160, brakeTrend2: -40, brakeDead3: 1,
   },
   faults: {
     ...cruise, failHeading: 1, wpId: "", route: [], ...twice("genFail", 0, 1), ...twice("amps", 420, 0),

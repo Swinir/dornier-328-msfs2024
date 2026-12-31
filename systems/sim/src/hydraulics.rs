@@ -88,6 +88,11 @@ impl Link {
         self.hold(vars, 0.0);
     }
 
+    /// Amperes that the standby pump's motor takes from the electrics.
+    pub fn draws(&self) -> f64 {
+        self.now.as_ref().map_or(0.0, |now| now.pumps.draws(now.line.psi()))
+    }
+
     /// Looks where the simulator's gear and flaps are, and lets ours jump with them. A leg that folds on the ground is no
     /// such jump.
     fn follow(&mut self, vars: &impl Vars) {
@@ -121,8 +126,9 @@ impl Link {
     /// The simulator brakes by the pedals and by its parking brake. The lever at MAX brakes too, which it does not know.
     fn brakes(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
         let max = inputs.brake == 1;
-        let (press, limit) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limit());
-        for pedal in self.reads.outside.pedals.into_iter().flatten() {
+        let (press, limits) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limits());
+        for (pedal, limit) in self.reads.outside.pedals.into_iter().zip(limits) {
+            let Some(pedal) = pedal else { continue };
             let at = vars.given_value(pedal);
             let want = if max || self.pressing { press } else { at.min(limit) };
             if (at - want).abs() > 0.01 {

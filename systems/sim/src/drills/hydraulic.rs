@@ -38,10 +38,15 @@ fn the_hand_pump_lowers_the_gear() {
     GEAR.iter().for_each(|leg| assert!(flight.value(leg) > 99.0, "{leg} {}", flight.value(leg)));
 }
 
-/// Pages 188 and 207: the button of the steering resets both.
+/// Pages 188, 205, 207 and 209: the button of the steering resets them all.
 #[test]
 fn steering_and_anti_skid_are_reset() {
-    for (fault, word) in [("ANTI_SKID", "ANTI_SKID_FAIL"), ("NWS", "NWS_FAIL")] {
+    for (fault, word) in [
+        ("ANTI_SKID", "ANTI_SKID_FAIL"),
+        ("NWS", "NWS_FAIL"),
+        ("NWS_BYPASS", "NWS_BYPASS_FAIL"),
+        ("NWS_PWR_UP", "NWS_PWR_UP_FAIL"),
+    ] {
         let flight = Flight::cruise()
             .set("GEAR HANDLE POSITION", 1.0)
             .wait(20.0)
@@ -72,4 +77,69 @@ fn the_flap_control_stays_off_in_the_air() {
     let flight = Flight::cruise().breaks("FLAP_CTRL").set("FLAPS HANDLE INDEX", 1.0).wait(20.0);
     let flight = flight.lit(&["FLAP_CTRL_FAIL"]).below("HYD_FLAP_LH", 1.0);
     flight.set("FAIL_FLAP_CTRL", 0.0).wait(20.0).lit(&["FLAP_CTRL_FAIL"]).below("HYD_FLAP_LH", 1.0);
+}
+
+/// Page 189: brakes that a rejected take-off has made hot cool down in the wind with the gear out. It gives 5 minutes.
+#[test]
+fn hot_brakes_cool_with_the_gear_down() {
+    let stop = [
+        ("SIM ON GROUND", 1.0),
+        ("GROUND VELOCITY", 60.0),
+        ("BRAKE LEFT POSITION", 1.0),
+        ("GEAR HANDLE POSITION", 1.0),
+    ];
+    let mut flight = Flight::cruise();
+    flight = flight.set("GEAR HANDLE POSITION", 1.0).wait(20.0);
+    flight = stop.iter().fold(flight, |flight, &(name, value)| flight.set(name, value)).wait(9.0);
+    flight =
+        flight.above("BRAKE_TREND_1", 100.0).set("BRAKE LEFT POSITION", 0.0).set("GROUND VELOCITY", 0.0).wait(60.0);
+    let flight = flight.above("BRAKE_HEAT_1", 135.0).below("BRAKE_HEAT_4", 60.0);
+    let flight = flight.set("SIM ON GROUND", 0.0).set("AIRSPEED INDICATED", 180.0).wait(300.0);
+    flight.below("BRAKE_HEAT_1", 135.0).below("BRAKE_HEAT_2", 135.0).below("BRAKE_TREND_1", 0.0);
+}
+
+/// Page 89: both alternators are lost, and with them the main pump. The standby pump stands in, and the batteries' buses
+/// feel its motor.
+#[test]
+fn without_alternators_the_standby_pump_moves_the_gear() {
+    let flight = Flight::cruise().breaks("ALT_LH").breaks("ALT_RH").dark(&["HYD_MAIN_RUNS"]);
+    let before = flight.value("GEN_LH_AMPS") + flight.value("GEN_RH_AMPS");
+    let flight = flight.set("GEAR HANDLE POSITION", 1.0).wait(10.0).lit(&["HYD_STBY_RUNS"]);
+    let amps = flight.value("GEN_LH_AMPS") + flight.value("GEN_RH_AMPS") - before;
+    assert!((30.0..120.0).contains(&amps), "{amps} A more");
+    let flight = flight.wait(110.0);
+    GEAR.iter().for_each(|leg| assert!(flight.value(leg) > 99.0, "{leg} {}", flight.value(leg)));
+}
+
+/// Page 33: with both engine controls at MAN the propellers may turn too slowly for the alternators after the landing.
+#[test]
+fn slow_propellers_take_the_main_pump_away() {
+    let flight = Flight::cruise().set("ECU_LH", 1.0).set("ECU_RH", 1.0).set("SIM ON GROUND", 1.0);
+    let flight = [1, 2].iter().fold(flight, |flight, n| flight.set(&format!("PROP MAX RPM PERCENT:{n}"), 45.0));
+    flight.wait(5.0).dark(&["HYD_MAIN_RUNS"]).set("PROP MAX RPM PERCENT:1", 80.0).wait(5.0).lit(&["HYD_MAIN_RUNS"]);
+}
+
+/// Page 164: at MAN the pressure stands over the limit; the drill's first step is to stop the standby pump.
+#[test]
+fn too_much_pressure_goes_with_the_pump_that_makes_it() {
+    let flight = Flight::cruise().set("HYD_STBY_PUMP", 2.0).wait(60.0).lit(&["HYD_PRSS_HIGH"]);
+    flight.set("HYD_STBY_PUMP", 0.0).wait(120.0).dark(&["HYD_PRSS_HIGH"]);
+    let flight = Flight::cruise().breaks("HYD_REGULATOR").wait(60.0).lit(&["HYD_PRSS_HIGH"]);
+    let flight = flight.set("HYD_STBY_PUMP", 0.0).wait(60.0).lit(&["HYD_PRSS_HIGH"]).set("HYD_STBY_PUMP", 1.0);
+    flight.set("HYD_MAIN", 1.0).wait(120.0).dark(&["HYD_PRSS_HIGH", "HYD_MAIN_RUNS"]);
+}
+
+/// Page 170: the oil runs hot; without the main pump it cools, and the priority valve keeps the roll spoilers.
+#[test]
+fn hot_oil_cools_without_the_main_pump() {
+    let flight = Flight::cruise().breaks("HYD_REGULATOR").wait(1_200.0);
+    let hot = flight.value("HYD_HEAT");
+    flight.set("HYD_MAIN", 1.0).set("HYD_VALVE", 2.0).wait(600.0).lit(&["HYD_ROLL_ONLY"]).below("HYD_HEAT", hot - 20.0);
+}
+
+/// Page 182: a dead sensor makes both pumps look failed while the pressure is there.
+#[test]
+fn a_dead_pressure_sensor_looks_like_two_dead_pumps() {
+    let flight = Flight::cruise().breaks("HYD_SENSOR").wait(60.0).lit(&["HYD_MAIN_PMP_FAIL", "HYD_STBY_FAIL"]);
+    flight.below("HYD_PSI", 1.0).above("HYD_LINE_PSI", 2_500.0).set("HYD_VALVE", 2.0).lit(&["HYD_ROLL_ONLY"]);
 }

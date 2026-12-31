@@ -85,6 +85,12 @@ faults! {
     ProxiB = "PROXI_B",
     /// C, in the auxiliary reservoir.
     ProxiC = "PROXI_C",
+    /// A proximity switch of the gear's uplocks and downlocks.
+    ProxiLock = "PROXI_LOCK",
+    /// One of those that tell the weight on the wheels.
+    ProxiWeight = "PROXI_WOW",
+    /// The one at the bypass valve of the steering.
+    ProxiBypass = "PROXI_BYPASS",
     /// The gear's selector valve does not move.
     GearValve = "GEAR_VALVE",
     /// An uplock tells that it is locked while the gear is down.
@@ -97,6 +103,18 @@ faults! {
     AntiSkid = "ANTI_SKID",
     /// The nose wheel steering.
     Steering = "NWS",
+    /// The bypass valve of the steering stays shut: the wheel cannot turn freely.
+    SteeringBypass = "NWS_BYPASS",
+    /// The steering's control unit does not pass its test when it gets power.
+    SteeringStart = "NWS_PWR_UP",
+    /// The probe of the left outer brake.
+    BrakeProbe1 = "BRAKE_PROBE_1",
+    /// Of the left inner one.
+    BrakeProbe2 = "BRAKE_PROBE_2",
+    /// Of the right inner one.
+    BrakeProbe3 = "BRAKE_PROBE_3",
+    /// Of the right outer one.
+    BrakeProbe4 = "BRAKE_PROBE_4",
     /// The accumulator of the emergency and parking brake loses its pressure.
     ParkLeak = "PARK_BRAKE_LEAK",
     /// The left engine's fire goes out and does not stay lit.
