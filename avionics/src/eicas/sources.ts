@@ -7,6 +7,7 @@ import { LIMITER } from "../kit/limiter.ts";
 import { ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { REDS } from "./calls.ts";
 import { APU } from "./messages_apu.ts";
 import { AVIONICS } from "./messages_avionics.ts";
 import { SMOKE } from "./messages_smoke.ts";
@@ -128,6 +129,8 @@ export const ONE = {
   test1: own("TEST_MFD1"), test2: own("TEST_MFD2"),               // see self_test.ts
   groundFail: own("GPWS_FAIL"),
   ...SMOKE,
+  ...REDS,
+  uninhibited: own("INHIBIT_CANCEL"), maintained: own("SYSTEM_MAINT"), // from the other screens: mfd/menu.ts
   ...AVIONICS,                                                   // the reversion knobs too
 } as const satisfies Readonly<Record<string, Source>>;
 

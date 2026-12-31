@@ -6,7 +6,7 @@ import { acquired, attitude, generator, NORMAL, REVERSION, turned, type Unit, un
   from "../kit/health.ts";
 import type { Now } from "./sources.ts";
 
-const NEEDED = ["adc", "adcWrong", "ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "dauA", "dauB", "nav",
+const NEEDED = ["adc", "adcWrong", "ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "fwc", "dauA", "dauB", "nav",
   "dme", "adf"] as const satisfies readonly Unit[];
 export const UNITS = { ...units(...NEEDED), ...REVERSION } as const;
 export const WHOLE: Readonly<Record<keyof typeof UNITS, number>> = { ...working(...NEEDED), ...NORMAL };

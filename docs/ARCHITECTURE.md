@@ -565,6 +565,18 @@ unit is channel A until `L:DO328_FAIL_DAU_DIFF_...` adds to it: an amber ? at th
 dead bus makes one line. Lines added there without a page are marked as estimates. Radio unit 2 opens its engine page by
 itself when the EICAS screen has lost its picture or its data (`dark` in `small/rmu_watch.ts`).
 
+**The screens talk to each other** by variables of ours:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_PAGE_CALL` | From the EICAS screen: a warning was answered with the master button, or the APU starts or stops. The key SYSTEM of both MFDs gets a frame in the warning's colour and opens its page (`eicas/calls.ts`). |
+| `L:DO328_FWC2_1` to `_3` | From the EICAS screen: the 12 highest messages, for FWC2 MSG on the right MFD (`mfd/second.ts`). |
+| `L:DO328_INHIBIT_CANCEL` | From an MFD: stopped engines and dead buses keep no message away. |
+| `L:DO328_SYSTEM_MAINT` | From an MFD: a line on SYS MAINT that nobody has looked at (`mfd/sys_maint.ts`). |
+
+Each MFD records by itself when an engine value turns red, and shows the last event with EXCEED on the ground
+(`mfd/exceed.ts`). The APU page (`mfd/sys_apu.ts`) has no picture in the manual: its look is an estimate.
+
 **The flight plan** of the maps is that of the flight management unit, when it has one, else the sim's. For the sim's
 `kit/route.ts` asks every five
 seconds, first for the route of the 2024 sim's flight bag (`GET_EFB_ROUTE` of `JS_LISTENER_PLANNEDROUTE`), and when that

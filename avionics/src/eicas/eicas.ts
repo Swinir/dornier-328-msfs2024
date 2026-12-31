@@ -3,7 +3,8 @@
 import { display, type Orders, Press, Turn } from "../kit/display.ts";
 import { crossed } from "../kit/cross.ts";
 import { works } from "../kit/health.ts";
-import { Alerts, CROSSED } from "./alerts.ts";
+import { Alerts, CROSSED, packed } from "./alerts.ts";
+import { CALL, Calls } from "./calls.ts";
 import { drawEngines } from "./draw-engines.ts";
 import { drawFlight } from "./draw-flight.ts";
 import { drawMenu, drawMessages } from "./draw-words.ts";
@@ -30,6 +31,7 @@ export function eicas(_side: number) {
     start: () => ({
       told: {} as Record<string, number>,
       clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), marks: new Marks(), alerts: new Alerts(),
+      calls: new Calls(),
       menus: new Menus(),
       cabin: new Cabin(), knob: new Turn(CLICK), answer: new Press(), keys: [0, 1, 2, 3, 4, 5].map(() => new Press()),
     }),
@@ -47,15 +49,19 @@ export function eicas(_side: number) {
       const heard = works(now, "control", 1) || works(now, "control", 2);
       const clicks = menus.step(heard ? pressed : [], heard ? turned : 0, now.outside, seconds);
       const answered = memory.answer.pressed(now.acknowledged);
-      const { fresh, amber: waiting, window: messages } = plane.warned && plane.drawn
-        ? memory.alerts.step(plane, answered, clicks, seconds) : { fresh: false, amber: false, window: CROSSED };
+      const { fresh, amber: waiting, window: messages, answered: message, second } = plane.warned && plane.drawn
+        ? memory.alerts.step(plane, answered, clicks, seconds, now.uninhibited > 0.5)
+        : { fresh: false, amber: false, window: CROSSED, answered: undefined, second: packed([]) };
       const { window, caution } = tested(messages, [now.test1, now.test2]), amber = waiting || caution;
 
       const send: Orders[number][] = [];
       if (fresh) send.push([ANSWERED, "bool", 0], [CHIME, "number", 1]);
       if (fresh || amber !== memory.lit) send.push([CAUTION, "bool", amber ? 1 : 0]);
       memory.lit = amber;
-      for (const [name, value] of menus.refs.told()) {
+      const call = memory.calls.step(plane, message);
+      if (call) send.push([CALL, "number", call]);
+      const told = [...menus.refs.told(), ...second.map((value, i): [string, number] => [`L:DO328_FWC2_${i + 1}`, value])];
+      for (const [name, value] of told) {
         if (memory.told[name] !== value) send.push([name, "number", value]);
         memory.told[name] = value;
       }

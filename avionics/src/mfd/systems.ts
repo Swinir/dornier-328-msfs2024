@@ -1,7 +1,9 @@
 /** The system pages by name. AOM volume 2, PDF pages 585 to 611. */
-import type { Choices, Page } from "./choices.ts";
+import type { Page } from "../kit/pages.ts";
+import type { Choices } from "./choices.ts";
 import type { Parts } from "./parts.ts";
 import type { Now } from "./sources.ts";
+import { apu } from "./sys_apu.ts";
 import { cabin } from "./sys_cabin.ts";
 import { doors } from "./sys_doors.ts";
 import { ecs } from "./sys_ecs.ts";
@@ -15,7 +17,7 @@ import { heat, maintenance, sensors } from "./sys_maint.ts";
 
 const DRAWN: Readonly<Record<Page, (now: Now, chosen: Choices) => Parts>> = {
   "FLIGHT CONTROL": flightControl, HYDR: hydr, ENGINE: engine, FUEL: fuel, ELECTR: electr, ECS: ecs,
-  "ICE PROTECT": iceProtect, "CPCS OXYGEN": cabin, DOORS: doors, "SYS MAINT": maintenance, "SENSOR DATA": sensors,
+  "ICE PROTECT": iceProtect, "CPCS OXYGEN": cabin, DOORS: doors, "SYS MAINT": maintenance, "SENSOR DATA": sensors, APU: apu,
 };
 
 /** The chosen page, or nothing for the navigation formats. */

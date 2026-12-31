@@ -1,9 +1,12 @@
 /** Reads the six keys and the knob under the glass and works the menus with them. */
 import { Press, Turn } from "../kit/display.ts";
 import { circle, clamp } from "../kit/numbers.ts";
-import { type Choices, choices, type Key, type MenuName, type Page, RANGES, type Send } from "./choices.ts";
+import { read } from "../eicas/calls.ts";
+import type { Colour } from "../kit/colours.ts";
+import type { Page } from "../kit/pages.ts";
+import { type Choices, choices, type Key, RANGES, type Send } from "./choices.ts";
 import { left } from "./fuel.ts";
-import { MENUS } from "./menu.ts";
+import { MENUS, menuOf } from "./menu.ts";
 import type { Now } from "./sources.ts";
 
 /** Seconds that SYS MAINT is held for its reset menu. AOM volume 2, PDF page 610. */
@@ -15,7 +18,8 @@ const MOST = 1814;
 /** The middles of the keys and of the knob under the screen, measured on the model. */
 export const KEYS = [55, 165, 260, 360, 455, 550] as const, KNOB = 695;
 
-export interface Label { readonly x: number; readonly words: string; readonly mark: string; readonly full: boolean }
+export interface Label { readonly x: number; readonly words: string; readonly mark: string; readonly full: boolean;
+  readonly colour: Colour }
 export interface MenuPicture {
   readonly title: string;
   readonly heads: readonly { readonly words: string; readonly from: number; readonly to: number }[];
@@ -29,6 +33,7 @@ export class Controls {
   private readonly keys = [0, 1, 2, 3, 4, 5].map(() => new Press());
   private readonly knob = new Turn(CLICK);
   private readonly alert = new Press();
+  private call: number | undefined;                         // the last call, for a page of a system
   private test: number | undefined;                         // what the other screens were last told
 
   constructor(side: number, page?: Page) {
@@ -39,6 +44,8 @@ export class Controls {
 
   update(now: Now, seconds: number): Send {
     const send: Send = [], { chosen } = this, downs = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
+    if (this.call !== undefined && now.call !== this.call) chosen.armed = read(now.call);
+    this.call = now.call;
     downs.forEach((down, at) => {
       if (!this.keys[at].pressed(down)) return;
       chosen.held = at;
@@ -46,6 +53,8 @@ export class Controls {
       if (at === 0) this.back();
       else this.key(at, now)?.press(now, chosen, send);
     });
+    // it is there already
+    if (chosen.armed && chosen.armed.page === chosen.page) chosen.armed = undefined;
     this.hold(downs, now, seconds, send);
     const test = chosen.menu === "TEST" && chosen.held && this.key(chosen.held, now) ? chosen.held : 0;
     if (test !== this.test) send.push([`L:DO328_TEST_MFD${this.side}`, "number", test]);
@@ -80,6 +89,7 @@ export class Controls {
     const { chosen } = this, { menu } = chosen;
     if (menu.startsWith("SYSTEM")) chosen.page = undefined;  // back to the last navigation picture, PDF page 488
     if (menu === "CURSOR") chosen.aims = "";
+    if (menu === "MAIN 1/2") chosen.armed = undefined;       // the only menu that shows the frame, PDF page 647
     chosen.setting = 0;
     chosen.menu = MENUS[menu].back;
   }
@@ -119,15 +129,10 @@ export class Controls {
     keys.forEach((_, i) => {
       const key = this.key(i + 1, now);
       if (key) labels.push({ x: KEYS[i + 1], words: typeof key.words === "string" ? key.words : key.words(now),
-        mark: key.mark?.(chosen, now) ?? "", full: key.full?.(chosen) ?? false });
+        mark: key.mark?.(chosen, now) ?? "", full: key.full?.(chosen) ?? false,
+        colour: key.colour?.(chosen) ?? "white" });
     });
     return { title: chosen.menu, knob: this.word(), labels,
       heads: heads.map(([words, first, last]) => ({ words, from: KEYS[first] - 38, to: KEYS[last] + 38 })) };
   }
-}
-
-/** The menu whose key opens a page. */
-function menuOf(page: Page): MenuName {
-  const names = Object.keys(MENUS) as MenuName[];
-  return names.find(name => MENUS[name].keys.some(key => key?.page === page)) ?? "SYSTEM 1/3";
 }

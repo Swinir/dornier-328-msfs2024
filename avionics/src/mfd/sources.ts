@@ -2,6 +2,7 @@
  * L:DO328_... are held by the model's knobs, keys and switches, data/cockpit-controls.json: a lit button is 1 when its
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
 import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
+import { CALL, REDS } from "../eicas/calls.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
@@ -89,8 +90,18 @@ const ENGINES = {
   crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"], crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
   chosen: ["L:DO328_FUEL_PRESEL_KG", "number"],
   ...sides("jetOff", "FUEL_JETPMP"), crossFeed: ["L:DO328_FUEL_XFEED", "number"],        // 0 LH, 1 OFF, 2 RH
-  // the valve of the auxiliary power unit: 0 shut, 1 open, 2 failed
-  apu: ours("APU_FUEL_SOV", "APU SWITCH", "bool"),
+  // the auxiliary power unit: systems/sim/src/apu.rs. Its two valves: 0 shut, 1 open, 2 failed
+  apu: ours("APU_FUEL_SOV", "APU SWITCH", "bool"), apuState: ["L:DO328_APU_STATE", "number"],
+  apuSpeed: ours("APU_SPEED", "APU PCT RPM", "percent"), apuHeat: ["L:DO328_APU_EGT", "number"],
+  apuFlow: ["L:DO328_APU_FLOW", "number"], apuFail: ["L:DO328_APU_FAIL", "number"],
+  apuAmps: ["L:DO328_GEN_APU_AMPS", "number"], apuOnline: ["L:DO328_GEN_APU_ONLINE", "number"],
+  apuGenFail: ["L:DO328_ELEC_GEN_APU_FAIL", "number"], apuGenHot: ["L:DO328_GEN_APU_OVHT", "number"],
+  apuAir: ["L:DO328_BLEED_APU", "number"], apuAirValve: ["L:DO328_BLEED_APU_VALVE", "number"],
+  apuLeak: ["L:DO328_BLEED_APU_LEAK", "number"],
+  ...twice("transfer", n => result("TRANSFER_#", n)),
+  // the switch TREND / EXCEED: 0 is EXCEED, 1 its rest; and the time of the recorder
+  exceedSwitch: ["L:DO328_REFUEL_TREND", "number"], time: ["E:ZULU TIME", "seconds"],
+  day: ["E:ZULU DAY OF MONTH", "number"], month: ["E:ZULU MONTH OF YEAR", "number"], year: ["E:ZULU YEAR", "number"],
   // what the EICAS menu has chosen: eicas/refs.ts
   rating: ["L:DO328_REF_RATING", "number"], torqueAsked: ["L:DO328_REF_TORQUE", "number"],
   // ours, sent by the FUEL SET menu and shared by both screens: see menu.ts
@@ -100,7 +111,8 @@ const ENGINES = {
 
 const POWER = {
   // ours, from systems/sim/src/writes.rs: volts, amperes, and 1 for a closed relay or a part that works
-  ...sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"]), ...sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"]),
+  ...sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"]), ...sides("genHot", "GEN", ["_LH_OVHT", "_RH_OVHT"]),
+   ...sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"]),
   ...sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"]), ...sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"]),
   ...sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"]), ...sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"]),
   ...sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"]), essential: ["L:DO328_DC_ESS_VOLTS", "number"],
@@ -144,12 +156,16 @@ const AIR = {
   iceCycle: ["L:DO328_ICE_CYCLE", "number"], iceSingle: ["L:DO328_ICE_SINGLE", "number"], // 0 SLOW, 1 OFF, 2 FAST
   door0: ["INTERACTIVE POINT OPEN:0", "percent"], door1: ["INTERACTIVE POINT OPEN:1", "percent"],
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],                                        // entrance, cargo, service
+  doorSwitch: ["L:DO328_FAIL_DOOR_SWITCH", "number"],
   exit1: ["L:DO328_DOOR_EXIT_LEFT", "number"], exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"],
 } as const;
 
 export function sources(side: number) {
   const mfd = side === 2 ? "MFD2" : "MFD1", place = side === 2 ? "R" : "L";
   return {
+    ...REDS, call: [CALL, "number"],                         // what the engine display tells: eicas/calls.ts, alerts.ts
+    second1: ["L:DO328_FWC2_1", "number"], second2: ["L:DO328_FWC2_2", "number"],
+    second3: ["L:DO328_FWC2_3", "number"], uninhibited: ["L:DO328_INHIBIT_CANCEL", "number"],
     ...FLIGHT, ...PLAN, ...RADIOS, ...ENGINES, ...POWER, ...SURFACES, ...PRESSURE, ...AIR,
     key0: [`L:DO328_${mfd}_KEY_0`, "number"], key1: [`L:DO328_${mfd}_KEY_1`, "number"],
     key2: [`L:DO328_${mfd}_KEY_2`, "number"], key3: [`L:DO328_${mfd}_KEY_3`, "number"],

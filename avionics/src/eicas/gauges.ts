@@ -27,7 +27,7 @@ const mark = (scale: Scale, value: number, colour: Colour, through = false): Mar
   ({ at: angle(scale, value), colour, through });
 
 /** `target` is the torque that the menu asks for; its bug flashes when the torque is more than 3 % above it. */
-export function torque({ tq }: Side, held: Held, name: string, seconds: number, target?: number,
+export function torque({ tq }: Pick<Side, "tq">, held: Held, name: string, seconds: number, target?: number,
   flash = false): Gauge {
   const over = held.time(name + "tq", tq > 100.4, seconds), red = tq > 103 || over >= 5;
   const marks = [mark(TORQUE, 0, "white", true)];
@@ -65,7 +65,7 @@ export function propeller(one: Side, other: Side): Gauge {
 }
 
 /** While an engine starts (NH below 64 %) its hot range is always shown and may be used for some seconds. */
-export function heat({ itt, nh }: Side, held: Held, name: string, seconds: number): Gauge {
+export function heat({ itt, nh }: Pick<Side, "itt" | "nh">, held: Held, name: string, seconds: number): Gauge {
   const starting = nh < RUNS;
   const warm = held.time(name + "warm", itt > 800, seconds), hot = held.time(name + "hot", itt > 850, seconds);
   const red = warm > 20 || itt > 950 || (starting ? hot > 5 : itt > 850);
@@ -81,7 +81,7 @@ export function heat({ itt, nh }: Side, held: Held, name: string, seconds: numbe
   };
 }
 
-export function generator({ nh }: Side): Gauge {
+export function generator({ nh }: Pick<Side, "nh">): Gauge {
   const slow = nh < RUNS, fast = nh > 102.7;
   const ranges = [range(GENERATOR, 0, RUNS, slow ? "amber" : "white"), range(GENERATOR, RUNS, 102.7, "white")];
   if (fast) ranges.push(range(GENERATOR, 102.7, 110, "red", true));

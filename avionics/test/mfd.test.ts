@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { known } from "../src/kit/letters.ts";
-import { PAGES } from "../src/mfd/choices.ts";
+import { PAGES } from "../src/kit/pages.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";

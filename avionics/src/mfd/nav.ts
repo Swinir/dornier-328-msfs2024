@@ -120,6 +120,6 @@ export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean
     map: map(now, chosen, lit),
     profile: format === "rose" || exceed ? undefined : profile(now, chosen),
     rose: format === "rose" ? rose(now, panel, guided) : undefined,
-    note: exceed ? "NO EXCEEDANCE\nRECORDED" : "",
+    note: exceed && !chosen.recorder.last ? "NO EXCEEDANCE\nRECORDED" : "",
   };
 }

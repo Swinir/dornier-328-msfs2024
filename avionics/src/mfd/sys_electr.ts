@@ -29,6 +29,7 @@ function tie(x: number, y: number, closed: boolean): Parts {
 function direct(now: Now): Parts {
   const [extra, bus12, main] = [pair(now, "extra"), pair(now, "bus"), pair(now, "main")];
   const [amps, failed, empty] = [pair(now, "amps"), pair(now, "genFail"), pair(now, "batFail")];
+  const hot = pair(now, "genHot"), boils = pair(now, "redBattery");
   return [
     words("DC-POWER", 342, 44),
     ["NON-ESS1", "1", "2", "NON-ESS2"].map((name, i) => {
@@ -42,11 +43,12 @@ function direct(now: Now): Parts {
     [0, 1].map(i => {
       const x = i ? 596 : 88, load = Math.max(0, amps[i]);
       return [line([[x, 158], [x, 306]]), value(load.toFixed(0), x, 218, 56, "A", load > LOAD ? "amber" : "white"),
-        notes(x, 248, 0, [[on(failed[i]), "FAIL", "amber"]]),
+        notes(x, 248, 0, [[on(failed[i]), "FAIL", "amber"], [on(hot[i]), "OVHT", "amber"]]),
         words(i ? "GEN RH" : "GEN LH", x, 322)];
     }),
     pair(now, "battery").map((closed, i) => [line([[i ? 478 : 206, on(closed) ? 158 : 250], [i ? 478 : 206, 306]]),
-      on(empty[i]) && note("FAIL", i ? 478 : 206, 278, "amber"), words(`BATT ${i + 1}`, i ? 478 : 206, 322)]),
+      notes(i ? 478 : 206, 264, 0, [[on(boils[i]), "OVHT", "red"], [on(empty[i]), "FAIL", "amber"]]),
+      words(`BATT ${i + 1}`, i ? 478 : 206, 322)]),
     on(now.ground) && [line([[300, 158], [300, 306]]), note(on(now.external) ? "ON" : "OFF", 300, 278, "cyan", 46),
       words("EXT", 300, 322)],
   ];
@@ -62,7 +64,7 @@ function alternating(now: Now): Parts {
       const x = i ? 596 : 88, healthy = good(phases[i], AC);
       return [words(`BUS ${i + 1}`, x, 380), bus(x, 397, 76, healthy), line([[x, 405], [x, 526]]),
         [0, 1, 2].map(phase => volts(phases[i], i ? 500 : 178, 374 + phase * 26, AC)),
-        !on(alternators[i]) && note("FAIL", x, 484, "amber")];
+        notes(x, 470, 0, [[phases[i] < AC[0], "AC VOLT FAIL", "amber"], [!on(alternators[i]), "FAIL", "amber"]])];
     }),
     line([[88, y], [596, y]]), tie(342, y, on(now.acTie)), wire,
     words("ALT LH", 88, 544), words("ALT RH", 596, 544),

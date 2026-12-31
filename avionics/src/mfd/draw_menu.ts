@@ -7,10 +7,10 @@ const SIZE = 16, NARROW = 0.9, TOP = 830, ROW = 24;
 const long = (words: string): number => Pen.long(words, SIZE, NARROW);
 
 /** The words of a key in rows and columns, a frame or a light ground around the marked one or around them all. */
-function label(pen: Pen, { x, words, mark, full }: Label, first: number): void {
+function label(pen: Pen, { x, words, mark, full, colour }: Label, first: number): void {
   const rows = words.split("\n"), wide = Math.max(...rows.map(long)), all = mark === "*";
   const frame = (left: number, top: number, wide: number, high: number) =>
-    pen.box(left - 5, top - SIZE / 2 - 4, wide + 10, high + 8, { width: 2, fill: full ? "white" : undefined });
+    pen.box(left - 5, top - SIZE / 2 - 4, wide + 10, high + 8, { width: 2, colour, fill: full ? "white" : undefined });
   if (all) frame(x - wide / 2, first, wide, SIZE + (rows.length - 1) * ROW);
   rows.forEach((row, down) => {
     const columns = row.split(" "), gap = 14, y = first + down * ROW;

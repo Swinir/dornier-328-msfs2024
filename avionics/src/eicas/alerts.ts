@@ -43,19 +43,40 @@ function cause({ message, part }: Line, plane: Plane): number {
 }
 const away = ({ kept }: Entry, plane: Plane) => (kept[0](plane) ? 1 : 0) + (kept[1](plane) ? 2 : 0);
 
+/** The second warning computer's messages, for the key FWC2 MSG of the right multifunction display: the 12 highest ones
+ * (AOM volume 2, PDF page 499), as numbers of 12 bits, four to a variable. */
+export const SECOND = 12;
+const EACH = 4, BITS = 4096;
+export function packed(codes: readonly number[]): readonly [number, number, number] {
+  const part = (from: number) => [3, 2, 1, 0].reduce((sum, i) => sum * BITS + (codes[from * EACH + i] ?? 0), 0);
+  return [part(0), part(1), part(2)];
+}
+export function unpacked(parts: readonly number[]): Row[] {
+  const rows: Row[] = [];
+  for (const part of parts) {
+    for (let i = 0, rest = Math.max(0, Math.round(part)); i < EACH; i++, rest = Math.floor(rest / BITS)) {
+      const code = rest % BITS, entry = ENTRIES[Math.floor(code / 4) - 1];
+      if (entry) rows.push({ text: wording(entry, code % 4), colour: entry.level });
+    }
+  }
+  return rows;
+}
+
 export class Alerts {
   private readonly found = ENTRIES.map((): Seen => ({ sides: 0, born: 0, new: false, since: Infinity, until: -1 }));
   private clock = 0;
   private from = 0;
 
-  /** `acknowledged`: the master caution button was pressed; `clicks`: the knob was turned. `fresh` in the answer: an
-   * amber message has come, `amber`: there is one. */
-  step(plane: Plane, acknowledged: boolean, clicks: number, seconds: number) {
+  /** `acknowledged`: the master caution button was pressed; `clicks`: the knob was turned; `free`: stopped engines and
+   * dead buses keep nothing away. `fresh` in the answer: an amber message has come, `amber`: there is one, `answered`:
+   * the newest that the button has acknowledged, `second`: what the other warning computer has. */
+  step(plane: Plane, acknowledged: boolean, clicks: number, seconds: number, free = false) {
     const now = this.clock += seconds;
     let fresh = false, news = false;
+    const answered = acknowledged ? this.list().find(one => one.seen.new && one.entry.level === "amber") : undefined;
     ENTRIES.forEach((entry, i) => {
       const seen = this.found[i], { wait = 0, stay = 0, held } = entry.message;
-      const kept = away(entry, plane);
+      const kept = free ? 0 : away(entry, plane);
       let sides = cause(entry, plane) & ~kept;
       seen.since = sides ? Math.min(seen.since, now) : Infinity;
       if (sides && now - seen.since < wait) sides = seen.sides;
@@ -75,7 +96,8 @@ export class Alerts {
     const shown = this.list(), amber = shown.some(one => one.entry.level === "amber");
     const locked = shown.some(one => one.seen.new && one.entry.level === "amber");
     this.from = news || locked ? 0 : clamp(this.from + clicks, 0, Math.max(0, shown.length + 1 - ROWS));
-    return { fresh, amber, window: this.window(shown) };
+    return { fresh, amber, window: this.window(shown), answered: answered && wording(answered.entry, answered.seen.sides),
+      second: packed(shown.slice(0, SECOND).map(({ i, seen }) => (i + 1) * 4 + seen.sides)) };
   }
 
   /** Amber over cyan, the newest of each on top. */
