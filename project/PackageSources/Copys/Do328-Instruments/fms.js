@@ -1984,8 +1984,8 @@ this.tell("SET_MAP_RESOLUTION",SHARP,SHARP),this.tell("SET_MAP_CLEAR_COLOR",0))}
 address&&(this.image.src=address)}),(_a=from.trigger)==null||_a.call(from,"JS_BIND_BINGMAP",this.name,0)}).catch(wrong=>{this.asked=!1,console.warn("DO328 radar\
 : "+wrong)})}choose({ground,gain,open:open2,miles}){let wanted=[ground,gain,open2,miles].join();wanted!==this.told&&(this.told=wanted,this.at=-AGAIN,this.tell("\
 SHOW_MAP",!0),this.tell("SET_MAP_HEIGHT_COLORS",ground?GROUND.map(colour):[0,0]),this.tell("SET_MAP_ALTITUDE_RANGE",-STEP,STEP*(GROUND.length-1)),this.tell("SET\
-_MAP_WEATHER_RADAR_COLORS",RAIN.map(([hex])=>colour(hex)),rates(gain)),this.tell("SHOW_MAP_WEATHER",ground?LOOKS.off:LOOKS.ahead,open2*Math.PI/90))}},LOOKS={off:0,
-ahead:2};function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
+_MAP_WEATHER_RADAR_COLORS",RAIN.map(([hex])=>colour(hex)),rates(gain)),this.tell("SHOW_MAP_WEATHER",ground?LOOKS.off:LOOKS.ahead,open2*Math.PI/90))}},LOOKS={off:"\
+Off",ahead:"Horizontal"};function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
 ()=>done(one),2e3)}).catch(wrong=>{throw made=void 0,wrong})}var ROUTES=listener("JS_LISTENER_PLANNEDROUTE"),[PLANS2,PLACES3,TRAFFIC,MAPS]=["FLIGHTPLAN","FACILI\
 TY","AIR_TRAFFIC","MAPS"].map(one=>listener("JS_LISTENER_"+one)),routeOf=unit=>new Route([...unit?[]:[{number:1,name:"GET_EFB_ROUTE",ask:planned(async()=>(await ROUTES()).
 call("GET_EFB_ROUTE"),new Facilities2(PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS2()).call("GET_FLIGHTPLAN"))}]),SELDOM=.5,

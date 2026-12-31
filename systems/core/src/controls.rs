@@ -38,6 +38,8 @@ pub struct Felt {
     pub stands: bool,
     /// What else turns the aircraft, as a part of the control's way.
     pub push: f64,
+    /// Where the pilot's stick stands, if that is known. While the control is held elsewhere only this tells it.
+    pub stick: Option<f64>,
 }
 
 impl Axis {
@@ -45,8 +47,11 @@ impl Axis {
     /// what the pilot wants.
     pub fn step(&mut self, at: f64, felt: Felt, seconds: f64) -> Option<f64> {
         // a control that stands where we have set it has not been moved by the pilot since
-        if self.set.is_none_or(|set| (at - set).abs() > NOISE) {
-            self.wanted = at;
+        let moved = self.set.is_none_or(|set| (at - set).abs() > NOISE);
+        match felt.stick.filter(|_| self.set.is_some()) {
+            Some(stick) => self.wanted = stick,
+            None if moved => self.wanted = at,
+            None => (),
         }
         self.stuck = felt.jams.then(|| self.stuck.unwrap_or(self.wanted));
         let pulls = !self.open && felt.parts && self.stuck.is_some_and(|stuck| (self.wanted - stuck).abs() > FORCE);
@@ -125,7 +130,7 @@ impl Pitch {
 mod tests {
     use super::*;
 
-    const JAM: Felt = Felt { jams: true, parts: true, stands: false, push: 0.0 };
+    const JAM: Felt = Felt { jams: true, parts: true, stands: false, push: 0.0, stick: None };
     const FLIES: Felt = Felt { jams: false, ..JAM };
 
     /// The simulator's control while the pilot holds the stick there, for some seconds at 20 pictures each. It reports
@@ -171,6 +176,21 @@ mod tests {
         assert!(axis.open && (at - 0.4).abs() < 1e-9, "the other surface hangs loose: {at}");
         held(&mut axis, &mut at, 0.8, Felt { stands: true, ..FLIES }, 1.0, false);
         assert!(!axis.open && at == 0.8 && axis.set.is_none(), "{at}");
+    }
+
+    #[test]
+    fn a_stick_that_the_simulator_follows_slowly_opens_the_unit_too() {
+        let mut axis = Axis::default();
+        axis.step(0.0, JAM, 0.05);
+        // the simulator gets a little way towards the stick in each picture, and is put back
+        let felt = Felt { stick: Some(-0.8), ..JAM };
+        for _ in 0..30 {
+            axis.step(-0.05, felt, 0.05);
+        }
+        assert!(axis.open);
+        assert_eq!(axis.step(-0.05, felt, 0.05), Some(-0.4));
+        axis.step(-0.4, Felt { stands: true, ..FLIES }, 0.05);
+        assert_eq!(axis.wanted, -0.8, "and when all is well again the simulator gets the stick's place");
     }
 
     #[test]

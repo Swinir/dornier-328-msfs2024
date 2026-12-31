@@ -56,6 +56,8 @@ impl Controls {
         let value = |given: Option<Given>| given.map_or(0.0, |given| vars.given_value(given));
         let on_ground = value(self.ground) > 0.5;
         let stands = on_ground && value(self.rolling) < 1.0;
+        // what the autopilot wants is only in the simulator's control
+        let sticks = if value(self.autopilot) > 0.5 { [None; 3] } else { vars.stick() };
         let broken = [Fault::SpoilerRuns1, Fault::SpoilerRuns2, Fault::SpoilerJam1, Fault::SpoilerJam2];
         let ailerons = self.asked();
         let more = [0, 1].map(|i| spoilers[i] / 100.0 - flaps::asked(ailerons[i]));
@@ -63,7 +65,7 @@ impl Controls {
         for (i, ((_, fault, parts), felt)) in AXES.into_iter().zip(&mut self.felt).enumerate() {
             // right is positive
             let push = if i == ROLL && rolls { (more[1] - more[0]) * SPOILER } else { 0.0 };
-            *felt = Felt { jams: faults.has(fault), parts, stands, push };
+            *felt = Felt { jams: faults.has(fault), parts, stands, push, stick: sticks[i] };
         }
         // its servos cannot move what is jammed: the handbook, PDF page 112, only has the crew confirm that it is off
         let jammed = self.axes[..2].iter().any(|axis| axis.stuck.is_some() && !axis.open);

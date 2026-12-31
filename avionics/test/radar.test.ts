@@ -100,7 +100,7 @@ test("a scope binds one map, moves it once a second and rests when hidden", asyn
   assert.deepEqual(sent("SHOW_MAP"), [["SHOW_MAP", 7, true]]);
   assert.equal(sent("SET_MAP_PARAMS").length, 1);
   assert.equal(sent("SET_MAP_PARAMS")[0]![3], 18520);
-  assert.deepEqual(sent("SHOW_MAP_WEATHER")[0]!.slice(1, 3), [7, 2]);
+  assert.deepEqual(sent("SHOW_MAP_WEATHER")[0]!.slice(1, 3), [7, "Horizontal"]);
   assert.ok(Math.abs(Number(sent("SHOW_MAP_WEATHER")[0]![3]) - Math.PI * 2 / 3) < 1e-9);
   assert.deepEqual([image.style.left, image.style.top, image.style.width], ["25%", "50%", "50%"]);
   heard.MapUpdated!(6, "wrong");

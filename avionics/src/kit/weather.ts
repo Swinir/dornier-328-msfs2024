@@ -140,5 +140,6 @@ export class Scope {
     this.tell("SHOW_MAP_WEATHER", ground ? LOOKS.off : LOOKS.ahead, open * Math.PI / 90);
   }
 }
-/** The simulator's numbers for no weather, and for weather in a sector ahead: EWeatherRadar of its netbingmap.js. */
-const LOOKS = { off: 0, ahead: 2 } as const;
+/** No weather, and weather in a sector ahead: EWeatherRadar of the simulator's netbingmap.js. They are words; with a
+ * number it draws nothing and says nothing, seen in the simulator on 2026-12-31. */
+const LOOKS = { off: "Off", ahead: "Horizontal" } as const;

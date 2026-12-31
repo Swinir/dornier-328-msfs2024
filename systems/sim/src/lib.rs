@@ -28,6 +28,7 @@ mod radios;
 mod reads;
 mod resets;
 mod smoke;
+mod stick;
 mod supplies;
 mod tablet;
 mod traffic;
@@ -181,7 +182,12 @@ thread_local! {
 #[unsafe(no_mangle)]
 #[allow(non_snake_case)]
 pub extern "C" fn Do328_system_init(context: u64, _install: *const u8) -> bool {
-    AIRCRAFT.with_borrow_mut(|all| all.insert(context, Running::new(&mut vars::Sim)));
+    AIRCRAFT.with_borrow_mut(|all| {
+        if all.is_empty() {
+            stick::listen(true);
+        }
+        all.insert(context, Running::new(&mut vars::Sim))
+    });
     true
 }
 
@@ -202,7 +208,13 @@ pub extern "C" fn Do328_system_update(context: u64, seconds: f32) -> bool {
 #[unsafe(no_mangle)]
 #[allow(non_snake_case)]
 pub extern "C" fn Do328_system_kill(context: u64) -> bool {
-    AIRCRAFT.with_borrow_mut(|all| all.remove(&context)).is_some()
+    AIRCRAFT.with_borrow_mut(|all| {
+        let known = all.remove(&context).is_some();
+        if known && all.is_empty() {
+            stick::listen(false);
+        }
+        known
+    })
 }
 
 #[cfg(test)]

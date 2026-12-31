@@ -398,7 +398,8 @@ The picture is the simulator's own (`avionics/src/kit/weather.ts`). It draws a m
 height of the ground, into an image; the image lies under the canvas, and the canvas is cut open there. So the screens
 have no black background of their own under the radar. What this cannot do:
 
-- The tilt changes the figure and not the picture: the simulator knows no antenna.
+- The tilt changes the figure and not the picture: the simulator's calls for a screen know no antenna. Those for a WASM
+  module do (`fsMapViewSetWeatherRadarTiltInRadians`), so a radar with a tilt would have to be drawn there.
 - It does not tell how strong an echo is. So TGT can be armed but never finds a target.
 - GMAP shows the height of the ground, not what sends much back.
 
@@ -488,7 +489,8 @@ brought them there, and the throttles at flight idle or below.
 `systems/sim/src/controls.rs` stands between the pilot's stick and the sim, but sets nothing while all is well. A jam
 (`JAM_AILERON`, `JAM_ELEVATOR`, `JAM_RUDDER`) holds `AILERON POSITION`, `ELEVATOR POSITION` or `RUDDER POSITION` where it
 stood. As the real aircraft has no handle for it, the disconnect unit of ailerons and elevators opens when the stick is
-held far from there for a second: `L:DO328_AIL_DISCONNECT`, `L:DO328_ELEV_DISCONNECT`. Then the sim's control stands in
+held far from there for a second: `L:DO328_AIL_DISCONNECT`, `L:DO328_ELEV_DISCONNECT`. While the module holds a control,
+the sim's variable does not show the stick, so `systems/sim/src/stick.rs` hears the stick's own key events. Then the sim's control stands in
 the middle between the free surface and the stuck one, as the sim has one place for both. The model shows both at that
 place too; the FLIGHT CONTROL page reads each one, percent of the way up, in `L:DO328_AIL_UP_LH`, `_RH`, `ELEV_UP_LH` and
 `_RH`. The unit closes when the failure is gone and the aircraft stands. A roll spoiler that runs out or is stuck

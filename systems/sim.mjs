@@ -6,7 +6,7 @@ const FILE = new WebAssembly.Module(readFileSync(new URL(PLACE, import.meta.url)
 
 /** The module with a simulator that has the variables in `given`, each called as in NAME:index. */
 export function load(given = {}) {
-  const own = {}, names = [], units = [], calls = {}, events = [];
+  const own = {}, names = [], units = [], calls = {}, events = [], hearers = new Set();
   const number = (list, name) => (list.includes(name) || list.push(name), list.indexOf(name));
   const bytes = () => new DataView(module.exports.memory.buffer);
   const text = at => {
@@ -30,12 +30,21 @@ export function load(given = {}) {
       events.push([event, ...stack.split(" ").map(Number).reverse()]);
       return 1;
     },
+    fsEventsRegisterKeyEventHandler: hearer => { hearers.add(hearer); },
+    fsEventsUnregisterKeyEventHandler: hearer => { hearers.delete(hearer); },
   };
   // the C library's calls: none has anything to do here
   const system = new Proxy({}, { get: (_, name) => () => { calls[name] = true; return 0; } });
   const module = new WebAssembly.Instance(FILE, { env, wasi_snapshot_preview1: new Proxy({}, {
     get: (_, name) => name === "proc_exit" ? () => { throw new Error("the module stopped"); } : system[name] }) });
   module.exports.__wasm_call_ctors();
+  // a key event with one value, laid out as in the SDK's MSFS_Vars.h, in memory that is the module's but unused by it
+  const room = module.exports.memory.grow(1) * 65536;
+  const press = (event, value) => {
+    bytes().setUint32(room, 1, true), bytes().setUint32(room + 4, room + 8, true);
+    bytes().setUint8(room + 8, 0), bytes().setInt32(room + 12, value, true);
+    for (const hearer of hearers) module.exports.__indirect_function_table.get(hearer)(event, room, 0);
+  };
   const { Do328_system_init: init, Do328_system_update: update, Do328_system_kill: kill } = module.exports;
-  return { own, given, calls, events, init, update, kill };
+  return { own, given, calls, events, hearers, press, init, update, kill };
 }

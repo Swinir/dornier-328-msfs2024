@@ -170,6 +170,10 @@ def _apart(studio, values):
     point, normal = np.empty(count, np.int32), np.empty(count * 3, np.float32)
     data.loops.foreach_get("vertex_index", point)
     data.corner_normals.foreach_get("vector", normal)
+    place = np.empty(len(data.vertices) * 3, np.float32)
+    data.vertices.foreach_get("co", place)
+    # the parts are joined, and some have two mesh points at one place: a tenth of a millimetre apart is the same
+    point = np.unique(np.round(place.reshape(-1, 3), 4), axis=0, return_inverse=True)[1].ravel()[point]
     normal, order = normal.reshape(-1, 3), np.argsort(point, kind="stable")
     total, number = values.copy(), np.ones(count)
     for step in range(1, 16):                                               # no point has more corners that matter

@@ -34,9 +34,10 @@ const SECOND: f64 = 109.0;
 /// Percent NP below which it does not hold the propeller's speed. Estimate, under the 27 of a feathered propeller at idle:
 /// in the simulator one that had just left feather stayed at 33.
 const TURNS: f64 = 20.0;
-/// Percent NH that it may add or take to hold the propeller's speed, and how much of the error in a second. Estimates.
+/// Percent NH that it may add or take to hold the propeller's speed, how much of the error in a second, and how much of it
+/// at once. Estimates.
 const HOLDS: f64 = 8.0;
-const GAIN: f64 = 0.05;
+const GAIN: (f64, f64) = (0.05, 0.12);
 /// A surge: it comes above this percent of the power lever, for the handbook ends it with flight idle, where the latch
 /// holds the lever at 10.5 in the air (quick reference handbook, PDF page 36); each lasts so many seconds and costs this much NH. Estimates.
 const SURGES: (f64, f64, f64) = (15.0, 0.9, 10.0);
@@ -62,9 +63,13 @@ pub struct Control {
 
 /// Percent NP that the electronic control holds with fuel while the lever has the blades: up to flight idle.
 fn least_np(one: &One) -> f64 {
-    let fast = along(&[(levers::HIGH_TAXI, 0.0), (levers::MAX, 1.0)], one.condition);
     let reverse = (one.power / levers::REVERSE).clamp(0.0, 1.0);
-    66.0 + fast * (8.0 + 21.0 * reverse)
+    66.0 + fast(one) * (8.0 + 21.0 * reverse)
+}
+
+/// How far the condition lever is from high taxi to MAX.
+fn fast(one: &One) -> f64 {
+    along(&[(levers::HIGH_TAXI, 0.0), (levers::MAX, 1.0)], one.condition)
 }
 
 impl Control {
@@ -94,8 +99,12 @@ impl Control {
         let idles = one.power <= levers::BETA && one.condition >= levers::MIN && one.np > TURNS && one.nh > IDLE - 10.0;
         let error = if self.on && !cancelled && idles { least_np(one) - one.np } else { 0.0 };
         self.held =
-            if error == 0.0 { towards(self.held, 0.0, 3.0, seconds) } else { self.held + error * GAIN * seconds };
-        self.held = self.held.clamp(-HOLDS / 2.0, HOLDS);
+            if error == 0.0 { towards(self.held, 0.0, 3.0, seconds) } else { self.held + error * GAIN.0 * seconds };
+        // after a landing the propeller is first too fast, and soon too slow: at MAX, where it needs more than ground idle
+        // in any case, the control does not go under that meanwhile
+        let least = if error == 0.0 { -HOLDS / 2.0 } else { (fast(one) - 1.0) * HOLDS / 2.0 };
+        self.held = self.held.clamp(least, HOLDS);
+        let holds = (self.held + error * GAIN.1).clamp(least, HOLDS);
 
         let lever = if one.power < 0.0 { -one.power * REVERSE } else { one.power };
         let schedule = IDLE + (FULL - IDLE) * lever / 100.0;
@@ -103,7 +112,7 @@ impl Control {
             frozen
         } else if self.on {
             let fast = if one.np > FAST.0 { (one.np - FAST.0) * FAST.1 } else { 0.0 };
-            schedule + one.trim * TRIM + self.held - fast
+            schedule + one.trim * TRIM + holds - fast
         } else {
             // from where the engine is, and never held back when the lever goes down
             (schedule - LOWER * lever / 100.0).min(self.risen.max(one.nh) + SLOWLY * seconds)

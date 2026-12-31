@@ -389,6 +389,21 @@ fn fuel_holds_the_propeller_s_speed_on_the_ground() {
     assert!((speed(100.0) - 74.0).abs() < 1.0, "MAX {:.1}", speed(100.0));
 }
 
+/// Seen in the simulator on 2026-12-31: after a landing at MAX the propellers fell to 50 % and the alternators went off.
+#[test]
+fn a_propeller_that_is_still_fast_from_the_flight_does_not_take_all_the_fuel_away() {
+    let mut scene = Scene::idle().with(|inputs| inputs.each[0].condition = 100.0).run(30.0);
+    let mut asked = |np: f64, seconds: f64| {
+        for _ in 0..(seconds / STEP) as u32 {
+            scene.inputs.each[0].np = np;
+            scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        }
+        scene.now.orders()[0].nh.unwrap_or(75.0)
+    };
+    assert!(asked(100.0, 15.0) >= 75.0);
+    assert!(asked(60.0, 0.1) > 76.5, "it answers at once");
+}
+
 #[test]
 fn the_condition_lever_feathers_and_cuts_off() {
     let scene = Scene::idle().with(|inputs| inputs.each[0].condition = 19.9).run(1.0);

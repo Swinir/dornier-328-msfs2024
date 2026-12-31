@@ -35,6 +35,8 @@ pub trait Vars {
     fn park(&mut self, set: bool);
     /// Sends one of the simulator's key events by its name, with its values in the order of the SDK's page.
     fn event(&mut self, event: &str, values: &[u32]);
+    /// Where the pilot's own ailerons, elevators and rudder were moved last, -1 to 1, if they were: `stick.rs`.
+    fn stick(&self) -> [Option<f64>; 3];
     /// Switches a pump of the simulator's fuel system, by its number in `flight_model.cfg`.
     fn fuel_pump(&mut self, pump: u32, on: bool);
     /// Opens or closes a valve of it.
@@ -60,21 +62,36 @@ fn calculator_code(event: &str, values: &[u32]) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
+pub use real::Params;
+
+#[cfg(target_arch = "wasm32")]
 mod real {
     use super::{Given, Own, Sim, Vars, calculator_code};
     use std::ffi::{CString, c_char};
 
     /// One extra value of a call. The SDK packs its types to 4 bytes: the kind, then 24 bytes that hold the value.
     #[repr(C, align(4))]
-    struct Param {
+    pub struct Param {
         kind: u8,
         value: [u32; 6],
     }
 
+    /// The values of a call or of an event.
     #[repr(C)]
-    struct Params {
+    pub struct Params {
         size: u32,
         array: *const Param,
+    }
+
+    impl Params {
+        /// The first value, if there is one.
+        pub fn first(&self) -> Option<u32> {
+            if self.size == 0 {
+                return None;
+            }
+            // SAFETY: the simulator says how many there are.
+            unsafe { self.array.as_ref() }.map(|param| param.value[0])
+        }
     }
 
     const WHOLE_NUMBER: u8 = 0;
@@ -165,6 +182,10 @@ mod real {
             unsafe { execute_calculator_code(code.as_ptr(), null_mut(), null_mut(), null_mut()) };
         }
 
+        fn stick(&self) -> [Option<f64>; 3] {
+            crate::stick::places()
+        }
+
         fn fuel_pump(&mut self, pump: u32, on: bool) {
             self.event("FUELSYSTEM_PUMP_SET", &[pump, u32::from(on)]);
         }
@@ -205,6 +226,9 @@ impl Vars for Sim {
     fn event(&mut self, _: &str, _: &[u32]) {
         unreachable!("only the simulator has it")
     }
+    fn stick(&self) -> [Option<f64>; 3] {
+        unreachable!("only the simulator has it")
+    }
 
     fn fuel_pump(&mut self, _: u32, _: bool) {
         unreachable!("only the simulator has it")
@@ -229,6 +253,8 @@ pub struct Fake {
     pub set: u32,
     /// The key events that it was sent, with their values.
     pub events: Vec<(String, Vec<u32>)>,
+    /// Where the stick and the pedals are.
+    pub stick: [Option<f64>; 3],
     names: Vec<String>,
 }
 
@@ -282,6 +308,10 @@ impl Vars for Fake {
 
     fn event(&mut self, event: &str, values: &[u32]) {
         self.events.push((event.into(), values.into()));
+    }
+
+    fn stick(&self) -> [Option<f64>; 3] {
+        self.stick
     }
 
     fn fuel_pump(&mut self, pump: u32, on: bool) {

@@ -3755,7 +3755,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.tell("SHOW_MAP_WEATHER", ground4 ? LOOKS.off : LOOKS.ahead, open3 * Math.PI / 90);
     }
   };
-  var LOOKS = { off: 0, ahead: 2 };
+  var LOOKS = { off: "Off", ahead: "Horizontal" };
 
   // src/kit/dme.ts
   var each2 = (n) => ({
