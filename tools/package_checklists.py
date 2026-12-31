@@ -1,10 +1,11 @@
 """The aircraft's checklists for the EFB: common/Checklist/, which tools/make_package.py writes from
 data/checklists.json.
 
-Library.xml holds one checkpoint for each item: its words and what must hold. Normal.xml puts them on pages in the
-flight's steps and says where to look. The texts are written as they are: the sim translates what begins with TT:
+Library.xml holds one checkpoint for each item: its words, the controls that light up and what must hold.
+Normal.xml puts them on pages in the flight's steps and says where to look. The texts are written as they are: the sim translates what begins with TT:
 only. An item without a test is one the pilot looks at; by the documentation the sim counts it as done, except in
-manual mode. Whether the EFB ticks anything by itself is not known.
+manual mode. Whether the EFB ticks anything by itself is not known, nor whether it lights up more than one control of
+an item: the documentation does not say.
 
 The form is the documentation's:
 https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklist-xml-properties/
@@ -53,6 +54,7 @@ def checkpoint(ident, item, table):
     lines = ['    <Checkpoint Id="%s">' % ident,
              "      <CheckpointDesc SubjectTT=%s ExpectationTT=%s/>" % (quoteattr(item["item"]),
                                                                         quoteattr(item["state"]))]
+    lines += ["      <Instrument Id=%s/>" % quoteattr(controls.part(name)) for name in check_checklists.pointed(item)]
     if "test" in item:
         lines += ["      <Test>", "        <TestValue>",
                   "          <Val Code=%s/>" % quoteattr(code(item["test"], table)),

@@ -30,6 +30,11 @@ def name_of(control):
     return control["clip"].removeprefix("CTL_")
 
 
+def part(name):
+    """What the sim calls the control when it is to light up, as the checklist asks for it: the templates' PART_ID."""
+    return "DO328_" + name
+
+
 def problems(table):
     """What is wrong with the list of controls, as sentences."""
     found, seen = [], set()
@@ -156,7 +161,7 @@ def component(control, sim, guard=None):
         template = "Knob" if control["kind"] == "knob" else "Switch"
     lines = ['\t\t\t<Component ID="DO328_%s">' % name, '\t\t\t\t<UseTemplate Name="ASOBO_CT_%s_Template">' % template,
              tag("NODE_ID", control["object"], 5), tag("ANIM_NAME", control["clip"], 5),
-             tag("IE_NAME", "DO328_" + name, 5)]
+             tag("IE_NAME", "DO328_" + name, 5), tag("PART_ID", part(name), 5)]
     if control["kind"] == "button" and not places:
         _, put, _ = driven(control, sim)
         once = {"once", "toggle"} & set(sim.get(name, ()))  # what turns something over is sent when pressed only
@@ -171,7 +176,8 @@ def component(control, sim, guard=None):
     if guard:
         lines += ['\t\t\t\t\t<UseParametersFn Name="ASOBO_Add_Cover_Helper">',
                   '\t\t\t\t\t\t<SaveParameters ID="Append_With_Cover">', tag("NODE_ID", guard["object"], 7),
-                  tag("ANIM_NAME", guard["clip"], 7), "\t\t\t\t\t\t</SaveParameters>", "\t\t\t\t\t</UseParametersFn>"]
+                  tag("ANIM_NAME", guard["clip"], 7), tag("PART_ID", part(name_of(guard)), 7),
+                  "\t\t\t\t\t\t</SaveParameters>", "\t\t\t\t\t</UseParametersFn>"]
     return lines + tooltip(control["label"]) + ["\t\t\t\t</UseTemplate>", "\t\t\t</Component>"]
 
 

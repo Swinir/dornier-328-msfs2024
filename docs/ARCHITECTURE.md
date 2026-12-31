@@ -181,10 +181,13 @@ cockpit's controls, and nothing is written while it finds something. A new or co
   sim's. By the documentation a checkpoint is validated by its test, and one without a test by itself, in every
   mode but manual. The research note in issue #18 says the EFB only shows the text: the sim has to tell.
 - The texts are written as they are, without a translation file.
-- Each item that points at a control names that panel's camera. Lighting up the control itself is not there yet
-  (issue #18, task 3), and nothing is done for the pilot by a copilot.
+- Each item that points at a control names that panel's camera and the control's `Instrument`: `DO328_` and the
+  control's name, which `tools/model/controls.py` gives the part in the model's code (`PART_ID`). An item may name
+  several; the documentation does not say whether the EFB lights up more than one.
+- Nothing is done for the pilot by a copilot.
 
 Nothing of this has been seen in the sim.
+
 ### The flight planner's file
 
 `common/config/flight_performance.cfg` is what the EFB and the sim's flight planner work out time and fuel from; it

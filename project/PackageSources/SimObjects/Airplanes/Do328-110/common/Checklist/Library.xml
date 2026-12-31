@@ -7,6 +7,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_02">
       <CheckpointDesc SubjectTT="Engine start selectors" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_START_SELECTOR_LH"/>
+      <Instrument Id="DO328_START_SELECTOR_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_START_SELECTOR_LH) 1 == (L:DO328_START_SELECTOR_RH) 1 == and"/>
@@ -15,6 +17,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_03">
       <CheckpointDesc SubjectTT="HYD PWR STBY" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_HYD_STBY_PUMP"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_HYD_STBY_PUMP) 0 =="/>
@@ -23,6 +26,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_04">
       <CheckpointDesc SubjectTT="LDG GEAR lever" ExpectationTT="DN"/>
+      <Instrument Id="DO328_GEAR_LEVER"/>
       <Test>
         <TestValue>
           <Val Code="(A:GEAR HANDLE POSITION, bool) 1 =="/>
@@ -31,6 +35,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_05">
       <CheckpointDesc SubjectTT="Parking brake" ExpectationTT="SET"/>
+      <Instrument Id="DO328_BRAKE"/>
       <Test>
         <TestValue>
           <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 2 =="/>
@@ -39,6 +44,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_06">
       <CheckpointDesc SubjectTT="Condition levers" ExpectationTT="FUEL OFF"/>
+      <Instrument Id="DO328_CONDITION_L"/>
+      <Instrument Id="DO328_CONDITION_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_CONDITION_L) 0 - abs 3 &lt; (L:DO328_CONDITION_R) 0 - abs 3 &lt; and"/>
@@ -47,6 +54,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_07">
       <CheckpointDesc SubjectTT="Power levers" ExpectationTT="GI"/>
+      <Instrument Id="DO328_POWER_L"/>
+      <Instrument Id="DO328_POWER_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_POWER_L) 24 &lt; if{ (L:DO328_POWER_L) 24 - 24 / 25 * } els{ (L:DO328_POWER_L) 47.3 &lt; if{ (L:DO328_POWER_L) 24 - 2.219 / } els{ (L:DO328_POWER_L) 47.3 - 0.5888 / 10.5 + } } (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) - abs 1 &lt; if{ (L:DO328_POWER_L) } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 0 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 25 / 24 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 10.5 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 2.219 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 10.5 - 0.5888 * 47.3 + } } } 24 - abs 3 &lt; (L:DO328_POWER_R) 24 &lt; if{ (L:DO328_POWER_R) 24 - 24 / 25 * } els{ (L:DO328_POWER_R) 47.3 &lt; if{ (L:DO328_POWER_R) 24 - 2.219 / } els{ (L:DO328_POWER_R) 47.3 - 0.5888 / 10.5 + } } (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) - abs 1 &lt; if{ (L:DO328_POWER_R) } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 0 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 25 / 24 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 10.5 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 2.219 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 10.5 - 0.5888 * 47.3 + } } } 24 - abs 3 &lt; and"/>
@@ -55,6 +64,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_08">
       <CheckpointDesc SubjectTT="Gust lock" ExpectationTT="ON"/>
+      <Instrument Id="DO328_GUST_LOCK"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_GUST_LOCK) 1 =="/>
@@ -63,6 +73,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_01_09">
       <CheckpointDesc SubjectTT="Emergency lights" ExpectationTT="TEST, THEN OFF"/>
+      <Instrument Id="DO328_EMERGENCY_LIGHTS"/>
     </Checkpoint>
     <Checkpoint Id="DO328_01_10">
       <CheckpointDesc SubjectTT="Circuit breakers" ExpectationTT="IN"/>
@@ -72,6 +83,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_01">
       <CheckpointDesc SubjectTT="NAV lights" ExpectationTT="ON"/>
+      <Instrument Id="DO328_LIGHT_NAV"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT NAV, bool) 1 =="/>
@@ -80,6 +92,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_02">
       <CheckpointDesc SubjectTT="BAT 1 and 2" ExpectationTT="ON, 22 V OR MORE"/>
+      <Instrument Id="DO328_ELEC_BAT_1"/>
+      <Instrument Id="DO328_ELEC_BAT_2"/>
       <Test>
         <TestValue>
           <Val Code="(A:ELECTRICAL MASTER BATTERY:1, bool) 1 == (A:ELECTRICAL MASTER BATTERY:2, bool) 1 == and (L:DO328_DC_ESS_VOLTS, volts) 22 &gt; and"/>
@@ -88,9 +102,12 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_03">
       <CheckpointDesc SubjectTT="External DC" ExpectationTT="ON IF AVAILABLE, 28 V"/>
+      <Instrument Id="DO328_ELEC_EXT_DC"/>
     </Checkpoint>
     <Checkpoint Id="DO328_02_04">
       <CheckpointDesc SubjectTT="PROP de-ice" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ICE_PROP_LH"/>
+      <Instrument Id="DO328_ICE_PROP_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ICE_PROP_LH) 1 == (L:DO328_ICE_PROP_RH) 1 == and"/>
@@ -99,6 +116,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_05">
       <CheckpointDesc SubjectTT="ENGINE INTAKE" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_ICE_INTAKE_LH"/>
+      <Instrument Id="DO328_ICE_INTAKE_RH"/>
       <Test>
         <TestValue>
           <Val Code="(A:ENG ANTI ICE:1, bool) 0 == (A:ENG ANTI ICE:2, bool) 0 == and"/>
@@ -107,6 +126,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_06">
       <CheckpointDesc SubjectTT="AIRFOIL de-ice BLEED" ExpectationTT="ON (LEVEL BAR)"/>
+      <Instrument Id="DO328_ICE_BLEED_LH"/>
+      <Instrument Id="DO328_ICE_BLEED_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ICE_BLEED_LH) 0 == (L:DO328_ICE_BLEED_RH) 0 == and"/>
@@ -115,6 +136,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_07">
       <CheckpointDesc SubjectTT="AIRFOIL CYCLE" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ICE_CYCLE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ICE_CYCLE) 1 =="/>
@@ -123,6 +145,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_08">
       <CheckpointDesc SubjectTT="WSHLD 1 and 2" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ICE_WINDSHIELD_LH"/>
+      <Instrument Id="DO328_ICE_WINDSHIELD_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ICE_WINDSHIELD_LH) 1 == (L:DO328_ICE_WINDSHIELD_RH) 1 == and"/>
@@ -131,6 +155,9 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_09">
       <CheckpointDesc SubjectTT="PROBES 1, 2, STBY" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ICE_PROBES_LH"/>
+      <Instrument Id="DO328_ICE_PROBES_RH"/>
+      <Instrument Id="DO328_ICE_PROBE_STBY"/>
       <Test>
         <TestValue>
           <Val Code="(A:PITOT HEAT SWITCH:1, enum) 0 == (A:PITOT HEAT SWITCH:2, enum) 0 == and (A:PITOT HEAT SWITCH:3, enum) 0 == and"/>
@@ -139,6 +166,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_10">
       <CheckpointDesc SubjectTT="HORNS" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_ICE_HORNS_LH"/>
+      <Instrument Id="DO328_ICE_HORNS_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ICE_HORNS_LH) 0 == (L:DO328_ICE_HORNS_RH) 0 == and"/>
@@ -147,9 +176,15 @@
     </Checkpoint>
     <Checkpoint Id="DO328_02_11">
       <CheckpointDesc SubjectTT="Fire test, engines and APU" ExpectationTT="DONE"/>
+      <Instrument Id="DO328_FIRE_TEST_LH"/>
+      <Instrument Id="DO328_FIRE_TEST_RH"/>
+      <Instrument Id="DO328_FIRE_TEST_APU"/>
     </Checkpoint>
     <Checkpoint Id="DO328_02_12">
       <CheckpointDesc SubjectTT="APU" ExpectationTT="STARTED IF WANTED, GEN ON, BLEED AFTER 1 MIN"/>
+      <Instrument Id="DO328_APU_MASTER"/>
+      <Instrument Id="DO328_APU_START"/>
+      <Instrument Id="DO328_ELEC_GEN_APU"/>
     </Checkpoint>
     <Checkpoint Id="DO328_02_13">
       <CheckpointDesc SubjectTT="Oxygen" ExpectationTT="85 % OR MORE"/>
@@ -165,6 +200,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_01">
       <CheckpointDesc SubjectTT="DC TIE" ExpectationTT="ON"/>
+      <Instrument Id="DO328_ELEC_DC_TIE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ELEC_DC_TIE) 1 =="/>
@@ -173,6 +209,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_02">
       <CheckpointDesc SubjectTT="AC TIE" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ELEC_AC_TIE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ELEC_AC_TIE) 0 =="/>
@@ -184,6 +221,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_04">
       <CheckpointDesc SubjectTT="Inverters" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_ELEC_INV_1"/>
+      <Instrument Id="DO328_ELEC_INV_2"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ELEC_INV_1) 0 == (L:DO328_ELEC_INV_2) 0 == and"/>
@@ -192,6 +231,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_05">
       <CheckpointDesc SubjectTT="X-FEED" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_FUEL_XFEED"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FUEL_XFEED) 1 =="/>
@@ -200,9 +240,13 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_06">
       <CheckpointDesc SubjectTT="ELPMP AUTO" ExpectationTT="OFF, RH ON IF APU OR RH ENGINE RUNS"/>
+      <Instrument Id="DO328_FUEL_ELPMP_AUTO_LH"/>
+      <Instrument Id="DO328_FUEL_ELPMP_AUTO_RH"/>
     </Checkpoint>
     <Checkpoint Id="DO328_03_07">
       <CheckpointDesc SubjectTT="ELPMP" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_FUEL_ELPMP_LH"/>
+      <Instrument Id="DO328_FUEL_ELPMP_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FUEL_ELPMP_LH) 0 == (L:DO328_FUEL_ELPMP_RH) 0 == and"/>
@@ -211,6 +255,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_08">
       <CheckpointDesc SubjectTT="JETPMP" ExpectationTT="FAIL LIT, NOT OFF"/>
+      <Instrument Id="DO328_FUEL_JETPMP_LH"/>
+      <Instrument Id="DO328_FUEL_JETPMP_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FUEL_JETPMP_LH) 0 == (L:DO328_FUEL_JETPMP_RH) 0 == and"/>
@@ -219,6 +265,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_09">
       <CheckpointDesc SubjectTT="HYD MAIN" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_HYD_MAIN"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_HYD_MAIN) 0 =="/>
@@ -227,6 +274,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_10">
       <CheckpointDesc SubjectTT="PRIO VALVE" ExpectationTT="AUTO, GUARD CLOSED"/>
+      <Instrument Id="DO328_HYD_VALVE"/>
+      <Instrument Id="DO328_HYD_VALVE_GUARD"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_HYD_VALVE) 1 == (L:DO328_HYD_VALVE_GUARD) 0 == and"/>
@@ -235,9 +284,12 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_11">
       <CheckpointDesc SubjectTT="Lamp test" ExpectationTT="DONE"/>
+      <Instrument Id="DO328_LAMP_TEST"/>
     </Checkpoint>
     <Checkpoint Id="DO328_03_12">
       <CheckpointDesc SubjectTT="Cabin signs" ExpectationTT="ON"/>
+      <Instrument Id="DO328_SIGN_SEAT_BELT"/>
+      <Instrument Id="DO328_SIGN_NO_SMOKING"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_SIGN_SEAT_BELT) 2 == (L:DO328_SIGN_NO_SMOKING) 2 == and"/>
@@ -246,6 +298,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_13">
       <CheckpointDesc SubjectTT="ECU" ExpectationTT="FAIL LIT, NOT MAN"/>
+      <Instrument Id="DO328_ECU_LH"/>
+      <Instrument Id="DO328_ECU_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ECU_LH) 0 == (L:DO328_ECU_RH) 0 == and"/>
@@ -254,6 +308,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_14">
       <CheckpointDesc SubjectTT="AUTOFEATHER" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_FEATHER_AUTO"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FEATHER_AUTO) 1 =="/>
@@ -262,6 +317,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_15">
       <CheckpointDesc SubjectTT="Cabin pressure AUTO/MAN" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_PRESS_AUTO_MAN"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_PRESS_AUTO_MAN) 0 =="/>
@@ -270,6 +326,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_16">
       <CheckpointDesc SubjectTT="MAN CAB ALT" ExpectationTT="FULLY DOWN"/>
+      <Instrument Id="DO328_PRESS_MAN_CAB_ALT"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_PRESS_MAN_CAB_ALT) 0 - abs 3 &lt;"/>
@@ -278,6 +335,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_17">
       <CheckpointDesc SubjectTT="CAB DUMP" ExpectationTT="DARK, GUARD CLOSED"/>
+      <Instrument Id="DO328_PRESS_CAB_DUMP_GUARD"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_PRESS_CAB_DUMP_GUARD) 0 =="/>
@@ -286,6 +344,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_18">
       <CheckpointDesc SubjectTT="Oxygen PAX SUPPLY, DROP-OUT" ExpectationTT="DARK, AUTO, GUARDS CLOSED"/>
+      <Instrument Id="DO328_OXY_PAX_SUPPLY"/>
+      <Instrument Id="DO328_OXY_DROP_OUT"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_OXY_PAX_SUPPLY) 0 == (L:DO328_OXY_DROP_OUT) 0 == and"/>
@@ -294,6 +354,9 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_19">
       <CheckpointDesc SubjectTT="RECIRC, EFIS fan, AVIONIC fan" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_AIR_RECIRC"/>
+      <Instrument Id="DO328_AIR_EFIS_FAN"/>
+      <Instrument Id="DO328_AIR_AVIONIC_FAN"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_AIR_RECIRC) 0 == (L:DO328_AIR_EFIS_FAN) 0 == and (L:DO328_AIR_AVIONIC_FAN) 0 == and"/>
@@ -302,6 +365,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_20">
       <CheckpointDesc SubjectTT="COM1 HOT" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_COM1_HOT"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_COM1_HOT) 0 =="/>
@@ -310,6 +374,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_21">
       <CheckpointDesc SubjectTT="NWS" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_NWS"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_NWS) 1 =="/>
@@ -318,6 +383,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_22">
       <CheckpointDesc SubjectTT="ANTI SKID" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ANTI_SKID"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ANTI_SKID) 1 =="/>
@@ -326,9 +392,11 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_23">
       <CheckpointDesc SubjectTT="Gear lights and horn" ExpectationTT="TESTED, 3 GREEN"/>
+      <Instrument Id="DO328_GEAR_LAMP_TEST"/>
     </Checkpoint>
     <Checkpoint Id="DO328_03_24">
       <CheckpointDesc SubjectTT="FLAPS OVR" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_FLAPS_OVERRIDE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FLAPS_OVERRIDE) 0 =="/>
@@ -337,6 +405,12 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_25">
       <CheckpointDesc SubjectTT="Source switches" ExpectationTT="NORM"/>
+      <Instrument Id="DO328_SOURCE_MFD1"/>
+      <Instrument Id="DO328_SOURCE_SG"/>
+      <Instrument Id="DO328_SOURCE_MFD2"/>
+      <Instrument Id="DO328_SOURCE_ATT_HDG"/>
+      <Instrument Id="DO328_SOURCE_DAU"/>
+      <Instrument Id="DO328_SOURCE_ADC"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_SOURCE_MFD1) 1 == (L:DO328_SOURCE_SG) 1 == and (L:DO328_SOURCE_MFD2) 1 == and (L:DO328_SOURCE_ATT_HDG) 1 == and (L:DO328_SOURCE_DAU) 1 == and (L:DO328_SOURCE_ADC) 1 == and"/>
@@ -345,12 +419,15 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_26">
       <CheckpointDesc SubjectTT="Gust lock" ExpectationTT="OFF FOR CONTROL CHECK, THEN ON"/>
+      <Instrument Id="DO328_GUST_LOCK"/>
     </Checkpoint>
     <Checkpoint Id="DO328_03_27">
       <CheckpointDesc SubjectTT="Trims" ExpectationTT="TRIED, ELEVATOR ABOUT 25 % NOSE UP"/>
+      <Instrument Id="DO328_STBY_ELEVATOR_TRIM_1"/>
     </Checkpoint>
     <Checkpoint Id="DO328_03_28">
       <CheckpointDesc SubjectTT="RUD LIMIT" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_RUDDER_LIMIT"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_RUDDER_LIMIT) 0 =="/>
@@ -359,6 +436,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_29">
       <CheckpointDesc SubjectTT="ELT" ExpectationTT="ARM"/>
+      <Instrument Id="DO328_ELT"/>
       <Test>
         <TestValue>
           <Val Code="(A:ELT ACTIVATED, bool) 0 =="/>
@@ -367,12 +445,15 @@
     </Checkpoint>
     <Checkpoint Id="DO328_03_30">
       <CheckpointDesc SubjectTT="Stall warning test" ExpectationTT="DONE"/>
+      <Instrument Id="DO328_TEST_STALL_LH"/>
+      <Instrument Id="DO328_TEST_STALL_RH"/>
     </Checkpoint>
     <Checkpoint Id="DO328_04_01">
       <CheckpointDesc SubjectTT="Doors" ExpectationTT="CLOSED"/>
     </Checkpoint>
     <Checkpoint Id="DO328_04_02">
       <CheckpointDesc SubjectTT="ANTICOLL light" ExpectationTT="ON"/>
+      <Instrument Id="DO328_LIGHT_ANTICOLL"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT BEACON, bool) 1 =="/>
@@ -381,6 +462,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_04_03">
       <CheckpointDesc SubjectTT="ELPMP AUTO" ExpectationTT="ON, BOTH"/>
+      <Instrument Id="DO328_FUEL_ELPMP_AUTO_LH"/>
+      <Instrument Id="DO328_FUEL_ELPMP_AUTO_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FUEL_ELPMP_AUTO_LH) 0 == (L:DO328_FUEL_ELPMP_AUTO_RH) 0 == and"/>
@@ -389,6 +472,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_04_04">
       <CheckpointDesc SubjectTT="X-BLEED" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_AIR_XBLEED"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_AIR_XBLEED) 0 =="/>
@@ -397,6 +481,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_04_05">
       <CheckpointDesc SubjectTT="BLEED APU" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_AIR_BLEED_APU"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_AIR_BLEED_APU) 0 =="/>
@@ -405,6 +490,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_04_06">
       <CheckpointDesc SubjectTT="PACKs" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_AIR_PACK_LH"/>
+      <Instrument Id="DO328_AIR_PACK_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_AIR_PACK_LH) 1 == (L:DO328_AIR_PACK_RH) 1 == and"/>
@@ -413,6 +500,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_04_07">
       <CheckpointDesc SubjectTT="COLD/CROSS" ExpectationTT="ON"/>
+      <Instrument Id="DO328_COLD_CROSS"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_COLD_CROSS) 1 =="/>
@@ -421,6 +509,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_04_08">
       <CheckpointDesc SubjectTT="Start selectors" ExpectationTT="START"/>
+      <Instrument Id="DO328_START_SELECTOR_LH"/>
+      <Instrument Id="DO328_START_SELECTOR_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_START_SELECTOR_LH) 0 == (L:DO328_START_SELECTOR_RH) 2 == and"/>
@@ -429,9 +519,11 @@
     </Checkpoint>
     <Checkpoint Id="DO328_05_01">
       <CheckpointDesc SubjectTT="START button" ExpectationTT="PUSH"/>
+      <Instrument Id="DO328_START_SELECTOR_RH"/>
     </Checkpoint>
     <Checkpoint Id="DO328_05_02">
       <CheckpointDesc SubjectTT="At 10 % NH: condition lever" ExpectationTT="FEA"/>
+      <Instrument Id="DO328_CONDITION_R"/>
     </Checkpoint>
     <Checkpoint Id="DO328_05_03">
       <CheckpointDesc SubjectTT="ITT" ExpectationTT="RISES WITHIN 10 S, 950 C AT MOST"/>
@@ -457,6 +549,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_01">
       <CheckpointDesc SubjectTT="COLD/CROSS" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_COLD_CROSS"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_COLD_CROSS) 0 =="/>
@@ -465,6 +558,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_02">
       <CheckpointDesc SubjectTT="External power" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ELEC_EXT_DC"/>
       <Test>
         <TestValue>
           <Val Code="(A:EXTERNAL POWER ON:1, bool) 0 =="/>
@@ -473,6 +567,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_03">
       <CheckpointDesc SubjectTT="Condition levers" ExpectationTT="MIN"/>
+      <Instrument Id="DO328_CONDITION_L"/>
+      <Instrument Id="DO328_CONDITION_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_CONDITION_L) 39.5 - abs 3 &lt; (L:DO328_CONDITION_R) 39.5 - abs 3 &lt; and"/>
@@ -481,6 +577,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_04">
       <CheckpointDesc SubjectTT="Emergency lights" ExpectationTT="ARM"/>
+      <Instrument Id="DO328_EMERGENCY_LIGHTS"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_EMERGENCY_LIGHTS) 1 =="/>
@@ -489,6 +586,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_05">
       <CheckpointDesc SubjectTT="DC TIE" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ELEC_DC_TIE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ELEC_DC_TIE) 0 =="/>
@@ -497,6 +595,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_06">
       <CheckpointDesc SubjectTT="HYD STBY" ExpectationTT="AUTO, PRESSURE UP"/>
+      <Instrument Id="DO328_HYD_STBY_PUMP"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_HYD_STBY_PUMP) 1 =="/>
@@ -505,6 +604,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_07">
       <CheckpointDesc SubjectTT="Standby horizon" ExpectationTT="UNCAGED"/>
+      <Instrument Id="DO328_STANDBY_HORIZON_CAGE"/>
       <Test>
         <TestValue>
           <Val Code="(A:ATTITUDE CAGE, bool) 0 =="/>
@@ -513,9 +613,12 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_08">
       <CheckpointDesc SubjectTT="LAND ELEV" ExpectationTT="SET, ROUNDED UP TO 100 FT"/>
+      <Instrument Id="DO328_PRESS_ELV_SET"/>
     </Checkpoint>
     <Checkpoint Id="DO328_06_09">
       <CheckpointDesc SubjectTT="PACKs" ExpectationTT="ON"/>
+      <Instrument Id="DO328_AIR_PACK_LH"/>
+      <Instrument Id="DO328_AIR_PACK_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_AIR_PACK_LH) 0 == (L:DO328_AIR_PACK_RH) 0 == and"/>
@@ -524,6 +627,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_10">
       <CheckpointDesc SubjectTT="BLEEDs, 2 min after the start" ExpectationTT="ON"/>
+      <Instrument Id="DO328_AIR_BLEED_LH"/>
+      <Instrument Id="DO328_AIR_BLEED_RH"/>
       <Test>
         <TestValue>
           <Val Code="(A:BLEED AIR ENGINE:1, bool) 1 == (A:BLEED AIR ENGINE:2, bool) 1 == and"/>
@@ -532,6 +637,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_06_11">
       <CheckpointDesc SubjectTT="NWS, ANTI SKID" ExpectationTT="ON"/>
+      <Instrument Id="DO328_NWS"/>
+      <Instrument Id="DO328_ANTI_SKID"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_NWS) 0 == (L:DO328_ANTI_SKID) 0 == and"/>
@@ -543,6 +650,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_07_01">
       <CheckpointDesc SubjectTT="TAXI lights" ExpectationTT="ON"/>
+      <Instrument Id="DO328_LIGHT_TAXI"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT TAXI, bool) 1 =="/>
@@ -551,6 +659,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_07_02">
       <CheckpointDesc SubjectTT="Parking brake" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_BRAKE"/>
       <Test>
         <TestValue>
           <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 0 =="/>
@@ -562,6 +671,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_07_04">
       <CheckpointDesc SubjectTT="WSHLD 1 and 2" ExpectationTT="ON"/>
+      <Instrument Id="DO328_ICE_WINDSHIELD_LH"/>
+      <Instrument Id="DO328_ICE_WINDSHIELD_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ICE_WINDSHIELD_LH) 0 == (L:DO328_ICE_WINDSHIELD_RH) 0 == and"/>
@@ -570,6 +681,9 @@
     </Checkpoint>
     <Checkpoint Id="DO328_07_05">
       <CheckpointDesc SubjectTT="PROBES 1, 2, STBY" ExpectationTT="ON"/>
+      <Instrument Id="DO328_ICE_PROBES_LH"/>
+      <Instrument Id="DO328_ICE_PROBES_RH"/>
+      <Instrument Id="DO328_ICE_PROBE_STBY"/>
       <Test>
         <TestValue>
           <Val Code="(A:PITOT HEAT SWITCH:1, enum) 1 == (A:PITOT HEAT SWITCH:2, enum) 1 == and (A:PITOT HEAT SWITCH:3, enum) 1 == and"/>
@@ -578,9 +692,13 @@
     </Checkpoint>
     <Checkpoint Id="DO328_07_06">
       <CheckpointDesc SubjectTT="Intakes, propellers, horns" ExpectationTT="ON IN ICING"/>
+      <Instrument Id="DO328_ICE_INTAKE_LH"/>
+      <Instrument Id="DO328_ICE_PROP_LH"/>
+      <Instrument Id="DO328_ICE_HORNS_LH"/>
     </Checkpoint>
     <Checkpoint Id="DO328_07_07">
       <CheckpointDesc SubjectTT="AUTOFEATHER" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_FEATHER_AUTO"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FEATHER_AUTO) 1 =="/>
@@ -589,6 +707,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_07_08">
       <CheckpointDesc SubjectTT="T/O CONFIG test" ExpectationTT="ONLY THE PROP SPEED WARNING"/>
+      <Instrument Id="DO328_TEST_TO_CONF"/>
     </Checkpoint>
     <Checkpoint Id="DO328_07_09">
       <CheckpointDesc SubjectTT="Take-off briefing" ExpectationTT="DONE"/>
@@ -598,15 +717,20 @@
     </Checkpoint>
     <Checkpoint Id="DO328_08_02">
       <CheckpointDesc SubjectTT="Autofeather test" ExpectationTT="DONE"/>
+      <Instrument Id="DO328_FEATHER_TEST_LH"/>
+      <Instrument Id="DO328_FEATHER_TEST_RH"/>
     </Checkpoint>
     <Checkpoint Id="DO328_08_03">
       <CheckpointDesc SubjectTT="Propeller overspeed test" ExpectationTT="80 % NP, FALLS TO 72-77 %"/>
+      <Instrument Id="DO328_PROP_OVERSPEED_TEST"/>
     </Checkpoint>
     <Checkpoint Id="DO328_08_04">
       <CheckpointDesc SubjectTT="Flaps" ExpectationTT="32 FOR 10 S AND BACK"/>
+      <Instrument Id="DO328_FLAPS"/>
     </Checkpoint>
     <Checkpoint Id="DO328_09_01">
       <CheckpointDesc SubjectTT="Flaps" ExpectationTT="12"/>
+      <Instrument Id="DO328_FLAPS"/>
       <Test>
         <TestValue>
           <Val Code="(A:FLAPS HANDLE INDEX, number) 1 =="/>
@@ -618,6 +742,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_09_03">
       <CheckpointDesc SubjectTT="Rudder and aileron trim" ExpectationTT="CENTRED"/>
+      <Instrument Id="DO328_RUDDER_TRIM"/>
       <Test>
         <TestValue>
           <Val Code="(A:RUDDER TRIM PCT, percent) -2 &gt;= (A:RUDDER TRIM PCT, percent) 2 &lt;= and (A:AILERON TRIM PCT, percent) -2 &gt;= (A:AILERON TRIM PCT, percent) 2 &lt;= and and"/>
@@ -626,6 +751,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_09_04">
       <CheckpointDesc SubjectTT="Gust lock" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_GUST_LOCK"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_GUST_LOCK) 0 =="/>
@@ -637,12 +763,15 @@
     </Checkpoint>
     <Checkpoint Id="DO328_09_06">
       <CheckpointDesc SubjectTT="Flight director" ExpectationTT="HEADING, TAKE-OFF"/>
+      <Instrument Id="DO328_AP_HDG"/>
     </Checkpoint>
     <Checkpoint Id="DO328_09_07">
       <CheckpointDesc SubjectTT="Warnings" ExpectationTT="CHECKED"/>
     </Checkpoint>
     <Checkpoint Id="DO328_10_01">
       <CheckpointDesc SubjectTT="LAND lights" ExpectationTT="ON"/>
+      <Instrument Id="DO328_LIGHT_LAND_LH"/>
+      <Instrument Id="DO328_LIGHT_LAND_RH"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT LANDING:1, bool) 1 == (A:LIGHT LANDING:2, bool) 1 == and"/>
@@ -651,6 +780,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_10_02">
       <CheckpointDesc SubjectTT="STROBE" ExpectationTT="ON"/>
+      <Instrument Id="DO328_LIGHT_STROBE"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT STROBE, bool) 1 =="/>
@@ -662,6 +792,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_10_04">
       <CheckpointDesc SubjectTT="FLOW MODE" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_AIR_FLOW_MODE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_AIR_FLOW_MODE) 0 =="/>
@@ -670,6 +801,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_10_05">
       <CheckpointDesc SubjectTT="Condition levers, last: the tiller stops working" ExpectationTT="MAX"/>
+      <Instrument Id="DO328_CONDITION_L"/>
+      <Instrument Id="DO328_CONDITION_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_CONDITION_L) 100 - abs 3 &lt; (L:DO328_CONDITION_R) 100 - abs 3 &lt; and"/>
@@ -678,9 +811,11 @@
     </Checkpoint>
     <Checkpoint Id="DO328_10_06">
       <CheckpointDesc SubjectTT="T/O CONFIG test" ExpectationTT="SILENT"/>
+      <Instrument Id="DO328_TEST_TO_CONF"/>
     </Checkpoint>
     <Checkpoint Id="DO328_11_01">
       <CheckpointDesc SubjectTT="Gear" ExpectationTT="UP"/>
+      <Instrument Id="DO328_GEAR_LEVER"/>
       <Test>
         <TestValue>
           <Val Code="(A:GEAR HANDLE POSITION, bool) 0 =="/>
@@ -689,6 +824,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_11_02">
       <CheckpointDesc SubjectTT="Flaps, at the acceleration height" ExpectationTT="0"/>
+      <Instrument Id="DO328_FLAPS"/>
       <Test>
         <TestValue>
           <Val Code="(A:FLAPS HANDLE INDEX, number) 0 =="/>
@@ -697,6 +833,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_11_03">
       <CheckpointDesc SubjectTT="TAXI lights" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_LIGHT_TAXI"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT TAXI, bool) 0 =="/>
@@ -705,6 +842,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_11_04">
       <CheckpointDesc SubjectTT="AUTOFEATHER" ExpectationTT="OFF LIT"/>
+      <Instrument Id="DO328_FEATHER_AUTO"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FEATHER_AUTO) 0 =="/>
@@ -716,12 +854,15 @@
     </Checkpoint>
     <Checkpoint Id="DO328_12_01">
       <CheckpointDesc SubjectTT="Condition levers, then torque, at 1,500 ft" ExpectationTT="NP 84.6 %, TORQUE TO THE BUG"/>
+      <Instrument Id="DO328_CONDITION_L"/>
     </Checkpoint>
     <Checkpoint Id="DO328_12_02">
       <CheckpointDesc SubjectTT="Ice protection" ExpectationTT="AS NEEDED"/>
     </Checkpoint>
     <Checkpoint Id="DO328_12_03">
       <CheckpointDesc SubjectTT="At 10,000 ft: LAND lights" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_LIGHT_LAND_LH"/>
+      <Instrument Id="DO328_LIGHT_LAND_RH"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT LANDING:1, bool) 0 == (A:LIGHT LANDING:2, bool) 0 == and"/>
@@ -733,12 +874,18 @@
     </Checkpoint>
     <Checkpoint Id="DO328_12_05">
       <CheckpointDesc SubjectTT="Cabin signs" ExpectationTT="AS NEEDED"/>
+      <Instrument Id="DO328_SIGN_SEAT_BELT"/>
     </Checkpoint>
     <Checkpoint Id="DO328_12_06">
       <CheckpointDesc SubjectTT="APU, if running" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ELEC_GEN_APU"/>
+      <Instrument Id="DO328_APU_STOP"/>
+      <Instrument Id="DO328_APU_MASTER"/>
     </Checkpoint>
     <Checkpoint Id="DO328_12_07">
       <CheckpointDesc SubjectTT="At the transition altitude: altimeters" ExpectationTT="STD"/>
+      <Instrument Id="DO328_BARO_L_PUSH"/>
+      <Instrument Id="DO328_BARO_R_PUSH"/>
       <Test>
         <TestValue>
           <Val Code="(A:KOHLSMAN SETTING STD:1, bool) 1 == (A:KOHLSMAN SETTING STD:2, bool) 1 == and"/>
@@ -750,6 +897,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_13_02">
       <CheckpointDesc SubjectTT="Condition levers, torque" ExpectationTT="MIN (NP 80.8 %), TORQUE TO THE BUG"/>
+      <Instrument Id="DO328_CONDITION_L"/>
     </Checkpoint>
     <Checkpoint Id="DO328_13_03">
       <CheckpointDesc SubjectTT="Pressure and outside temperature" ExpectationTT="CHECKED"/>
@@ -762,6 +910,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_14_01">
       <CheckpointDesc SubjectTT="Cabin signs" ExpectationTT="ON"/>
+      <Instrument Id="DO328_SIGN_SEAT_BELT"/>
+      <Instrument Id="DO328_SIGN_NO_SMOKING"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_SIGN_SEAT_BELT) 2 == (L:DO328_SIGN_NO_SMOKING) 2 == and"/>
@@ -773,9 +923,12 @@
     </Checkpoint>
     <Checkpoint Id="DO328_14_03">
       <CheckpointDesc SubjectTT="LAND elevation, minimum, FMS arrival" ExpectationTT="SET"/>
+      <Instrument Id="DO328_PRESS_ELV_SET"/>
     </Checkpoint>
     <Checkpoint Id="DO328_14_04">
       <CheckpointDesc SubjectTT="Transition level: altimeters" ExpectationTT="LOCAL PRESSURE"/>
+      <Instrument Id="DO328_BARO_L_PUSH"/>
+      <Instrument Id="DO328_BARO_R_PUSH"/>
       <Test>
         <TestValue>
           <Val Code="(A:KOHLSMAN SETTING STD:1, bool) 0 == (A:KOHLSMAN SETTING STD:2, bool) 0 == and"/>
@@ -784,12 +937,17 @@
     </Checkpoint>
     <Checkpoint Id="DO328_14_05">
       <CheckpointDesc SubjectTT="At 10,000 ft: LAND lights" ExpectationTT="AS NEEDED"/>
+      <Instrument Id="DO328_LIGHT_LAND_LH"/>
+      <Instrument Id="DO328_LIGHT_LAND_RH"/>
     </Checkpoint>
     <Checkpoint Id="DO328_14_06">
       <CheckpointDesc SubjectTT="Cabin crew" ExpectationTT="TOLD: NO SMOKING OFF AND ON"/>
+      <Instrument Id="DO328_SIGN_NO_SMOKING"/>
     </Checkpoint>
     <Checkpoint Id="DO328_15_01">
       <CheckpointDesc SubjectTT="Cabin signs" ExpectationTT="ON"/>
+      <Instrument Id="DO328_SIGN_SEAT_BELT"/>
+      <Instrument Id="DO328_SIGN_NO_SMOKING"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_SIGN_SEAT_BELT) 2 == (L:DO328_SIGN_NO_SMOKING) 2 == and"/>
@@ -798,6 +956,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_15_02">
       <CheckpointDesc SubjectTT="AUTOFEATHER" ExpectationTT="ON (DARK)"/>
+      <Instrument Id="DO328_FEATHER_AUTO"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FEATHER_AUTO) 1 =="/>
@@ -806,6 +965,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_15_03">
       <CheckpointDesc SubjectTT="LAND lights" ExpectationTT="ON"/>
+      <Instrument Id="DO328_LIGHT_LAND_LH"/>
+      <Instrument Id="DO328_LIGHT_LAND_RH"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT LANDING:1, bool) 1 == (A:LIGHT LANDING:2, bool) 1 == and"/>
@@ -823,6 +984,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_16_01">
       <CheckpointDesc SubjectTT="Gear" ExpectationTT="DN, 3 GREEN"/>
+      <Instrument Id="DO328_GEAR_LEVER"/>
       <Test>
         <TestValue>
           <Val Code="(A:GEAR HANDLE POSITION, bool) 1 == (A:GEAR TOTAL PCT EXTENDED, percent) 99 &gt; and"/>
@@ -831,6 +993,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_16_02">
       <CheckpointDesc SubjectTT="Flaps" ExpectationTT="20 OR 32"/>
+      <Instrument Id="DO328_FLAPS"/>
       <Test>
         <TestValue>
           <Val Code="(A:FLAPS HANDLE INDEX, number) 2 &gt;= (A:FLAPS HANDLE INDEX, number) 3 &lt;= and"/>
@@ -842,6 +1005,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_16_04">
       <CheckpointDesc SubjectTT="Parking brake" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_BRAKE"/>
       <Test>
         <TestValue>
           <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 0 =="/>
@@ -850,6 +1014,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_16_05">
       <CheckpointDesc SubjectTT="FLOW MODE" ExpectationTT="DARK"/>
+      <Instrument Id="DO328_AIR_FLOW_MODE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_AIR_FLOW_MODE) 0 =="/>
@@ -858,6 +1023,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_16_06">
       <CheckpointDesc SubjectTT="Condition levers" ExpectationTT="MAX"/>
+      <Instrument Id="DO328_CONDITION_L"/>
+      <Instrument Id="DO328_CONDITION_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_CONDITION_L) 100 - abs 3 &lt; (L:DO328_CONDITION_R) 100 - abs 3 &lt; and"/>
@@ -866,6 +1033,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_16_07">
       <CheckpointDesc SubjectTT="TAXI lights" ExpectationTT="ON"/>
+      <Instrument Id="DO328_LIGHT_TAXI"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT TAXI, bool) 1 =="/>
@@ -874,6 +1042,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_16_08">
       <CheckpointDesc SubjectTT="Autopilot and yaw damper, by 500 ft" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_AP_ENGAGE"/>
+      <Instrument Id="DO328_YD_ENGAGE"/>
       <Test>
         <TestValue>
           <Val Code="(A:AUTOPILOT MASTER, bool) 0 == (A:AUTOPILOT YAW DAMPER, bool) 0 == and"/>
@@ -882,6 +1052,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_17_01">
       <CheckpointDesc SubjectTT="Condition levers, below 30 kt" ExpectationTT="MIN"/>
+      <Instrument Id="DO328_CONDITION_L"/>
+      <Instrument Id="DO328_CONDITION_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_CONDITION_L) 39.5 - abs 3 &lt; (L:DO328_CONDITION_R) 39.5 - abs 3 &lt; and"/>
@@ -890,6 +1062,13 @@
     </Checkpoint>
     <Checkpoint Id="DO328_17_02">
       <CheckpointDesc SubjectTT="Ice protection" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ICE_PROP_LH"/>
+      <Instrument Id="DO328_ICE_PROP_RH"/>
+      <Instrument Id="DO328_ICE_WINDSHIELD_LH"/>
+      <Instrument Id="DO328_ICE_WINDSHIELD_RH"/>
+      <Instrument Id="DO328_ICE_CYCLE"/>
+      <Instrument Id="DO328_ICE_HORNS_LH"/>
+      <Instrument Id="DO328_ICE_HORNS_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ICE_PROP_LH) 1 == (L:DO328_ICE_PROP_RH) 1 == and (L:DO328_ICE_WINDSHIELD_LH) 1 == and (L:DO328_ICE_WINDSHIELD_RH) 1 == and (L:DO328_ICE_CYCLE) 1 == and (L:DO328_ICE_HORNS_LH) 0 == and (L:DO328_ICE_HORNS_RH) 0 == and (A:ENG ANTI ICE:1, bool) 0 == and (A:ENG ANTI ICE:2, bool) 0 == and (A:PITOT HEAT SWITCH:1, enum) 0 == and (A:PITOT HEAT SWITCH:2, enum) 0 == and (A:PITOT HEAT SWITCH:3, enum) 0 == and"/>
@@ -898,6 +1077,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_17_03">
       <CheckpointDesc SubjectTT="ELPMP AUTO LH" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_FUEL_ELPMP_AUTO_LH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_FUEL_ELPMP_AUTO_LH) 1 =="/>
@@ -906,6 +1086,9 @@
     </Checkpoint>
     <Checkpoint Id="DO328_17_04">
       <CheckpointDesc SubjectTT="LAND lights, STROBE" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_LIGHT_LAND_LH"/>
+      <Instrument Id="DO328_LIGHT_LAND_RH"/>
+      <Instrument Id="DO328_LIGHT_STROBE"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT LANDING:1, bool) 0 == (A:LIGHT LANDING:2, bool) 0 == and (A:LIGHT STROBE, bool) 0 == and"/>
@@ -914,6 +1097,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_17_05">
       <CheckpointDesc SubjectTT="Start selectors" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_START_SELECTOR_LH"/>
+      <Instrument Id="DO328_START_SELECTOR_RH"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_START_SELECTOR_LH) 1 == (L:DO328_START_SELECTOR_RH) 1 == and"/>
@@ -925,6 +1110,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_17_07">
       <CheckpointDesc SubjectTT="Gust lock" ExpectationTT="ON"/>
+      <Instrument Id="DO328_GUST_LOCK"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_GUST_LOCK) 1 =="/>
@@ -933,6 +1119,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_17_08">
       <CheckpointDesc SubjectTT="Flaps" ExpectationTT="0"/>
+      <Instrument Id="DO328_FLAPS"/>
       <Test>
         <TestValue>
           <Val Code="(A:FLAPS HANDLE INDEX, number) 0 =="/>
@@ -941,6 +1128,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_01">
       <CheckpointDesc SubjectTT="Parking brake" ExpectationTT="SET"/>
+      <Instrument Id="DO328_BRAKE"/>
       <Test>
         <TestValue>
           <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 2 =="/>
@@ -949,6 +1137,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_02">
       <CheckpointDesc SubjectTT="Power levers" ExpectationTT="GI"/>
+      <Instrument Id="DO328_POWER_L"/>
+      <Instrument Id="DO328_POWER_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_POWER_L) 24 &lt; if{ (L:DO328_POWER_L) 24 - 24 / 25 * } els{ (L:DO328_POWER_L) 47.3 &lt; if{ (L:DO328_POWER_L) 24 - 2.219 / } els{ (L:DO328_POWER_L) 47.3 - 0.5888 / 10.5 + } } (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) - abs 1 &lt; if{ (L:DO328_POWER_L) } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 0 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 25 / 24 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 10.5 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 2.219 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 10.5 - 0.5888 * 47.3 + } } } 24 - abs 3 &lt; (L:DO328_POWER_R) 24 &lt; if{ (L:DO328_POWER_R) 24 - 24 / 25 * } els{ (L:DO328_POWER_R) 47.3 &lt; if{ (L:DO328_POWER_R) 24 - 2.219 / } els{ (L:DO328_POWER_R) 47.3 - 0.5888 / 10.5 + } } (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) - abs 1 &lt; if{ (L:DO328_POWER_R) } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 0 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 25 / 24 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 10.5 &lt; if{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 2.219 * 24 + } els{ (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 10.5 - 0.5888 * 47.3 + } } } 24 - abs 3 &lt; and"/>
@@ -957,6 +1147,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_03">
       <CheckpointDesc SubjectTT="Condition levers" ExpectationTT="FEA FOR 20 S"/>
+      <Instrument Id="DO328_CONDITION_L"/>
+      <Instrument Id="DO328_CONDITION_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_CONDITION_L) 19.9 - abs 3 &lt; (L:DO328_CONDITION_R) 19.9 - abs 3 &lt; and"/>
@@ -965,6 +1157,9 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_04">
       <CheckpointDesc SubjectTT="NWS, ANTI SKID, HYD STBY" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_NWS"/>
+      <Instrument Id="DO328_ANTI_SKID"/>
+      <Instrument Id="DO328_HYD_STBY_PUMP"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_NWS) 1 == (L:DO328_ANTI_SKID) 1 == and (L:DO328_HYD_STBY_PUMP) 0 == and"/>
@@ -973,6 +1168,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_05">
       <CheckpointDesc SubjectTT="BLEEDs" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_AIR_BLEED_LH"/>
+      <Instrument Id="DO328_AIR_BLEED_RH"/>
       <Test>
         <TestValue>
           <Val Code="(A:BLEED AIR ENGINE:1, bool) 0 == (A:BLEED AIR ENGINE:2, bool) 0 == and"/>
@@ -981,6 +1178,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_06">
       <CheckpointDesc SubjectTT="Condition levers" ExpectationTT="FUEL OFF"/>
+      <Instrument Id="DO328_CONDITION_L"/>
+      <Instrument Id="DO328_CONDITION_R"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_CONDITION_L) 0 - abs 3 &lt; (L:DO328_CONDITION_R) 0 - abs 3 &lt; and"/>
@@ -989,6 +1188,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_07">
       <CheckpointDesc SubjectTT="TAXI lights, ANTICOLL" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_LIGHT_TAXI"/>
+      <Instrument Id="DO328_LIGHT_ANTICOLL"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT TAXI, bool) 0 == (A:LIGHT BEACON, bool) 0 == and"/>
@@ -997,6 +1198,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_08">
       <CheckpointDesc SubjectTT="Emergency lights" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_EMERGENCY_LIGHTS"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_EMERGENCY_LIGHTS) 0 =="/>
@@ -1005,6 +1207,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_18_09">
       <CheckpointDesc SubjectTT="Cabin signs" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_SIGN_SEAT_BELT"/>
+      <Instrument Id="DO328_SIGN_NO_SMOKING"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_SIGN_SEAT_BELT) 0 == (L:DO328_SIGN_NO_SMOKING) 0 == and"/>
@@ -1013,9 +1217,15 @@
     </Checkpoint>
     <Checkpoint Id="DO328_19_01">
       <CheckpointDesc SubjectTT="X-BLEED, PACKs, APU bleed, APU generator, APU" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_AIR_XBLEED"/>
+      <Instrument Id="DO328_AIR_PACK_LH"/>
+      <Instrument Id="DO328_AIR_BLEED_APU"/>
+      <Instrument Id="DO328_ELEC_GEN_APU"/>
+      <Instrument Id="DO328_APU_MASTER"/>
     </Checkpoint>
     <Checkpoint Id="DO328_19_02">
       <CheckpointDesc SubjectTT="DC TIE" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ELEC_DC_TIE"/>
       <Test>
         <TestValue>
           <Val Code="(L:DO328_ELEC_DC_TIE) 0 =="/>
@@ -1024,6 +1234,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_19_03">
       <CheckpointDesc SubjectTT="Standby horizon" ExpectationTT="CAGED"/>
+      <Instrument Id="DO328_STANDBY_HORIZON_CAGE"/>
       <Test>
         <TestValue>
           <Val Code="(A:ATTITUDE CAGE, bool) 1 =="/>
@@ -1032,6 +1243,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_19_04">
       <CheckpointDesc SubjectTT="External power" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ELEC_EXT_DC"/>
       <Test>
         <TestValue>
           <Val Code="(A:EXTERNAL POWER ON:1, bool) 0 =="/>
@@ -1040,6 +1252,7 @@
     </Checkpoint>
     <Checkpoint Id="DO328_19_05">
       <CheckpointDesc SubjectTT="NAV lights" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_LIGHT_NAV"/>
       <Test>
         <TestValue>
           <Val Code="(A:LIGHT NAV, bool) 0 =="/>
@@ -1048,6 +1261,8 @@
     </Checkpoint>
     <Checkpoint Id="DO328_19_06">
       <CheckpointDesc SubjectTT="BAT 1 and 2" ExpectationTT="OFF"/>
+      <Instrument Id="DO328_ELEC_BAT_1"/>
+      <Instrument Id="DO328_ELEC_BAT_2"/>
       <Test>
         <TestValue>
           <Val Code="(A:ELECTRICAL MASTER BATTERY:1, bool) 0 == (A:ELECTRICAL MASTER BATTERY:2, bool) 0 == and"/>
