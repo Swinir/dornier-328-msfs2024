@@ -179,7 +179,8 @@ VALUES = {
     "rated_n2": (lambda g: g("propeller.rpm_100_percent") * g("engine.gearbox_ratio"), None),
     "min_gov_rpm": (lambda g: g("propeller.np_min_governing") / 100 * g("propeller.rpm_100_percent"), None),
     "torque_table": (torque_table, None),
-    "full_fuel_flow": (lambda g: g("engine.sfc_takeoff") * g("engine.takeoff_power") / 0.45359237, "of the PW118"),
+    "full_fuel_flow": (lambda g: g("engine.sfc_takeoff") * g("engine.takeoff_power") / 0.45359237,
+                       "the data sheet's consumption is a straight line through a table for the PW119C"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),
 }
 for _name, (_key, _share) in TANKS.items():

@@ -537,6 +537,14 @@
     "engine.max_continuous_power_flat_rated_to": {
       "value": 48, "unit": "degC", "source": "easa-engine-tcds", "confidence": "type certificate"
     },
+    "engine.max_climb_power": {
+      "value": 1293, "unit": "kW", "source": "pwc-training", "confidence": "manufacturer",
+      "note": "1,734 shp: the most for climb and for cruise. PDF page 143."
+    },
+    "engine.max_climb_power_flat_rated_to": {
+      "value": 54.8, "unit": "degC", "source": "pwc-training", "confidence": "manufacturer",
+      "note": "PDF page 143."
+    },
     "engine.length": {"value": 2.046, "unit": "m", "source": "easa-engine-tcds", "confidence": "type certificate"},
     "engine.width": {"value": 0.635, "unit": "m", "source": "easa-engine-tcds", "confidence": "type certificate"},
     "engine.dry_mass": {"value": 411.4, "unit": "kg", "source": "easa-engine-tcds", "confidence": "type certificate"},
@@ -692,7 +700,8 @@
     },
     "engine.sfc_takeoff": {
       "value": 0.332, "unit": "kg/kWh", "source": "aom-1", "confidence": "manufacturer",
-      "note": "1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C."
+      "also": [{"value": 0.313, "source": "pwc-training"}],
+      "note": "1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C. The PW119B's own figure is for the test bed, without the aircraft's bleed: 0.490 lb per equivalent shp and hour at 2,288 eshp, PDF page 143 of the engine maker's training manual."
     },
     "engine.torque_ground_idle": {
       "value": 5, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
@@ -846,13 +855,14 @@
     },
     "propeller.np_avoid_band_1_low": {
       "value": 26.9, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate",
-      "note": "On the ground, no steady running inside the two bands when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind."
+      "note": "On the ground. No steady running in this band, whatever the wind: AOM volume 1, PDF page 86. The certificate's wording can be read to tie it to the wind as well."
     },
     "propeller.np_avoid_band_1_high": {
       "value": 46.2, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
     },
     "propeller.np_avoid_band_2_low": {
-      "value": 57.7, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
+      "value": 57.7, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "On the ground, no steady running in this band when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind."
     },
     "propeller.np_avoid_band_2_high": {
       "value": 71.2, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
@@ -2177,14 +2187,11 @@
     "Fuselage outer width and height: measured from photos, data/airframe-shape.json.",
     "Door positions by frame or station: to be taken from photos and the side view.",
     "A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.",
-    "The specific fuel consumption of the PW119B itself: the fuel flow is fitted to the flight test's figures.",
-    "Tables of take-off torque: volume 1 of the operating manual or the flight manual should have them.",
+    "Tables of take-off torque for the PW119B: those of volume 1 of the operating manual (PDF pages 280 to 294) are the PW119C's, so upper bounds for ours.",
     "The time limits and the duty cycle of the engine start.",
     "Long-range cruise speed and fuel flow tables, single-engine rate of climb and ceiling, take-off speeds by weight and landing distance tables: to be worked out from the few measured points.",
-    "Max tailwind, max demonstrated crosswind and runway slope for the turboprop: the 328JET's figures stand in.",
     "The working pressure of the hydraulics between its two amber limits.",
     "The order and place of the EICAS gauges, the names of the guidance panel's buttons, the keys of the display controllers and the RMUs and the sections of the overhead panel: to be read off the cockpit photos.",
-    "Volume 1 of the operating manual and the quick reference handbook, with the checklists.",
     "The manufacturer's data sheet of the 328-100 (behind a contact form on the manufacturer's page) and the 1991 Flight International description: the owner can ask the manufacturer for the first."
   ]
 }
