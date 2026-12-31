@@ -33,6 +33,7 @@ pub struct Link {
     pub unit: bool,
     /// The weight on the wheels, as the aircraft is told it.
     pub stands: bool,
+    lands: bool,
     now: Found,
     reads: reads::Reads,
     results: Vec<Own>,
@@ -46,11 +47,18 @@ impl Link {
         Link {
             unit: false,
             stands: true,
+            lands: false,
             now: Found::default(),
             reads: reads::Reads::new(vars),
             results: names.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
             lines: heat::Lines::new(vars),
         }
+    }
+
+    /// A flight begins on the runway: the next step finds the air in the cabin anew, as it is outside.
+    pub fn land(&mut self) {
+        self.lands = true;
+        self.now.air.begin_again();
     }
 
     /// The part of each engine's bleed that is taken now, 0 to 1.
@@ -67,6 +75,8 @@ impl Link {
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
         let (mut air, ice, mut oxygen) = self.reads.inputs(vars);
         (air.apu_ready, air.air_mode) = (self.unit, !self.stands);
+        // the wheels may still hang a hand above the runway
+        air.on_ground |= std::mem::take(&mut self.lands);
         let power = Power { electrics: now, pulled };
         for _ in 0..due {
             self.now.air.step(&air, power, faults, STEP);

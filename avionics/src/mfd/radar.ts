@@ -1,8 +1,8 @@
 /** The weather radar on the multifunction display: its words and its picture, and what the box in the nose and the
  * primary display are told. AOM volume 2, PDF pages 557 and 857 to 860. The keys are in menu.ts. */
-import type { Orders, Source } from "../kit/display.ts";
+import type { Orders } from "../kit/display.ts";
 import type { Tested } from "../kit/test_pattern.ts";
-import { type Beam, MODES, RADAR } from "../kit/weather.ts";
+import { type Beam, MODES, RADAR, type Told } from "../kit/weather.ts";
 import { type Choices, RANGES } from "./choices.ts";
 import { ARC } from "./layout.ts";
 import type { Said } from "./nav.ts";
@@ -13,26 +13,18 @@ const TOLD = {
   MODE: chosen => MODES.indexOf(chosen.mode), RANGE: chosen => RANGES[chosen.range],
   GAIN: chosen => chosen.fixed ? -1 : chosen.gain, SECTOR: chosen => Number(chosen.sector),
   TARGET: chosen => Number(chosen.target), REACT: chosen => Number(chosen.react),
-} as const satisfies Readonly<Record<string, (chosen: Choices) => number>>;
-type Name = keyof typeof TOLD;
-/** The same as sources, for the side of a screen. */
-export const told = (side: number) => {
-  const one = (name: Name) => [`L:DO328_WXR_${name}_${side}`, "number"] as const;
-  return { wxrState: ["L:DO328_WXR_STATE", "number"], wxrMode: one("MODE"), wxrRange: one("RANGE"),
-    wxrGain: one("GAIN"), wxrSector: one("SECTOR"), wxrTarget: one("TARGET"),
-    wxrReact: one("REACT") } as const satisfies Readonly<Record<string, Source>>;
-};
+} as const satisfies Readonly<Record<Told, (chosen: Choices) => number>>;
 /** Tells what has changed. */
 export class Teller {
   private readonly side: number;
-  private readonly last: Partial<Record<Name, number>> = {};
+  private readonly last: Partial<Record<Told, number>> = {};
 
   constructor(side: number) {
     this.side = side;
   }
 
   orders(chosen: Choices): Orders {
-    return (Object.keys(TOLD) as Name[]).filter(name => this.last[name] !== TOLD[name](chosen)).map(name =>
+    return (Object.keys(TOLD) as Told[]).filter(name => this.last[name] !== TOLD[name](chosen)).map(name =>
       [`L:DO328_WXR_${name}_${this.side}`, "number", this.last[name] = TOLD[name](chosen)] as const);
   }
 }

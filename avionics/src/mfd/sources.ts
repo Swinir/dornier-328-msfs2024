@@ -10,7 +10,7 @@ import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { LIMITER } from "../kit/limiter.ts";
 import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
-import { told } from "./radar.ts";
+import { told } from "../kit/weather.ts";
 import { UNITS } from "./sensed.ts";
 import { OTHERS } from "../kit/traffic.ts";
 

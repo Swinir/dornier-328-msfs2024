@@ -107,3 +107,17 @@ fn the_cockpit_leaves_these_switches_to_the_module() {
         assert!(!starts || row.is_some_and(|row| row.contains("\"placed\": true")), "{name} starts in both");
     }
 }
+
+#[test]
+fn a_flight_from_the_runway_whose_wheels_still_hang_above_it_is_ready_for_the_take_off() {
+    let mut sim = sim(false, false);
+    sim.given.insert("RADIO HEIGHT".into(), 8.0);
+    sim.given.insert("AMBIENT PRESSURE".into(), 1013.0);
+    let mut running = Running::new(&mut sim);
+    (0..20).for_each(|_| running.update(&mut sim, 0.05));
+    set(&mut sim, true);
+    sim.given.insert("AMBIENT PRESSURE".into(), 940.0);
+    (0..20).for_each(|_| running.update(&mut sim, 0.05));
+    stand(&sim, 1);
+    assert!(sim.own["DO328_CABIN_PSI"].abs() < 0.05, "the cabin stands at the height of the field");
+}

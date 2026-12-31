@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Beam, colour, rates, Scope } from "../src/kit/weather.ts";
 import { ARC } from "../src/mfd/layout.ts";
+import { pfd } from "../src/pfd/pfd.ts";
 import { screen } from "./mfd_screen.ts";
 
 const [STBY, WX, SUB] = [1, 2, 5];
@@ -109,4 +110,36 @@ test("a scope binds one map, moves it once a second and rests when hidden", asyn
   assert.equal(image.style.transform, "rotate(-90deg)");
   show(undefined, 4);
   assert.deepEqual([sent("SHOW_MAP").at(-1), image.style.display], [["SHOW_MAP", 7, false], "none"]);
+});
+
+/** The primary display on its arc or its full compass, with the radar as given. */
+function primary(more: object, arc = true) {
+  const shown = pfd(1), memory = shown.start(), now = { ...shown.samples.cruise, wxrState: READY, wxrMode: 2, ...more };
+  const looks = () => shown.step(now as never, memory, 0.1);
+  if (arc) shown.step({ ...now, format: 1 } as never, memory, 0.1);
+  looks();
+  return looks;
+}
+
+test("the arc of the primary display has the radar's picture in 90 degrees, the full compass none", () => {
+  const { radar, under } = primary({ wxrRange: 100, wxrGain: 80 })();
+  assert.deepEqual(radar.words, [{ text: "TX", colour: "cyan" }]);
+  assert.deepEqual([radar.range, under?.open, under?.miles, under?.gain], [50, 45, 100, 80]);
+  assert.equal(primary({ wxrSector: 1, wxrGain: -1 })().under?.open, 30);
+  assert.equal(primary({ wxrSector: 1, wxrGain: -1 })().under?.gain, undefined);
+  const full = primary({}, false)();
+  assert.deepEqual([full.radar.words, full.radar.range, full.under], [[], undefined, undefined]);
+  assert.equal(primary({ wxrMode: 1 })().radar.tested?.open, 45);
+});
+
+test("the primary display's words for the radar", () => {
+  const words = (more: object) => primary(more)().radar.words;
+  assert.deepEqual(words({ wxrMode: 0 }), [{ text: "SBY", colour: "cyan" }]);
+  assert.deepEqual(words({ wxrState: 2 }), [{ text: "SBY", colour: "amber" }]);
+  assert.deepEqual(words({ wxrState: 2, wxrMode: 0 }), [{ text: "SBY", colour: "cyan" }]);
+  for (const wxrState of [0, 4]) assert.deepEqual(words({ wxrState }), [{ text: "WX", colour: "amber" }]);
+  assert.deepEqual(words({ wxrTarget: 1 })[1], { text: "T", colour: "green" });
+  const looks = primary({ ground: 1 }), seen = Array.from({ length: 10 }, () => looks().radar.words[0]!);
+  assert.deepEqual([...new Set(seen.map(one => one.text))].sort(), ["", "TX"]);
+  assert.ok(seen.every(one => one.colour === "amber"));
 });

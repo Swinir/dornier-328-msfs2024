@@ -1,9 +1,11 @@
 /** Draws the compass, its pointers and the words around it. */
 import type { Colour } from "../kit/colours.ts";
 import { type Pen, polar } from "../kit/pen.ts";
+import { testPattern } from "../kit/test_pattern.ts";
 import type { Rose } from "./compass.ts";
 import { boxed } from "./draw_words.ts";
 import { ROSE } from "./layout.ts";
+import type { Radar } from "./radar.ts";
 
 const { x: X, y: Y, r: R, dot: DOT } = ROSE;
 /** The pointers end here, inside the figures of the scale. */
@@ -113,7 +115,18 @@ function names(pen: Pen, rose: Rose): void {
   if (rose.screens) boxed(pen, rose.screens, 262, 526, "amber", 15);
 }
 
-export function drawCompass(pen: Pen, rose: Rose, tested: boolean): void {
+/** The radar's part of the arc: its test picture, the ring at half its range, and its words. */
+function radar(pen: Pen, { tested, range, words }: Radar): void {
+  if (tested) testPattern(pen, X, Y, R, tested);
+  if (range !== undefined) {
+    pen.arc(X, Y, R / 2, -75, 75, { width: 2 });
+    for (const way of [-1, 1]) pen.text(String(range), X + way * (R / 2 + 34), Y - 22, { size: 15 });
+  }
+  words.forEach(({ text, colour }, i) => pen.text(text, 560, 612 + 26 * i, { colour, size: 17 }));
+}
+
+export function drawCompass(pen: Pen, rose: Rose, tested: boolean, sees: Radar): void {
+  radar(pen, sees);
   scale(pen, rose);
   if (rose.course) deviation(pen, rose.course);
   bearings(pen, rose);

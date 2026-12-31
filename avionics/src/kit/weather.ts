@@ -3,6 +3,7 @@
  *
  * The calls are those of the SDK's own framework (class BingComponent of @microsoft/msfs-sdk). They know no antenna:
  * the tilt changes nothing in the picture. What the radar's box does: systems/core/src/radar.rs. */
+import type { Source } from "./display.ts";
 import type { Listener } from "./facilities.ts";
 
 /** What a screen asks for, in a field `under` of its picture. */
@@ -24,6 +25,17 @@ export const RADAR = { off: 0, warming: 1, forced: 2, ready: 3, failed: 4 } as c
 /** The modes by their numbers in L:DO328_WXR_MODE_1 and _2. */
 export const MODES = ["STBY", "TEST", "WX", "GMAP"] as const;
 export type Mode = typeof MODES[number];
+
+/** What each pilot has chosen on the multifunction display, for the box and for the primary display of the same side:
+ * L:DO328_WXR_<name>_<side>, told by mfd/radar.ts. */
+export type Told = "MODE" | "RANGE" | "GAIN" | "SECTOR" | "TARGET" | "REACT";
+/** That as sources. */
+export const told = (side: number) => {
+  const one = (name: Told) => [`L:DO328_WXR_${name}_${side === 2 ? 2 : 1}`, "number"] as const;
+  return { wxrState: ["L:DO328_WXR_STATE", "number"], wxrMode: one("MODE"), wxrRange: one("RANGE"),
+    wxrGain: one("GAIN"), wxrSector: one("SECTOR"), wxrTarget: one("TARGET"),
+    wxrReact: one("REACT") } as const satisfies Readonly<Record<string, Source>>;
+};
 
 /** Rain in millimetres an hour up to which each colour goes: the usual steps of an airborne radar, 1, 4, 12 and 50.
  * AOM volume 2, PDF page 858, has only the colours and their order. */

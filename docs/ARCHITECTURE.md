@@ -386,6 +386,22 @@ public booklet of the FAA on TCAS II; what is seen and heard is that of the oper
 It reads the transponder's mode, `L:DO328_TCAS_MODE` (0 no traffic, 1 TA ONLY, 2 TA/RA), and the key TCAS of the TEST
 menu, `L:DO328_TEST_MFD1` or `2` at 3.
 
+### The weather radar
+
+`systems/core/src/radar.rs` is the box in the nose: its breaker F5, 45 seconds of warm-up, the forced standby on the
+ground, and its failure. It tells `L:DO328_WXR_STATE`. The pilots choose on their multifunction displays
+(`avionics/src/mfd/radar.ts`), which draw the words and the test picture (`avionics/src/kit/test_pattern.ts`) and tell
+`L:DO328_WXR_MODE_1`, `RANGE`, `GAIN`, `SECTOR`, `TARGET` and `REACT`. The arc of the primary display of the same side
+shows what these say (`avionics/src/pfd/radar.ts`).
+
+The picture is the simulator's own (`avionics/src/kit/weather.ts`). It draws a map with rain, or with colours for the
+height of the ground, into an image; the image lies under the canvas, and the canvas is cut open there. So the screens
+have no black background of their own under the radar. What this cannot do:
+
+- The tilt changes the figure and not the picture: the simulator knows no antenna.
+- It does not tell how strong an echo is. So TGT can be armed but never finds a target.
+- GMAP shows the height of the ground, not what sends much back.
+
 ### The autopilot's buttons and knobs
 
 The cockpit leaves what the crew does in variables of ours, for the flight guidance to read once it is linked to the sim.
@@ -922,12 +938,15 @@ it hangs on a node. Three files share its place, `TABLET` in `tools/blender/cock
 - `tools/blender/cockpit/tablet.py` builds the holder. It is 7 cm from the wheel at any travel and 4 cm from what else
   is there; the 10.9 inch tablet came within 1 cm of the wheel.
 - `tools/model/tablet.py` puts the node `ATTACH_POINT_EFB` into the base model and the section into
-  `attached_objects.cfg`. The documentation does not say which way the tablet's model looks: if it stands wrong in the
-  simulator, correct `TURN` and `MOVE` there and run `python tools/model/modular.py`. No new model is needed for that.
+  `attached_objects.cfg`. `TURN` and `MOVE` there change its place; run `python tools/model/modular.py` after that. No
+  new model is needed. The library's folder is `Asobo_Tablet_Generic_8_3`, not `Asobo_Tablet_Generic` as the page has
+  it. A name that the simulator does not know makes it leave out the whole aircraft, though the build says "0 failed":
+  search the console for "SimAttachment".
 - `CTL_TABLET`, the button on the tab above the glass, puts the tablet away and brings it back. It turns the
   simulator's own variable over, the one its templates for the tablet use.
 
-The view "Tablet" looks at it (`tools/package_cameras.py`). None of this has been seen in the simulator.
+The view "Tablet" looks at it (`tools/package_cameras.py`). It stands there in the simulator; the button and the touch
+have not been tried yet.
 
 ## Numbers of the real aircraft
 

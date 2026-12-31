@@ -49,7 +49,8 @@ impl Flaps {
         let (before, goal) = (self.at, STOPS[inputs.flaps.min(3)]);
         let jammed = faults.has(Fault::FlapJam);
         // a unit that has tripped can only be reset on the ground, by its button in the avionics rack: QRH, PDF page 120
-        let stands = inputs.on_ground && inputs.airspeed < 1.0;
+        // over the ground, for the wind alone gives an airspeed
+        let stands = inputs.on_ground && inputs.rolling < 1.0;
         self.tripped = faults.has(Fault::FlapControl) || self.tripped && !stands;
         let broken = !power || self.tripped;
         if (self.at[0] - self.at[1]).abs() > APART {

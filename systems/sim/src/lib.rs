@@ -121,7 +121,9 @@ impl Running {
         if found {
             self.fuel.take_over();
         }
-        self.places.step(vars, found);
+        if self.places.step(vars, found) {
+            self.air.land();
+        }
         self.gust_lock.hold(vars);
         self.resets.step(vars);
         self.failures.step(vars, due);

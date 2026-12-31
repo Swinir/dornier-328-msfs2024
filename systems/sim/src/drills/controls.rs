@@ -29,7 +29,7 @@ fn a_hard_push_frees_one_half_of_a_jammed_control() {
         let flight = near(flight.set(name, 1.0).wait(2.0).lit(&[word]), name, 0.55);
         // the jam goes, but the unit stays open until the mechanics close it on the ground
         let flight = near(flight.set(&format!("FAIL_{fault}"), 0.0).set(name, 0.6).wait(2.0).lit(&[word]), name, 0.3);
-        let flight = flight.set("SIM ON GROUND", 1.0).set("AIRSPEED INDICATED", 0.0).wait(1.0);
+        let flight = flight.set("SIM ON GROUND", 1.0).set("GROUND VELOCITY", 0.0).wait(1.0);
         near(flight.dark(&[word]), name, 0.6);
     }
 }

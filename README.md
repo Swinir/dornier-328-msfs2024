@@ -43,8 +43,9 @@ What does not work yet:
   and there are no holds, no vertical path and no performance. Fly by headings, VORs and the ILS.
 - **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
-- **Weather radar** on the displays. The traffic warning (TCAS) and the ground proximity warning draw and decide, but
-  their voices are not recorded yet, and neither was tried in the sim.
+- **The voices** of the traffic warning (TCAS) and the ground proximity warning are not recorded yet. Both draw and
+  decide, but neither was tried in the sim.
+- **The weather radar** has no tilt and finds no targets, for the sim does not give that.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - The performance follows the published figures, but not all of it was measured in the sim.
 

@@ -27,7 +27,8 @@ const IDLE: Now = {
   ...WHOLE, crossHeading: 0, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
   bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, groundWarning: 0, pushes: 0, belowGlide: 0,
   warningsApart: 0,
-  trafficState: 2, redLow: 0, redHigh: 0, greenLow: 0, greenHigh: 0,
+  trafficState: 2, redLow: 0, redHigh: 0, greenLow: 0, greenHigh: 0, lat: 48, lon: 11, trueHeading: 0,
+  wxrState: 3, wxrMode: 0, wxrRange: 50, wxrGain: -1, wxrSector: 0, wxrTarget: 0, wxrReact: 1,
 };
 
 const cruise: Now = {
@@ -82,7 +83,7 @@ const arc: Now = {
   selAltitude: 7000, selSpeed: 200, selHeading: 160, navMode: 1, flchMode: 1, altArm: 1, vcl: 180, vsec: 172, gps: 1,
   wpId: "KORAX", wpDistance: 6.1, wpBearing: 71, wpTrack: 73, wpTime: 200, gpsCdi: 25, format: 1,
   has1: 1, loc1: 1, frequency1: 110.3, obs1: 107, cdi1: -90, slope1: 1, flag1: 1, gsi1: 100, ident1: "IAL",
-  maxBank: 17, cross: 0,
+  maxBank: 17, cross: 0, wxrMode: 1, wxrTarget: 1,
 };
 
 /** Down to an armed level and slope with the vertical speed mode, the other pilot's altimeter set wrongly. */

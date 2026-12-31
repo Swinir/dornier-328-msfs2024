@@ -4,6 +4,7 @@ import type { Values } from "../kit/display.ts";
 import { UNITS } from "./sensed.ts";
 import { result, tank } from "../kit/fuel.ts";
 import { GUIDES, guided } from "../kit/supply.ts";
+import { told } from "../kit/weather.ts";
 
 /** One variable for each of the two radios, sides or altimeters: cdi1 and cdi2 for "NAV CDI". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -88,6 +89,8 @@ export function sources(side: number) {
     ...both("hasDme", "NAV HAS DME", "bool"), ...both("dme", "NAV DME", "nautical miles"),
     ...both("ident", "NAV IDENT", "string"), ...both("frequency", "NAV ACTIVE FREQUENCY", "MHz"),
     ...both("adf", "ADF RADIAL MAG", "degrees"), ...both("adfSignal", "ADF SIGNAL", "number"),
+    ...told(side), lat: ["PLANE LATITUDE", "degrees"], lon: ["PLANE LONGITUDE", "degrees"],
+    trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"],
     ...UNITS,                                               // with the source knobs of the pedestal
     selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
     // the other pilot's, for when the own display controller has failed

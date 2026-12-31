@@ -3,8 +3,8 @@ of attached_objects.cfg. tools/blender/cockpit/tablet.py builds the holder at th
 
 The documentation's page "Adding an EFB" gives the section, but its folder lacks the size at the end: with that name the
 simulator dropped the whole aircraft (seen on 2026-12-31). It does not say which way the tablet's model looks, nor where
-its origin is. Taken here, as for a gauge in a panel, and not seen in the sim: at rest it stands upright, its glass looks
-towards the tail and its origin is in the middle. TURN and MOVE correct that without a new model."""
+its origin is. In the simulator it is, as for a gauge in a panel: at rest it stands upright, its glass looks towards the
+tail and its origin is in the middle. TURN and MOVE change its place without a new model."""
 import math
 
 import datasheet

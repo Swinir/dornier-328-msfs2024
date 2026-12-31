@@ -88,7 +88,7 @@ export class Panel {
     if (baro) this.hecto = baro > 0;                        // IN is at the left end, hPa at the right
     if (ring) this.minimum = ring > 0 ? "MDA" : "DH";
     this.setMinimum(this.knob.clicks(now.minimumKnob), this.push.pressed(now.minimumPush), seconds);
-    if (this.format.pressed(now.format)) this.arc = !this.arc;  // no weather radar yet, so one arc instead of two
+    if (this.format.pressed(now.format)) this.arc = !this.arc;
     [now.bearing1, now.bearing2].forEach((key, i) => {
       if (this.keys[i].pressed(key)) this.bearings[i] = BEARINGS[(BEARINGS.indexOf(this.bearings[i]) + 1) % 4];
     });

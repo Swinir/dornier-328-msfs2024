@@ -27,7 +27,7 @@ pub struct Controls {
     lock: Own,
     autopilot: Option<Given>,
     ground: Option<Given>,
-    airspeed: Option<Given>,
+    rolling: Option<Given>,
     told: [Own; 2],
     /// Percent of the way up of the left and the right surface, ailerons and elevators, for the FLIGHT CONTROL page.
     places_told: [[Own; 2]; 2],
@@ -43,7 +43,7 @@ impl Controls {
             lock: vars.own("DO328_GUST_LOCK"),
             autopilot: vars.given("AUTOPILOT MASTER", "bool", None),
             ground: vars.given("SIM ON GROUND", "bool", None),
-            airspeed: vars.given("AIRSPEED INDICATED", "knots", None),
+            rolling: vars.given("GROUND VELOCITY", "knots", None),
             told: ["AIL_DISCONNECT", "ELEV_DISCONNECT"].map(|name| vars.own(&format!("DO328_{name}"))),
             places_told: ["AIL", "ELEV"]
                 .map(|name| ["LH", "RH"].map(|side| vars.own(&format!("DO328_{name}_UP_{side}")))),
@@ -55,7 +55,7 @@ impl Controls {
     pub fn step(&mut self, vars: &mut impl Vars, faults: Faults, spoilers: [f64; 2]) {
         let value = |given: Option<Given>| given.map_or(0.0, |given| vars.given_value(given));
         let on_ground = value(self.ground) > 0.5;
-        let stands = on_ground && value(self.airspeed) < 1.0;
+        let stands = on_ground && value(self.rolling) < 1.0;
         let broken = [Fault::SpoilerRuns1, Fault::SpoilerRuns2, Fault::SpoilerJam1, Fault::SpoilerJam2];
         let ailerons = self.asked();
         let more = [0, 1].map(|i| spoilers[i] / 100.0 - flaps::asked(ailerons[i]));

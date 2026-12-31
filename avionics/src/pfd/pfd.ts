@@ -16,6 +16,7 @@ import { drawSpeed } from "./draw_speed.ts";
 import { drawApart, drawAround, drawDeviations, drawModes } from "./draw_words.ts";
 import { Guidance } from "./modes.ts";
 import { Panel } from "./panel.ts";
+import { Weather } from "./radar.ts";
 import { guide, radio } from "./radio.ts";
 import { SAMPLES } from "./samples.ts";
 import { SelfTest } from "./self_test.ts";
@@ -33,7 +34,7 @@ export function pfd(side: number) {
     dimmer: side === 2 ? "L:DO328_DIM_EFIS2_INNER" : "L:DO328_DIM_EFIS1_INNER",
     start: () => ({
       panel: new Panel(side), guidance: new Guidance(), attitude: new Attitude(), speed: new Speed(),
-      altitude: new Altitude(), compass: new Compass(), test: new SelfTest(), comparison: new Comparison(),
+      altitude: new Altitude(), compass: new Compass(), radar: new Weather(), test: new SelfTest(), comparison: new Comparison(),
     }),
     step(read, memory, seconds) {
       const { panel } = memory, units = sensed(read, side), other = sensed(read, 3 - side);
@@ -48,13 +49,14 @@ export function pfd(side: number) {
         declutter);
       const rose = memory.compass.update(now, seconds, panel, side,
         { heading: test.screens ? "TEST" : named("HDG", attitude), screens: named("SG", screens) });
+      const radar = memory.radar.update(now, seconds, panel.arc);
       const speed = memory.speed.update(now, seconds, declutter, mode.limiting, panel.heard);
       const ball = memory.attitude.update(now, seconds, panel, mode, altitude.below, units.fed);
       const apart = memory.comparison.update(read, seen({ ...units, now }, primary),
         seen(other, guide(other.now, panel.cross)), declutter, seconds);
       return {
         drawn: units.drawn, apart, mode, altitude, rose, test, speed: { ...speed, trend: test.trend ?? speed.trend },
-        send: panel.orders(),
+        send: panel.orders(), radar, under: units.drawn ? radar.under : undefined,
         ball,
         vertical: vertical(now, mode.vs && !declutter, mode.limiting),
         deviations: declutter ? undefined : deviations(primary, preview, rose.nose, rose.name.colour),
@@ -73,7 +75,7 @@ export function pfd(side: number) {
       drawSpeed(pen, shown.speed);
       drawAltitude(pen, shown.altitude);
       drawVertical(pen, shown.vertical);
-      drawCompass(pen, shown.rose, shown.test.units);
+      drawCompass(pen, shown.rose, shown.test.units, shown.radar);
       drawApart(pen, shown.test.radio ? [...shown.apart, "RA"] : shown.apart);
     },
   });

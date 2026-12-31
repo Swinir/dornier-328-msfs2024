@@ -2418,7 +2418,7 @@
   function drawEngines(pen, { sides: sides3, sync }, rating2) {
     engine2(pen, ACROSS[0], 1, sides3[0]);
     engine2(pen, ACROSS[1], -1, sides3[1]);
-    ["TQ", "NP", "ITT", "NH"].forEach((word2, i) => pen.text(word2, MIDDLE, DOWN[i] + (i ? 0 : 6), { size: 18 }));
+    ["TQ", "NP", "ITT", "NH"].forEach((word3, i) => pen.text(word3, MIDDLE, DOWN[i] + (i ? 0 : 6), { size: 18 }));
     if (rating2) framed(pen, rating2, MIDDLE, DOWN[0] - 25, 58, "cyan");
     if (sync) framed(pen, "SYNC", MIDDLE, DOWN[1] - 30, 66, "cyan");
     pen.text("OIL\nTEMP", MIDDLE, 629, { size: 13.5 });
@@ -3659,6 +3659,18 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   // src/kit/weather.ts
   var RADAR = { off: 0, warming: 1, forced: 2, ready: 3, failed: 4 };
   var MODES = ["STBY", "TEST", "WX", "GMAP"];
+  var told3 = (side2) => {
+    const one = (name) => [`L:DO328_WXR_${name}_${side2 === 2 ? 2 : 1}`, "number"];
+    return {
+      wxrState: ["L:DO328_WXR_STATE", "number"],
+      wxrMode: one("MODE"),
+      wxrRange: one("RANGE"),
+      wxrGain: one("GAIN"),
+      wxrSector: one("SECTOR"),
+      wxrTarget: one("TARGET"),
+      wxrReact: one("REACT")
+    };
+  };
   var RAIN = [["00000000", 1], ["22e03aff", 4], ["fff04aff", 12], ["ff2a1eff", 50], ["f03cf0ff", 50]];
   var GROUND2 = ["000000", "25d9f0", "fff04a", "f03cf0"];
   var STEP4 = 2500;
@@ -3744,95 +3756,6 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     }
   };
   var LOOKS = { off: 0, ahead: 2 };
-
-  // src/mfd/layout.ts
-  var LEFT2 = 32;
-  var RIGHT2 = 698;
-  var MIDDLE2 = 365;
-  var LINE = 592;
-  var FOOT2 = 776;
-  var WALLS = [160, 562];
-  var ARC2 = { x: MIDDLE2, y: 428, half: 159, full: 318, open: 60 };
-  var PLAN2 = { x: MIDDLE2, y: 322, radius: 170 };
-  var ROSE = { x: MIDDLE2, y: 318, radius: 218 };
-  var PROFILE = { x: 206, y: (LINE + FOOT2) / 2, reach: 2e4 };
-
-  // src/mfd/radar.ts
-  var TOLD = {
-    MODE: (chosen2) => MODES.indexOf(chosen2.mode),
-    RANGE: (chosen2) => RANGES[chosen2.range],
-    GAIN: (chosen2) => chosen2.fixed ? -1 : chosen2.gain,
-    SECTOR: (chosen2) => Number(chosen2.sector),
-    TARGET: (chosen2) => Number(chosen2.target),
-    REACT: (chosen2) => Number(chosen2.react)
-  };
-  var told3 = (side2) => {
-    const one = (name) => [`L:DO328_WXR_${name}_${side2}`, "number"];
-    return {
-      wxrState: ["L:DO328_WXR_STATE", "number"],
-      wxrMode: one("MODE"),
-      wxrRange: one("RANGE"),
-      wxrGain: one("GAIN"),
-      wxrSector: one("SECTOR"),
-      wxrTarget: one("TARGET"),
-      wxrReact: one("REACT")
-    };
-  };
-  var Teller = class {
-    constructor(side2) {
-      this.last = {};
-      this.side = side2;
-    }
-    orders(chosen2) {
-      return Object.keys(TOLD).filter((name) => this.last[name] !== TOLD[name](chosen2)).map((name) => [`L:DO328_WXR_${name}_${this.side}`, "number", this.last[name] = TOLD[name](chosen2)]);
-    }
-  };
-  var SECTOR = { wide: 60, narrow: 30 };
-  var cyan = (text2) => ({ text: text2, colour: "cyan" });
-  var amber = (text2) => ({ text: text2, colour: "amber" });
-  function mode({ wxrState, ground: ground4 }, { mode: mode3 }, lit2) {
-    const blinking = (text2) => amber(lit2 ? text2 : "");
-    switch (wxrState) {
-      case RADAR.failed:
-        return amber("FAIL");
-      case RADAR.forced:
-        return { text: "FSTBY", colour: mode3 === "STBY" ? "cyan" : "amber" };
-      case RADAR.warming:
-        return mode3 === "STBY" ? cyan("STBY") : blinking("WAIT");
-      case RADAR.ready:
-        return mode3 !== "STBY" && on2(ground4) ? blinking(mode3) : cyan(mode3);
-      default:
-        return amber("WX");
-    }
-  }
-  function words2(now, chosen2, lit2) {
-    if (!chosen2.radar) return [];
-    const { tilt, fixed, gain, target, sector, react } = chosen2, said = [mode(now, chosen2, lit2)];
-    said.push(cyan(`T ${Math.abs(tilt).toFixed(1)}${tilt < 0 ? "\u2193" : "\u2191"}`));
-    if (target && chosen2.mode === "WX") said.push(cyan("TGT"));
-    else if (!fixed) said.push(amber(`G ${gain}%`));
-    const more = [react ? "RCT" : "", sector ? "SECT" : ""].filter(Boolean);
-    if (chosen2.mode !== "STBY" && more.length) said.push(cyan(more.join(" ")));
-    return said;
-  }
-  function picture(now, chosen2) {
-    const { radar, format, mode: mode3, sector, react, target, fixed, gain } = chosen2;
-    if (!radar || format !== "arc" || now.wxrState !== RADAR.ready || mode3 === "STBY") return {};
-    const open3 = sector ? SECTOR.narrow : SECTOR.wide;
-    if (mode3 === "TEST") return { tested: { react, target, open: open3 } };
-    return { under: {
-      ground: mode3 === "GMAP",
-      x: ARC2.x,
-      y: ARC2.y,
-      radius: ARC2.full,
-      miles: RANGES[chosen2.range],
-      open: open3,
-      gain: fixed ? void 0 : gain,
-      lat: now.lat,
-      lon: now.lon,
-      heading: now.trueHeading
-    } };
-  }
 
   // src/kit/dme.ts
   var each2 = (n) => ({
@@ -3953,7 +3876,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     failHeading: ["PARTIAL PANEL HEADING", "enum"],
     failNav: ["PARTIAL PANEL NAV", "enum"]
   });
-  var PLAN3 = {
+  var PLAN2 = {
     route: ["GET_FLIGHTPLAN", "route"],
     wpIndex: ["GPS FLIGHT PLAN WP INDEX", "number"],
     handed: [CURSOR.count, "number"],
@@ -4087,7 +4010,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       second2: ["L:DO328_FWC2_2", "number"],
       second3: ["L:DO328_FWC2_3", "number"],
       uninhibited: ["L:DO328_INHIBIT_CANCEL", "number"]
-    }), told3(side2)), FLIGHT), PLAN3), RADIOS), ENGINES2), POWER), SURFACES), PRESSURE), AIR), {
+    }), told3(side2)), FLIGHT), PLAN2), RADIOS), ENGINES2), POWER), SURFACES), PRESSURE), AIR), {
       key0: [`L:DO328_${mfd2}_KEY_0`, "number"],
       key1: [`L:DO328_${mfd2}_KEY_1`, "number"],
       key2: [`L:DO328_${mfd2}_KEY_2`, "number"],
@@ -4209,6 +4132,18 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     }
   };
 
+  // src/mfd/layout.ts
+  var LEFT2 = 32;
+  var RIGHT2 = 698;
+  var MIDDLE2 = 365;
+  var LINE = 592;
+  var FOOT2 = 776;
+  var WALLS = [160, 562];
+  var ARC2 = { x: MIDDLE2, y: 428, half: 159, full: 318, open: 60 };
+  var PLAN3 = { x: MIDDLE2, y: 322, radius: 170 };
+  var ROSE = { x: MIDDLE2, y: 318, radius: 218 };
+  var PROFILE = { x: 206, y: (LINE + FOOT2) / 2, reach: 2e4 };
+
   // src/mfd/others.ts
   var OTHER = 1;
   var NEAR = 2;
@@ -4308,7 +4243,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   }
   function chart(now, chosen2, middle) {
     const range2 = RANGES[chosen2.range];
-    if (chosen2.format === "plan") return { middle, x: PLAN2.x, y: PLAN2.y, up: 0, scale: PLAN2.radius / range2 };
+    if (chosen2.format === "plan") return { middle, x: PLAN3.x, y: PLAN3.y, up: 0, scale: PLAN3.radius / range2 };
     const { x, y, radius: radius2 } = chosen2.format === "rose" ? ROSE : __spreadProps(__spreadValues({}, ARC2), { radius: ARC2.full });
     return { middle, x, y, up: now.trueHeading, scale: radius2 / range2 };
   }
@@ -5127,7 +5062,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     aircraft(pen, x, y, 0);
   }
   function drawPlan(pen, { map: map2, up }) {
-    const { x, y, radius: radius2 } = PLAN2;
+    const { x, y, radius: radius2 } = PLAN3;
     pen.arc(x, y, radius2, -84, 84, { width: 2 });
     pen.arc(x, y, radius2, 96, 264, { width: 2 });
     for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * radius2, y, { size: 18 });
@@ -5277,12 +5212,12 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     pen.text(map2.cursorText, 566, 573, __spreadProps(__spreadValues({}, right), { size: 19, colour: "cyan" }));
   }
   var FLYING = [[-34, -16], [-26, -16], [-14, -3], [18, -3], [34, 5], [18, 8], [-24, 8]];
-  function box2(pen, { format, radar, air: air2, profile: profile2 }) {
+  function box2(pen, { format, radar: radar2, air: air2, profile: profile2 }) {
     const [west, east] = WALLS, cyan2 = { colour: "cyan" };
     pen.line(format === "rose" ? [[LEFT2, LINE], [west, LINE], [west, FOOT2]] : [[LEFT2, LINE], [RIGHT2, LINE]], cyan2);
     if (format === "rose") pen.line([[RIGHT2, LINE], [east, LINE], [east, FOOT2]], cyan2);
     else for (const wall of WALLS) pen.line([[wall, LINE], [wall, FOOT2]], cyan2);
-    radar.forEach((one, i) => say(pen, one, LEFT2, 616 + i * 38, __spreadProps(__spreadValues({}, left2), { size: 19 })));
+    radar2.forEach((one, i) => say(pen, one, LEFT2, 616 + i * 38, __spreadProps(__spreadValues({}, left2), { size: 19 })));
     air2.forEach(([label2, value3], i) => {
       const y2 = 620 + i * 64;
       pen.text(label2, east + 12, y2, __spreadProps(__spreadValues({}, left2), { size: 19, colour: value3.colour }));
@@ -5411,6 +5346,71 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     }
     const ok = on2(now[`has${which}`]) && !on2(now[`loc${which}`]);
     return { word: "VOR" + which, bearing: ok ? circle(now[`radial${which}`] + 180) : void 0 };
+  }
+
+  // src/mfd/radar.ts
+  var TOLD = {
+    MODE: (chosen2) => MODES.indexOf(chosen2.mode),
+    RANGE: (chosen2) => RANGES[chosen2.range],
+    GAIN: (chosen2) => chosen2.fixed ? -1 : chosen2.gain,
+    SECTOR: (chosen2) => Number(chosen2.sector),
+    TARGET: (chosen2) => Number(chosen2.target),
+    REACT: (chosen2) => Number(chosen2.react)
+  };
+  var Teller = class {
+    constructor(side2) {
+      this.last = {};
+      this.side = side2;
+    }
+    orders(chosen2) {
+      return Object.keys(TOLD).filter((name) => this.last[name] !== TOLD[name](chosen2)).map((name) => [`L:DO328_WXR_${name}_${this.side}`, "number", this.last[name] = TOLD[name](chosen2)]);
+    }
+  };
+  var SECTOR = { wide: 60, narrow: 30 };
+  var cyan = (text2) => ({ text: text2, colour: "cyan" });
+  var amber = (text2) => ({ text: text2, colour: "amber" });
+  function mode({ wxrState, ground: ground4 }, { mode: mode3 }, lit2) {
+    const blinking = (text2) => amber(lit2 ? text2 : "");
+    switch (wxrState) {
+      case RADAR.failed:
+        return amber("FAIL");
+      case RADAR.forced:
+        return { text: "FSTBY", colour: mode3 === "STBY" ? "cyan" : "amber" };
+      case RADAR.warming:
+        return mode3 === "STBY" ? cyan("STBY") : blinking("WAIT");
+      case RADAR.ready:
+        return mode3 !== "STBY" && on2(ground4) ? blinking(mode3) : cyan(mode3);
+      default:
+        return amber("WX");
+    }
+  }
+  function words2(now, chosen2, lit2) {
+    if (!chosen2.radar) return [];
+    const { tilt, fixed, gain, target, sector, react } = chosen2, said = [mode(now, chosen2, lit2)];
+    said.push(cyan(`T ${Math.abs(tilt).toFixed(1)}${tilt < 0 ? "\u2193" : "\u2191"}`));
+    if (target && chosen2.mode === "WX") said.push(cyan("TGT"));
+    else if (!fixed) said.push(amber(`G ${gain}%`));
+    const more = [react ? "RCT" : "", sector ? "SECT" : ""].filter(Boolean);
+    if (chosen2.mode !== "STBY" && more.length) said.push(cyan(more.join(" ")));
+    return said;
+  }
+  function picture(now, chosen2) {
+    const { radar: radar2, format, mode: mode3, sector, react, target, fixed, gain } = chosen2;
+    if (!radar2 || format !== "arc" || now.wxrState !== RADAR.ready || mode3 === "STBY") return {};
+    const open3 = sector ? SECTOR.narrow : SECTOR.wide;
+    if (mode3 === "TEST") return { tested: { react, target, open: open3 } };
+    return { under: {
+      ground: mode3 === "GMAP",
+      x: ARC2.x,
+      y: ARC2.y,
+      radius: ARC2.full,
+      miles: RANGES[chosen2.range],
+      open: open3,
+      gain: fixed ? void 0 : gain,
+      lat: now.lat,
+      lon: now.lon,
+      heading: now.trueHeading
+    } };
   }
 
   // src/mfd/nav.ts
@@ -7638,7 +7638,16 @@ LBL`, x, y, left3),
     pen.text(rose2.source, 350, 526, { colour: rose2.source === "TEST" ? "red" : "amber", size: 15 });
     if (rose2.screens) boxed(pen, rose2.screens, 262, 526, "amber", 15);
   }
-  function drawCompass(pen, rose2, tested4) {
+  function radar(pen, { tested: tested4, range: range2, words: words3 }) {
+    if (tested4) testPattern(pen, X6, Y5, R5, tested4);
+    if (range2 !== void 0) {
+      pen.arc(X6, Y5, R5 / 2, -75, 75, { width: 2 });
+      for (const way2 of [-1, 1]) pen.text(String(range2), X6 + way2 * (R5 / 2 + 34), Y5 - 22, { size: 15 });
+    }
+    words3.forEach(({ text: text2, colour: colour2 }, i) => pen.text(text2, 560, 612 + 26 * i, { colour: colour2, size: 17 }));
+  }
+  function drawCompass(pen, rose2, tested4, sees) {
+    radar(pen, sees);
     scale3(pen, rose2);
     if (rose2.course) deviation(pen, rose2.course);
     bearings(pen, rose2);
@@ -7789,6 +7798,46 @@ LBL`, x, y, left3),
   };
   var bars = ({ lateral, vertical: vertical2 }) => lateral && lateral !== "ROL" ? "both" : vertical2 && vertical2 !== "PIT" ? "pitch" : void 0;
 
+  // src/pfd/radar.ts
+  var OPEN = 45;
+  var SECTOR2 = 30;
+  function word2(now, asks, lit2) {
+    const { wxrState: state } = now;
+    if (state === RADAR.ready && asks) {
+      return now.ground > 0.5 ? { text: lit2 ? "TX" : "", colour: "amber" } : { text: "TX", colour: "cyan" };
+    }
+    if (state === RADAR.off || state === RADAR.failed) return { text: "WX", colour: "amber" };
+    return { text: "SBY", colour: state === RADAR.forced && asks ? "amber" : "cyan" };
+  }
+  var Weather = class {
+    constructor() {
+      this.clock = 0;
+    }
+    update(now, seconds, arc2) {
+      var _a;
+      this.clock += seconds;
+      if (!arc2) return { words: [], range: void 0 };
+      const mode3 = (_a = MODES[now.wxrMode]) != null ? _a : "STBY", target = now.wxrTarget > 0.5, react = now.wxrReact > 0.5;
+      const words3 = [word2(now, mode3 !== "STBY", blink(this.clock))], range2 = now.wxrRange / 2;
+      if (target && mode3 === "WX") words3.push({ text: "T", colour: "green" });
+      if (now.wxrState !== RADAR.ready || mode3 === "STBY" || now.failHeading > 0.5) return { words: words3, range: range2 };
+      const open3 = now.wxrSector > 0.5 ? SECTOR2 : OPEN;
+      if (mode3 === "TEST") return { words: words3, range: range2, tested: { react, target, open: open3 } };
+      return { words: words3, range: range2, under: {
+        ground: mode3 === "GMAP",
+        x: ROSE2.x,
+        y: ROSE2.y,
+        radius: ROSE2.r,
+        miles: now.wxrRange,
+        open: open3,
+        gain: now.wxrGain < 0 ? void 0 : now.wxrGain,
+        lat: now.lat,
+        lon: now.lon,
+        heading: now.trueHeading
+      } };
+    }
+  };
+
   // src/pfd/sensed.ts
   var NEEDED3 = [
     "adc",
@@ -7823,7 +7872,7 @@ LBL`, x, y, left3),
     const airGone = !works(read4, "adc", air2), turnGone = !attitude(read4, turn2);
     const speed = works(read4, "adcWrong", air2) ? 0 : WRONG.speed, tilt = !works(read4, "ahrsWrong", turn2);
     const high2 = [1, 2].map((n) => works(read4, "adcWrong", n) ? 0 : WRONG.altitude);
-    const radar = works(read4, "radar", own11) ? own11 : cross, fed2 = works(read4, "radar", radar);
+    const radar2 = works(read4, "radar", own11) ? own11 : cross, fed2 = works(read4, "radar", radar2);
     const radio4 = [1, 2].map((n) => {
       const lives = works(read4, "nav", n), wrong2 = !works(read4, "navWrong", n);
       return {
@@ -7848,7 +7897,7 @@ LBL`, x, y, left3),
       pitch: read4.pitch - (tilt ? WRONG.pitch : 0),
       bank: read4.bank - (tilt ? WRONG.bank : 0),
       heading: read4.heading + (tilt ? WRONG.heading : 0),
-      radio: measured(read4, radar, read4.radio),
+      radio: measured(read4, radar2, read4.radio),
       has1: radio4[0].has,
       has2: radio4[1].has,
       hasDme1: radio4[0].dme === void 0 ? 0 : 1,
@@ -7862,13 +7911,13 @@ LBL`, x, y, left3),
       adfSignal1: radio4[0].adfSignal,
       adfSignal2: radio4[1].adfSignal
     });
-    return { now, air: air2, turn: turn2, fed: fed2, radar, drawn: generator(read4, unit(turned(read4, "sourceSg"), side2)) };
+    return { now, air: air2, turn: turn2, fed: fed2, radar: radar2, drawn: generator(read4, unit(turned(read4, "sourceSg"), side2)) };
   }
-  function shown2({ now, air: air2, turn: turn2, fed: fed2, radar }, primary) {
+  function shown2({ now, air: air2, turn: turn2, fed: fed2, radar: radar2 }, primary) {
     const level2 = now.failAttitude > 0.5, dark2 = now.failSpeed > 0.5 || now.failPitot > 0.5;
     const beam = primary.ok && primary.loc;
     return {
-      units: ["A" + air2, "T" + turn2, "N" + primary.nav, "R" + radar],
+      units: ["A" + air2, "T" + turn2, "N" + primary.nav, "R" + radar2],
       pitch: level2 ? void 0 : -now.pitch,
       bank: level2 ? void 0 : -now.bank,
       heading: now.failHeading > 0.5 ? void 0 : now.heading,
@@ -7900,7 +7949,7 @@ LBL`, x, y, left3),
   };
 
   // src/pfd/samples.ts
-  var number2 = (words3, word2) => words3.indexOf(word2);
+  var number2 = (words3, word3) => words3.indexOf(word3);
   var IDLE2 = __spreadProps(__spreadValues({
     pitch: 0,
     bank: 0,
@@ -8047,7 +8096,17 @@ LBL`, x, y, left3),
     redLow: 0,
     redHigh: 0,
     greenLow: 0,
-    greenHigh: 0
+    greenHigh: 0,
+    lat: 48,
+    lon: 11,
+    trueHeading: 0,
+    wxrState: 3,
+    wxrMode: 0,
+    wxrRange: 50,
+    wxrGain: -1,
+    wxrSector: 0,
+    wxrTarget: 0,
+    wxrReact: 1
   });
   var cruise2 = __spreadProps(__spreadValues({}, IDLE2), {
     ground: 0,
@@ -8270,7 +8329,9 @@ LBL`, x, y, left3),
     gsi1: 100,
     ident1: "IAL",
     maxBank: 17,
-    cross: 0
+    cross: 0,
+    wxrMode: 1,
+    wxrTarget: 1
   });
   var descent = __spreadProps(__spreadValues({}, IDLE2), {
     ground: 0,
@@ -8581,7 +8642,11 @@ LBL`, x, y, left3),
   };
   function sources2(side2) {
     const place2 = side2 === 2 ? "R" : "L";
-    return __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), SPEEDS2), GPS), both4("altitude", "INDICATED ALTITUDE", "feet")), both4("baro", "KOHLSMAN SETTING MB", "millibars")), both4("has", "NAV HAS NAV", "bool")), both4("loc", "NAV HAS LOCALIZER", "bool")), both4("slope", "NAV HAS GLIDE SLOPE", "bool")), both4("flag", "NAV GS FLAG", "bool")), both4("cdi", "NAV CDI", "number")), both4("gsi", "NAV GSI", "number")), both4("obs", "NAV OBS", "degrees")), both4("radial", "NAV RADIAL", "degrees")), both4("to", "NAV TOFROM", "enum")), both4("hasDme", "NAV HAS DME", "bool")), both4("dme", "NAV DME", "nautical miles")), both4("ident", "NAV IDENT", "string")), both4("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both4("adf", "ADF RADIAL MAG", "degrees")), both4("adfSignal", "ADF SIGNAL", "number")), UNITS2), {
+    return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), SPEEDS2), GPS), both4("altitude", "INDICATED ALTITUDE", "feet")), both4("baro", "KOHLSMAN SETTING MB", "millibars")), both4("has", "NAV HAS NAV", "bool")), both4("loc", "NAV HAS LOCALIZER", "bool")), both4("slope", "NAV HAS GLIDE SLOPE", "bool")), both4("flag", "NAV GS FLAG", "bool")), both4("cdi", "NAV CDI", "number")), both4("gsi", "NAV GSI", "number")), both4("obs", "NAV OBS", "degrees")), both4("radial", "NAV RADIAL", "degrees")), both4("to", "NAV TOFROM", "enum")), both4("hasDme", "NAV HAS DME", "bool")), both4("dme", "NAV DME", "nautical miles")), both4("ident", "NAV IDENT", "string")), both4("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both4("adf", "ADF RADIAL MAG", "degrees")), both4("adfSignal", "ADF SIGNAL", "number")), told3(side2)), {
+      lat: ["PLANE LATITUDE", "degrees"],
+      lon: ["PLANE LONGITUDE", "degrees"],
+      trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"]
+    }), UNITS2), {
       // with the source knobs of the pedestal
       selHeading: guided(`HDG_BUG_${place2}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
       // the other pilot's, for when the own display controller has failed
@@ -8736,6 +8801,7 @@ LBL`, x, y, left3),
         speed: new Speed(),
         altitude: new Altitude(),
         compass: new Compass(),
+        radar: new Weather(),
         test: new SelfTest(),
         comparison: new Comparison()
       }),
@@ -8764,6 +8830,7 @@ LBL`, x, y, left3),
           side2,
           { heading: test2.screens ? "TEST" : named2("HDG", attitude2), screens: named2("SG", screens) }
         );
+        const radar2 = memory.radar.update(now, seconds, panel.arc);
         const speed = memory.speed.update(now, seconds, declutter, mode3.limiting, panel.heard);
         const ball2 = memory.attitude.update(now, seconds, panel, mode3, altitude.below, units3.fed);
         const apart3 = memory.comparison.update(
@@ -8782,6 +8849,8 @@ LBL`, x, y, left3),
           test: test2,
           speed: __spreadProps(__spreadValues({}, speed), { trend: (_a = test2.trend) != null ? _a : speed.trend }),
           send: panel.orders(),
+          radar: radar2,
+          under: units3.drawn ? radar2.under : void 0,
           ball: ball2,
           vertical: vertical(now, mode3.vs && !declutter, mode3.limiting),
           deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),
@@ -8800,7 +8869,7 @@ LBL`, x, y, left3),
         drawSpeed(pen, shown4.speed);
         drawAltitude(pen, shown4.altitude);
         drawVertical(pen, shown4.vertical);
-        drawCompass(pen, shown4.rose, shown4.test.units);
+        drawCompass(pen, shown4.rose, shown4.test.units, shown4.radar);
         drawApart(pen, shown4.test.radio ? [...shown4.apart, "RA"] : shown4.apart);
       }
     });

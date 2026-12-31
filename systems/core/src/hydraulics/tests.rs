@@ -306,7 +306,7 @@ fn a_jammed_flap_locks_both_at_3_degrees_until_the_ground() {
     assert!(scene.now.flaps.apart && scene.now.flaps.failed);
     let scene = scene.mend(Fault::FlapJam).run(20.0);
     assert!(scene.now.flaps.apart, "not in the air");
-    let scene = scene.with(|i| (i.on_ground, i.airspeed) = (true, 0.0)).run(20.0);
+    let scene = scene.with(|i| (i.on_ground, i.rolling, i.airspeed) = (true, 0.0, 12.0)).run(20.0);
     assert!(!scene.now.flaps.apart && scene.now.flaps.at == [20.0; 2]);
 }
 
@@ -322,9 +322,9 @@ fn a_tripped_flap_control_unit_is_reset_on_the_ground_only() {
     let scene = Scene::cruise().fail(Fault::FlapControl).run(1.0).mend(Fault::FlapControl);
     let scene = scene.with(|i| i.flaps = 1).run(20.0);
     assert!(scene.now.flaps.failed && scene.now.flaps.at == [0.0; 2], "not in the air");
-    let scene = scene.with(|i| (i.on_ground, i.airspeed) = (true, 60.0)).run(1.0);
+    let scene = scene.with(|i| (i.on_ground, i.rolling) = (true, 60.0)).run(1.0);
     assert!(scene.now.flaps.failed, "nor while it rolls");
-    let scene = scene.with(|i| i.airspeed = 0.0).run(20.0);
+    let scene = scene.with(|i| i.rolling = 0.0).run(20.0);
     assert!(!scene.now.flaps.failed && scene.now.flaps.at == [12.0; 2]);
 }
 

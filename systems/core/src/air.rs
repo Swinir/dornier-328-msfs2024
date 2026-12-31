@@ -103,6 +103,11 @@ impl Air {
         self.backup.step(power, self.cabin.pressure, self.cabin.rate, seconds);
     }
 
+    /// The next step is a first one: the aircraft has been put somewhere else.
+    pub fn begin_again(&mut self) {
+        self.begun = false;
+    }
+
     /// The first step finds the aircraft parked with the doors just shut, or in flight as if it had come there by
     /// itself.
     fn begin(&mut self, inputs: &Inputs) {
