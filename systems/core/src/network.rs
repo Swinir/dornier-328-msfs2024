@@ -96,7 +96,13 @@ impl<const N: usize> Network<N> {
         let mut volts = [0.0; N];
         for _ in 0..PASSES {
             volts = self.pass(&states, &open);
-            let next: Vec<_> = self.sources.iter().map(|source| source.state(volts[source.at])).collect();
+            let next =
+                self.sources.iter().zip(&states).map(|(source, state)| match (state, source.state(volts[source.at])) {
+                    // one that gave its most into too little: its own voltage is the next guess, not nothing
+                    (State::Limited, State::Idle | State::Taking) => State::Giving,
+                    (_, next) => next,
+                });
+            let next: Vec<_> = next.collect();
             let ways: Vec<_> =
                 self.links.iter().map(|link| !link.one_way || volts[link.from] > volts[link.to]).collect();
             if next == states && ways == open {
@@ -204,6 +210,18 @@ mod tests {
         let now = net.solve();
         near(now.volts[0], 27.0);
         near(now.sources[0], 100.0);
+    }
+
+    /// The first guess has the batteries take so much that the generator seems to be at its limit.
+    #[test]
+    fn a_small_generator_finds_its_place_between_two_batteries() {
+        let mut net = Network::<1>::default();
+        net.source(Source { at: 0, give: 28.5, take: f64::INFINITY, conductance: 1000.0, most: 600.0 });
+        (0..2).for_each(|_| _ = net.source(Source { at: 0, give: 25.8, take: 28.5, conductance: 83.0, ..BATTERY }));
+        net.load(0, 200.0, 28.0);
+        let now = net.solve();
+        assert!((28.2..28.5).contains(&now.volts[0]), "{}", now.volts[0]);
+        near(now.sources.iter().sum(), now.loads[0]);
     }
 
     #[test]

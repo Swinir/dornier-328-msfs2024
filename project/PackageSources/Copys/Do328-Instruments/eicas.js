@@ -287,6 +287,39 @@
   var burn = (n, unit2) => result(`BURN_#_${unit2 === "pounds per hour" ? "PPH" : "KGH"}`, n, [`ENG FUEL FLOW PPH:${n}`, unit2]);
   var TANK_HEAT = { low: -40, high: 55 };
 
+  // src/eicas/messages_apu.ts
+  var own4 = (name) => [`L:DO328_${name}`, "number"];
+  var APU = {
+    apuMoves: own4("APU_MOVES"),
+    apuFail: own4("APU_FAIL"),
+    apuValve: ours("APU_FUEL_SOV", "APU SWITCH", "bool"),
+    apuGenFail: own4("ELEC_GEN_APU_FAIL"),
+    apuGenHot: own4("GEN_APU_OVHT"),
+    apuLeak: own4("BLEED_APU_LEAK"),
+    apuOpen: own4("BLEED_APU_OPEN")
+  };
+  var NO_APU = {
+    apuMoves: 0,
+    apuFail: 0,
+    apuValve: 0,
+    apuGenFail: 0,
+    apuGenHot: 0,
+    apuLeak: 0,
+    apuOpen: 0
+  };
+  var APU_CAUTIONS = [
+    { words: "APU FAIL", held: "23", page: 657, when: (plane) => on(plane.apuFail) },
+    { words: "APU GEN FAIL", held: "23", page: 657, when: (plane) => on(plane.apuGenFail) },
+    { words: "APU GEN OVHT", held: "23", page: 657, when: (plane) => on(plane.apuGenHot) },
+    { words: "APU BLEED LEAK", held: "23", page: 657, when: (plane) => on(plane.apuLeak) },
+    { words: "APU BLEED SOV OPEN", held: "23", page: 657, when: (plane) => on(plane.apuOpen) },
+    // 2: it has failed
+    { words: "FUEL APU SOV FAIL", held: "23", page: 653, when: (plane) => plane.apuValve > 1.5 }
+  ];
+  var APU_ADVISORIES = [
+    { words: "APU START/STOP", held: "", page: 679, when: (plane) => on(plane.apuMoves) }
+  ];
+
   // src/eicas/sources.ts
   var HAND2 = ["LH", "RH"];
   var LETTER = ["L", "R"];
@@ -353,16 +386,16 @@
     ecuFail: (n) => [`L:DO328_ECU_${HAND2[n - 1]}_FAIL`, "number"],
     propOilLow: lit("ENG_PROP_LOW")
   }, AIR_EACH);
-  var own4 = (name) => [`L:DO328_${name}`, "number"];
-  var ONE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
-    key0: own4("EICAS_KEY_0"),
-    key1: own4("EICAS_KEY_1"),
-    key2: own4("EICAS_KEY_2"),
-    key3: own4("EICAS_KEY_3"),
-    key4: own4("EICAS_KEY_4"),
-    key5: own4("EICAS_KEY_5"),
-    knob: own4("EICAS_KNOB"),
-    essentialVolts: own4("DC_ESS_VOLTS"),
+  var own5 = (name) => [`L:DO328_${name}`, "number"];
+  var ONE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
+    key0: own5("EICAS_KEY_0"),
+    key1: own5("EICAS_KEY_1"),
+    key2: own5("EICAS_KEY_2"),
+    key3: own5("EICAS_KEY_3"),
+    key4: own5("EICAS_KEY_4"),
+    key5: own5("EICAS_KEY_5"),
+    knob: own5("EICAS_KNOB"),
+    essentialVolts: own5("DC_ESS_VOLTS"),
     acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
     ground: ["SIM ON GROUND", "bool"],
     speed: ["AIRSPEED INDICATED", "knots"],
@@ -370,7 +403,7 @@
     altitude: ["PRESSURE ALTITUDE", "feet"],
     outside: ["AMBIENT TEMPERATURE", "celsius"]
   }, AIR_ONE), {
-    cabinKnob: own4("AIR_TEMP_CABIN"),
+    cabinKnob: own5("AIR_TEMP_CABIN"),
     aileronTrim: ["AILERON TRIM PCT", "percent"],
     rudderTrim: ["RUDDER TRIM PCT", "percent"],
     elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"]
@@ -382,62 +415,59 @@
     gearNose: ["GEAR CENTER POSITION", "percent"],
     gearRight: ["GEAR RIGHT POSITION", "percent"],
     parkingBrake: ["BRAKE PARKING POSITION", "bool"],
-    skidOff: own4("ANTI_SKID"),
+    skidOff: own5("ANTI_SKID"),
     brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
     brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
     ice: ["STRUCTURAL ICE PCT", "percent"],
     standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
     autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
-    autofeatherButton: own4("FEATHER_AUTO"),
+    autofeatherButton: own5("FEATHER_AUTO"),
     // 1 is pressed in
     autopilot: ["AUTOPILOT MASTER", "bool"],
     yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
-    director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
-    apu: ["APU SWITCH", "bool"],
-    apuSpeed: ["APU PCT RPM", "percent"],
-    apuGenerator: ["APU GENERATOR SWITCH:1", "bool"],
-    apuGenerating: ["APU GENERATOR ACTIVE:1", "bool"],
+    director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"]
+  }), APU), {
     door0: ["INTERACTIVE POINT OPEN:0", "percent"],
     // entrance, cargo, service
     door1: ["INTERACTIVE POINT OPEN:1", "percent"],
     door2: ["INTERACTIVE POINT OPEN:2", "percent"],
     beacon: ["ELT ACTIVATED", "bool"],
-    steeringOff: own4("NWS"),
-    pusherOff: own4("STICK_PUSHER")
+    steeringOff: own5("NWS"),
+    pusherOff: own5("STICK_PUSHER")
   }), LIMITER), {
-    doorSwitch: own4("FAIL_DOOR_SWITCH"),
+    doorSwitch: own5("FAIL_DOOR_SWITCH"),
     // a failure to set: a switch of a door is broken
     // the take-off configuration and phase: systems/sim/src/warnings/results.rs
-    takeoffPhase: own4("PHASE_TAKEOFF"),
-    wrongFlaps: own4("TO_CONF_FLAPS"),
-    wrongTrim: own4("TO_CONF_TRIM"),
-    wrongProps: own4("TO_CONF_PROPS"),
-    wrongBrake: own4("TO_CONF_BRAKE"),
-    wrongFeather: own4("TO_CONF_FEATHER"),
-    crossFeed: own4("FUEL_XFEED_FLOW_LEVEL"),
-    crossFail: own4("FUEL_XFEED_FAIL"),
-    connected: own4("FUEL_CONN_VLV"),
-    hydMainOff: own4("HYD_MAIN"),
-    hydStandby: own4("HYD_STBY_PUMP"),
+    takeoffPhase: own5("PHASE_TAKEOFF"),
+    wrongFlaps: own5("TO_CONF_FLAPS"),
+    wrongTrim: own5("TO_CONF_TRIM"),
+    wrongProps: own5("TO_CONF_PROPS"),
+    wrongBrake: own5("TO_CONF_BRAKE"),
+    wrongFeather: own5("TO_CONF_FEATHER"),
+    crossFeed: own5("FUEL_XFEED_FLOW_LEVEL"),
+    crossFail: own5("FUEL_XFEED_FAIL"),
+    connected: own5("FUEL_CONN_VLV"),
+    hydMainOff: own5("HYD_MAIN"),
+    hydStandby: own5("HYD_STBY_PUMP"),
     // 0 OFF, 1 AUTO, 2 MAN
-    hydValve: own4("HYD_VALVE")
+    hydValve: own5("HYD_VALVE")
   }), HYDRAULICS), {
-    iceCycle: own4("ICE_CYCLE"),
+    iceCycle: own5("ICE_CYCLE"),
     // 0 S, 1 OFF, 2 F
-    iceSingle: own4("ICE_SINGLE"),
-    iceTest: own4("ICE_DETECTOR_TEST"),
-    cabinManual: own4("PRESS_AUTO_MAN"),
-    crossBleed: own4("AIR_XBLEED"),
+    iceSingle: own5("ICE_SINGLE"),
+    iceTest: own5("ICE_DETECTOR_TEST"),
+    cabinManual: own5("PRESS_AUTO_MAN"),
+    crossBleed: own5("AIR_XBLEED"),
     // 1 LEVEL is open, PDF page 961
-    oxygenOff: own4("OXY_PAX_SUPPLY"),
-    test1: own4("TEST_MFD1"),
-    test2: own4("TEST_MFD2"),
+    oxygenOff: own5("OXY_PAX_SUPPLY"),
+    test1: own5("TEST_MFD1"),
+    test2: own5("TEST_MFD2"),
     // see self_test.ts
-    sourceSg: own4("SOURCE_SG"),
-    sourceAtt: own4("SOURCE_ATT_HDG"),
+    sourceSg: own5("SOURCE_SG"),
+    sourceAtt: own5("SOURCE_ATT_HDG"),
     // 1 is NORM
-    sourceDau: own4("SOURCE_DAU"),
-    sourceAdc: own4("SOURCE_ADC")
+    sourceDau: own5("SOURCE_DAU"),
+    sourceAdc: own5("SOURCE_ADC")
   });
   var KEYS = Object.keys(EACH);
   var sided = {};
@@ -741,13 +771,7 @@
   // src/eicas/advisories.ts
   var ADVISORIES = [
     { words: "AUTOFEATHER ARM", held: "", page: 679, when: (plane) => on(plane.autofeather) },
-    {
-      words: "APU START/STOP",
-      held: "",
-      page: 679,
-      // while it speeds up or down: estimate
-      when: (plane) => on(plane.apu) ? plane.apuSpeed < 95 : plane.apuSpeed > 5
-    },
+    ...APU_ADVISORIES,
     { words: "P-BRK ON", held: "2", page: 708, when: (plane) => on(plane.parkingBrake) && !on(plane.wrongBrake) },
     // autopilot, PDF page 154
     {
@@ -1091,13 +1115,7 @@
       page: 241,
       when: (plane, one) => one.extraVolts < DIRECT && (running3(one) || !on(plane.ground))
     },
-    {
-      words: "APU GEN FAIL",
-      held: "123",
-      page: 657,
-      // phases: as the other generators
-      when: (plane) => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95
-    },
+    ...APU_CAUTIONS,
     ...HYDRAULIC_CAUTIONS,
     ...AIR_CAUTIONS,
     // a broken switch; an open door lights DOORS on the red panel, in flight too
@@ -1944,7 +1962,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pitot: 0,
     condition: 0
   };
-  var CRUISE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
+  var CRUISE = __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
     brake1: 20,
     brake2: 20
   }), SILENT_ONE), {
@@ -1984,11 +2002,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     autofeatherButton: 1,
     autopilot: 1,
     yawDamper: 1,
-    director: 1,
-    apu: 0,
-    apuSpeed: 0,
-    apuGenerator: 0,
-    apuGenerating: 0,
+    director: 1
+  }), NO_APU), {
     door0: 0,
     door1: 0,
     door2: 0,
@@ -2197,12 +2212,12 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   var MINIMA = { DH: { low: 10, high: 2500, preset: 200 }, MDA: { low: 10, high: 16e3, preset: 1500 } };
   var BEARINGS = ["VOR", "ADF", "FMS", "OFF"];
   var Source = class {
-    constructor(own6) {
+    constructor(own7) {
       this.preview = false;
       this.vl = new Press();
       this.fms = new Press();
-      this.own = own6;
-      this.nav = own6;
+      this.own = own7;
+      this.nav = own7;
     }
     update(vl, fms4) {
       if (this.fms.pressed(fms4)) {
@@ -2376,7 +2391,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   }), sides("jetOff", "FUEL_JETPMP")), {
     crossFeed: ["L:DO328_FUEL_XFEED", "number"],
     // 0 LH, 1 OFF, 2 RH
-    apu: ["APU SWITCH", "bool"],
+    // the valve of the auxiliary power unit: 0 shut, 1 open, 2 failed
+    apu: ours("APU_FUEL_SOV", "APU SWITCH", "bool"),
     // what the EICAS menu has chosen: eicas/refs.ts
     rating: ["L:DO328_REF_RATING", "number"],
     torqueAsked: ["L:DO328_REF_TORQUE", "number"]
@@ -4454,6 +4470,7 @@ ${traffic}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 17, c
       tip(440, 252, 0, branch, 18),
       words("APU", 440, 232),
       valve(440, 334, apu, "up", branch, 27),
+      now.apu > 1.5 && note("FAIL", 502, 334, "amber"),
       words("X-FEED", MIDDLE3 - 6, 390),
       valve(MIDDLE3, CROSS, open2, "level", stuck ? "amber" : "green", 27),
       stuck && note("FAIL", MIDDLE3, CROSS + 44, "amber"),
@@ -6224,8 +6241,8 @@ LBL`, x, y, left3),
       this.time = 0;
     }
     update(now, seconds, side2) {
-      const own6 = side2 === 2 ? now.test2 : now.test1, other = side2 === 2 ? now.test1 : now.test2;
-      const key = own6 > 0.5 ? own6 : other === SCREENS2 || other === GROUND3 ? other : 0;
+      const own7 = side2 === 2 ? now.test2 : now.test1, other = side2 === 2 ? now.test1 : now.test2;
+      const key = own7 > 0.5 ? own7 : other === SCREENS2 || other === GROUND3 ? other : 0;
       this.time = key === this.key ? this.time + seconds : 0;
       this.key = key;
       return {
@@ -6234,7 +6251,7 @@ LBL`, x, y, left3),
         units: key === UNITS,
         screens: key === SCREENS2,
         glide: key === GROUND3,
-        radio: own6 === RADIO || other === RADIO
+        radio: own7 === RADIO || other === RADIO
       };
     }
     values(now) {
@@ -7494,7 +7511,7 @@ LBL`, x, y, left3),
 
   // src/small/rmu_send.ts
   var hertz = (mhz) => Math.round(mhz * 1e6);
-  var own5 = (name, value2) => [`L:DO328_${name}`, "number", value2];
+  var own6 = (name, value2) => [`L:DO328_${name}`, "number", value2];
   var band2 = (now, kind, n) => kind === "nav" ? NAV : of2(now, "spacing", n) > 0.5 ? COM_NARROW : COM;
   function free(now, kind, n) {
     return of2(now, `${kind}There`, n) > 0.5 && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
@@ -7514,9 +7531,9 @@ LBL`, x, y, left3),
   var code = (value2) => [["K:XPNDR_SET", "Frequency BCD16", packed(value2)]];
   var spacing = (n) => [[`K:COM_${n}_SPACING_MODE_SWITCH`, "number", 1]];
   var course4 = (n, degrees2) => [[`K:VOR${n}_SET`, "number", degrees2]];
-  var squelch = (now, n) => [own5(`COM${n}_SQUELCH`, of2(now, "squelch", n) > 0.5 ? 0 : 1)];
-  var absolute = (n, on6) => [own5("TCAS_ABSOLUTE_" + n, on6 ? 1 : 0)];
-  var view = (now, n, clicks) => [own5("TCAS_VIEW_" + n, round(Math.round(now.view) + clicks, 3))];
+  var squelch = (now, n) => [own6(`COM${n}_SQUELCH`, of2(now, "squelch", n) > 0.5 ? 0 : 1)];
+  var absolute = (n, on6) => [own6("TCAS_ABSOLUTE_" + n, on6 ? 1 : 0)];
+  var view = (now, n, clicks) => [own6("TCAS_VIEW_" + n, round(Math.round(now.view) + clicks, 3))];
   var MODES2 = ["STANDBY", "ATC ON", "ATC ALT", "TA ONLY", "TA/RA"];
   var STATES = [1, 3, 4, 4, 4];
   var TRAFFIC = [0, 0, 0, 1, 2];
@@ -7525,7 +7542,7 @@ LBL`, x, y, left3),
     if (now.state < 3.5) return 1;
     return now.tcas > 1.5 ? 4 : now.tcas > 0.5 ? 3 : 2;
   }
-  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own5("TCAS_MODE", TRAFFIC[wanted])];
+  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own6("TCAS_MODE", TRAFFIC[wanted])];
   function turn(now, memory, outer, inner) {
     const { cursor: cursor2 } = memory;
     switch (cursor2) {
@@ -9178,11 +9195,11 @@ LBL`, x, y, left3),
         super.Update();
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (!canvas) return;
-        const own6 = (_b = this.own) != null ? _b : this.own = all[name](Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1), gone2 = now - this.last;
-        if (gone2 >= 0 && gone2 < 1 / own6.rate) return;
+        const own7 = (_b = this.own) != null ? _b : this.own = all[name](Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1), gone2 = now - this.last;
+        if (gone2 >= 0 && gone2 < 1 / own7.rate) return;
         this.last = now;
-        const shown2 = this.choose(own6);
-        if (own6.power && !ask(own6.power)) {
+        const shown2 = this.choose(own7);
+        if (own7.power && !ask(own7.power)) {
           this.memory = void 0;
           paint2(canvas, shown2, void 0, 0);
           show(canvas);
@@ -9197,23 +9214,23 @@ LBL`, x, y, left3),
         }
         const picture = shown2.step(values, this.memory, seconds);
         const { send = [] } = picture != null ? picture : {};
-        if (shown2 === own6 || shown2.power && !ask(shown2.power)) {
+        if (shown2 === own7 || shown2.power && !ask(shown2.power)) {
           for (const [order, unit2, value2] of send) SimVar.SetSimVarValue(order, unit2, value2);
         }
-        const dimmer = own6.dimmer ? Number(ask([own6.dimmer, "number"])) : 100;
+        const dimmer = own7.dimmer ? Number(ask([own7.dimmer, "number"])) : 100;
         paint2(canvas, shown2, picture, brightness(dimmer));
         show(canvas);
       }
       /** The display that the knob asks for. Without our systems the knobs do not stand where they rest. */
-      choose(own6) {
+      choose(own7) {
         var _a, _b;
-        if (!own6.stands || !running(figure2)) return (_a = this.shown) != null ? _a : this.shown = own6;
-        const place = Math.round(figure2(own6.stands.variable, "number"));
+        if (!own7.stands || !running(figure2)) return (_a = this.shown) != null ? _a : this.shown = own7;
+        const place = Math.round(figure2(own7.stands.variable, "number"));
         if (this.shown && place === this.place) return this.shown;
-        const [other, side2] = (_b = own6.stands.places[place]) != null ? _b : [];
+        const [other, side2] = (_b = own7.stands.places[place]) != null ? _b : [];
         this.place = place;
         this.memory = void 0;
-        return this.shown = other && side2 ? all[other](side2) : own6;
+        return this.shown = other && side2 ? all[other](side2) : own7;
       }
       /** The flight plan. Which source gave it, and how many places, is to be seen from outside: two variables for each
        * screen, and a line on the console when that changes. */

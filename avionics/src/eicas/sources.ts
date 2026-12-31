@@ -7,6 +7,7 @@ import { LIMITER } from "../kit/limiter.ts";
 import { ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { APU } from "./messages_apu.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
@@ -103,10 +104,7 @@ export const ONE = {
   autopilot: ["AUTOPILOT MASTER", "bool"],
   yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
   director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
-  apu: ["APU SWITCH", "bool"],
-  apuSpeed: ["APU PCT RPM", "percent"],
-  apuGenerator: ["APU GENERATOR SWITCH:1", "bool"],
-  apuGenerating: ["APU GENERATOR ACTIVE:1", "bool"],
+  ...APU,
   door0: ["INTERACTIVE POINT OPEN:0", "percent"],                // entrance, cargo, service
   door1: ["INTERACTIVE POINT OPEN:1", "percent"],
   door2: ["INTERACTIVE POINT OPEN:2", "percent"],

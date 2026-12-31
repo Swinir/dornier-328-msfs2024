@@ -259,21 +259,43 @@ faults! {
     LimiterStuck = "RUDDER_LIMIT_STUCK",
     /// A switch that tells whether a door is shut. For the screens alone, too.
     DoorSwitch = "DOOR_SWITCH",
+    /// The auxiliary power unit has no oil pressure.
+    ApuOil = "APU_OIL",
+    /// Its governor lets it run too fast.
+    ApuGovernor = "APU_OVERSPEED",
+    /// It gets too much fuel at its start.
+    ApuHotStart = "APU_HOT_START",
+    /// Its fuel does not catch fire.
+    ApuNoLight = "APU_NO_LIGHT",
+    /// There is a fire round it.
+    ApuFire = "APU_FIRE",
+    /// Its fuel shut-off valve stays where it is.
+    ApuFuelValve = "FUEL_SOV_APU",
+    /// Its generator gives nothing.
+    ApuGenerator = "GEN_APU",
+    /// Its generator runs hot.
+    ApuGeneratorHeat = "GEN_APU_HOT",
+    /// Its bleed valve stays where it is.
+    ApuBleedValve = "BLEED_SOV_APU",
+    /// Its bleed air duct leaks.
+    ApuBleedLeak = "BLEED_LEAK_APU",
 }
 
 /// The failures present now.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Faults(u128);
+pub struct Faults([u64; 4]);
 
 impl Faults {
     /// Whether this one is there.
     pub fn has(self, fault: Fault) -> bool {
-        self.0 & (1u128 << fault as u32) != 0
+        let at = fault as usize;
+        self.0[at / 64] & (1 << (at % 64)) != 0
     }
 
     /// Makes it come or go.
     pub fn set(&mut self, fault: Fault, there: bool) {
-        self.0 = self.0 & !(1u128 << fault as u32) | u128::from(there) << fault as u32;
+        let (part, bit) = (&mut self.0[fault as usize / 64], fault as usize % 64);
+        *part = *part & !(1 << bit) | u64::from(there) << bit;
     }
 }
 
@@ -283,7 +305,7 @@ mod tests {
 
     #[test]
     fn each_is_on_its_own() {
-        assert!(Fault::ALL.len() <= 128);
+        assert!(Fault::ALL.len() <= 256);
         for &one in Fault::ALL {
             let mut faults = Faults::default();
             faults.set(one, true);

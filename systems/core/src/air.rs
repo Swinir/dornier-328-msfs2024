@@ -34,8 +34,8 @@ pub struct Inputs {
     pub cross: bool,
     /// The bleed air button of the auxiliary power unit.
     pub apu_bleed: bool,
-    /// Percent of the auxiliary power unit's speed. From issue 14 one day, now the simulator's.
-    pub apu_speed: f64,
+    /// The auxiliary power unit has air to give: [`crate::apu::Apu::ready`].
+    pub apu_ready: bool,
     /// FLOW MODE is out: the high flow.
     pub high: bool,
     /// CABIN and COCKPIT are in: the knob moves the mixing valve itself.

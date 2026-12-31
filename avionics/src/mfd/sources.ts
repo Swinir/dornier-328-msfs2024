@@ -88,7 +88,8 @@ const ENGINES = {
   crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"], crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
   chosen: ["L:DO328_FUEL_PRESEL_KG", "number"],
   ...sides("jetOff", "FUEL_JETPMP"), crossFeed: ["L:DO328_FUEL_XFEED", "number"],        // 0 LH, 1 OFF, 2 RH
-  apu: ["APU SWITCH", "bool"],
+  // the valve of the auxiliary power unit: 0 shut, 1 open, 2 failed
+  apu: ours("APU_FUEL_SOV", "APU SWITCH", "bool"),
   // what the EICAS menu has chosen: eicas/refs.ts
   rating: ["L:DO328_REF_RATING", "number"], torqueAsked: ["L:DO328_REF_TORQUE", "number"],
   // ours, sent by the FUEL SET menu and shared by both screens: see menu.ts

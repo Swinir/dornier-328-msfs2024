@@ -69,6 +69,8 @@ pub struct Fuel {
     pub drawn: [f64; 2],
     /// Pounds a second that each side loses by a leak.
     pub leaks: [f64; 2],
+    /// What of it goes to the auxiliary power unit.
+    pub unit: [f64; 2],
     /// The shut-off valves.
     pub shut_off: [Valve; 2],
     /// The crossfeed valve.
@@ -99,6 +101,11 @@ impl Fuel {
     /// Whether this side's engine has the pressure it needs.
     pub fn delivers(&self, side: usize) -> bool {
         self.inlet[side] >= LOW_INLET
+    }
+
+    /// Whether the auxiliary power unit has the pressure that it needs.
+    pub fn delivers_unit(&self) -> bool {
+        self.pipes[1] >= LOW_INLET
     }
 
     /// Whether this side's engine still has fuel: what stands in its lines lasts a little longer than the pressure.
@@ -199,6 +206,8 @@ impl Fuel {
     /// Finds the pressures at which the pumps give what the engines take.
     fn share_pressure(&mut self, inputs: &Inputs) {
         let takes = [0, 1].map(|i| if self.shut_off[i].passes() { inputs.flow[i].max(0.0) } else { 0.0 });
+        // the auxiliary power unit's line begins before the right shut-off valve: estimate
+        let takes = [takes[0], takes[1] + inputs.unit];
         let [left, right] = self.pumps;
         let (pipes, gives) = if self.crossfeed.passes() {
             let (pipe, all) = pumps::meet([left[0], left[1], right[0], right[1]], takes[0] + takes[1]);
@@ -213,6 +222,11 @@ impl Fuel {
             self.electrics[i] = self.pumps[i][1].outlet(pipes[i]);
             self.inlet[i] = if self.shut_off[i].passes() { pipes[i] } else { 0.0 };
             self.drawn[i] = gives[i][0] + gives[i][1];
+        }
+        let all = if self.crossfeed.passes() { takes[0] + takes[1] } else { takes[1] };
+        for i in [0, 1] {
+            let part = if self.crossfeed.passes() || i == 1 { self.drawn[i] } else { 0.0 };
+            self.unit[i] = if all > 0.0 { inputs.unit * part / all } else { 0.0 };
         }
     }
 }

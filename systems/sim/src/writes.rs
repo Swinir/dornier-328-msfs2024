@@ -67,6 +67,8 @@ fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
         tie_ac_open,
         inverter_fail,
         inverter_off,
+        unit_fail,
+        unit_off,
     } = now.lights(inputs);
     for (i, side) in SIDES.into_iter().enumerate() {
         let n = i + 1;
@@ -98,6 +100,9 @@ fn results(now: &Electrics, inputs: &Inputs) -> Vec<(String, f64)> {
         ]);
     }
     let once = [
+        // GEN-APU; what else there is of it stands in apu.rs
+        ("ELEC_GEN_APU_FAIL", unit_fail),
+        ("ELEC_GEN_APU_OFF", unit_off),
         ("TRU_ONLINE", now.ac.rectifier),
         ("ELEC_EXT_DC_AVAIL", external_ready),
         ("ELEC_EXT_DC_ON", external_on),

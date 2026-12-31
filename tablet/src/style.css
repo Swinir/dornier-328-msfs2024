@@ -168,6 +168,9 @@
 .do328.standing .groups .chip { font-size: 20px; }
 .do328 .count { display: inline-block; min-width: 28px; height: 28px; margin-left: 8px; line-height: 28px;
   font-size: 20px; color: #0d1624; background: #ffb347; }
+/* Eight groups side by side leave no room beside the word: the mark sits on the button's corner. */
+.do328.standing .groups .chip { position: relative; }
+.do328.standing .groups .count { position: absolute; top: -12px; right: -6px; margin: 0; }
 .do328 .half { float: left; box-sizing: border-box; width: 50%; padding-right: 20px; }
 .do328 .half + .half { padding: 0 0 0 20px; }
 .do328.standing .half { width: 100%; padding: 0; }

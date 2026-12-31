@@ -15,8 +15,7 @@ pub struct Reads {
     propeller: Pair<Option<Given>>,
     bleed: Pair<Option<Given>>,
     intake: Pair<Option<Given>>,
-    apu_bleed: Option<Given>,
-    apu_speed: Option<Given>,
+    apu_bleed: Own,
     dump: Option<Given>,
     ground: Option<Given>,
     airspeed: Option<Given>,
@@ -59,7 +58,6 @@ impl Reads {
         let probes = [1, 2, 3].map(|index| vars.given("PITOT HEAT SWITCH", "enum", Some(index)));
         let doors = [0, 1, 2].map(|index| vars.given("INTERACTIVE POINT OPEN", "percent", Some(index)));
         let mut one = |name: &str, unit: &str| vars.given(name, unit, None);
-        let (apu_bleed, apu_speed) = (one("BLEED AIR APU", "bool"), one("APU PCT RPM", "percent"));
         let (dump, ground) = (one("PRESSURIZATION DUMP SWITCH", "bool"), one("SIM ON GROUND", "bool"));
         let (airspeed, pressure) = (one("AIRSPEED INDICATED", "knots"), one("AMBIENT PRESSURE", "millibars"));
         let (outside, cloud) = (one("TOTAL AIR TEMPERATURE", "celsius"), one("AMBIENT IN CLOUD", "bool"));
@@ -73,6 +71,7 @@ impl Reads {
             by_hand: ["AIR_CABIN", "AIR_COCKPIT"].map(&mut own),
             knobs: ["AIR_TEMP_CABIN", "AIR_TEMP_COCKPIT"].map(&mut own),
             cross: own("AIR_XBLEED"),
+            apu_bleed: own("AIR_BLEED_APU"),
             high: own("AIR_FLOW_MODE"),
             recirculation_off: own("AIR_RECIRC"),
             efis_fan_off: own("AIR_EFIS_FAN"),
@@ -90,8 +89,6 @@ impl Reads {
             propeller,
             bleed,
             intake,
-            apu_bleed,
-            apu_speed,
             dump,
             ground,
             airspeed,
@@ -122,8 +119,9 @@ impl Reads {
             bleed: self.bleed.map(on),
             pack: self.pack_off.map(dark),
             cross: lit(self.cross),
-            apu_bleed: on(self.apu_bleed),
-            apu_speed: value(self.apu_speed),
+            apu_bleed: lit(self.apu_bleed),
+            // the unit's own link tells it
+            apu_ready: false,
             high: lit(self.high),
             by_hand: self.by_hand.map(lit),
             knob: self.knobs.map(|own| vars.own_value(own)),

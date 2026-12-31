@@ -74,6 +74,7 @@ export function fuel(now: Now): Parts {
     line([[XS[0], CROSS], [XS[1], CROSS]], { colour: "green" }),
     line([[440, CROSS], [440, 262]], { colour: branch }), tip(440, 252, 0, branch, 18),
     words("APU", 440, 232), valve(440, 334, apu, "up", branch, 27),
+    now.apu > 1.5 && note("FAIL", 502, 334, "amber"),
     words("X-FEED", MIDDLE - 6, 390), valve(MIDDLE, CROSS, open, "level", stuck ? "amber" : "green", 27),
     stuck && note("FAIL", MIDDLE, CROSS + 44, "amber"),
     // closed the arrow points up, open to the side that gets the fuel: PDF page 379

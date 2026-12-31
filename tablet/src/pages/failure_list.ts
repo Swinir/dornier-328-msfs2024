@@ -54,6 +54,11 @@ export const GROUPS: readonly Group[] = [
     sides("Electronic control dead", "ECU"), sides("Loses its oil", "ENG_OIL"),
     sides("Propeller does not feather", "PROP_FEATHER"), sides("Lever does not feather", "PROP_LEVER"),
     sides("Propeller feathers by itself", "PROP_FEATHERS")] },
+  { id: "apu", name: "APU", rows: [
+    one("Does not light", "APU_NO_LIGHT"), one("Hot start", "APU_HOT_START"), one("Runs too fast", "APU_OVERSPEED"),
+    one("Loses its oil", "APU_OIL"), one("Fire", "APU_FIRE"), one("Fuel valve stuck", "FUEL_SOV_APU"),
+    { name: "Generator", parts: [["Dead", "GEN_APU"], ["Hot", "GEN_APU_HOT"]] },
+    { name: "Bleed air", parts: [["Stuck", "BLEED_SOV_APU"], ["Leaks", "BLEED_LEAK_APU"]] }] },
   { id: "autopilot", name: "Controls", rows: [
     one("Guidance computer dead", "FGC"),
     { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },

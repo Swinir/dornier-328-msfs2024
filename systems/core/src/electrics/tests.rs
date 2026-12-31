@@ -229,9 +229,73 @@ fn what_hangs_behind_an_inverter_loads_it() {
 fn the_auxiliary_power_unit_loads_bus_2_while_it_is_on() {
     let amps = |scene: &Scene| scene.now.flows.loads[Bus2 as usize];
     let off = Scene::cruise();
-    let on = Scene::cruise().with(|inputs| inputs.unit = true);
+    let on = Scene::cruise().with(|inputs| inputs.unit.on = true);
     assert!(amps(&on) > amps(&off) + 5.0);
     assert!((amps(&on.pull(&["Y1", "Y2", "Y3", "Y4", "Y5", "Y6"])) - amps(&off)).abs() < 0.1);
+}
+
+/// Its place in the line is an estimate: ground power first, then the engines' generators.
+#[test]
+fn the_auxiliary_power_unit_feeds_what_no_other_generator_does() {
+    let ready = |inputs: &mut Inputs| {
+        (inputs.unit.on, inputs.unit.generator, inputs.unit.speed) = (true, true, 100.0);
+    };
+    let unit = |scene: &Scene| (scene.now.unit.generator.online, scene.now.unit.side);
+    let alone = Scene::cold().with(|inputs| inputs.battery = [true; 2]).with(ready);
+    assert_eq!((unit(&alone), alone.now.control.tie), ((true, 1), true));
+    alone.alive(&ALL);
+    assert!(alone.now.unit.generator.amps > 150.0 && alone.now.amps[0] <= 0.0, "it charges the batteries");
+    let ground = alone.with(|inputs| (inputs.plugged, inputs.external) = (true, true));
+    assert!(!unit(&ground).0 && ground.now.control.external && !ground.now.unit.generator.tripped);
+    let cruise = Scene::cruise().with(ready);
+    assert!(!unit(&cruise).0, "both engines give enough");
+    let left = cruise.fail(Fault::Generator1);
+    assert_eq!((unit(&left), left.now.control.tie), ((true, 0), false));
+    left.alive(&ALL);
+    let tied = left.with(|inputs| inputs.tie = true);
+    assert!(!unit(&tied).0, "never two on joined buses");
+    let both = tied.with(|inputs| inputs.tie = false).fail(Fault::Generator2);
+    assert!(unit(&both).0 && both.now.control.tie);
+    both.alive(&ALL);
+}
+
+/// QRH, PDF pages 54 and 58.
+#[test]
+fn its_generator_trips_resets_and_gets_hot() {
+    let ready = |inputs: &mut Inputs| {
+        (inputs.battery, inputs.unit.generator, inputs.unit.speed) = ([true; 2], true, 100.0);
+    };
+    let mut scene = Scene::cold().with(ready).fail(Fault::ApuGenerator);
+    assert!(scene.now.unit.generator.tripped && !scene.now.unit.generator.online);
+    assert!(scene.now.lights(&scene.inputs).unit_fail);
+    scene.faults = Faults::default();
+    let scene = scene.run(1.0);
+    assert!(scene.now.unit.generator.tripped);
+    let scene = scene.with(|inputs| inputs.unit.generator = false);
+    assert!(scene.now.lights(&scene.inputs).unit_off && !scene.now.lights(&scene.inputs).unit_fail);
+    let scene = scene.with(|inputs| inputs.unit.generator = true);
+    assert!(scene.now.unit.generator.online && !scene.now.lights(&scene.inputs).unit_off);
+    let hot = scene.fail(Fault::ApuGeneratorHeat).run(40.0);
+    assert!(hot.now.unit.overheat && !hot.with(|inputs| inputs.unit.generator = false).run(40.0).now.unit.overheat);
+    let cut = |change: fn(&mut Inputs)| Scene::cold().with(ready).with(change).now.unit.generator.online;
+    assert!(cut(|_| ()) && !cut(|inputs| inputs.unit.fire = true) && !cut(|inputs| inputs.pulled.pull("Y3")));
+}
+
+/// QRH, PDF page 314: an engine starts on it with ground power off.
+#[test]
+fn an_engine_starts_on_the_auxiliary_power_unit() {
+    let mut scene = Scene::cold().with(|inputs| {
+        (inputs.battery, inputs.unit.generator, inputs.unit.speed) = ([true; 2], true, 100.0);
+    });
+    scene.inputs.start[1] = true;
+    for second in 0..25 {
+        scene.inputs.speed[1] = f64::from(second) * 1.8;
+        scene = scene.run(1.0);
+        assert!(scene.now.at(Main1) > 17.0 && scene.now.unit.generator.online, "{second}: {}", scene.now.at(Main1));
+    }
+    let scene = scene.with(|inputs| (inputs.start[1], inputs.speed[1]) = (false, 70.0));
+    assert!(scene.now.generators[1].online && scene.now.unit.generator.online);
+    assert_eq!((scene.now.unit.side, scene.now.control.tie), (0, false), "it goes over to the other side");
 }
 
 /// The ground unit's protection hangs on bus 2, and only takes over while the other unit feeds the direct current:
@@ -356,8 +420,8 @@ fn the_same_inputs_give_the_same_result() {
 fn the_buttons_tell_the_state() {
     let lit = |scene: &Scene| scene.now.lights(&scene.inputs);
     let scene = Scene::cruise();
-    let quiet = Lights { extra_on: [true; 2], tie_open: true, tie_ac_open: true, ..Default::default() };
-    assert_eq!(lit(&scene), quiet, "in cruise only the bars shine");
+    let quiet = Lights { extra_on: [true; 2], tie_open: true, tie_ac_open: true, unit_off: true, ..Default::default() };
+    assert_eq!(lit(&scene), quiet, "in cruise only the bars and the OFF of GEN-APU shine");
     let scene = scene.fail(Fault::Generator1).fail(Fault::Alternator2).fail(Fault::Battery2);
     let expected = Lights {
         generator_fail: [true, false],

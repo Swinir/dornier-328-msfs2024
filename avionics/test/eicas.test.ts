@@ -149,6 +149,14 @@ test("the fuel system's own conditions become messages", () => {
   assert.ok(!told({ nh1: 5, jetFail1: 1, feed1: 0 }).some(text => /JETPMP|PRSS/.test(text)));
 });
 
+test("the auxiliary power unit tells its start, its stop and its troubles", () => {
+  const told = (changed: Partial<Seen>) => start("cruise", changed).lines(6);
+  assert.deepEqual(told({ apuMoves: 1, apuValve: 1 }), ["APU START/STOP", "END"]);
+  assert.deepEqual(told({ apuFail: 1, apuValve: 2 }), ["APU FAIL", "FUEL APU SOV FAIL", "END"]);
+  assert.deepEqual(told({ apuGenFail: 1, apuGenHot: 1 }), ["APU GEN FAIL", "APU GEN OVHT", "END"]);
+  assert.deepEqual(told({ apuLeak: 1, apuOpen: 1 }), ["APU BLEED LEAK", "APU BLEED SOV OPEN", "END"]);
+});
+
 test("the message tables: 40 and more, short enough, each once, with a page", () => {
   const all = [...CAUTIONS, ...ADVISORIES];
   assert.ok(all.length >= 40, String(all.length));

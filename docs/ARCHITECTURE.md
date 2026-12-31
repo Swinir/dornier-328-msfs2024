@@ -222,6 +222,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes, nose wheel. `notes.rs` has the conditions of the messages with their times. |
 | `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `gauges.rs` has what the gauges show of each engine. `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
+| `systems/core/src/apu.rs` | The auxiliary power unit: its control unit with the start and the automatic shutdowns, its fire, speed, exhaust gas and fuel. Its starter/generator is in `electrics/unit.rs`, its bleed air in `air/bleed.rs`. |
 | `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
 | `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance, not linked to the sim yet: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
@@ -231,7 +232,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -419,7 +420,7 @@ What other systems get and give:
 |---|---|
 | `L:DO328_BLEED_LH_FLOW`, `_RH_FLOW`; `taken` in `systems/core/src/air/bleed.rs` | Air taken from each engine in kg/s, for engine control. One pack takes 0.17 in the economy mode. |
 | `speed` in the inputs of `systems/core/src/air.rs` and `systems/core/src/ice.rs` | Percent of each gas generator's speed. `bleed::ports` makes pressure and heat of both bleed ports from it, until engine control gives them. |
-| `apu_speed` | The sim's auxiliary power unit, until ours is there. |
+| `apu_ready` in the inputs of `systems/core/src/air.rs`, `apu_taken` in `systems/core/src/air/bleed.rs` | Our auxiliary power unit can give air, and how much is taken from it in kg/s. |
 | `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
 | `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen, and NO VALID LAND ELEV goes. After a loss of power the window shows them again. |
 
@@ -448,10 +449,11 @@ open valve reaches it.
 | The core | Which pump has pressure and which valve is open, by switches, buses, breakers, engine speed and failures. |
 | `systems/sim/src/fuel.rs` | Tells the sim's pumps 3 and 4 (electric) and valves 1 to 5 (jet pumps, shut-off, crossfeed) with `FUELSYSTEM_PUMP_SET` and `FUELSYSTEM_VALVE_SET`, only when one is not as the core has it. Nothing else may switch them. The numbers are those of `flight_model.cfg`; `tests/systems_test.py` compares them. |
 
-Only refuelling on the ground, and a leak (`FUEL_LEAK_WING_LH`, `FUEL_LEAK_ENG_LH` and the right ones of `faults.rs`),
-write into the sim's tanks. A leak in a nacelle ends with the shut-off valve, one in a wing goes on. While the low level
-sensors of a side have failed and its feeder tank is low, `L:DO328_FUEL_VMO_LOW` is 1: the overspeed clacker then starts
-at 225 KIAS or Mach 0.49. The speed tape does not follow it yet. The panel under the wing is not in the 3D model yet; its
+Three things write into the sim's tanks: refuelling on the ground, a leak (`FUEL_LEAK_WING_LH`, `FUEL_LEAK_ENG_LH` and
+the right ones of `faults.rs`), and once a second what the auxiliary power unit has burnt, out of the feeder that feeds
+it. A leak in a nacelle ends with the shut-off valve, one in a wing goes on. While the low level sensors of a side have
+failed and its feeder tank is low, `L:DO328_FUEL_VMO_LOW` is 1: the overspeed clacker then starts at 225 KIAS or
+Mach 0.49. The panel under the wing is not in the 3D model yet; its
 switches are the variables `L:DO328_REFUEL_MASTER`, `L:DO328_REFUEL_TRUCK` (a truck is coupled), `L:DO328_REFUEL_VALVE_LH`
 and `_RH` (1 refuel, 2 defuel) and `L:DO328_REFUEL_TRANSFER` (1 to the left wing, 2 to the right one). The amount is set
 with the cockpit's REFUEL QTY switch.
@@ -464,6 +466,26 @@ read them through `avionics/src/kit/fuel.ts`, which names what they read of the 
 Seen in the sim (1.9.37.0): the pumps and valves obey the two events, the electric pump hands over to the jet pump after
 the start, and an engine without fuel pressure goes out. Not tried yet: whether fuel runs from tank to tank as fast as the
 lines say.
+
+### The auxiliary power unit
+
+Our core runs it (`systems/core/src/apu.rs`), and the sim's own unit, `[AUXILIARY POWER UNIT]` in `systems.cfg`, only
+follows it: for its sound, and for whatever else asks the sim. Nothing of ours reads the sim's unit but to see whether
+it follows.
+
+| What | Where |
+|---|---|
+| Switches | `L:DO328_APU_MASTER` (1 on), `_APU_START_PRESSED` and `_APU_STOP_PRESSED` (set to 1, the module takes them back), `_ELEC_GEN_APU` (1 is OFF), `_AIR_BLEED_APU` (1 on), `_FIRE_APU`, `_FIRE_BOTTLE_APU`. |
+| Control | It needs bus 2 with breaker Y2, fuel pressure from the right electric pump and an altitude within its limits. It starts, watches speed, heat, oil and the time of the start, and shuts the unit down by itself. MASTER off and on again clears that. |
+| Electricity | Its starter/generator starts it from main bus 2. With GEN APU in, it feeds a main bus that no engine generator feeds, the right one first, and closes the tie when neither has one. Ground power and the engines' generators go before it. |
+| Air | With BLEED APU in and the unit up to speed it fills the right duct, when the right engine does not; the left one gets it through the crossbleed valve. |
+| Fuel | Out of the right side, through a shut-off valve of its own. |
+| Results | `systems/sim/src/apu.rs` lists them: `L:DO328_APU_STATE` is 0 off, 1 starts, 2 runs, 3 runs down. |
+| Failures | `APU_OIL`, `APU_OVERSPEED`, `APU_HOT_START`, `APU_NO_LIGHT`, `APU_FIRE`, `FUEL_SOV_APU`, `GEN_APU`, `GEN_APU_HOT`, `BLEED_SOV_APU`, `BLEED_LEAK_APU`. |
+
+While its generator is on a bus, the module closes line 40 of `systems.cfg`, which joins a third generator to the bus of
+the sim's small electrical system. No manual that we have tells the times of a normal start, the heat at idle, the fuel
+flow or which generator goes first: these are estimates, marked in the code. Nobody has tried any of this in the sim yet.
 
 ## The screens
 

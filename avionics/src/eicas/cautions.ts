@@ -7,6 +7,7 @@ import { LOW_FEED } from "./engine.ts";
 import { HYDRAULIC_CAUTIONS } from "./hydraulics.ts";
 import { on, type Message } from "./message.ts";
 import { AIR_CAUTIONS } from "./messages_air.ts";
+import { APU_CAUTIONS } from "./messages_apu.ts";
 import { type Plane, RUNS } from "./plane.ts";
 import type { Side } from "./sources.ts";
 
@@ -92,8 +93,7 @@ export const CAUTIONS: readonly Message[] = [
     when: (_plane, one) => one.inverterVolts < ALTERNATING },
   { words: "NON-ESS # FAIL", each: "12", held: "12", page: 241,
     when: (plane, one) => one.extraVolts < DIRECT && (running(one) || !on(plane.ground)) },
-  { words: "APU GEN FAIL", held: "123", page: 657,                         // phases: as the other generators
-    when: plane => on(plane.apuGenerator) && !on(plane.apuGenerating) && plane.apuSpeed > 95 },
+  ...APU_CAUTIONS,
   ...HYDRAULIC_CAUTIONS,
   ...AIR_CAUTIONS,
   // a broken switch; an open door lights DOORS on the red panel, in flight too

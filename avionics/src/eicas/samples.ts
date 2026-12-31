@@ -3,6 +3,7 @@ import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { SILENT_EACH, SILENT_ONE } from "../kit/air.ts";
 import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
+import { NO_APU } from "./messages_apu.ts";
 import { both, type Seen, type Side, type Whole } from "./sources.ts";
 
 const RUNNING: Side = {
@@ -29,7 +30,7 @@ const CRUISE: Whole = {
   cabinPressure: 6.6, cabinKnob: 50, ...SIGNALLED, aileronTrim: 0, rudderTrim: 8, elevatorTrim: 17, flapLeft: 0,
   flapRight: 0, flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, skidOff: 0, ice: 0, standbyPitot: 1,
   essentialVolts: 28, autofeather: 0, autofeatherButton: 1, autopilot: 1, yawDamper: 1,
-  director: 1, apu: 0, apuSpeed: 0, apuGenerator: 0, apuGenerating: 0,
+  director: 1, ...NO_APU,
   door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, pusherOff: 0, ...LIMITING, doorSwitch: 0, crossFeed: 0,
   takeoffPhase: 0, wrongFlaps: 0, wrongTrim: 0, wrongProps: 0, wrongBrake: 0, wrongFeather: 0,
   crossFail: 0, connected: 0,

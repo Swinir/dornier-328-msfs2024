@@ -17,9 +17,12 @@ const FUEL_OFF: [f64; 2] = [-1.0, do328_core::engines::levers::CUT_OFF];
 const MIDDLE: [f64; 2] = [25.0, 75.0];
 
 /// Each switch, where it is out, the failures that it clears and the PDF page of the handbook.
-const RESETS: [(Switch, [f64; 2], &[&str], u32); 19] = [
+const RESETS: [(Switch, [f64; 2], &[&str], u32); 21] = [
     (Theirs("ELECTRICAL GENERATOR SWITCH", 1), OFF, &["GEN_LH", "GCU_LH"], 90),
     (Theirs("ELECTRICAL GENERATOR SWITCH", 2), OFF, &["GEN_RH", "GCU_RH"], 90),
+    (Ours("ELEC_GEN_APU"), LIT, &["GEN_APU"], 58),
+    // MASTER is out while it is dark; the start after an automatic shutdown or a hot start
+    (Ours("APU_MASTER"), OFF, &["APU_OIL", "APU_OVERSPEED", "APU_HOT_START", "APU_NO_LIGHT"], 56),
     (Ours("ELEC_ALT_LH"), LIT, &["ALT_LH"], 91),
     (Ours("ELEC_ALT_RH"), LIT, &["ALT_RH"], 91),
     (Ours("ELEC_INV_1"), LIT, &["INV_1"], 107),

@@ -7,9 +7,8 @@
 //!
 //! Some carry their load and do nothing else, since we do not simulate what they feed. Of rows S to Z these are S5
 //! and U3 (ground proximity warning), S7 (traffic warning), T5, T6 and U5 (recorders and their accelerometer), U2 (the
-//! first officer's audio panel), V8 (a proximity switch whose use is not in our sources), Z4 (water and waste), Z8
-//! (smoke in the lavatory), and Y1 to Y4 and Y6: the simulator runs the auxiliary power unit by itself. T7, for the
-//! head-up display, is closed by a cap.
+//! first officer's audio panel), V8 (a proximity switch whose use is not in our sources), Z4 (water and waste) and Z8
+//! (smoke in the lavatory). T7, for the head-up display, is closed by a cap.
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
@@ -49,6 +48,10 @@ const UNIT: char = 'Y';
 pub const INVERTER: [&str; 2] = ["A22", "M9"];
 /// Those of the control units of generator 1 and 2, each on the other side's bus.
 pub const REGULATORS: [&str; 2] = ["Z2", "A6"];
+/// Those of the auxiliary power unit's generator control unit and of its starter.
+pub const UNIT_REGULATOR: &str = "Y3";
+/// See [`UNIT_REGULATOR`].
+pub const UNIT_START: &str = "Y1";
 /// That of the control of the ground unit for alternating current.
 pub const EXTERNAL_AC: &str = "Z1";
 /// Those of the bars in the buttons: DC TIE, and both of NON ESS.

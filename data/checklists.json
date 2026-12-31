@@ -69,7 +69,7 @@
       {"item": "ANTICOLL light", "state": "ON", "test": [["A:LIGHT BEACON, bool", 1]], "show": ["LIGHT_ANTICOLL"]},
       {"item": "ELPMP AUTO", "state": "ON, BOTH", "test": [["FUEL_ELPMP_AUTO_LH", 0], ["FUEL_ELPMP_AUTO_RH", 0]]},
       {"item": "X-BLEED", "state": "OFF", "test": [["AIR_XBLEED", 0]]},
-      {"item": "BLEED APU", "state": "OFF", "test": [["A:BLEED AIR APU, bool", 0]], "show": ["AIR_BLEED_APU"]},
+      {"item": "BLEED APU", "state": "OFF", "test": [["AIR_BLEED_APU", 0]]},
       {"item": "PACKs", "state": "OFF", "test": [["AIR_PACK_LH", 1], ["AIR_PACK_RH", 1]]},
       {"item": "COLD/CROSS", "state": "ON", "test": [["COLD_CROSS", 1]]},
       {"item": "Start selectors", "state": "START", "test": [["START_SELECTOR_LH", 0], ["START_SELECTOR_RH", 2]]}

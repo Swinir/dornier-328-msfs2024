@@ -51,23 +51,46 @@ fn the_switches_go_before_the_altitude() {
     assert!(!after(Oxygen::default(), &hand, (false, None, None), 0.1).flows);
 }
 
-/// QRH, PDF page 219: percent of the bottle in an hour for both pilots.
+/// QRH, PDF page 219: percent of a bottle of 115 cubic feet in an hour for both pilots, so 1.4 to 2.4 litres a minute
+/// for each.
 #[test]
 fn two_pilots_breathe_little() {
-    for (cabin, percent) in [(15_000.0, 5.0), (20_000.0, 6.0), (25_000.0, 7.0), (30_000.0, 8.0)] {
+    let rows = [(15_000.0, 5.0), (20_000.0, 6.0), (25_000.0, 7.0), (30_000.0, 8.0), (31_000.0, 9.0)];
+    for (cabin, percent) in rows {
         // without the passengers' masks
         let both = after(Oxygen::default(), &Inputs { pilots: 2.0, shut: true, ..at(cabin) }, WELL, 60.0);
-        assert!((100.0 - both.percent() - percent).abs() < 0.1, "{cabin}: {}", both.percent());
+        let litres = 2180.0 - both.litres;
+        assert!((litres / 3256.0 * 100.0 - percent).abs() < 0.1, "{cabin}: {litres}");
+    }
+}
+
+/// The first table of the same page: percent of the same bottle for a descent at 1,000 and at 2,000 feet a minute. What
+/// the slow one needs more, without the reserve of 34 % on top, is what everybody breathes in the added minutes.
+#[test]
+fn the_masks_need_what_the_handbook_gives_for_a_descent() {
+    for (from, slow, quick) in [(31_000.0, 74.0, 48.0), (25_000.0, 50.0, 35.0), (20_000.0, 33.0, 26.0)] {
+        let used = |rate: f64| {
+            let (mut now, mut cabin) = (Oxygen::default(), from);
+            while cabin > 10_000.0 {
+                now = after(now, &Inputs { pilots: 2.0, ..at(cabin) }, WELL, 0.1);
+                cabin -= rate * 0.1;
+            }
+            (2180.0 - now.litres) / 3256.0 * 100.0
+        };
+        let more = used(1000.0) - used(2000.0);
+        assert!((more - (slow - quick) / 1.34).abs() < 1.0, "{from}: {more}");
     }
 }
 
 /// The bottle is enough for the descent and some minutes more, and its lines get weak at the end.
 #[test]
 fn the_bottle_empties() {
-    let some = after(Oxygen::default(), &at(14_500.0), WELL, 10.0);
-    assert!(some.little() && some.percent() > 30.0 && some.weak() == [false; 2], "{}", some.percent());
-    let empty = after(some, &at(14_500.0), WELL, 30.0);
+    let some = after(Oxygen::default(), &at(14_500.0), WELL, 20.0);
+    assert!(some.little() && some.percent() > 60.0 && some.weak() == [false; 2], "{}", some.percent());
+    let empty = after(some, &at(14_500.0), WELL, 60.0);
     assert!(empty.weak() == [true; 2] && empty.percent() < 5.0);
+    let lower = after(empty, &at(13_900.0), WELL, 0.1);
+    assert!(lower.flows && lower.weak() == [true, false], "QRH, PDF page 220: silent under 14,000 ft");
     let few = Oxygen { litres: 2180.0 * 0.19, ..Oxygen::default() };
     assert_eq!(after(few, &at(5_000.0), WELL, 0.1).weak(), [true, false], "QRH, PDF page 220: under 20 %");
     let leak = after(Oxygen::default(), &at(5_000.0), (true, None, Some(Fault::OxygenLeak)), 40.0);

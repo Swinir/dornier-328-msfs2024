@@ -54,11 +54,11 @@ class Circuits(unittest.TestCase):
         self.assertGreater(sum(kind == "circuit" for kind in self.kinds.values()), 30)
         self.assertEqual(self.lacking(self.joined), [])
 
-    def test_every_circuit_reaches_a_battery_and_both_generators(self):
+    def test_every_circuit_reaches_both_batteries_and_all_generators(self):
         for name, kind in self.kinds.items():
             if kind == "circuit":
                 there = [self.kinds.get(one) for one in reached(self.joined, name, self.buses)]
-                self.assertEqual((there.count("battery"), there.count("generator")), (2, 2), name)
+                self.assertEqual((there.count("battery"), there.count("generator")), (2, 3), name)
 
     def test_a_cut_line_is_found(self):
         cut = {name: others - {"LightNav"} for name, others in self.joined.items() if name != "LightNav"}

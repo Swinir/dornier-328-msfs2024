@@ -35,6 +35,9 @@ pub struct Inputs {
     pub speed: [f64; 2],
     /// Pounds an hour that each engine burns.
     pub flow: [f64; 2],
+    /// Pounds an hour that the auxiliary power unit burns. It has its fuel from the right side: AOM volume 1, PDF pages
+    /// 127 and 178.
+    pub unit: f64,
     /// Each engine is to have fuel: its condition lever is off FUEL OFF. The engine control owns the lever's meaning.
     pub wanted: [bool; 2],
     /// The fire button closes the shut-off valve.

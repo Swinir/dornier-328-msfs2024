@@ -98,6 +98,8 @@ impl Reads {
             tanks: self.tanks.map(|side| side.map(|tank| value(tank).max(0.0) * density)),
             speed: self.speed.map(value),
             flow: self.flow.map(value),
+            // the link knows it
+            unit: 0.0,
             wanted: [0, 1].map(|i| own(self.lever[i]) > CUT_OFF || self.age <= GRACE && on(self.burns[i])),
             fire: self.fire.map(lit),
             electric: self.electric.map(lit),
@@ -134,6 +136,16 @@ impl Reads {
                     _ => Trim::Normal,
                 },
             },
+        }
+    }
+
+    /// Takes these pounds out of the simulator's feeder tanks.
+    pub fn draw(&self, vars: &mut impl Vars, pounds: Pair<f64>) {
+        let density = self.density(vars);
+        for (tanks, pounds) in self.tanks.iter().zip(pounds) {
+            if let Some(feeder) = tanks[2].filter(|_| pounds > 0.0) {
+                vars.set_given(feeder, (vars.given_value(feeder) - pounds / density).max(0.0));
+            }
         }
     }
 
