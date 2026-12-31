@@ -131,6 +131,22 @@ faults! {
     SelfFeather1 = "PROP_FEATHERS_LH",
     /// The right one.
     SelfFeather2 = "PROP_FEATHERS_RH",
+    /// The left engine surges as long as it is asked for power.
+    Surge1 = "ENG_SURGE_LH",
+    /// The right one.
+    Surge2 = "ENG_SURGE_RH",
+    /// The left propeller's control unit gets no oil from the pump on the gearbox.
+    PropellerOil1 = "PROP_OIL_LH",
+    /// Nor does the right one.
+    PropellerOil2 = "PROP_OIL_RH",
+    /// Nothing governs the left propeller: its blades run finer until the pitch lock stops them.
+    Overspeed1 = "PROP_OVERSPEED_LH",
+    /// The right one.
+    Overspeed2 = "PROP_OVERSPEED_RH",
+    /// The flight idle stop does not hold the blades of the left propeller.
+    LowPitch1 = "PROP_LOW_PITCH_LH",
+    /// Nor those of the right one.
+    LowPitch2 = "PROP_LOW_PITCH_RH",
     /// The left jet pump gives nothing.
     JetPump1 = "JETPMP_LH",
     /// The right one.

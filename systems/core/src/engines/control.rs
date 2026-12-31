@@ -34,6 +34,9 @@ const TURNS: f64 = 20.0;
 /// Percent NH that it may add or take to hold the propeller's speed, and how much of the error in a second. Estimates.
 const HOLDS: f64 = 8.0;
 const GAIN: f64 = 0.05;
+/// A surge: it comes above this percent of the power lever, for the handbook ends it with flight idle, where the latch
+/// holds the lever at 10.5 in the air (quick reference handbook, PDF page 36); each lasts so many seconds and costs this much NH. Estimates.
+const SURGES: (f64, f64, f64) = (15.0, 0.9, 10.0);
 
 /// The control of one engine.
 #[derive(Debug, Default, Clone)]
@@ -45,6 +48,9 @@ pub struct Control {
     pub fail: bool,
     /// Percent NH that the simulator's engine is to go to. None leaves it to its own schedule.
     pub nh: Option<f64>,
+    /// Percent NH that a surge takes away now.
+    pub dip: f64,
+    phase: f64,
     latched: bool,
     frozen: Option<f64>,
     held: f64,
@@ -101,6 +107,18 @@ impl Control {
         let wanted = wanted.min((wanted - (one.np - SECOND).max(0.0) * FAST.1).max(IDLE - HOLDS));
         let wanted = wanted.min(hung.unwrap_or(f64::INFINITY));
         self.nh = (burning && one.nh > AWAKE && (wanted - schedule).abs() > 0.05).then_some(wanted);
+    }
+
+    /// After the step, for an engine whose air breaks away in its compressor: it bangs, and its speed drops and comes back.
+    pub fn surge(&mut self, one: &One, surges: bool, seconds: f64) {
+        let (from, lasts, costs) = SURGES;
+        let bangs = surges && one.power > from && one.nh > IDLE - HOLDS;
+        self.phase = if bangs { (self.phase + seconds / lasts).fract() } else { 0.0 };
+        self.dip = if bangs { costs * (1.0 - (2.0 * self.phase - 1.0).abs()) } else { 0.0 };
+        if bangs {
+            let schedule = IDLE + (FULL - IDLE) * one.power / 100.0;
+            self.nh = Some(self.nh.unwrap_or(schedule) - self.dip);
+        }
     }
 
     fn limit(&self, one: &One) -> f64 {
