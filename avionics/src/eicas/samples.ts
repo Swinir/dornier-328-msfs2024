@@ -8,6 +8,7 @@ const RUNNING: Side = {
   tq: 82.3, np: 80.8, itt: 680, nh: 95.5, oilHeat: 82, oilPress: 60, flow: 727, fuel: 1873,
   feeder: 187, fuelShown: 0, fuelFail: 0,
   fuelInexact: 0, fuelLow: 0, lowFail: 0, valveFail: 0, pumpFail: 0, pumpAcross: 0, jetFail: 0, jetAcross: 0,
+  pumpStays: 0, jetStays: 0,
   transfer: 0, filter: 0, tankHeat: -10, feedHeat: 30, feed: 20, blade: 35,
   sync: 1, igniting: 0, burning: 1, valve: 1, power: 78, pitot: 1, generatorFail: 0,
   intake: 0, bleed: 1, pump: 0, condition: 76.7, alternatorFail: 0, alternatorOff: 0,

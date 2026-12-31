@@ -3,12 +3,12 @@
  * first word is lit (OFF, MAN, ON), a selector counts its positions from 0. */
 import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
-import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 
-/** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
+/** One variable for each engine, side or radio: np1 and np2 for "PROP MAX RPM PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
   return { [key + 1]: [name + ":1", unit], [key + 2]: [name + ":2", unit] } as unknown as
     { readonly [P in `${K}${1 | 2}`]: readonly [string, U] };
@@ -66,12 +66,12 @@ const RADIOS = {
 } as const;
 
 const ENGINES = {
-  ...both("tq", "TURB ENG MAX TORQUE PERCENT", "percent"), ...both("np", "PROP MAX RPM PERCENT", "percent"),
-  ...engine("itt", "ITT", "TURB ENG ITT", "celsius"), ...both("nh", "TURB ENG N1", "percent"),
+  ...engine("tq", "TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"), ...both("np", "PROP MAX RPM PERCENT", "percent"),
+  ...engine("itt", "ITT", "TURB ENG ITT", "celsius"), ...engine("nh", "NH", "TURB ENG N1", "percent"),
   ...engine("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
   ...engine("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
   ...engine("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool"), ...both("burning", "GENERAL ENG COMBUSTION", "bool"),
-  ...both("blade", "PROP BETA", "degrees"), ...both("flow", "ENG FUEL FLOW PPH", "pounds per hour"),
+  ...both("blade", "PROP BETA", "degrees"), ...twice("flow", n => burn(n, "pounds per hour")),
   ...both("used", "GENERAL ENG FUEL USED SINCE START", "kilograms"),
   // the fuel system is ours: systems/sim/src/fuel/results.rs
   ...twice("valve", shutOff), ...twice("valveFail", n => result("SOV_#_FAIL", n)), ...twice("feed", inlet),

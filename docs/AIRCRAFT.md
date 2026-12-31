@@ -218,7 +218,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | np ground idle | 66 percent | secondary | `flight-1995` | After start. |
 | itt ground idle | 465 degC | secondary | `flight-1995` | After start. |
 | nh ground idle | 75 percent | secondary | `flight-1995` | After start. |
-| fuel flow ground idle | 120 kg/h | secondary | `flight-1995` | Each engine. |
+| fuel flow ground idle | 120 kg/h | secondary | `flight-1995` | Each engine, 265 lb/h: read in flight test 1995 after the start, so it is taken. The operating manual, volume 1, PDF page 321, plans taxiing with 6.6 lb a minute for both engines, 198 lb/h each: an allowance for planning that names no lever settings. 90 kg/h according to `aom-1`. |
 | torque flight idle | 20 percent | secondary | `aerossurance-5ndox` | About this, on final. |
 | torque ground idle selected max | 10 percent | secondary | `aerossurance-5ndox` | Torque falls below this after ground idle is selected on landing. |
 | start fuel on nh | 10 percent | secondary | `flight-1995` | About: where the condition lever is moved to open the fuel. |
@@ -278,6 +278,8 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | vmo | 270 kt | type certificate | `easa-tcds` | Indicated, from sea level to 20,000 ft. |
 | vmo altitude max | 6096 m (20000 ft) | type certificate | `easa-tcds` | 20,000 ft: above it the Mach limit applies. |
 | mmo | 0.59 mach | type certificate | `easa-tcds` | From 20,000 ft to 31,000 ft. |
+| vmo fuel | 225 kt | manufacturer | `qrh` | VMO while a wing's low level sensors have failed and its feeder tank is low. PDF page 153. |
+| mmo fuel | 0.49 mach | manufacturer | `qrh` | MMO in the same case. PDF page 153. |
 | vd | 324 kt | type certificate | `easa-tcds` | Design dive speed, up to 16,800 ft. |
 | vd altitude max | 5120.64 m (16800 ft) | type certificate | `easa-tcds` | 16,800 ft. |
 | md | 0.66 mach | type certificate | `easa-tcds` | Design dive Mach number, above 16,800 ft. |

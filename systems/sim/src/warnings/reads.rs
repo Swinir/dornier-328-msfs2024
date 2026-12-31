@@ -59,6 +59,7 @@ pub struct Reads {
     horns: Pair<Own>,
     stall_test: Pair<Own>,
     pusher_off: Own,
+    slow: Own,
 }
 
 impl Reads {
@@ -113,6 +114,7 @@ impl Reads {
             configuration_test: own("TEST_TO_CONF"),
             gear_test: own("GEAR_LAMP_TEST"),
             pusher_off: own("STICK_PUSHER"),
+            slow: own("FUEL_VMO_LOW"),
         }
     }
 
@@ -142,6 +144,7 @@ impl Reads {
                 flaps: outside.flaps.map(value),
                 power: outside.power.map(value),
                 torque: self.torque.map(|own| vars.own_value(own)),
+                slow: lit(self.slow),
             },
             causes: self.causes(vars, power),
             panel: lit(self.panel),

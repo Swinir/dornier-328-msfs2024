@@ -5,7 +5,7 @@ import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
-import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
+import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 
 type Two = 1 | 2;
 /** Left engine or side, then right. */
@@ -21,10 +21,10 @@ export const EACH = {
   tq: engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"),
   np: numbered("PROP MAX RPM PERCENT", "percent"),
   itt: engine("ITT", "TURB ENG ITT", "celsius"),
-  nh: numbered("TURB ENG N1", "percent"),                        // the model's gas generator is this engine's NH
+  nh: engine("NH", "TURB ENG N1", "percent"),                    // the model's gas generator is this engine's NH
   oilHeat: engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
   oilPress: engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
-  flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
+  flow: (n: Two) => burn(n, "pounds per hour"),
   // the fuel system is ours: systems/sim/src/fuel/results.rs
   fuel: (n: Two) => quantity(n, "pounds"),
   feeder: (n: Two) => tank("feeder", n, "pounds"),
@@ -34,6 +34,7 @@ export const EACH = {
   feed: inlet, valve: shutOff, valveFail: (n: Two) => result("SOV_#_FAIL", n),
   pump: electric, pumpFail: (n: Two) => result("ELPMP_#_FAIL", n), pumpAcross: (n: Two) => result("ELPMP_#_XFEED", n),
   jetFail: (n: Two) => result("JETPMP_#_FAIL", n), jetAcross: (n: Two) => result("JETPMP_#_XFEED", n),
+  pumpStays: (n: Two) => result("ELPMP_#_STAYS", n), jetStays: (n: Two) => result("JETPMP_#_STAYS", n),
   transfer: (n: Two) => result("TRANSFER_#", n), filter: (n: Two) => result("FILTER_#", n),
   tankHeat: (n: Two) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
   feedHeat: (n: Two) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),

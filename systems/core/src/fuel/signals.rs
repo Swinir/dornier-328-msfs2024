@@ -20,6 +20,10 @@ pub struct Signals {
     pub electric_on: [bool; 2],
     /// The jet pump has.
     pub jet_on: [bool; 2],
+    /// The electric pump has pressure though nobody asks for it: AOM volume 2, PDF page 373.
+    pub electric_stays: [bool; 2],
+    /// The jet pump has it though its button is off.
+    pub jet_stays: [bool; 2],
     /// The crossfeed valve is not quite closed.
     pub crossfeed_open: bool,
     /// It has not done as it was told.
@@ -36,6 +40,9 @@ pub struct Signals {
     pub feeder_low: [bool; 2],
     /// The low level sensors do not answer.
     pub low_fail: [bool; 2],
+    /// VMO and MMO are lower: neither the low level sensors nor the feeder tank of a side can be relied on. QRH, PDF
+    /// page 153.
+    pub slow: bool,
     /// The gauges do not answer.
     pub quantity_fail: [bool; 2],
     /// One of a gauge's sensors is broken: the figure is less exact.
@@ -53,20 +60,25 @@ impl Fuel {
     pub fn signals(&self, inputs: &Inputs) -> Signals {
         let side = |test: &dyn Fn(usize) -> bool| [test(0), test(1)];
         let fed = inputs.crossfeed.fed();
+        let feeder_low = side(&|i| inputs.tanks[i][2] < FEEDER_LOW);
+        let asked = side(&|i| inputs.electric[i] || self.automatic[i]);
         Signals {
             electric_fail: side(&|i| self.no_electric[i] >= WAIT),
             automatic_fail: side(&|i| self.no_automatic[i] >= WAIT),
             jet_fail: side(&|i| self.no_jet[i] >= WAIT),
             electric_on: side(&|i| fed == Some(i) && self.electrics[i] > ELECTRIC_LEAST),
             jet_on: side(&|i| fed == Some(i) && self.jets[i] > JET_LEAST),
+            electric_stays: side(&|i| !asked[i] && self.electrics[i] > ELECTRIC_LEAST),
+            jet_stays: side(&|i| !inputs.jet[i] && self.jets[i] > JET_LEAST),
             crossfeed_open: self.crossfeed.passes(),
             crossfeed_fail: self.crossfeed.failed(),
             pressure_low: side(&|i| self.inlet[i] < LOW_INLET),
             shut_off_open: side(&|i| self.shut_off[i].open == 1.0),
             shut_off_fail: side(&|i| self.shut_off[i].failed()),
             level_low: side(&|i| self.low[i] >= LEVEL_WAIT),
-            feeder_low: side(&|i| inputs.tanks[i][2] < FEEDER_LOW),
+            feeder_low,
             low_fail: self.broken.low,
+            slow: (0..2).any(|i| self.broken.low[i] && feeder_low[i]),
             quantity_fail: self.broken.gauge,
             quantity_inexact: side(&|i| self.broken.sensor[i] && !self.broken.gauge[i]),
             transfer: self.weak,

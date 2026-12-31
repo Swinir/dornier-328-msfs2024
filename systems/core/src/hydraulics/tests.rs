@@ -288,7 +288,7 @@ fn stopped_flaps_wait_for_more_pressure_than_stopped_them() {
     let (mut flaps, inputs) = (Flaps::default(), Inputs { flaps: 3, ..Default::default() });
     let moves = [2700.0, 2500.0, 2700.0, 2890.0, 2910.0, 2700.0].map(|psi| {
         let before = flaps.at;
-        flaps.step(&inputs, true, psi, Faults::default(), 0.1);
+        flaps.step(&inputs, true, [psi; 2], Faults::default(), 0.1);
         flaps.at != before
     });
     assert_eq!(moves, [true, false, false, false, true, true]);
@@ -310,7 +310,32 @@ fn a_jammed_flap_locks_both_at_3_degrees_until_the_ground() {
 fn the_flap_control_unit_needs_its_power() {
     let scene = Scene::cruise().power(|s| s.flaps = false).with(|i| i.flaps = 1).run(15.0);
     assert!(scene.now.flaps.failed && scene.now.flaps.at == [0.0; 2]);
-    assert!(Scene::cruise().fail(Fault::FlapControl).run(1.0).now.flaps.failed);
+}
+
+/// QRH, PDF page 120.
+#[test]
+fn a_tripped_flap_control_unit_is_reset_on_the_ground_only() {
+    let scene = Scene::cruise().fail(Fault::FlapControl).run(1.0).mend(Fault::FlapControl);
+    let scene = scene.with(|i| i.flaps = 1).run(20.0);
+    assert!(scene.now.flaps.failed && scene.now.flaps.at == [0.0; 2], "not in the air");
+    let scene = scene.with(|i| (i.on_ground, i.airspeed) = (true, 60.0)).run(1.0);
+    assert!(scene.now.flaps.failed, "nor while it rolls");
+    let scene = scene.with(|i| i.airspeed = 0.0).run(20.0);
+    assert!(!scene.now.flaps.failed && scene.now.flaps.at == [12.0; 2]);
+}
+
+/// QRH, PDF page 182.
+#[test]
+fn a_dead_pressure_sensor_looks_like_two_failed_pumps() {
+    let scene = Scene::cruise().fail(Fault::HydSensor).run(30.0);
+    assert_eq!(scene.now.gauges[0], 0.0);
+    assert!(scene.now.notes.pump_failed && scene.now.notes.standby_failed && !scene.now.notes.pressure_low);
+    assert!(scene.psi() > 2800.0, "it is there all the same");
+    let scene = scene.with(|i| (i.flaps, i.lever_down) = (2, true)).run(15.0);
+    assert!(scene.now.flaps.failed && scene.now.flaps.at == [0.0; 2], "the control unit believes the sensor");
+    assert!(scene.now.gear.down());
+    let scene = scene.mend(Fault::HydSensor).run(20.0);
+    assert!(!scene.now.flaps.failed && scene.now.flaps.at == [20.0; 2]);
 }
 
 #[test]

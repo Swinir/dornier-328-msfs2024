@@ -11,7 +11,8 @@ const PUMP: (f64, f64) = (1000.0, 45.0);
 /// Those of the feathering pump, which has oil of its own, and the seconds it runs.
 const AUXILIARY: f64 = 800.0;
 const RUNS: f64 = 20.0;
-/// Below this pressure the message PROP OIL PRSS comes, above this speed of the propeller.
+/// Below this pressure the message PROP OIL PRSS comes, above this speed of the propeller: AOM volume 2, PDF pages 657
+/// and 87, which holds it back under 64 % NP.
 const LOW: (f64, f64) = (720.0, 64.0);
 /// Below this one the blades stay where they are: the pitch lock. Estimate.
 const MOVES: f64 = 200.0;

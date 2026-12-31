@@ -58,9 +58,11 @@ export const CAUTIONS: readonly Message[] = [
   { words: "FUEL ASYM", held: "23", page: 373, when: (_plane, one, other) => Math.abs(one.fuel - other.fuel) > 210 },
   { words: "FUEL JETPMP FAIL", held: "123", page: 373,                     // engine-off rule: page 87
     when: either((one, plane) => on(one.jetFail) && news(plane, one)) },
-  { words: "FUEL JETPMP ON", held: "23", page: 373, when: either(one => on(one.jetAcross)) },
+  { words: "FUEL JETPMP ON", held: "23", page: 373, 
+    when: either(one => on(one.jetAcross) || on(one.jetStays)) },
   { words: "FUEL ELPMP FAIL", held: "23", page: 373, when: either(one => on(one.pumpFail)) },
-  { words: "FUEL ELPMP ON", held: "23", page: 373, when: either(one => on(one.pumpAcross)) },
+  { words: "FUEL ELPMP ON", held: "23", page: 373, 
+    when: either(one => on(one.pumpAcross) || on(one.pumpStays)) },
   { words: "FUEL XFEED PMP", held: "23", page: 374, when: either(one => on(one.jetAcross) || on(one.pumpAcross)) },
   { words: "FUEL XFEED FAIL", held: "2", page: 374, when: plane => on(plane.crossFail) },
   { words: "FUEL TANK TEMP", held: "23", page: 374, when: either(one => beyond(one.tankHeat, TANK_HEAT)) },

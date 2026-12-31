@@ -84,3 +84,11 @@ test("a value of ours names what is read of the simulator while our systems do n
   assert.deepEqual(guided("FGC_VS", "AUTOPILOT VERTICAL HOLD VAR", "feet per minute"),
     ["L:DO328_FGC_VS", "guidance", [["AUTOPILOT VERTICAL HOLD VAR", "feet per minute"]]]);
 });
+
+test("every screen reads torque, NH, ITT, oil and fuel flow as our engines show them", () => {
+  const straight = /^(TURB ENG (MAX TORQUE|N1|ITT)|GENERAL ENG OIL|ENG FUEL FLOW)/;
+  for (const { display, side } of read("../screens.json").screens) {
+    const names = Object.values(DISPLAYS[display](side).sources).map(one => String((one as any)?.[0]));
+    assert.deepEqual(names.filter(name => straight.test(name)), [], display);
+  }
+});

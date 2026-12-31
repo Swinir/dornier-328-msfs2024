@@ -225,6 +225,8 @@ fn the_last_fuel_needs_both_pumps_and_the_transfer() {
 #[test]
 fn the_transfer_is_tested_before_the_start_only() {
     let scene = Scene::parked().fail(Fault::Transfer1).run(10.0);
+    assert_eq!(scene.told().transfer, [false; 2], "QRH, PDF page 153: only with less than 160 lb in the feeder");
+    let scene = scene.with(|i| i.tanks[L] = [2000.0, 1300.0, 150.0]).run(10.0);
     assert_eq!(scene.told().transfer, [true, false]);
     assert_eq!(Scene::cruise().fail(Fault::Transfer1).run(10.0).told().transfer, [false; 2]);
 }
@@ -352,11 +354,72 @@ fn every_failure_is_felt() {
     let (first, last) = (Fault::JetPump1 as usize, Fault::FuelFilter2 as usize);
     for &fault in &Fault::ALL[first..=last] {
         let all = |scene: Scene| {
-            let flying = scene.told();
+            let flying = (scene.told(), scene.now.leaks);
             let scene = scene.with(|i| i.crossfeed = Crossfeed::Left).with(|i| i.fire = [true; 2]);
-            let parked = Scene { faults: scene.faults, ..Scene::parked() }.run(20.0);
-            [flying, scene.told(), parked.told()]
+            let mut parked = Scene { faults: scene.faults, ..Scene::parked() };
+            parked.inputs.tanks = [[2000.0, 1300.0, 150.0]; 2];
+            let parked = parked.run(20.0);
+            let off = Scene { faults: scene.faults, ..Scene::cruise() };
+            let off = off.with(|i| (i.jet, i.automatic) = ([false; 2], [false; 2]));
+            (flying, [scene.told(), parked.told(), off.told()])
         };
         assert_ne!(all(Scene::cruise()), all(Scene::cruise().fail(fault)), "{}", fault.name());
     }
+}
+
+/// QRH, PDF pages 147 and 150.
+#[test]
+fn a_pump_that_hangs_runs_on_and_weakens_the_crossfeed() {
+    let off = |i: &mut Inputs| (i.jet, i.automatic) = ([false; 2], [false; 2]);
+    assert_eq!(Scene::cruise().with(off).told().jet_stays, [false; 2]);
+    let scene = Scene::cruise().fail(Fault::ElectricStays1).fail(Fault::JetStays2).with(off);
+    assert_eq!((scene.told().electric_stays, scene.told().jet_stays), ([true, false], [false, true]));
+    assert!(scene.now.delivers(L) && scene.now.delivers(R));
+    let scene = Scene::cruise().fail(Fault::ElectricStays1).with(|i| i.crossfeed = Crossfeed::Left);
+    assert!(scene.told().electric_on[L] && scene.now.drawn[L] > 100.0, "{:?}", scene.now.drawn);
+    assert!(Scene::cruise().told().electric_stays == [false; 2] && Scene::parked().told().electric_stays == [false; 2]);
+}
+
+/// QRH, PDF pages 156 to 158.
+#[test]
+fn a_leak_in_the_wing_goes_on_and_one_in_the_nacelle_ends_with_the_engine() {
+    let lost = |fault, wanted| {
+        let mut scene = Scene::cruise().fail(fault);
+        scene.inputs.wanted[L] = wanted;
+        let scene = fill(scene, 10.0);
+        let before = total(&scene);
+        let after = fill(scene, 60.0);
+        assert!(after.inputs.tanks[R] == FULL && after.now.refuelling() == (before > total(&after)));
+        before - total(&after)
+    };
+    let (wing, nacelle) = (lost(Fault::WingLeak1, true), lost(Fault::NacelleLeak1, true));
+    assert!((wing - 48.0).abs() < 1.0 && (nacelle - 48.0).abs() < 1.0, "{wing} {nacelle}");
+    assert!((lost(Fault::WingLeak1, false) - wing).abs() < 1.0);
+    assert_eq!(lost(Fault::NacelleLeak1, false), 0.0);
+}
+
+/// QRH, PDF page 153.
+#[test]
+fn a_low_feeder_without_low_level_sensors_lowers_the_speed_limit() {
+    let low = |i: &mut Inputs| i.tanks[L] = [0.0, 60.0, 165.0];
+    assert!(!Scene::cruise().with(low).told().slow && !Scene::cruise().fail(Fault::LowSensor1).told().slow);
+    assert!(Scene::cruise().fail(Fault::LowSensor1).with(low).told().slow);
+    assert!(!Scene::cruise().fail(Fault::LowSensor2).with(low).told().slow, "not on the other side");
+}
+
+/// QRH, PDF pages 136 and 137: a feeder that has run empty on a sloping ramp.
+#[test]
+fn an_engine_with_an_empty_feeder_starts_from_the_other_side() {
+    let mut scene = Scene::parked();
+    scene.inputs.tanks[L][2] = 0.0;
+    let alone = |i: &mut Inputs| (i.wanted[L], i.electric[L]) = (true, true);
+    let scene = scene.with(alone);
+    assert!(!scene.now.delivers(L) && scene.told().feeder_low == [true, false]);
+    let scene = scene.supplied(|s| s.motive[L] = false);
+    let scene = scene.with(|i| (i.electric, i.crossfeed) = ([false, true], Crossfeed::Left));
+    assert!(scene.now.delivers(L) && scene.now.drawn[L] == 0.0);
+    let scene = scene.with(|i| (i.speed[L], i.flow[L], i.tanks[L][2]) = (75.0, 265.0, 25.0));
+    let scene = scene.with(|i| (i.electric, i.crossfeed) = ([true, false], Crossfeed::Off));
+    let scene = scene.supplied(|s| s.motive[L] = true);
+    assert!(scene.now.delivers(L) && scene.now.runs[L] && scene.now.drawn[R] < 0.1, "both pumps take the last of it");
 }

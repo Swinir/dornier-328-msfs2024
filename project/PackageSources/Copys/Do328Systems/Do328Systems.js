@@ -668,6 +668,8 @@
     { id: "fuel", name: "Fuel", rows: [
       sides("Jet pump dead", "JETPMP"),
       sides("Electric pump dead", "ELPMP"),
+      sides("Jet pump stays on", "JETPMP_ON"),
+      sides("Electric pump stays on", "ELPMP_ON"),
       sides("Electric pump, no AUTO", "ELPMP_AUTO"),
       sides("Transfer pumps dead", "FUEL_TRANSFER"),
       sides("Quantity gauge dead", "FUEL_QTY"),
@@ -675,11 +677,14 @@
       sides("Low level sensors dead", "FUEL_LOW"),
       sides("Shut-off valve stuck", "FUEL_SOV"),
       sides("Fuel filter blocked", "FUEL_FILTER"),
-      one("Crossfeed valve stuck", "FUEL_XFEED")
+      one("Crossfeed valve stuck", "FUEL_XFEED"),
+      sides("Leak in the wing", "FUEL_LEAK_WING"),
+      sides("Leak at the engine", "FUEL_LEAK_ENG")
     ] },
     { id: "hydraulics", name: "Hydraulics", rows: [
       { name: "Pump dead", parts: [["Main", "HYD_MAIN_PUMP"], ["Standby", "HYD_STBY_PUMP"]] },
       one("Pressure too high", "HYD_REGULATOR"),
+      one("Pressure sensor dead", "HYD_SENSOR"),
       { name: "Oil leak", parts: [["Main", "HYD_LEAK"], ["Auxiliary", "HYD_AUX_LEAK"]] },
       { name: "Priority valve", parts: [["Stuck", "HYD_PRIO_VALVE"], ["Closes", "HYD_PRIO_CLOSES"]] },
       { name: "Reservoir switch", parts: [["A", "PROXI_A"], ["B", "PROXI_B"], ["C", "PROXI_C"]] },

@@ -243,6 +243,7 @@
   var inlet = (n) => result("PRSS_#", n, [`FUELSYSTEM ENGINE PRESSURE:${n}`, "psi"]);
   var shutOff = (n) => result("FLOW_#_BAR", n, [`GENERAL ENG FUEL VALVE:${n}`, "bool"]);
   var electric = (n) => result("ELPMP_#_RUNS", n, [`FUELSYSTEM PUMP SWITCH:${n + 2}`, "bool"]);
+  var burn = (n, unit2) => result(`BURN_#_${unit2 === "pounds per hour" ? "PPH" : "KGH"}`, n, [`ENG FUEL FLOW PPH:${n}`, unit2]);
 
   // src/eicas/sources.ts
   var HAND2 = ["LH", "RH"];
@@ -254,11 +255,11 @@
     tq: engine("TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent"),
     np: numbered("PROP MAX RPM PERCENT", "percent"),
     itt: engine("ITT", "TURB ENG ITT", "celsius"),
-    nh: numbered("TURB ENG N1", "percent"),
+    nh: engine("NH", "TURB ENG N1", "percent"),
     // the model's gas generator is this engine's NH
     oilHeat: engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius"),
     oilPress: engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi"),
-    flow: numbered("ENG FUEL FLOW PPH", "pounds per hour"),
+    flow: (n) => burn(n, "pounds per hour"),
     // the fuel system is ours: systems/sim/src/fuel/results.rs
     fuel: (n) => quantity(n, "pounds"),
     feeder: (n) => tank("feeder", n, "pounds"),
@@ -276,6 +277,8 @@
     pumpAcross: (n) => result("ELPMP_#_XFEED", n),
     jetFail: (n) => result("JETPMP_#_FAIL", n),
     jetAcross: (n) => result("JETPMP_#_XFEED", n),
+    pumpStays: (n) => result("ELPMP_#_STAYS", n),
+    jetStays: (n) => result("JETPMP_#_STAYS", n),
     transfer: (n) => result("TRANSFER_#", n),
     filter: (n) => result("FILTER_#", n),
     tankHeat: (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
@@ -966,9 +969,19 @@
       // engine-off rule: page 87
       when: either((one, plane) => on(one.jetFail) && news2(plane, one))
     },
-    { words: "FUEL JETPMP ON", held: "23", page: 373, when: either((one) => on(one.jetAcross)) },
+    {
+      words: "FUEL JETPMP ON",
+      held: "23",
+      page: 373,
+      when: either((one) => on(one.jetAcross) || on(one.jetStays))
+    },
     { words: "FUEL ELPMP FAIL", held: "23", page: 373, when: either((one) => on(one.pumpFail)) },
-    { words: "FUEL ELPMP ON", held: "23", page: 373, when: either((one) => on(one.pumpAcross)) },
+    {
+      words: "FUEL ELPMP ON",
+      held: "23",
+      page: 373,
+      when: either((one) => on(one.pumpAcross) || on(one.pumpStays))
+    },
     { words: "FUEL XFEED PMP", held: "23", page: 374, when: either((one) => on(one.jetAcross) || on(one.pumpAcross)) },
     { words: "FUEL XFEED FAIL", held: "2", page: 374, when: (plane) => on(plane.crossFail) },
     { words: "FUEL TANK TEMP", held: "23", page: 374, when: either((one) => beyond(one.tankHeat, TANK_HEAT)) },
@@ -1796,6 +1809,8 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pumpAcross: 0,
     jetFail: 0,
     jetAcross: 0,
+    pumpStays: 0,
+    jetStays: 0,
     transfer: 0,
     filter: 0,
     tankHeat: -10,
@@ -2277,7 +2292,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     gps: ["GPS DRIVES NAV1", "bool"]
   };
   var RADIOS = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("has", "NAV HAS NAV", "bool")), both2("loc", "NAV HAS LOCALIZER", "bool")), both2("slope", "NAV HAS GLIDE SLOPE", "bool")), both2("cdi", "NAV CDI", "number")), both2("gsi", "NAV GSI", "number")), both2("obs", "NAV OBS", "degrees")), both2("to", "NAV TOFROM", "enum")), both2("hasDme", "NAV HAS DME", "bool")), both2("dme", "NAV DME", "nautical miles")), both2("ident", "NAV IDENT", "string")), both2("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both2("radial", "NAV RADIAL", "degrees")), both2("adf", "ADF RADIAL MAG", "degrees")), both2("adfSignal", "ADF SIGNAL", "number"));
-  var ENGINES = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both2("tq", "TURB ENG MAX TORQUE PERCENT", "percent")), both2("np", "PROP MAX RPM PERCENT", "percent")), engine3("itt", "ITT", "TURB ENG ITT", "celsius")), both2("nh", "TURB ENG N1", "percent")), engine3("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius")), engine3("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi")), engine3("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool")), both2("burning", "GENERAL ENG COMBUSTION", "bool")), both2("blade", "PROP BETA", "degrees")), both2("flow", "ENG FUEL FLOW PPH", "pounds per hour")), both2("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), twice2("valve", shutOff)), twice2("valveFail", (n) => result("SOV_#_FAIL", n))), twice2("feed", inlet)), twice2("fuel", (n) => quantity(n, "kilograms"))), twice2("fuelShown", (n) => result("QTY_#_SHOWN", n))), twice2("inner", (n) => tank("inner", n, "kilograms"))), twice2("outer", (n) => tank("outer", n, "kilograms"))), twice2("feeder", (n) => tank("feeder", n, "kilograms"))), twice2("fuelInexact", (n) => result("QTY_#_ACCUR", n))), twice2("fuelLow", (n) => result("LEVEL_LOW_#", n))), twice2("filter", (n) => result("FILTER_#", n))), twice2("pump", electric)), twice2("pumpFail", (n) => result("ELPMP_#_FAIL", n))), twice2("pumpAcross", (n) => result("ELPMP_#_XFEED", n))), twice2("jetFail", (n) => result("JETPMP_#_FAIL", n))), twice2("jetAcross", (n) => result("JETPMP_#_XFEED", n))), twice2("tankHeat", (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), twice2("feedHeat", (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), {
+  var ENGINES = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, engine3("tq", "TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent")), both2("np", "PROP MAX RPM PERCENT", "percent")), engine3("itt", "ITT", "TURB ENG ITT", "celsius")), engine3("nh", "NH", "TURB ENG N1", "percent")), engine3("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius")), engine3("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi")), engine3("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool")), both2("burning", "GENERAL ENG COMBUSTION", "bool")), both2("blade", "PROP BETA", "degrees")), twice2("flow", (n) => burn(n, "pounds per hour"))), both2("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), twice2("valve", shutOff)), twice2("valveFail", (n) => result("SOV_#_FAIL", n))), twice2("feed", inlet)), twice2("fuel", (n) => quantity(n, "kilograms"))), twice2("fuelShown", (n) => result("QTY_#_SHOWN", n))), twice2("inner", (n) => tank("inner", n, "kilograms"))), twice2("outer", (n) => tank("outer", n, "kilograms"))), twice2("feeder", (n) => tank("feeder", n, "kilograms"))), twice2("fuelInexact", (n) => result("QTY_#_ACCUR", n))), twice2("fuelLow", (n) => result("LEVEL_LOW_#", n))), twice2("filter", (n) => result("FILTER_#", n))), twice2("pump", electric)), twice2("pumpFail", (n) => result("ELPMP_#_FAIL", n))), twice2("pumpAcross", (n) => result("ELPMP_#_XFEED", n))), twice2("jetFail", (n) => result("JETPMP_#_FAIL", n))), twice2("jetAcross", (n) => result("JETPMP_#_XFEED", n))), twice2("tankHeat", (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), twice2("feedHeat", (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), {
     crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"],
     crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
     chosen: ["L:DO328_FUEL_PRESEL_KG", "number"]
@@ -6965,13 +6980,13 @@ LBL`, x, y, left3),
     return page.prompt(8, "LINE_L4", "FPL LIST", {}).prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
   }
   function progress1(now) {
-    const page = new Page("PROGRESS", 1, 3), places = placesOf(now), burn = now.flow1 + now.flow2;
+    const page = new Page("PROGRESS", 1, 3), places = placesOf(now), burn2 = now.flow1 + now.flow2;
     page.put(2, 1, "TO", { small: true }).put(2, 7, "DIST", { small: true }).put(2, 13, "ETE", { small: true }).right(2, "FUEL", { small: true }).put(4, 1, "DEST", { small: true });
     const line2 = (row2, place, colour) => {
       var _a;
       page.put(row2, 0, (_a = place == null ? void 0 : place.ident) != null ? _a : "-----", { colour });
       page.put(row2, 7, milesOf(place == null ? void 0 : place.far), { colour: "green" }).put(row2, 13, spanOf(place == null ? void 0 : place.wait), { colour: "green" });
-      const left5 = (place == null ? void 0 : place.wait) === void 0 ? void 0 : now.fuel - burn * place.wait / 3600;
+      const left5 = (place == null ? void 0 : place.wait) === void 0 ? void 0 : now.fuel - burn2 * place.wait / 3600;
       const short = left5 !== void 0 && left5 < 0;
       page.right(row2, left5 === void 0 ? "----" : kilos(left5), { colour: short ? "amber" : "green" });
     };
@@ -7069,12 +7084,12 @@ LBL`, x, y, left3),
     np: (n) => [`PROP MAX RPM PERCENT:${n}`, "percent"],
     itt: (n) => engine5("ITT", "TURB ENG ITT", "celsius", n),
     // The gas generator of the model is this engine's NH.
-    nh: (n) => [`TURB ENG N1:${n}`, "percent"],
+    nh: (n) => engine5("NH", "TURB ENG N1", "percent", n),
     fuel: (n) => quantity(n, "kilograms"),
     fuelShown: (n) => result("QTY_#_SHOWN", n),
     // 0 gauged, 1 calculated, 2 none
     igniting: (n) => [`TURB ENG IS IGNITING:${n}`, "bool"],
-    flow: (n) => [`ENG FUEL FLOW PPH:${n}`, "kilograms per hour"],
+    flow: (n) => burn(n, "kilograms per hour"),
     oilHeat: (n) => engine5("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius", n),
     oilPress: (n) => engine5("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi", n),
     batteryFail: (n) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"]
@@ -7312,15 +7327,15 @@ LBL`, x, y, left3),
     return page.prompt(8, "LINE_L4", "PERF INDEX", { go: "perf" }).prompt(8, "LINE_R4", "PERF DATA", { go: "cruise" });
   }
   function cruisePage(now) {
-    const page = new Page("PERF DATA"), burn = Math.max(0, now.flow1 + now.flow2);
-    const hours = burn > 20 ? now.fuel / burn : void 0;
+    const page = new Page("PERF DATA"), burn2 = Math.max(0, now.flow1 + now.flow2);
+    const hours = burn2 > 20 ? now.fuel / burn2 : void 0;
     page.label(2, "FUEL QTY", "FUEL FLOW").put(3, 0, kilos(now.fuel), { colour: "green" });
-    page.right(3, kilos(burn), { colour: "green" }).label(4, "ENDURANCE", "RANGE");
+    page.right(3, kilos(burn2), { colour: "green" }).label(4, "ENDURANCE", "RANGE");
     page.put(5, 0, spanOf(hours === void 0 ? void 0 : hours * 3600), { colour: "green" });
     const range2 = hours === void 0 || now.speed < 40 ? void 0 : hours * now.speed;
     page.right(5, `${milesOf(range2)}NM`, { colour: "green" });
     page.label(6, "KG/NM", "GS");
-    page.put(7, 0, burn > 20 && now.speed > 40 ? clamp(burn / now.speed, 0, 99).toFixed(2) : "-.--", { colour: "green" });
+    page.put(7, 0, burn2 > 20 && now.speed > 40 ? clamp(burn2 / now.speed, 0, 99).toFixed(2) : "-.--", { colour: "green" });
     page.right(7, String(Math.round(clamp(now.speed, 0, 999))), { colour: "green" });
     return page.prompt(8, "LINE_L4", "PERF INDEX", { go: "perf" }).prompt(8, "LINE_R4", "PROGRESS", { go: "progress" });
   }
@@ -7437,8 +7452,8 @@ LBL`, x, y, left3),
     ground: ["SIM ON GROUND", "bool"],
     fuel: ["FUEL TOTAL QUANTITY WEIGHT", "kilograms"],
     weight: ["TOTAL WEIGHT", "kilograms"],
-    flow1: ["ENG FUEL FLOW PPH:1", "kilograms per hour"],
-    flow2: ["ENG FUEL FLOW PPH:2", "kilograms per hour"],
+    flow1: burn(1, "kilograms per hour"),
+    flow2: burn(2, "kilograms per hour"),
     cas: ["AIRSPEED INDICATED", "knots"],
     mach: ["AIRSPEED MACH", "mach"],
     tas: ["AIRSPEED TRUE", "knots"],

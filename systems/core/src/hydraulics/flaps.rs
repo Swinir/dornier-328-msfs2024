@@ -10,7 +10,8 @@ const SPEED: f64 = 1.6;
 const PRESSURE: [f64; 2] = [2600.0, 1445.0];
 /// The pressure that lets them go out again after a low one has stopped them: QRH, PDF page 120.
 const AGAIN: f64 = 2900.0;
-/// Degrees between the two sides at which it locks them: PDF page 327.
+/// Degrees between the two sides at which it locks them: PDF page 327. The QRH, PDF page 121, has 3.5 for the message
+/// FLAP ASYM, which the lock brings here too.
 const APART: f64 = 3.0;
 /// Litres for a degree of one side, estimate.
 const LITRES: f64 = 0.0125;
@@ -36,25 +37,31 @@ pub struct Flaps {
     pub apart: bool,
     /// The control unit does not move them though the lever asks for it.
     pub failed: bool,
+    tripped: bool,
     waiting: f64,
     stopped: bool,
 }
 
 impl Flaps {
-    /// Moves them and gives the litres that this took.
-    pub fn step(&mut self, inputs: &Inputs, power: bool, psi: f64, faults: Faults, seconds: f64) -> f64 {
+    /// Moves them and gives the litres that this took. `felt` is the pressure that the control unit is told.
+    pub fn step(&mut self, inputs: &Inputs, power: bool, psi: [f64; 2], faults: Faults, seconds: f64) -> f64 {
+        let [psi, felt] = psi;
         let (before, goal) = (self.at, STOPS[inputs.flaps.min(3)]);
-        let (jammed, broken) = (faults.has(Fault::FlapJam), !power || faults.has(Fault::FlapControl));
+        let jammed = faults.has(Fault::FlapJam);
+        // a unit that has tripped can only be reset on the ground, by its button in the avionics rack: QRH, PDF page 120
+        let stands = inputs.on_ground && inputs.airspeed < 1.0;
+        self.tripped = faults.has(Fault::FlapControl) || self.tripped && !stands;
+        let broken = !power || self.tripped;
         if (self.at[0] - self.at[1]).abs() > APART {
             self.apart = true;
         }
-        if self.apart && !jammed && inputs.on_ground && inputs.airspeed < 1.0 {
+        if self.apart && !jammed && stands {
             // the mechanics have set both alike and reset the unit
             (self.apart, self.at[1]) = (false, self.at[0]);
         }
         let ways = self.at.map(|at| goal - at);
         let out = if self.stopped { AGAIN } else { PRESSURE[0] };
-        let enough = |way: f64| way == 0.0 || psi >= if way > 0.0 { out } else { PRESSURE[1] };
+        let enough = |way: f64| way == 0.0 || felt >= if way > 0.0 { out } else { PRESSURE[1] };
         let weak = !ways.into_iter().all(enough);
         self.stopped = weak;
         self.waiting = if weak { self.waiting + seconds } else { 0.0 };

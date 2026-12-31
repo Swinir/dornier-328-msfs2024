@@ -225,7 +225,12 @@ fn cold_cross_start_asks_for_the_tie_while_the_starter_turns() {
     assert!(!scene.now.crossing());
     let scene = scene.with(|inputs| inputs.each[1].start = true);
     assert!(scene.now.crossing());
-    assert!(!scene.with(|inputs| inputs.each[1].start = false).now.crossing());
+    let scene = scene.with(|inputs| inputs.each[1].start = false);
+    assert!(!scene.now.crossing());
+    let scene = scene.with(|inputs| inputs.each[0].start = true);
+    assert!(scene.now.orders()[0].starter && !scene.now.crossing(), "once for each engine: AOM volume 1, page 233");
+    let scene = scene.with(|inputs| inputs.cold_cross = false).with(|inputs| inputs.cold_cross = true);
+    assert!(scene.now.crossing());
 }
 
 #[test]
@@ -314,8 +319,25 @@ fn a_fault_at_take_off_costs_no_power() {
     let before = scene.inputs.each[0].nh;
     let scene = scene.fail(Fault::EngineControl1).run(10.0);
     assert!((scene.inputs.each[0].nh - before).abs() < 0.5);
-    let scene = scene.with(|inputs| inputs.each[0].power = 50.0).run(10.0);
+    let climb = scene.with(|inputs| inputs.each[0].condition = 60.0).run(10.0);
+    assert!(climb.inputs.each[0].nh < before - 2.0, "the condition lever ends it too: chapter 73, page 14");
+    let scene = Scene::take_off().fail(Fault::EngineControl1).with(|inputs| inputs.each[0].power = 50.0).run(10.0);
     assert!(scene.inputs.each[0].nh < 88.0);
+}
+
+/// P&WC training manual, pages 154 and 156.
+#[test]
+fn the_second_overspeed_stage_cuts_fuel_without_the_electronic_control() {
+    let mut scene = Scene::cruise().with(|inputs| inputs.each[0].manual = true);
+    let mut asked = |np: f64| {
+        scene.inputs.each[0].np = np;
+        scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        scene.now.orders()[0].nh.unwrap()
+    };
+    let calm = asked(100.0);
+    assert_eq!(asked(109.0), calm);
+    assert!((asked(112.0) - (calm - 9.0)).abs() < 1e-6);
+    assert_eq!(asked(160.0), control::IDLE - 8.0, "the fire stays lit");
 }
 
 #[test]
@@ -525,4 +547,29 @@ fn feathered_blades_are_held_there() {
     scene.inputs.each[0].condition = 39.5;
     scene = scene.run(2.0);
     assert_eq!(scene.now.orders()[0].blade, None, "the governor has them again");
+}
+
+#[test]
+fn the_left_gauges_read_a_little_less_and_the_engines_are_told_the_same() {
+    let scene = Scene::cruise();
+    let shown = |scene: &Scene, i: usize| gauges::gauges(i, &scene.inputs.each[i], &scene.now.each[i]);
+    let (left, right) = (shown(&scene, 0), shown(&scene, 1));
+    let less = [
+        (left.torque - right.torque, -1.0),
+        (left.nh - right.nh, -0.3),
+        (left.itt - right.itt, -8.0),
+        (left.oil_heat - right.oil_heat, 3.0),
+        (left.oil_pressure - right.oil_pressure, -2.0),
+    ];
+    for (is, wanted) in less {
+        assert!((is - wanted).abs() < 1e-9, "{is} {wanted}");
+    }
+    assert_eq!((right.torque, right.nh), (scene.inputs.each[1].torque, scene.inputs.each[1].nh));
+    assert_eq!((gauges::flow(0, 1000.0), gauges::flow(1, 1000.0), gauges::flow(0, 0.0)), (985.0, 1000.0, 0.0));
+    assert_eq!(scene.now.orders()[0], scene.now.orders()[1]);
+    // a standing engine shows nothing, and the air's temperature
+    let cold = Scene::cold();
+    assert_eq!(shown(&cold, 0), shown(&cold, 1));
+    assert_eq!((shown(&cold, 0).torque, shown(&cold, 0).nh), (0.0, 0.0));
+    assert!((shown(&cold, 0).itt - 15.0).abs() < 0.1 && (shown(&cold, 0).oil_heat - 15.0).abs() < 0.1);
 }

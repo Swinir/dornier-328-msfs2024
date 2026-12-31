@@ -138,7 +138,7 @@ sheet (with its source), the guess in `tools/package_values.py` or the template,
 Positions are in feet from the type certificate's datum; `tests/make_package_test.py` checks that the wheels, nose
 and tail are where the 3D model has them. Passengers and baggage are payload stations that start empty; their places
 come from the airline's loading disc, and `tests/payload_test.py` holds the centre of gravity of a full cabin to the
-limits.
+limits. `tests/tanks_test.py` compares the tanks with the data sheet and does the same from full tanks to empty ones.
 
 Besides the wheels, the nose and the tail, `flight_model.cfg` has scrape points at the propeller tips, the wing tips
 and the belly between the main wheels, so that a leg that is up or a wing dipped too far ends on something.
@@ -218,7 +218,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/network.rs` | Solves a direct current circuit: volts of each bus, amperes through each part. |
 | `systems/core/src/electrics.rs` and `systems/core/src/electrics/` | The electrics: batteries, starter/generators, relays and what controls them, alternating current, loads, the circuit breakers (`breakers.rs`), the lit words of the buttons. Each number has its source, or is called an estimate. |
 | `systems/core/src/hydraulics.rs` and `systems/core/src/hydraulics/` | The hydraulics: reservoirs, the two pumps, the accumulators, the priority valve, the hand pump, and what they move: gear, flaps, roll spoilers, brakes, nose wheel. `notes.rs` has the conditions of the messages with their times. |
-| `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `parts.rs` has the inputs and the breakers. |
+| `systems/core/src/engines.rs` and `systems/core/src/engines/` | The control of the engines and propellers: the start (`start.rs`), the electronic engine control and what the engine does without it (`control.rs`), the levers' ranges (`levers.rs`), oil (`oil.rs`), the propeller's oil, feathering and overspeed governor (`propeller.rs`), autofeather (`autofeather.rs`) and the synchroniser (`sync.rs`). `gauges.rs` has what the gauges show of each engine. `parts.rs` has the inputs and the breakers. |
 | `systems/core/src/fuel.rs` and `systems/core/src/fuel/` | The fuel: pumps and their pressures, valves, AUTO and the warnings (`watch.rs`, `signals.rs`), gauges, refuelling. |
 | `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
@@ -326,6 +326,10 @@ the flaps still move. It treats these variables of the sim so:
 | `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
+Two failures last longer than their cause, as in the handbook: a tripped flap control unit and flaps locked apart are
+reset only once the aircraft stands on the ground. `HYD_SENSOR` is a dead pressure sensor: the gauge reads 0, both pumps
+look failed and the flap control unit stops, while the pressure is there.
+
 The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there are `SPOILER_L`, `SPOILER_R` (percent),
 `GEAR_UPLOCK_FAIL`, `ANTI_SKID_FAIL`, `ANTI_SKID_INOP`, `NWS_FAIL`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read
 them through `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The
@@ -358,6 +362,12 @@ something else, and again after a second if nothing came of it (`systems/sim/src
 | Blade angle, only for the pitch lock, the overspeed governor and the guard against low pitch in flight | `PROP BETA FORCED ACTIVE` and `PROP BETA FORCED POSITION` |
 | Both propellers at one speed | `TOGGLE_PROP_SYNC` |
 | Power lever, only in the air below flight idle, where its latch stops it | `GENERAL ENG THROTTLE LEVER POSITION` |
+
+The two engines read a little differently, as real ones do: `gauges.rs` takes a small fixed amount from the left one's
+torque, NH, ITT, oil pressure and fuel flow and adds some to its oil temperature. Only the shown values differ, in
+`L:DO328_ENG_TORQUE_LH`, `_NH_`, `_ITT_`, `_OIL_HEAT_`, `_OIL_PRESS_` and `L:DO328_FUEL_BURN_LH_PPH` and `_KGH`. So
+everything that shows one of them, or warns by it, has to read these and not the sim's; `avionics/test/supply.test.ts`
+holds the screens to that. Thrust, the engine control and autofeather use the true values, and NP is equal.
 
 While `L:DO328_SYSTEMS_STEPS` is 0 the condition levers, the feather and fire buttons and the start selectors in
 `data/cockpit-controls.json` send the sim's events themselves, so the engines start without the module too. A condition
@@ -435,7 +445,10 @@ open valve reaches it.
 | The core | Which pump has pressure and which valve is open, by switches, buses, breakers, engine speed and failures. |
 | `systems/sim/src/fuel.rs` | Tells the sim's pumps 3 and 4 (electric) and valves 1 to 5 (jet pumps, shut-off, crossfeed) with `FUELSYSTEM_PUMP_SET` and `FUELSYSTEM_VALVE_SET`, only when one is not as the core has it. Nothing else may switch them. The numbers are those of `flight_model.cfg`; `tests/systems_test.py` compares them. |
 
-Only refuelling on the ground writes into the sim's tanks. The panel under the wing is not in the 3D model yet; its
+Only refuelling on the ground, and a leak (`FUEL_LEAK_WING_LH`, `FUEL_LEAK_ENG_LH` and the right ones of `faults.rs`),
+write into the sim's tanks. A leak in a nacelle ends with the shut-off valve, one in a wing goes on. While the low level
+sensors of a side have failed and its feeder tank is low, `L:DO328_FUEL_VMO_LOW` is 1: the overspeed clacker then starts
+at 225 KIAS or Mach 0.49. The speed tape does not follow it yet. The panel under the wing is not in the 3D model yet; its
 switches are the variables `L:DO328_REFUEL_MASTER`, `L:DO328_REFUEL_TRUCK` (a truck is coupled), `L:DO328_REFUEL_VALVE_LH`
 and `_RH` (1 refuel, 2 defuel) and `L:DO328_REFUEL_TRANSFER` (1 to the left wing, 2 to the right one). The amount is set
 with the cockpit's REFUEL QTY switch.

@@ -1,6 +1,7 @@
 /** What the flight management unit reads, and made-up values for its pictures. The simulator's own GPS flies the plan:
  * this unit shows it. */
 import type { Source, Values } from "../kit/display.ts";
+import { burn } from "../kit/fuel.ts";
 
 export const MORE = ["PERF", "NAV", "PREV", "NEXT", "FPL", "PROG", "DIR", "DEL", "CLR"] as const;
 export const LINES = ["LINE_L1", "LINE_L2", "LINE_L3", "LINE_L4", "LINE_R1", "LINE_R2", "LINE_R3", "LINE_R4"] as const;
@@ -23,7 +24,7 @@ const VALUES = {
   lat: ["GPS POSITION LAT", "degrees"], lon: ["GPS POSITION LON", "degrees"], magvar: ["MAGVAR", "degrees"],
   time: ["E:ZULU TIME", "seconds"], ground: ["SIM ON GROUND", "bool"],
   fuel: ["FUEL TOTAL QUANTITY WEIGHT", "kilograms"], weight: ["TOTAL WEIGHT", "kilograms"],
-  flow1: ["ENG FUEL FLOW PPH:1", "kilograms per hour"], flow2: ["ENG FUEL FLOW PPH:2", "kilograms per hour"],
+  flow1: burn(1, "kilograms per hour"), flow2: burn(2, "kilograms per hour"),
   cas: ["AIRSPEED INDICATED", "knots"], mach: ["AIRSPEED MACH", "mach"], tas: ["AIRSPEED TRUE", "knots"],
   altitude: ["INDICATED ALTITUDE", "feet"], climb: ["VERTICAL SPEED", "feet per minute"],
   wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"], wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],

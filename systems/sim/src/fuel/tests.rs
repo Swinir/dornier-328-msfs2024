@@ -104,7 +104,7 @@ fn levers_that_are_not_there_yet_do_not_stop_a_running_engine() {
 }
 
 #[test]
-fn only_refuelling_writes_into_the_tanks() {
+fn without_a_leak_only_refuelling_writes_into_the_tanks() {
     let mut sim = cruise();
     let mut aircraft = Aircraft::new(&mut sim);
     aircraft.run(&mut sim, 8);
@@ -123,6 +123,17 @@ fn only_refuelling_writes_into_the_tanks() {
     let sum: f64 = (1..=6).map(|n| sim.given[&format!("FUELSYSTEM TANK QUANTITY:{n}")] * 6.7).sum();
     assert!((sum - 4000.0).abs() < 20.0, "{sum}");
     assert!(sim.given["FUELSYSTEM TANK QUANTITY:3"] > 170.0 && sim.given["FUELSYSTEM TANK QUANTITY:1"] < 110.0);
+}
+
+#[test]
+fn a_leak_empties_one_wing_in_flight() {
+    let mut sim = cruise();
+    let mut aircraft = Aircraft::new(&mut sim);
+    aircraft.faults.set(Fault::WingLeak2, true);
+    aircraft.run(&mut sim, 60);
+    let gallons = |sim: &Fake, n: u32| sim.given[&format!("FUELSYSTEM TANK QUANTITY:{n}")];
+    assert!((gallons(&sim, 2) - (100.0 - 48.0 / 6.7)).abs() < 0.1, "{}", gallons(&sim, 2));
+    assert_eq!([1, 3, 4, 5, 6].map(|n| gallons(&sim, n)), [100.0, 100.0, 100.0, 28.0, 28.0]);
 }
 
 #[test]

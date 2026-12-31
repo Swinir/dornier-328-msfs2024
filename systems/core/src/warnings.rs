@@ -21,6 +21,9 @@ pub const VMO: f64 = 270.0;
 /// See [`VMO`].
 pub const MMO: f64 = 0.59;
 
+/// The same two while the fuel system asks for less, `limits.vmo_fuel` and `limits.mmo_fuel`: QRH, PDF page 153.
+pub const SLOW: [f64; 2] = [225.0, 0.49];
+
 /// How the aircraft moves, and what more than one of the parts here asks for.
 #[derive(Debug, Default, Clone)]
 pub struct Flight {
@@ -44,6 +47,8 @@ pub struct Flight {
     pub power: [f64; 2],
     /// Percent of torque, as the screens show it.
     pub torque: [f64; 2],
+    /// The fuel system has lowered the highest speeds to [`SLOW`].
+    pub slow: bool,
 }
 
 /// What the warnings feel.
@@ -107,6 +112,7 @@ impl Warnings {
 
     fn sound(&mut self, inputs: &Inputs, rings: bool, seconds: f64) {
         let flight = &inputs.flight;
+        let [vmo, mmo] = if flight.slow { SLOW } else { [VMO, MMO] };
         if inputs.pressed {
             self.player.silence();
         }
@@ -125,7 +131,7 @@ impl Warnings {
                 (Sound::Shaker, self.stall.shakes.contains(&true)),
                 (Sound::Bell, bell),
                 (Sound::Configuration, self.words[Word::Configuration as usize]),
-                (Sound::Overspeed, flight.airspeed > VMO || flight.mach > MMO),
+                (Sound::Overspeed, flight.airspeed > vmo || flight.mach > mmo),
                 (Sound::Gear, self.gear),
             ],
             inputs.tones,

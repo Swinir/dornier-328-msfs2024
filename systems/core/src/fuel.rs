@@ -36,6 +36,9 @@ const RUNS: f64 = 64.0;
 const WAIT: f64 = 2.0;
 /// Pounds that one pump alone leaves in the feeder, and that stay in a wing without its transfer pumps, PDF page 391.
 const LEFT_BEHIND: [f64; 2] = [30.0, 200.0];
+/// Pounds a second that a leak loses, and the psi at the engine's inlet at which one in the nacelle loses as much.
+/// Estimates: FUEL ASYM comes after some four minutes.
+const LEAKS: (f64, f64) = (0.8, 10.0);
 /// Which sensors and parts are broken, left side first.
 #[derive(Debug, Default, Clone)]
 struct Broken {
@@ -64,6 +67,8 @@ pub struct Fuel {
     pub sucks: [bool; 2],
     /// Pounds an hour drawn from each side's feeder tank.
     pub drawn: [f64; 2],
+    /// Pounds a second that each side loses by a leak.
+    pub leaks: [f64; 2],
     /// The shut-off valves.
     pub shut_off: [Valve; 2],
     /// The crossfeed valve.
@@ -118,11 +123,13 @@ impl Fuel {
         self.turn_valves(inputs, supply, faults, seconds);
         let transfer = pair(Fault::Transfer1, Fault::Transfer2);
         let dead = [pair(Fault::JetPump1, Fault::JetPump2), pair(Fault::ElectricPump1, Fault::ElectricPump2)];
+        // a relay or a valve that hangs: QRH, PDF pages 147 and 150
+        let stays = [pair(Fault::JetStays1, Fault::JetStays2), pair(Fault::ElectricStays1, Fault::ElectricStays2)];
         let (fed, mut dry) = (inputs.crossfeed.fed(), [false; 2]);
         for i in [0, 1] {
-            self.runs[i] = supply.electric[i] && (inputs.electric[i] || self.automatic[i]);
+            self.runs[i] = supply.electric[i] && (inputs.electric[i] || self.automatic[i] || stays[1][i]);
             // a spring holds the stream's valve open, and closing takes power: estimate
-            let shut = supply.motive[i] && (!inputs.jet[i] || fed == Some(i));
+            let shut = supply.motive[i] && !stays[0][i] && (!inputs.jet[i] || fed == Some(i));
             let mut pumps = [Pump::default(); 2];
             if !shut && !dead[0][i] {
                 pumps[0] = Pump::jet(inputs.speed[i]);
@@ -147,6 +154,14 @@ impl Fuel {
         self.warm(inputs, seconds);
         let pushes = self.electrics.map(|pressure| pressure > ELECTRIC_LEAST);
         self.refuel.step(inputs, supply, pushes, seconds);
+        let (wing, nacelle) =
+            (pair(Fault::WingLeak1, Fault::WingLeak2), pair(Fault::NacelleLeak1, Fault::NacelleLeak2));
+        for i in [0, 1] {
+            // behind the shut-off valve only what is pressed there runs out: QRH, PDF pages 156 to 158
+            let behind = if nacelle[i] { self.inlet[i] / LEAKS.1 } else { 0.0 };
+            self.leaks[i] = LEAKS.0 * (f64::from(u8::from(wing[i])) + behind.min(1.0));
+            self.refuel.came[i] -= self.leaks[i] * seconds;
+        }
         for i in [0, 1] {
             self.gauges[i].step(&Reading {
                 there: inputs.tanks[i].iter().sum(),

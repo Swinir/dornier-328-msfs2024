@@ -24,6 +24,10 @@ const TRIM: f64 = 0.25;
 const LOWER: f64 = 4.0;
 /// Percent NP above which the electronic control takes fuel away to hold 105 at the most: NH for each percent.
 const FAST: (f64, f64) = (100.0, 3.0);
+/// Percent NP from which the second stage of the overspeed governor takes fuel away too, whether the electronic control
+/// works or not: P&WC training manual, pages 154 and 156, whose figure is that of the family's propellers of 1,200 rpm.
+/// That this aircraft has the part: AOM volume 2, PDF page 987.
+const SECOND: f64 = 109.0;
 /// Percent NP below which it does not hold the propeller's speed. Estimate, under the 27 of a feathered propeller at idle:
 /// in the simulator one that had just left feather stayed at 33.
 const TURNS: f64 = 20.0;
@@ -71,8 +75,10 @@ impl Control {
         self.latched = !one.manual && powered && (self.latched || self.on && one.nh >= self.limit(one));
         self.on = powered && !one.manual && !broken && !self.latched && one.nh > AWAKE;
         self.fail = !self.on;
-        // a fault at take-off freezes the fuel as it is, until the power lever is moved back
-        let freezes = broken && powered && !one.manual && levers::take_off(one.power);
+        // a fault at take-off freezes the fuel as it is, until the power or the condition lever is moved back: training
+        // manual, chapter 73, page 14. Every fault counts as one of the minor ones that this is for: estimate
+        let set = levers::take_off(one.power) && levers::highest(one.condition);
+        let freezes = broken && powered && !one.manual && set;
         self.frozen = if freezes { Some(self.frozen.unwrap_or(one.nh)) } else { None };
 
         let idles = one.power <= levers::BETA && one.condition >= levers::MIN && one.np > TURNS && one.nh > IDLE - 10.0;
@@ -91,6 +97,8 @@ impl Control {
         } else {
             schedule - LOWER * lever / 100.0
         };
+        // that stage cannot put the engine out
+        let wanted = wanted.min((wanted - (one.np - SECOND).max(0.0) * FAST.1).max(IDLE - HOLDS));
         let wanted = wanted.min(hung.unwrap_or(f64::INFINITY));
         self.nh = (burning && one.nh > AWAKE && (wanted - schedule).abs() > 0.05).then_some(wanted);
     }
