@@ -656,13 +656,24 @@ class ControlsTest(unittest.TestCase):
         text = " ".join(controls.start(CONTROLS["controls"], {"DIM": row}))
         self.assertIn("50 (&gt;L:DO328_DIM) 1 (&gt;K:LAMP)", text)
 
+    def test_a_spring_loaded_switch_goes_back(self):
+        """The cabin pressure panel's ELV SET; the sim's template lets it go."""
+        table = controls.load()
+        self.assertEqual(table["sim"]["PRESS_ELV_SET"]["springs"], "HOLD")
+        text = "\n".join(controls.code(table, ["CTL_PRESS_ELV_SET"])[0])
+        for place, count in (("POS", 1), ("POS_2", 1), ("HOLD", 0)):
+            line = "<POS_%s_MOMENTARY_RELEASE_TARGET>HOLD</" % place
+            self.assertEqual(text.count(line), count, place)
+        self.assertNotIn("MOMENTARY", self.text, "the others stay where they are put")
+
     def test_faults_in_the_list(self):
         broken = json.loads(json.dumps(CONTROLS))
         broken["controls"][0]["kind"] = "wheel"
         broken["controls"][1]["clip"] = "CTL_DIM"
         broken["sim"]["NOBODY"] = {}
+        broken["sim"]["MODE"] = {"toggle": [], "springs": "AWAY"}
         found = "\n".join(controls.problems(broken))
-        for words in ("wheel is not one of", "CTL_DIM: is there twice", "CTL_NOBODY is no control"):
+        for words in ("springs back to AWAY", "wheel is not one of", "CTL_DIM: is there twice", "CTL_NOBODY is no control"):
             self.assertIn(words, found)
 
 

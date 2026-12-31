@@ -7,6 +7,7 @@ Configurations".
 
 Rows of `sim` with `toggle` are lit buttons that only our own systems know: each push turns L:DO328_<NAME> over, which
 is 1 while the words in `toggle` are lit and 0 while those in `else` are (behaviours.py lights them); `after` runs then.
+A row with `springs` is a switch that goes back to that position when the mouse lets it go.
 """
 import json
 import pathlib
@@ -17,6 +18,7 @@ TEMPLATES = {"switch": "Switch", "guard": "Switch", "lever": "Lever", "button": 
              "knob": "Knob_Finite"}  # kind -> the sim's template; one with positions: see component()
 FIELDS, MAY = {"clip", "object", "kind", "label", "positions"}, {"rest"}
 CLICKS = {"switch": "SWITCH", "guard": "SWITCH", "button": "BUTTON", "knob": "KNOB", "endless": "KNOB"}  # its sound
+SHORTEST = 0.3  # seconds that a spring-loaded switch stays put after a mere click: a page at 5 pictures a second sees it
 
 
 def load(path=TABLE):
@@ -44,6 +46,9 @@ def problems(table):
             found.append("%s: is there twice" % what)
         seen.add(control["clip"])
     found += ["sim: CTL_%s is no control" % name for name in table["sim"] if "CTL_" + name not in seen and seen]
+    places = {name_of(one): [name for name, _ in one["positions"]] for one in table["controls"] if "clip" in one}
+    found += ["sim: %s springs back to %s, which is no position of it" % (name, row["springs"])
+              for name, row in table["sim"].items() if "springs" in row and row["springs"] not in places.get(name, ())]
     return found + ["sim: %s has neither a variable and a set nor a toggle" % name for name, row in table["sim"].items()
                     if "toggle" not in row and not {"variable", "set"} <= set(row)]
 
@@ -96,6 +101,16 @@ def watching(watch):
     return ['\t\t\t\t<UseParametersFn Name="%s">' % template, tag(name, value, 5), "\t\t\t\t</UseParametersFn>"]
 
 
+def springs(control, places, back):
+    """What sends a spring-loaded switch back to its position `back`: the sim's template does it when the mouse lets go."""
+    if back is None:
+        return []
+    target = places[[label for label, _ in control["positions"]].index(back)]
+    return [line for place in places if place != target for line in (
+        tag("POS_%s_MOMENTARY_RELEASE_TARGET" % place, target, 4),
+        tag("POS_%s_MOMENTARY_MIN_DURATION" % place, SHORTEST, 4))]
+
+
 def settings(control, sim):
     """The two functions that say which positions a control has, how to read them and how to set them."""
     get, put, watch = driven(control, sim)
@@ -114,6 +129,7 @@ def settings(control, sim):
         for place, value in zip(places, values):
             lines.append(tag("POS_%s_CHECK" % place, "%s %s ==" % (escaped(get), value), 4))
             lines.append(tag("POS_%s_CODE" % place, "%s %s" % (value, escaped(clicking(control, put))), 4))
+        lines += springs(control, places, sim.get(name, {}).get("springs"))
     else:
         row = sim.get(name, {})
         smooth = "NUMBER" if control["kind"] == "endless" else "PERCENT"
