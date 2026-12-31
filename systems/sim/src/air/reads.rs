@@ -47,6 +47,8 @@ pub struct Reads {
     test: Own,
     oxygen_off: Own,
     drop: Own,
+    /// MIC / MASK of both audio panels: 0 is MASK.
+    masks: [Own; 2],
 }
 
 impl Reads {
@@ -85,6 +87,7 @@ impl Reads {
             test: own("ICE_DETECTOR_TEST"),
             oxygen_off: own("OXY_PAX_SUPPLY"),
             drop: own("OXY_DROP_OUT"),
+            masks: ["MIC_MASK_L", "MIC_MASK_R"].map(&mut own),
             speed,
             propeller,
             bleed,
@@ -167,7 +170,10 @@ impl Reads {
             cloud: on(self.cloud),
             ice: value(self.ice),
         };
-        let oxygen = oxygen::Inputs { shut: lit(self.oxygen_off), drop: lit(self.drop), ..Default::default() };
+        // the crew that puts its masks on speaks through them: QRH, PDF page 218. That who speaks so wears one is an
+        // estimate, as the cockpit has no masks to take
+        let pilots = self.masks.into_iter().filter(|&own| dark(own)).count() as f64;
+        let oxygen = oxygen::Inputs { shut: lit(self.oxygen_off), drop: lit(self.drop), pilots, ..Default::default() };
         (air, ice, oxygen)
     }
 

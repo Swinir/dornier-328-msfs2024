@@ -47,3 +47,51 @@ fn without_the_avionics_fan_the_flow_goes_high() {
     let flight = flight.dark(&["AIR_AVIONIC_FAN_FAIL"]).set("AIR_FLOW_MODE", 1.0).wait(30.0);
     assert!(flight.value("PACK_LH_FLOW") + flight.value("PACK_RH_FLOW") > normal * 1.05);
 }
+
+/// The aircraft has gone down to 10,000 ft.
+fn descended(flight: Flight) -> Flight {
+    flight.set("PRESSURE ALTITUDE", 10_000.0).set("AMBIENT PRESSURE", 696.8).wait(300.0)
+}
+
+/// Pages 220 and 221: the masks fall, the pilots breathe from theirs, and at 10,000 ft all of them can be taken off.
+#[test]
+fn a_rapid_decompression_ends_at_ten_thousand_feet() {
+    let flight = Flight::cruise().breaks("HULL").wait(120.0);
+    let flight = flight.lit(&["WARN_CAB_ALT_CAB_ALT", "OXY_PAX_FLOW", "OXY_MASKS_OUT"]);
+    let flight = descended(flight.set("MIC_MASK_L", 0.0).set("MIC_MASK_R", 0.0));
+    let flight = flight.dark(&["OXY_PAX_FLOW", "WARN_OXYGEN_OXYGEN"]).lit(&["OXY_MASKS_OUT"]);
+    // the pilots alone go on breathing, until they speak through their microphones again
+    let before = flight.value("OXY_PERCENT");
+    let flight = flight.wait(600.0).below("OXY_PERCENT", before - 0.1);
+    let flight = flight.set("MIC_MASK_L", 1.0).set("MIC_MASK_R", 1.0);
+    let before = flight.value("OXY_PERCENT");
+    assert_eq!(flight.wait(600.0).value("OXY_PERCENT"), before);
+}
+
+/// Page 218: the masks do not fall by themselves, DROP-OUT at MAN lets them.
+#[test]
+fn masks_that_do_not_fall_are_dropped_by_hand() {
+    let flight = Flight::cruise().breaks("MASK_SWITCH").breaks("HULL").wait(120.0);
+    let flight = flight.lit(&["WARN_CAB_ALT_CAB_ALT"]).dark(&["OXY_PAX_FLOW", "OXY_MASKS_OUT"]);
+    flight.set("OXY_DROP_OUT", 1.0).wait(1.0).lit(&["OXY_PAX_FLOW", "OXY_MASKS_OUT"]);
+}
+
+/// Pages 220 and 232: under 80 % the message, under 20 % the red word. PAX SUPPLY at OFF keeps the rest for the pilots.
+#[test]
+fn a_bottle_that_runs_empty_is_kept_for_the_pilots() {
+    let flight = Flight::cruise().breaks("OXYGEN_LEAK").wait(600.0).lit(&["OXY_QTY_LOW"]).dark(&["OXY_CREW_LOW"]);
+    flight.wait(1_200.0).lit(&["OXY_CREW_LOW", "WARN_OXYGEN_OXYGEN"]);
+    let flight = Flight::cruise().breaks("HULL").wait(180.0).set("OXY_PAX_SUPPLY", 1.0).wait(1.0);
+    let flight = flight.dark(&["OXY_PAX_FLOW"]);
+    let before = flight.value("OXY_PERCENT");
+    assert_eq!(flight.wait(60.0).value("OXY_PERCENT"), before);
+}
+
+/// Page 230.
+#[test]
+fn without_the_screens_fan_the_flow_goes_high_too() {
+    let flight = Flight::cruise().breaks("FAN_EFIS").lit(&["AIR_EFIS_FAN_FAIL"]);
+    let normal = flight.value("PACK_LH_FLOW") + flight.value("PACK_RH_FLOW");
+    let flight = flight.set("AIR_EFIS_FAN", 1.0).dark(&["AIR_EFIS_FAN_FAIL"]).set("AIR_FLOW_MODE", 1.0).wait(30.0);
+    assert!(flight.value("PACK_LH_FLOW") + flight.value("PACK_RH_FLOW") > normal * 1.05);
+}

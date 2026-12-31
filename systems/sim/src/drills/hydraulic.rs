@@ -197,3 +197,22 @@ fn a_weight_system_that_stays_locks_the_gear_lever() {
     assert_eq!(flight.0.sim.given["GEAR HANDLE POSITION"], 0.0, "a lever that is up stays up");
     lands(flight).lit(&["WOW_1_INOP"]).dark(&["WOW_2_INOP"]);
 }
+
+/// Page 177: with little oil the priority valve keeps it for the roll spoilers. Held at ALL it lets the flaps go too.
+#[test]
+fn the_priority_valve_is_held_open_for_the_flaps() {
+    let flight = Flight::cruise().breaks("HYD_LEAK").wait(1_200.0).lit(&["HYD_ROLL_ONLY", "HYD_MAIN_QTY_LOW"]);
+    let flight = flight.set("FAIL_HYD_LEAK", 0.0).set("HYD_VALVE", 0.0).wait(10.0).dark(&["HYD_ROLL_ONLY"]);
+    let flight = flight.set("FLAPS HANDLE INDEX", 1.0).wait(60.0).above("HYD_FLAP_LH", 11.0);
+    flight.set("HYD_VALVE", 1.0).wait(5.0).lit(&["HYD_ROLL_ONLY"]);
+}
+
+/// Pages 180 and 181: dead switches of the reservoirs. One is a blue line, two are PROXI SYSTEM.
+#[test]
+fn a_reservoir_without_its_switch_is_not_watched() {
+    let flight = Flight::cruise().breaks("PROXI_C").lit(&["HYD_AUX_QTY_FAIL"]).dark(&["HYD_MAIN_QTY_FAIL"]);
+    assert_eq!(flight.value("HYD_PROXI_FAILED"), 1.0);
+    let flight = flight.breaks("HYD_AUX_LEAK").wait(120.0).dark(&["HYD_AUX_QTY_LOW"]);
+    let flight = flight.breaks("PROXI_A").lit(&["HYD_MAIN_QTY_FAIL"]);
+    assert_eq!(flight.value("HYD_PROXI_FAILED"), 2.0);
+}

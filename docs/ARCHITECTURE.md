@@ -555,6 +555,10 @@ What other systems get and give:
 | `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
 | `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen, and NO VALID LAND ELEV goes. After a loss of power the window shows them again. |
 
+A pilot breathes from the bottle while MIC / MASK on his audio panel stands at MASK (`L:DO328_MIC_MASK_L` and `_R` at 0).
+That is an estimate: the cockpit has no masks to put on, and no separation valve between the crew's oxygen and the
+passengers' either.
+
 `systems/sim/src/air/results.rs` lists every variable that they write. The screens read them through
 `avionics/src/kit/air.ts`; while the module does not run, they estimate from the switches as before.
 

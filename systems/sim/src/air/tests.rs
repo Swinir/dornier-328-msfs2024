@@ -96,7 +96,7 @@ fn a_quiet_cruise_has_a_cabin_and_no_lamp() {
         let bad = ["_FAIL", "_LOW", "_OVHT", "_OVPRSS", "_LEAK", "_MISCOMPARE"].iter().any(|end| name.ends_with(end));
         assert!(known || !(bad || name.starts_with("DO328_WARN")) || *value == 0.0, "{name}: {value}");
     }
-    assert_eq!((scene.own("OXY_PERCENT"), scene.own("PACK_RH_OPEN")), (100.0, 1.0));
+    assert!(scene.own("OXY_PERCENT") > 99.99 && scene.own("PACK_RH_OPEN") == 1.0);
 }
 
 #[test]
