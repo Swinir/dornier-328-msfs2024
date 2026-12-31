@@ -44,7 +44,7 @@ function figures(pen: Pen, tape: AltitudeTape): void {
   }
 }
 
-export function drawAltitude(pen: Pen, tape: AltitudeTape): void {
+export function drawAltitude(pen: Pen, tape: AltitudeTape, radiosApart: boolean): void {
   pen.box(L, top, R - L, HIGH, { fill: "tape", bare: true });
   if (!tape.fail) pen.window(L - 2, top, R - L + 2, HIGH, () => inside(pen, tape));
   pen.line([[R, top], [L, top], [L, bottom], [R, bottom]], { width: 2.5 });
@@ -61,6 +61,7 @@ export function drawAltitude(pen: Pen, tape: AltitudeTape): void {
       [L - 16, y + 13]], { colour: tape.minimum.colour });
   }
   if (tape.apart) boxed(pen, "ALT", 652, Y - 94, "amber");
+  if (radiosApart) boxed(pen, "RA", 652, Y + 94, "amber");
   const chosen = tape.chosen;
   if (chosen?.lit) {
     pen.text(chosen.text, R - 6, 78, { colour: chosen.colour, size: 20, align: "right" });
@@ -91,12 +92,13 @@ export function drawVertical(pen: Pen, scale: VerticalScale): void {
       pen.line([[left - 4, ZERO - scale.up], [PIVOT.x, PIVOT.y]], { width: 4 }));
     if (scale.target && !scale.target.beyond) {
       const y = ZERO - scale.target.up;
-      pen.line([[left - 20, y + scale.target.up * -0.1], [left + 10, y]], { colour: "cyan", width: 4.5 });
+      pen.line([[left - 20, y + scale.target.up * -0.1], [left + 10, y]], { colour: scale.target.colour, width: 4.5 });
     }
   }
   pen.box(643, ZERO - 14, right - 643, 28, { fill: "black", width: 2.5 });
   if (scale.fail) crossed(pen, left, ZERO - REACH, right - left, 2 * REACH);
   else pen.text(scale.text, right - 5, ZERO, { size: 17, align: "right", narrow: 0.92 });
   pen.text("TCAS OFF", 658, ZERO + REACH + 20, { size: 14 });             // photos; there is no traffic warning yet
-  if (scale.target) pen.text(scale.target.text, 658, ZERO - REACH - 17, { colour: "cyan", size: 17 });
+  if (!scale.target) return;
+  pen.text(scale.target.text, 658, ZERO - REACH - 17, { colour: scale.target.colour, size: 17 });
 }

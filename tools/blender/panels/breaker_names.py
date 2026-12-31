@@ -1,9 +1,10 @@
 """What stands at every place of the breaker panels: names and amperes, facts read in the turboprop's operating manual,
-AOM volume 2, PDF pages 231 to 235 (and 280, 288-296 for what the breakers feed).
+AOM volume 2, PDF pages 231 to 236 (and 280, 288-296 for what the breakers feed).
 
 A place is `first line~second line|amperes`; a star after the amperes stands for the white collar, a place without
 amperes has a name but no breaker, "-" is an empty one. The ceiling's rows run from the rear (A) to the front (E), and
-its places from left to right; those of the walls from the top to the bottom and from left to right.
+its places from left to right; those of the walls and of the panel behind
+the first officer's seat (S to Z) from the top to the bottom and from left to right.
 
 The owner's close photo of a turboprop's ceiling shows the same amperes at A5 to A23, B5 to B23, C5 to C24, D5 to D25
 and E4 to E25, except at the three places of the head-up display (HGS), which are closed by caps as here.
@@ -47,14 +48,27 @@ ROWS = {
           "-; PAX READ~LTS RH|15"),
     "R": ("REC~FAN FNT|1; HX~FAN RH|2; AVIONIC~FAN|1; ECU RH~PRI(D21)|3; PROP OVSP~TEST RH|2; GALLEY~EQUIP|3; "
           "GALLEY~PWR|15; PITOT~HEAT RH|10; AOA~HEAT RH|10"),
+    "S": ("ELV TRIM~IND LH|1; AIL TRIM~IND|1; -; -; GPWS|1; -; TCAS|2; -"),
+    "T": ("ELV TRIM~IND RH|1; RUDDER~TRIM IND|1; -; -; FDR|1; CVR|1; HGS~DEU; -"),
+    "U": ("RMU2~PRI(A24)|5; AUDIO~2|2; GPWS~IND|1; -; ACCEL|1; -; -; -"),
+    "V": ("ANTI COLL~LTS|3; STROBE~LTS|5; WING~INSP LTS|10; BOARD~LTS|5; DIMMER~PRI(D3)|15; -; PROXI~B|5; PROXI~D|5"),
+    "W": ("ENG TQ RH~PRI(D24)|3; -; A-SKID~SEC(C3)|5; -; WS HEAT~FRONT RH|2; STBY~PITOT HEAT|10; WIPER~RH|10; "
+          "EL-HORN~RH|2"),
+    "X": ("ECS PACK~RH|2; FLOW MODE~AUX(E3)|2; X-BLEED~PRI(E16)|2; CKPT~TEMP CTL|2; ENG BLEED~RH|5; "
+          "CAB PRSS~AUX(D5)|3; -; -"),
+    "Y": ("APU~START|3; APU~ECU|10; APU~GCU|10; APU~PWR|5; APU~BLEED|2; APU BLEED~LEAK DET|1; -; -"),
+    "Z": ("AC~EXT|5; GCU~1|10; -; WATER~WASTE|3; -; REFUEL~LH|3; -; SMOKE DET~LAVAT|1"),
 }
 HEADINGS = {                                                 # beside each row: at its left end, at its right end
     "A": ("AVIONICS\nELEC", "AVIONICS\nELEC"), "B": ("AVIONICS\nCOM NAV", "AVIONICS\nCOM NAV"),
     "C": ("FUEL LDG\nAP LTS", "AVIONICS\nFUEL FIRE"), "D": ("LTS HYD\nCPCS ENG", "LTS\nCPCS ENG"),
     "E": ("ECS OXY\nICE PROT", "ECS PROXI\nICE PROT"), "F": ("AVIONIC\nELEC", ""), "G": ("COM\nNAV", ""), "H": ("", ""),
     "I": ("ENG", ""), "K": ("LTS", ""), "L": ("ECS", ""), "M": ("ELEC", ""), "N": ("AVIONIC\nSTALL", ""),
-    "O": ("COM", ""), "P": ("NAV", ""), "Q": ("LTS", ""), "R": ("ECN EN\nICE PROT", "")}
-UNSURE = {"A8", "A9", "A10", "E28", "G6", "G9", "M9", "O2"}   # the scan leaves a letter or figure open
+    "O": ("COM", ""), "P": ("NAV", ""), "Q": ("LTS", ""), "R": ("ECN EN\nICE PROT", ""),
+    "S": ("INV 1", "INV 1"), "T": ("INV 2", "INV 2"), "U": ("AVIONIC", "AVIONIC"), "V": ("LTS\nPROXI", "LTS\nPROXI"),
+    "W": ("ICE\nENG LDG", "LTS\nENG LDG"), "X": ("ECS\nCPCS", "ECS\nCPCS"), "Y": ("APU", "APU"),
+    "Z": ("ELEC\nMISC", "ELEC\nMISC")}
+UNSURE = {"A8", "A9", "A10", "E28", "G6", "G9", "M9", "O2", "U3"}   # the scan leaves a letter or figure open
 
 
 def places(row):

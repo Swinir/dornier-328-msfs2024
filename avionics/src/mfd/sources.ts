@@ -5,7 +5,8 @@ import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
-import { ours } from "../kit/supply.ts";
+import { guided, ours } from "../kit/supply.ts";
+import { SIGNALS } from "../kit/trim.ts";
 
 /** One variable for each engine, side or radio: tq1 and tq2 for "TURB ENG MAX TORQUE PERCENT". */
 function both<const K extends string, const U extends string>(key: K, name: string, unit: U) {
@@ -39,7 +40,7 @@ const FLIGHT = {
   outside: ["AMBIENT TEMPERATURE", "celsius"], altitude: ["INDICATED ALTITUDE", "feet"],
   vertical: ["VERTICAL SPEED", "feet per minute"], ground: ["SIM ON GROUND", "bool"],
   flight: ["ATC FLIGHT NUMBER", "string"], tail: ["ATC ID", "string"],
-  selHeading: ["AUTOPILOT HEADING LOCK DIR", "degrees"], selAltitude: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+  selAltitude: guided("ALT_SELECT", "AUTOPILOT ALTITUDE LOCK VAR", "feet"),
   attSource: ["L:DO328_SOURCE_ATT_HDG", "number"],                                       // 1 is NORM
   failHeading: ["PARTIAL PANEL HEADING", "enum"], failNav: ["PARTIAL PANEL NAV", "enum"],
 } as const;
@@ -112,7 +113,7 @@ const SURFACES = {
   aileronTrim: ["AILERON TRIM PCT", "percent"], rudderTrim: ["RUDDER TRIM PCT", "percent"],
   elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"], flap1: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   flap2: ["TRAILING EDGE FLAPS RIGHT ANGLE", "degrees"], lever: ["FLAPS HANDLE INDEX", "number"],
-  rudderFree: ["L:DO328_RUDDER_LIMIT", "number"],
+  rudderFree: ["L:DO328_RUDDER_LIMIT", "number"], ...SIGNALS,
 } as const;
 
 const PRESSURE = {
@@ -151,6 +152,7 @@ export function sources(side: number) {
     knob: [`L:DO328_${mfd}_KNOB`, "number"], alert: [`L:DO328_TCAS_ALERT_${place}`, "number"],
     bearing1: [`L:DO328_BRG_1_${place}`, "number"], bearing2: [`L:DO328_BRG_2_${place}`, "number"],
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
+    selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
     // ours, sent by the DISPLAY menu for the primary flight display
     cross: ["L:DO328_FD_CROSS", "number"], directorOff: ["L:DO328_FD_OFF", "number"],
   } as const;

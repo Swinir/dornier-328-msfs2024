@@ -77,15 +77,19 @@ fn the_simulator_s_pumps_and_valves_follow_the_core() {
 }
 
 #[test]
-fn an_engine_without_pumps_gets_nothing_in_the_simulator_either() {
+fn an_engine_without_pumps_gets_what_it_sucks_in_the_simulator_too() {
     let mut sim = cruise();
     let mut aircraft = Aircraft::new(&mut sim);
     aircraft.faults.set(Fault::JetPump2, true);
     aircraft.pulled.pull("C25");
     aircraft.run(&mut sim, 8);
-    assert_eq!(state(&sim), (vec![], vec![1, 3, 4]));
+    // valve 2 is behind the pump that the simulator's right engine drives
+    assert_eq!(state(&sim), (vec![], vec![1, 2, 3, 4]));
     assert_eq!((sim.own["DO328_FUEL_ELPMP_RH_FAIL"], sim.own["DO328_FUEL_JETPMP_RH_FAIL"]), (1.0, 1.0));
     assert_eq!((sim.own["DO328_FUEL_PRSS_RH"], sim.own["DO328_FUEL_PRSS_LOW_LH"]), (0.0, 0.0));
+    sim.given.insert("ENG FUEL FLOW PPH:2".into(), 1100.0);
+    aircraft.run(&mut sim, 8);
+    assert_eq!(state(&sim), (vec![], vec![1, 3, 4]), "too much for its own pump");
 }
 
 #[test]

@@ -45,6 +45,9 @@ export function mfd(side: number, page?: Page) {
     width: 730, height: 895, rate: 12, sources: sources(side), samples: SAMPLES,
     power: [side === 2 ? "BUS_2:A28 DISPLAY:A28" : "ESS:A12 DISPLAY:A12", "supply"],
     dimmer: side === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
+    // the knobs of the reversionary controller: quick reference handbook, PDF pages 253 and 254
+    stands: { variable: "L:DO328_SOURCE_MFD" + side,
+      places: side === 2 ? { 0: ["eicas", 1], 2: ["pfd", 2] } : { 0: ["pfd", 1], 2: ["eicas", 1] } },
     start: () => ({ controls: new Controls(side, page), panel: new Chosen(side), clock: 0 }),
     step(now: Now, memory, seconds) {
       const { controls, panel } = memory, { chosen } = controls;

@@ -1,13 +1,13 @@
 //! What is kept warm with electricity: propellers, the horns of the elevator and the rudder, windshields, probes.
 //! AOM volume 2, PDF pages 425 to 431 and 453 to 459; breakers on page 295.
 use super::{Heat, Inputs, SIDES};
-use crate::electrics::Bus;
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
-/// Seconds of a turn, and when each half of the blades is warmed: the tables on PDF page 457.
-const COLD: (f64, [(f64, f64); 2]) = (72.0, [(0.0, 7.0), (36.0, 43.0)]);
-const MILD: (f64, [(f64, f64); 2]) = (85.0, [(0.0, 25.0), (42.5, 67.5)]);
+/// Seconds of a turn, and when each half of the blades is warmed: PDF pages 456 and 457. The text gives the long heat
+/// to BELOW -10, the headings of the tables give it to ABOVE -10. The text is taken: colder blades need more heat.
+const COLD: (f64, [(f64, f64); 2]) = (85.0, [(0.0, 25.0), (42.5, 67.5)]);
+const MILD: (f64, [(f64, f64); 2]) = (72.0, [(0.0, 7.0), (36.0, 43.0)]);
 /// Percent of the propeller's speed that the heaters need, and degrees above which the cold setting is off: page 430.
 const TURNS: f64 = 46.0;
 const WARM: f64 = 10.0;
@@ -58,22 +58,19 @@ impl Heaters {
             let warm = |half: (f64, f64)| runs && (half.0..half.1).contains(&self.clocks[i]);
             self.blades[i] = if warm(halves[0]) { 1 } else { 2 * u8::from(warm(halves[1])) };
 
-            // the right one's breaker is behind the seats
-            let fed = if i == 0 { power.fed("E12") } else { power.bus(Bus::Bus2) };
-            let works = fed && mains && !has([Fault::HornHeat1, Fault::HornHeat2]);
+            let works = power.fed(["E12", "W8"][i]) && mains && !has([Fault::HornHeat1, Fault::HornHeat2]);
             (self.horns[i], self.horn_failed[i]) = asked(inputs.horns[i], works);
 
             // each button warms its windshield and the side window across, from its own alternating current bus
             let far = 1 - i;
-            let front = if i == 0 { power.fed("E24") } else { power.bus(Bus::Bus2) };
-            let works = front && mains && !has([Fault::ScreenHeat1, Fault::ScreenHeat2]);
+            let works = power.fed(["E24", "W5"][i]) && mains && !has([Fault::ScreenHeat1, Fault::ScreenHeat2]);
             (self.front[i], self.front_failed[i]) = asked(inputs.windshield[i], works);
             let works = power.fed(["E8", "E25"][far]) && mains;
             (self.side[far], self.side_failed[far]) = asked(inputs.windshield[i], works);
 
             self.vane_failed[i] = inputs.probes[i] && !power.fed(["E11", "R9"][i]);
         }
-        let fed = [power.fed("E13"), power.fed("R8"), power.bus(Bus::Bus2)];
+        let fed = ["E13", "R8", "W6"].map(|place| power.fed(place));
         let broken = [Fault::PitotHeat1, Fault::PitotHeat2, Fault::PitotHeat3].map(|fault| faults.has(fault));
         for i in 0..3 {
             (self.pitot[i], self.pitot_failed[i]) = asked(inputs.probes[i], fed[i] && !broken[i]);

@@ -8,8 +8,9 @@ import type { Plane } from "./plane.ts";
 
 export interface Flight {
   readonly cabin: { readonly altitude: string; readonly climbs: boolean; readonly rate: string; readonly heat: string };
-  /** Aileron and rudder -1 to 1, the elevator in degrees. `band`: the green take-off range shows. */
-  readonly trims: { readonly aileron: number; readonly rudder: number; readonly elevator: number;
+  /** Aileron and rudder -1 to 1, the elevator in degrees; undefined without a signal: its pointer goes. `band`: the
+   * green take-off range shows. */
+  readonly trims: { readonly aileron?: number; readonly rudder?: number; readonly elevator?: number;
     readonly band: boolean; readonly colour: Colour };
   readonly flaps: { readonly angles: readonly [number, number]; readonly colours: readonly [Colour, Colour];
     /** The position asked for, while the flaps are not there. */
@@ -37,6 +38,7 @@ export class Cabin {
 /** `takeoff` is the take-off mode: T/O chosen on the menu, until some height after lift-off. */
 export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlaps: number): Flight {
   const cabin = cabinOf(plane), rate = clamp(nearest(cabin.rate, 50), -9950, 9950);
+  const told = (signal: number, value: number) => on(signal) ? value : undefined;
   const elevator = clamp(tab(plane.elevatorTrim), PITCH.low, PITCH.high);
   const band = takeoff && Math.abs(plane.flapLeft - takeoffFlaps) < 1;
   const asked = DETENTS[clamp(Math.round(plane.flapLever), 0, 3)];
@@ -48,7 +50,9 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
       rate: String(Math.abs(rate)), heat: heat.toFixed(0),
     },
     trims: {
-      aileron: clamp(plane.aileronTrim / 100, -1, 1), rudder: clamp(plane.rudderTrim / 100, -1, 1), elevator, band,
+      aileron: told(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
+      rudder: told(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
+      elevator: told(plane.elevatorSignal1, elevator), band,                             // the left tab's
       colour: band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white",
     },
     flaps: {

@@ -1,11 +1,19 @@
-//! The circuit breakers that the pilots can reach: the ceiling (rows A to E) and the walls beside the seats (F to R).
-//! The bus of each is from the list in the operating manual, volume 2, PDF pages 288 to 296. Its amperes are from the
-//! drawings of the panels, pages 231 to 235; the list has others for A8 (5), E28 (5) and G6 (3). Rows S to Z
-//! stand behind the seats, where the 3D model has no single breakers.
+//! The circuit breakers of the cockpit: the ceiling (rows A to E), the walls beside the seats (F to R) and the panel
+//! behind the first officer's seat (S to Z).
+//! The bus of each is from the list in the operating manual, volume 2, PDF pages 280 and 288 to 296. Its amperes are
+//! from the drawings of the panels, pages 231 to 236; the list has others for A8 (5), E28 (5) and G6 (3). The drawing
+//! of rows U to Z has bus 2 under all of them, the list has X2 and X4 on non essential bus 2. The list leaves out the
+//! auxiliary power unit, row Y, and gives U3 no amperes: both are as drawn.
+//!
+//! Some carry their load and do nothing else, since we do not simulate what they feed. Of rows S to Z these are S5
+//! and U3 (ground proximity warning), S7 (traffic warning), T5, T6 and U5 (recorders and their accelerometer), U2 (the
+//! first officer's audio panel), V8 (a proximity switch whose use is not in our sources), Z4 (water and waste), Z8
+//! (smoke in the lavatory), and Y1 to Y4 and Y6: the simulator runs the auxiliary power unit by itself. T7, for the
+//! head-up display, is closed by a cap.
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-use super::{BUSES, Bus, loads};
+use super::{BUSES, Bus, ac, loads};
 use crate::network::Network;
 
 /// By bus: the place as the manual writes it, and the amperes at which it opens.
@@ -21,19 +29,28 @@ const TABLE: [(Bus, &str); 6] = [
       C14:15 C15:2 C16:1 C17:3 C18:3 C19:3 C20:2 C21:3 C22:3 C23:1 C24:2 C25:15 C26:3 D9:3 D10:7.5 D11:3 D12:3 D13:1 \
       D14:3 D15:3 D16:5 D17:5 D18:5 D19:5 D20:5 D21:3 D22:3 D23:1 D24:3 D25:3 D26:1 E3:2 E4:2 E9:2 E10:2 E11:10 \
       E12:2 E13:10 E14:2 E15:1 E16:2 E17:1 E18:2 E19:2 E20:2 E21:5 E22:5 E23:15 E24:2 E27:2 E28:2"),
-    (Bus::Bus2, "A27:15 A28:15 B27:10 B28:1 C27:1 C28:5 D27:3 D28:20"),
+    (Bus::Bus2,
+     "A27:15 A28:15 B27:10 B28:1 C27:1 C28:5 D27:3 D28:20 U1:5 U2:2 U3:1 U5:1 V1:3 V2:5 V3:10 V4:5 V5:15 V7:5 V8:5 \
+      W1:3 W3:5 W5:2 W6:10 W7:10 W8:2 X1:2 X3:2 X5:5 X6:3 Y1:3 Y2:10 Y3:10 Y4:5 Y5:2 Y6:1 Z1:5 Z2:10 Z4:3 Z6:3 Z8:1"),
     (Bus::Extra1,
      "F1:5 F2:5 F5:7.5 F6:1 F7:3 G6:1 G9:2 I1:3 I2:2 K1:5 K2:7.5 K3:3 K4:10 K5:3 K6:15 K7:15 K8:3 K9:3 L1:10 L2:2 \
       L3:1 L5:2"),
     (Bus::Extra2,
      "M7:3 M9:15 N1:1 N2:1 N3:1 N5:3 N8:20 N9:3 O2:2 O4:2 P1:5 P2:2 P3:2 P5:2 Q1:5 Q3:7.5 Q4:10 Q5:3 Q6:3 Q7:3 Q9:15 \
-      R1:1 R2:2 R3:1 R4:3 R5:2 R6:3 R7:15 R8:10 R9:10"),
+      R1:1 R2:2 R3:1 R4:3 R5:2 R6:3 R7:15 R8:10 R9:10 X2:2 X4:2"),
 ];
+/// The same behind each inverter: places 1 to 4 have 26 V, 5 to 8 have 115 V, as drawn on page 236. The list has S5 and
+/// S7 at 26 V.
+const INVERTED: [&str; 2] = ["S1:1 S2:1 S5:1 S7:2", "T1:1 T2:1 T5:1 T6:1"];
+/// The row of the auxiliary power unit, which takes nothing while it is off.
+const UNIT: char = 'Y';
 
 /// Those of inverter 1 and 2.
 pub const INVERTER: [&str; 2] = ["A22", "M9"];
-/// That of the second generator's control unit, which hangs on the other side's bus. Unit 1's is behind the seats.
-pub const REGULATOR_2: &str = "A6";
+/// Those of the control units of generator 1 and 2, each on the other side's bus.
+pub const REGULATORS: [&str; 2] = ["Z2", "A6"];
+/// That of the control of the ground unit for alternating current.
+pub const EXTERNAL_AC: &str = "Z1";
 /// Those of the bars in the buttons: DC TIE, and both of NON ESS.
 pub const TIE_BARS: &str = "A20";
 /// See [`TIE_BARS`].
@@ -43,26 +60,37 @@ const FEEDERS: [(&str, Bus, Bus); 2] = [("A5", Bus::Bus1, Bus::Emergency), ("A18
 /// The hydraulic sub-bus takes the essential bus, or else bus 1.
 const HYDRAULIC: [(&str, Bus); 2] = [("D10", Bus::Essential), ("D8", Bus::Bus1)];
 
+/// Where a breaker gets its power.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Line {
+    /// Direct current.
+    Direct(Bus),
+    /// The buses of inverter 1 or 2: 0 or 1.
+    Inverter(usize),
+}
+
 /// One breaker.
 #[derive(Debug)]
 pub struct Breaker {
     /// Its row and number, as "A5".
     pub place: &'static str,
-    /// The bus it hangs on.
-    pub bus: Bus,
+    /// What it hangs on.
+    pub line: Line,
     /// The amperes at which it opens.
     pub size: f64,
 }
 
 /// All of them.
 pub static ALL: LazyLock<Vec<Breaker>> = LazyLock::new(|| {
-    let read = |(bus, list): (Bus, &'static str)| {
+    let read = |(line, list): (Line, &'static str)| {
         list.split_whitespace().filter_map(move |entry| {
             let (place, size) = entry.split_once(':')?;
-            Some(Breaker { place, bus, size: size.parse().ok()? })
+            Some(Breaker { place, line, size: size.parse().ok()? })
         })
     };
-    TABLE.into_iter().flat_map(read).collect()
+    let direct = TABLE.into_iter().map(|(bus, list)| (Line::Direct(bus), list));
+    let inverted = INVERTED.into_iter().enumerate().map(|(i, list)| (Line::Inverter(i), list));
+    direct.chain(inverted).flat_map(read).collect()
 });
 
 /// Those that are pulled.
@@ -87,20 +115,33 @@ impl FromIterator<&'static str> for Pulled {
     }
 }
 
-/// Puts on the buses what flows through the breakers that are in, and what hangs behind the seats.
-pub(super) fn load(net: &mut Network<BUSES>, pulled: &Pulled) {
+/// Puts on the buses what flows through the breakers that are in. `unit`: the auxiliary power unit is on.
+pub(super) fn load(net: &mut Network<BUSES>, pulled: &Pulled, unit: bool) {
     // what these carry is counted where it is used
     let passes = |place| {
-        INVERTER.contains(&place) || FEEDERS.iter().any(|f| f.0 == place) || HYDRAULIC.iter().any(|h| h.0 == place)
+        INVERTER.contains(&place)
+            || FEEDERS.iter().any(|f| f.0 == place)
+            || HYDRAULIC.iter().any(|h| h.0 == place)
+            || !unit && place.starts_with(UNIT)
     };
     let mut sizes = [0.0; BUSES];
-    loads::BEHIND.into_iter().for_each(|(bus, size)| sizes[bus as usize] += size);
     for breaker in ALL.iter().filter(|breaker| !pulled.has(breaker.place) && !passes(breaker.place)) {
-        sizes[breaker.bus as usize] += breaker.size;
+        if let Line::Direct(bus) = breaker.line {
+            sizes[bus as usize] += breaker.size;
+        }
     }
     for (bus, size) in sizes.into_iter().enumerate().filter(|&(_, size)| size > 0.0) {
         net.load(bus, size * loads::USED, loads::AT);
     }
+}
+
+/// The amperes at 28 V that flow behind each inverter through the breakers that are in.
+pub(super) fn inverted(pulled: &Pulled) -> [f64; 2] {
+    let watts = |one: &Breaker| one.size * if one.place[1..] < *"5" { ac::LOW } else { ac::MAINS };
+    [0, 1].map(|i| {
+        let mine = ALL.iter().filter(|one| one.line == Line::Inverter(i) && !pulled.has(one.place));
+        mine.map(watts).sum::<f64>() * loads::USED / loads::AT
+    })
 }
 
 /// Joins the small buses to those that feed them.

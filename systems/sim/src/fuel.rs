@@ -104,7 +104,8 @@ impl Link {
         }
         for i in [0, 1] {
             let [jet, electric] = self.fuel.pumps[i].map(|pump| pump.head > LOW_INLET);
-            self.jet[i].order(vars, jet, due);
+            // the simulator's jet pump also stands for the engine's own one: both turn with it
+            self.jet[i].order(vars, jet || self.fuel.sucks[i], due);
             self.electric[i].order(vars, electric, due);
             self.shut_off[i].order(vars, self.fuel.shut_off[i].passes(), due);
         }

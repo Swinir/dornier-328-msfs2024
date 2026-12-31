@@ -240,6 +240,32 @@ fn an_engine_without_feed_or_flame_goes_out_and_can_be_lit_again() {
     assert!(out.run(3.0).now.orders()[1].fuel);
 }
 
+/// QRH, PDF page 30: the igniters come on by themselves under 60 %, and the relight has failed under 20 %.
+#[test]
+fn an_engine_that_runs_down_is_lit_again_by_itself() {
+    let mut scene = Scene::cruise();
+    scene.inputs.each.iter_mut().for_each(|one| one.selector = Selector::Off);
+    let mut scene = scene.fail(Fault::FlameOut1).run(1.0);
+    let mut sparks = |nh: f64| {
+        scene.inputs.each[0].nh = nh;
+        scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        scene.now.each[0].start.sparks
+    };
+    assert_eq!([70.0, 59.0, 30.0, 19.0, 30.0].map(&mut sparks), [false, true, true, false, false]);
+}
+
+/// AOM volume 1, PDF pages 129 and 143.
+#[test]
+fn the_control_s_lamp_goes_out_at_25_percent() {
+    let mut scene = Scene::cold().run(1.0);
+    let mut fails = |nh: f64| {
+        scene.inputs.each[0].nh = nh;
+        scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        scene.now.each[0].control.fail
+    };
+    assert_eq!([0.0, 24.0, 26.0].map(&mut fails), [true, true, false]);
+}
+
 #[test]
 fn the_simulator_s_own_flame_out_is_believed() {
     let mut now = Engines::default();
@@ -368,6 +394,8 @@ fn autofeather_is_armed_at_take_off_only() {
     assert!(!armed(|inputs| inputs.autofeather = false));
     assert!(!armed(|inputs| inputs.each[1].power = 60.0));
     assert!(Scene::take_off().pull(&["D6"]).now.autofeather.armed);
+    assert!(Scene::take_off().pull(&["W1"]).now.autofeather.armed);
+    assert!(!Scene::take_off().pull(&["W1", "D24"]).run(2.0).now.autofeather.armed);
     let blind = Scene::take_off().pull(&["D6", "D12"]).run(2.0);
     assert!(!blind.now.autofeather.armed && !blind.now.orders()[0].feather, "no signal is no failure");
 }
@@ -427,6 +455,21 @@ fn the_overspeed_governor_and_its_test() {
     let blade = scene.inputs.each[0].blade;
     scene.step();
     assert!(scene.now.orders()[0].blade.is_some_and(|angle| angle > blade));
+    // power levers slammed forward: seen in the simulator, where it then held 104 % for good, and the fuel control took
+    // half of the torque away. It must turn on until the simulator's own governor can have the blades back.
+    let mut scene = Scene::take_off();
+    let mut turned = [0.0; 2];
+    for (np, turned) in [126.0, 104.0].into_iter().zip(&mut turned) {
+        for _ in 0..(3.0 / STEP) as u32 {
+            scene.inputs.each[0].np = np;
+            scene.step();
+        }
+        *turned = scene.now.orders()[0].blade.unwrap();
+    }
+    assert!(turned[1] > turned[0] + 5.0, "{turned:?}");
+    scene.inputs.each[0].np = 100.5;
+    scene.step();
+    assert_eq!(scene.now.orders()[0].blade, None);
     let scene = Scene::idle().with(|inputs| (inputs.each[0].condition, inputs.each[0].power) = (100.0, 20.0)).run(20.0);
     assert!(scene.inputs.each[0].np > 79.0);
     let scene = scene.with(|inputs| inputs.each[0].governor_test = true).run(60.0);

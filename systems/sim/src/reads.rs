@@ -21,6 +21,7 @@ pub struct Reads {
     propeller: Pair<Option<Given>>,
     ground: Option<Given>,
     outside: Option<Given>,
+    unit: Option<Given>,
     fire: Pair<Own>,
     extra_off: Pair<Own>,
     alternator_off: Pair<Own>,
@@ -32,13 +33,15 @@ pub struct Reads {
     breakers: Vec<(&'static str, Own)>,
 }
 
-/// The variable of the breaker at a place: "A5" is `BREAKER_A05` on the ceiling and "F1" `BREAKER_WALL_L_F1`.
+/// The variable of the breaker at a place: "A5" is `BREAKER_A05` on the ceiling, "F1" `BREAKER_WALL_L_F1` and "S1",
+/// behind the seat, `BREAKER_REAR_S1`.
 pub fn breaker(place: &str) -> String {
     let (row, number) = place.split_at(1);
     match row {
         "A" | "B" | "C" | "D" | "E" => format!("BREAKER_{row}{number:0>2}"),
         "F" | "G" | "I" | "K" | "L" => format!("BREAKER_WALL_L_{place}"),
-        _ => format!("BREAKER_WALL_R_{place}"),
+        "M" | "N" | "O" | "P" | "Q" | "R" => format!("BREAKER_WALL_R_{place}"),
+        _ => format!("BREAKER_REAR_{place}"),
     }
 }
 
@@ -61,6 +64,7 @@ impl Reads {
         Reads {
             ground: vars.given("SIM ON GROUND", "bool", None),
             outside: vars.given("AMBIENT TEMPERATURE", "celsius", None),
+            unit: vars.given("APU SWITCH", "bool", None),
             tie: vars.own("DO328_ELEC_DC_TIE"),
             tie_ac: vars.own("DO328_ELEC_AC_TIE"),
             rectifier: vars.own("DO328_ELEC_TRU"),
@@ -114,6 +118,7 @@ impl Reads {
             speed: self.speed.map(value),
             propeller: self.propeller.map(value),
             outside: value(self.outside),
+            unit: on(self.unit),
             pulled: self.breakers.iter().filter(|&&(_, own)| lit(own)).map(|&(place, _)| place).collect(),
         }
     }

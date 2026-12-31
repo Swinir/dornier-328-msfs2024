@@ -24,7 +24,11 @@ pub const ELECTRIC_LEAST: f64 = 15.22;
 pub const JET_LEAST: f64 = 8.5;
 /// Seconds that an engine lives on what stands in its lines. Estimate.
 const LINES: f64 = 1.0;
-/// psi at an engine's inlet under which FUEL PRSS LOW comes and the engine starves, PDF page 375.
+/// Pounds an hour that an engine's own pump can still suck out of the tank when no other pump pushes. Estimate: the
+/// crew flies on with FUEL PRSS LOW and moves the power lever with care (QRH, PDF page 141), and with all pumps of a
+/// side off a flame-out is possible (page 157).
+const SUCKS: f64 = 900.0;
+/// psi at an engine's inlet under which FUEL PRSS LOW comes, PDF page 375.
 pub const LOW_INLET: f64 = 5.0;
 /// Percent of NH from which an engine runs, PDF page 87.
 const RUNS: f64 = 64.0;
@@ -54,8 +58,10 @@ pub struct Fuel {
     pub pipes: [f64; 2],
     /// psi at the engines' inlets.
     pub inlet: [f64; 2],
-    /// Seconds that each inlet has been without the pressure that its engine needs.
+    /// Seconds that each engine has got no fuel, neither by pressure nor by its own pump.
     pub starved: [f64; 2],
+    /// No pump pushes, but the engine sucks what it burns out of its own side's tank.
+    pub sucks: [bool; 2],
     /// Pounds an hour drawn from each side's feeder tank.
     pub drawn: [f64; 2],
     /// The shut-off valves.
@@ -112,7 +118,7 @@ impl Fuel {
         self.turn_valves(inputs, supply, faults, seconds);
         let transfer = pair(Fault::Transfer1, Fault::Transfer2);
         let dead = [pair(Fault::JetPump1, Fault::JetPump2), pair(Fault::ElectricPump1, Fault::ElectricPump2)];
-        let fed = inputs.crossfeed.fed();
+        let (fed, mut dry) = (inputs.crossfeed.fed(), [false; 2]);
         for i in [0, 1] {
             self.runs[i] = supply.electric[i] && (inputs.electric[i] || self.automatic[i]);
             // a spring holds the stream's valve open, and closing takes power: estimate
@@ -126,11 +132,17 @@ impl Fuel {
             }
             let alone = pumps.iter().filter(|pump| pump.head > LOW_INLET).count() < 2;
             let (feeder, wing) = (inputs.tanks[i][2], inputs.tanks[i].iter().sum::<f64>());
-            let dry = feeder <= if alone { LEFT_BEHIND[0] } else { 0.0 } || transfer[i] && wing <= LEFT_BEHIND[1];
-            self.pumps[i] = if dry { Default::default() } else { pumps };
+            let empty = feeder <= if alone { LEFT_BEHIND[0] } else { 0.0 } || transfer[i] && wing <= LEFT_BEHIND[1];
+            dry[i] = empty;
+            self.pumps[i] = if empty { Default::default() } else { pumps };
         }
         self.share_pressure(inputs);
-        self.starved = [0, 1].map(|i| if self.delivers(i) { 0.0 } else { self.starved[i] + seconds });
+        // only an engine that runs has a pump that is fast enough: no start without the electric one
+        self.sucks = [0, 1].map(|i| {
+            let can = self.shut_off[i].passes() && !dry[i] && inputs.speed[i] >= RUNS && inputs.flow[i] <= SUCKS;
+            can && !self.delivers(i)
+        });
+        self.starved = [0, 1].map(|i| if self.delivers(i) || self.sucks[i] { 0.0 } else { self.starved[i] + seconds });
         self.watch(inputs, pair(Fault::PumpAuto1, Fault::PumpAuto2), transfer, seconds);
         self.warm(inputs, seconds);
         let pushes = self.electrics.map(|pressure| pressure > ELECTRIC_LEAST);

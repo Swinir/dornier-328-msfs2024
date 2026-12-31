@@ -80,9 +80,8 @@ const ELECTRIC: [&str; 2] = ["C14", "C25"];
 const MOTIVE: [&str; 2] = ["C15", "C24"];
 const SHUT_OFF: [&str; 2] = ["C16", "C23"];
 const CROSSFEED: [&str; 2] = ["C13", "C26"];
-/// The right refuelling valve's, on bus 1. The left one's is Z6, behind the seats where nobody can pull it; that it
-/// hangs on bus 2 is an estimate.
-const REFUEL: &str = "C1";
+/// Those of the refuelling valves, on bus 2 and 1.
+const REFUEL: [&str; 2] = ["Z6", "C1"];
 
 impl Supply {
     /// Everything has power.
@@ -104,7 +103,8 @@ impl Supply {
             shut_off: fed(SHUT_OFF),
             hot: [Bus::Hot1, Bus::Hot2].map(|bus| electrics.live(bus)),
             crossfeed: fed(CROSSFEED),
-            refuel: [electrics.live(Bus::Bus2), electrics.live(Bus::Bus1) && !pulled.has(REFUEL)],
+            refuel: [(Bus::Bus2, REFUEL[0]), (Bus::Bus1, REFUEL[1])]
+                .map(|(bus, place)| electrics.live(bus) && !pulled.has(place)),
         }
     }
 }
@@ -112,15 +112,15 @@ impl Supply {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::electrics::breakers::ALL;
+    use crate::electrics::breakers::{ALL, Line};
 
     #[test]
     fn every_breaker_is_in_the_list_on_its_bus() {
-        let bus = |place: &str| ALL.iter().find(|one| one.place == place).map(|one| one.bus);
+        let bus = |place: &str| ALL.iter().find(|one| one.place == place).map(|one| one.line);
         for place in [ELECTRIC, MOTIVE, SHUT_OFF, CROSSFEED].concat() {
-            assert_eq!(bus(place), Some(Bus::Essential), "{place}");
+            assert_eq!(bus(place), Some(Line::Direct(Bus::Essential)), "{place}");
         }
-        assert_eq!(bus(REFUEL), Some(Bus::Bus1));
+        assert_eq!(REFUEL.map(bus), [Bus::Bus2, Bus::Bus1].map(|bus| Some(Line::Direct(bus))));
     }
 
     #[test]
@@ -131,7 +131,8 @@ mod tests {
             electrics.volts[bus as usize] = 28.0;
         }
         assert_eq!(Supply::of(&electrics, &Pulled::default()), Supply::ALL);
-        let out = Supply::of(&electrics, &["C14", "C26"].into_iter().collect());
-        assert_eq!(out, Supply { electric: [false, true], crossfeed: [true, false], ..Supply::ALL });
+        let out = Supply::of(&electrics, &["C14", "C26", "Z6"].into_iter().collect());
+        let left = Supply { electric: [false, true], crossfeed: [true, false], refuel: [false, true], ..Supply::ALL };
+        assert_eq!(out, left);
     }
 }

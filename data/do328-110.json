@@ -354,6 +354,66 @@
       "also": [{"value": 8810, "source": "flugzeuginfo"}],
       "note": "The flugzeuginfo figure is given for the 328-120."
     },
+    "payload.passenger_winter": {
+      "value": 85.7, "unit": "kg", "source": "aom-1", "confidence": "manufacturer",
+      "note": "189 lb, in winter. PDF page 384."
+    },
+    "payload.passenger_summer": {
+      "value": 83.5, "unit": "kg", "source": "aom-1", "confidence": "manufacturer",
+      "note": "184 lb, in summer. PDF page 384."
+    },
+    "payload.rows_1_2_seats": {
+      "value": 5, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_3_4_seats": {
+      "value": 6, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_5_8_seats": {
+      "value": 12, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_9_11_seats": {
+      "value": 7, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384."
+    },
+    "payload.rows_12_seats": {
+      "value": 2, "unit": "count", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 384. Only with 32 seats."
+    },
+    "payload.jump_seat_arm": {
+      "value": 4.633, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft."
+    },
+    "payload.rows_1_2_arm": {
+      "value": 6.187, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft."
+    },
+    "payload.rows_3_4_arm": {
+      "value": 7.833, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft."
+    },
+    "payload.rows_5_8_arm": {
+      "value": 10.119, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to nothing: the disc's zero."
+    },
+    "payload.rows_9_11_arm": {
+      "value": 12.832, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.3 ft."
+    },
+    "payload.rows_12_arm": {
+      "value": 14.783, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft."
+    },
+    "payload.baggage_front_arm": {
+      "value": 15.758, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.5 ft."
+    },
+    "payload.baggage_rear_arm": {
+      "value": 16.947, "unit": "m", "source": "aom-1", "confidence": "estimate",
+      "how": "Aft of the datum, worked out from the angles of the airline's loading disc, AOM volume 1 PDF page 384; good to 0.7 ft."
+    },
     "weights.operating_empty": {
       "value": 9160, "unit": "kg", "source": "support-sheet", "confidence": "estimate",
       "how": "max zero fuel weight 12,610 kg - max payload 3,450 kg of the support company's sheet",
@@ -537,6 +597,14 @@
     "engine.max_continuous_power_flat_rated_to": {
       "value": 48, "unit": "degC", "source": "easa-engine-tcds", "confidence": "type certificate"
     },
+    "engine.max_climb_power": {
+      "value": 1293, "unit": "kW", "source": "pwc-training", "confidence": "manufacturer",
+      "note": "1,734 shp: the most for climb and for cruise. PDF page 143."
+    },
+    "engine.max_climb_power_flat_rated_to": {
+      "value": 54.8, "unit": "degC", "source": "pwc-training", "confidence": "manufacturer",
+      "note": "PDF page 143."
+    },
     "engine.length": {"value": 2.046, "unit": "m", "source": "easa-engine-tcds", "confidence": "type certificate"},
     "engine.width": {"value": 0.635, "unit": "m", "source": "easa-engine-tcds", "confidence": "type certificate"},
     "engine.dry_mass": {"value": 411.4, "unit": "kg", "source": "easa-engine-tcds", "confidence": "type certificate"},
@@ -692,7 +760,8 @@
     },
     "engine.sfc_takeoff": {
       "value": 0.332, "unit": "kg/kWh", "source": "aom-1", "confidence": "manufacturer",
-      "note": "1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C."
+      "also": [{"value": 0.313, "source": "pwc-training"}],
+      "note": "1,190 lb/h at 100 % torque, a straight line through the planning table for one engine: PDF page 286. That aircraft had the PW119C. The PW119B's own figure is for the test bed, without the aircraft's bleed: 0.490 lb per equivalent shp and hour at 2,288 eshp, PDF page 143 of the engine maker's training manual."
     },
     "engine.torque_ground_idle": {
       "value": 5, "unit": "percent", "source": "flight-1995", "confidence": "secondary",
@@ -846,13 +915,14 @@
     },
     "propeller.np_avoid_band_1_low": {
       "value": 26.9, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate",
-      "note": "On the ground, no steady running inside the two bands when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind."
+      "note": "On the ground. No steady running in this band, whatever the wind: AOM volume 1, PDF page 86. The certificate's wording can be read to tie it to the wind as well."
     },
     "propeller.np_avoid_band_1_high": {
       "value": 46.2, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
     },
     "propeller.np_avoid_band_2_low": {
-      "value": 57.7, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
+      "value": 57.7, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate",
+      "note": "On the ground, no steady running in this band when the wind comes from behind the propeller disc at more than propeller.np_avoid_band_wind."
     },
     "propeller.np_avoid_band_2_high": {
       "value": 71.2, "unit": "percent", "source": "easa-tcds", "confidence": "type certificate"
@@ -945,6 +1015,10 @@
       "value": 9448.8, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "31,000 ft. The flight test calls it an optional ceiling on the -110; older summaries give 25,000 ft as standard."
     },
+    "limits.max_operating_altitude_long_flight": {
+      "value": 8229.6, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "FL270, for flights of 3 hours or more. PDF page 68."
+    },
     "limits.all_weather": {
       "value": "Approaches down to Category II.",
       "unit": "text", "source": "easa-tcds", "confidence": "type certificate"
@@ -970,6 +1044,14 @@
       "value": 3657.6, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
       "note": "12,000 ft pressure altitude; the lowest is -1,000 ft. The page says it of the take-off. PDF page 68."
     },
+    "limits.takeoff_temperature_min": {
+      "value": -40, "unit": "degC", "source": "aom-1", "confidence": "manufacturer",
+      "note": "For take-off. PDF page 68."
+    },
+    "limits.takeoff_temperature_max_above_isa": {
+      "value": 35, "unit": "degC", "source": "aom-1", "confidence": "manufacturer",
+      "note": "For take-off: this far above the standard atmosphere. PDF page 68."
+    },
     "limits.gear_flap_altitude_max": {
       "value": 5486.4, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
       "note": "18,000 ft, for gear operation and flaps extended. PDF pages 67 and 82."
@@ -982,25 +1064,33 @@
       "value": 21, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
       "note": "Dry and wet runway. PDF page 66."
     },
+    "limits.taxi_wind_demonstrated": {
+      "value": 40, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "The most wind shown in taxiing. PDF page 67."
+    },
+    "limits.taxi_gust_max_without_gust_lock": {
+      "value": 52, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Above gusts of this, taxi only with the gust lock. PDF page 67."
+    },
     "limits.runway_slope_max": {
       "value": 2, "unit": "percent", "source": "aom-1", "confidence": "manufacturer",
       "note": "Up or down. PDF page 66."
     },
     "limits.load_factor_max_flaps_up": {
-      "value": 2.7, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 2.7, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "limits.load_factor_min_flaps_up": {
-      "value": -1.0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": -1.0, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "limits.load_factor_max_flaps_extended": {
-      "value": 2.0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 2.0, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "limits.load_factor_min_flaps_extended": {
-      "value": 0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 0, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "performance.max_cruise_speed": {
       "value": 335, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
@@ -1208,6 +1298,10 @@
       "value": 0.196, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "Nominal: 7.7 in."
     },
+    "gear.main_tyre_pressure": {
+      "value": 122, "unit": "psi", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Loaded. PDF page 82."
+    },
     "gear.nose_tyre_diameter": {
       "value": 0.495, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "Nominal: tyre 19.5 x 6.75-8, 10 ply rating, 8 in rim, tubeless."
@@ -1215,6 +1309,10 @@
     "gear.nose_tyre_width": {
       "value": 0.171, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "Nominal: 6.75 in."
+    },
+    "gear.nose_tyre_pressure": {
+      "value": 65, "unit": "psi", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Loaded. PDF page 82."
     },
     "gear.wheelbase": {
       "value": 7.413, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
@@ -1239,23 +1337,30 @@
       "note": "25 ft. One source only."
     },
     "gear.wingtip_turning_radius": {
-      "value": 15, "unit": "m", "source": "flight-1995", "confidence": "secondary",
-      "also": [{"value": 14.78, "source": "airport-technology"}]
+      "value": 14.78, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "also": [{"value": 15, "source": "flight-1995"}, {"value": 14.78, "source": "airport-technology"}],
+      "note": "A circle of 97 ft across. PDF page 49."
     },
     "gear.min_pavement_width_180_turn": {
-      "value": 14.5, "unit": "m", "source": "flight-1995", "confidence": "secondary"
+      "value": 14.48, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "also": [{"value": 14.5, "source": "flight-1995"}],
+      "note": "47.5 ft. PDF page 49."
+    },
+    "gear.nose_wheel_turning_radius": {
+      "value": 8.53, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "28 ft. PDF page 49."
     },
     "gear.nose_steering_pedals": {
-      "value": 10, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
-      "note": "Each way, through the rudder pedals."
+      "value": 10, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Each way, through the rudder pedals. PDF page 727."
     },
     "gear.nose_steering_tiller": {
-      "value": 60, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
-      "note": "Each way, through the tiller."
+      "value": 60, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Each way, through the tiller. PDF page 727."
     },
     "gear.nose_steering_towing": {
-      "value": 100, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
-      "note": "Each way, when towed with the steering arm connected."
+      "value": 100, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Each way, when towed with the steering arm connected. PDF page 727."
     },
     "gear.nose_steering_enable_delay": {
       "value": 0.5, "unit": "s", "source": "aaib-gbwir", "confidence": "secondary",
@@ -1274,8 +1379,8 @@
       "note": "Anti-skid works above this."
     },
     "gear.brake_overheat_warning": {
-      "value": 135, "unit": "degC", "source": "flight-1995", "confidence": "secondary",
-      "note": "The EICAS warns above this. The source says 135 deg without the scale; Celsius is assumed."
+      "value": 135, "unit": "degC", "source": "aom-2", "confidence": "manufacturer",
+      "note": "The EICAS warns above this. PDF pages 713 and 714."
     },
     "gear.parking_brake": {
       "value": "The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled.",
@@ -1510,16 +1615,20 @@
       "unit": "text", "source": "aaib-gbwir", "confidence": "secondary"
     },
     "controls.roll_spoiler_aileron_threshold": {
-      "value": 4, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
-      "note": "A roll spoiler opens once its aileron is more than this up."
+      "value": 4, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "A roll spoiler opens once its aileron is more than this up. PDF page 353."
+    },
+    "controls.roll_spoiler_max": {
+      "value": 68, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Reached at full aileron, with hydraulic power. Only one side works at a time. PDF page 353."
     },
     "controls.tabs": {
       "value": "Ailerons and rudder have servo tabs.", "unit": "text", "source": "jetav", "confidence": "secondary",
       "note": "Described for the 328-120."
     },
     "controls.rudder_limiter_speed": {
-      "value": 160, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
-      "note": "Above this a limiter cuts the largest rudder deflection."
+      "value": 160, "unit": "kt", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Above this the rudder's spring tab is locked: the pilot moves the rudder without help and gets less of it. No stop comes in. Below 155 kt the tab helps. PDF page 355."
     },
     "controls.trim": {
       "value": "Pitch trim with a double rocker switch on the control wheel; electric rudder trim with two coaxial knobs on the centre console.",
@@ -1981,6 +2090,42 @@
       "also": [{"value": 217, "source": "airlinegeeks"}],
       "note": "Turboprops. AirlineGeeks' 217 is probably the whole family with the jets; neither figure is confirmed."
     },
+    "planner.cruise_normal_fuel": {
+      "value": {"ft": [17000, 21000, 25000, 29000, 31000], "lb/h": [1313, 1170, 1065, 983, 953]}, "unit": "lb/h", "source": "aom-1", "confidence": "estimate",
+      "how": "Worked out from the trip tables, PDF pages 326 to 330: both engines, at about 25,000 lb, standard day; good to about 2 %. The speed is performance.typical_cruise_speed at every height."
+    },
+    "planner.cruise_weight_growth": {
+      "value": {"ft": [17000, 31000], "percent": [0.6, 2.0]}, "unit": "percent", "source": "aom-1", "confidence": "estimate",
+      "how": "What the cruise burns more for each 1,000 lb, from the 600 nm trips at 24,000 and 31,000 lb, PDF pages 326 to 330. Straight between the two heights."
+    },
+    "planner.climb": {
+      "value": {"ft": [10000, 17000, 21000, 25000, 29000, 31000], "lb": [24000, 28000, 30843], "min": [[4.4, 7.8, 9.8, 12.3, 15.5, 17.3], [5.3, 9.5, 12.0, 15.3, 19.7, 22.1], [6.1, 10.9, 13.8, 17.8, 23.4, 26.7]], "fuel_lb": [[143, 245, 298, 353, 411, 440], [174, 298, 364, 435, 515, 557], [198, 341, 418, 504, 607, 663]]}, "unit": "min", "source": "aom-1", "confidence": "estimate",
+      "how": "No table in the manual. From sea level, worked out with the model of tools/performance/, its two proposed values of issue #10 and the manual's fuel by height. The 1995 flight test took up to a fifth longer."
+    },
+    "planner.descent_fuel": {
+      "value": {"ft": [17000, 21000, 25000, 29000, 31000], "lb": [340, 380, 425, 460, 480]}, "unit": "lb", "source": "aom-1", "confidence": "estimate",
+      "how": "What is left of the trip tables, PDF pages 326 to 330, after climb and cruise; good to about 50 lb."
+    },
+    "planner.descent_rate": {
+      "value": 1500, "unit": "ft/min", "source": "aom-1", "confidence": "estimate",
+      "how": "A 3 degree path is 1,590 ft/min at 300 kt and 1,330 at 250 kt."
+    },
+    "planner.descent_speed_above_fl100": {
+      "value": 265, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF pages 321 to 330."
+    },
+    "planner.descent_mach": {
+      "value": 0.57, "unit": "mach", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF pages 321 to 330."
+    },
+    "planner.trips": {
+      "value": {"nm": [150, 300, 600, 1000], "ft": [17000, 25000, 25000, 31000], "lb": [900, 1430, 2500, 3630], "min": [34, 65, 125, 207]}, "unit": "lb", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption."
+    },
+    "planner.landing_distance_flaps_32": {
+      "value": {"kg": [10000, 12000, 13000, 13600], "sea level": [610, 655, 690, 715], "4000 ft": [645, 710, 755, 780]}, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "From 50 ft, no wind, level, not factored: curves on PDF pages 368 and 369, read to 10 m."
+    },
     "operations.fleet_in_service_2019": {
       "value": 58, "unit": "count", "source": "wikipedia-en", "confidence": "secondary",
       "note": "Turboprops, August 2019."
@@ -2177,14 +2322,11 @@
     "Fuselage outer width and height: measured from photos, data/airframe-shape.json.",
     "Door positions by frame or station: to be taken from photos and the side view.",
     "A certified operating empty weight and a max payload the sources agree on: the model uses 9,160 kg, the max zero fuel weight less a 3,450 kg payload.",
-    "The specific fuel consumption of the PW119B itself: the fuel flow is fitted to the flight test's figures.",
-    "Tables of take-off torque: volume 1 of the operating manual or the flight manual should have them.",
+    "Tables of take-off torque for the PW119B: those of volume 1 of the operating manual (PDF pages 280 to 294) are the PW119C's, so upper bounds for ours.",
     "The time limits and the duty cycle of the engine start.",
     "Long-range cruise speed and fuel flow tables, single-engine rate of climb and ceiling, take-off speeds by weight and landing distance tables: to be worked out from the few measured points.",
-    "Max tailwind, max demonstrated crosswind and runway slope for the turboprop: the 328JET's figures stand in.",
     "The working pressure of the hydraulics between its two amber limits.",
     "The order and place of the EICAS gauges, the names of the guidance panel's buttons, the keys of the display controllers and the RMUs and the sections of the overhead panel: to be read off the cockpit photos.",
-    "Volume 1 of the operating manual and the quick reference handbook, with the checklists.",
     "The manufacturer's data sheet of the 328-100 (behind a contact form on the manufacturer's page) and the 1991 Flight International description: the owner can ask the manufacturer for the first."
   ]
 }

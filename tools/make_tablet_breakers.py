@@ -16,7 +16,7 @@ from blender.panels import breaker_names  # noqa: E402
 SYSTEMS = ROOT / "systems/core/src/electrics/breakers.rs"
 FILE = ROOT / "tablet/src/pages/electrics/breakers.json"
 BUSES = {"Emergency": "EMERG", "Bus1": "BUS_1", "Bus2": "BUS_2", "Essential": "ESS", "Extra1": "NON_ESS_1",
-         "Extra2": "NON_ESS_2"}         # as systems/sim/src/writes.rs calls them
+         "Extra2": "NON_ESS_2"}         # as systems/sim/src/writes.rs calls them, and there the inverters' INV_BUS_1
 
 
 def variable(place):
@@ -24,17 +24,24 @@ def variable(place):
     row, number = place[0], place[1:]
     if row in "ABCDE":
         return "BREAKER_%s%02d" % (row, int(number))
-    return "BREAKER_WALL_%s_%s" % ("L" if row in "FGIKL" else "R", place)
+    return "BREAKER_%s_%s" % ("WALL_L" if row in "FGIKL" else "WALL_R" if row in "MNOPQR" else "REAR", place)
+
+
+def table(source):
+    """(bus, "place:amperes ...") of each bus and of each inverter, as the systems have them."""
+    direct = source[source.index("const TABLE"):]
+    inverted = re.search(r'const INVERTED: \[&str; 2\] = \["([^"]+)", "([^"]+)"\]', source)
+    return [(BUSES[bus], places) for bus, places in re.findall(r'\(Bus::(\w+),\s*"([^"]+)"\)',
+                                                              direct[:direct.index("];")], re.S)] + [
+        ("INV_BUS_%d" % number, places) for number, places in enumerate(inverted.groups(), 1)]
 
 
 def text():
-    source = SYSTEMS.read_text(encoding="utf-8")
-    source = source[source.index("const TABLE"):source.index("];")]
     rows = []
-    for bus, places in re.findall(r'\(Bus::(\w+),\s*"([^"]+)"\)', source, re.S):
+    for bus, places in table(SYSTEMS.read_text(encoding="utf-8")):
         for place, size in re.findall(r"(\w+):([\d.]+)", places):
             name = breaker_names.places(place[0])[int(place[1:]) - 1][0].replace("-\n", "-").replace("\n", " ")
-            rows.append(json.dumps([BUSES[bus], place, name, size, variable(place)]))
+            rows.append(json.dumps([bus, place, name, size, variable(place)]))
     about = "Written by tools/make_tablet_breakers.py. Bus, place, name, amperes, variable."
     return '{\n"about": %s,\n"breakers": [\n%s\n]\n}\n' % (json.dumps(about), ",\n".join(rows))
 

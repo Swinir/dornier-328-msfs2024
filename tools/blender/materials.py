@@ -71,8 +71,8 @@ MATERIALS = {
     "DECAL_WORN_WINGS": ("decal", (0.07, 0.06, 0.06), 0.0, 0.55),    # and over PAINT_WINGS
 }
 # The five main screens and the small ones: the sim draws on them, so each is a material of its own.
-SCREENS = ("PFD1", "MFD1", "EICAS", "MFD2", "PFD2", "RMU1", "RMU2", "STANDBY", "GUIDANCE", "CLOCK1", "CLOCK2",
-           "FMS1", "CLEARANCE", "VOLTS", "LANDING", "OUTBOARD")
+SCREENS = ("PFD1", "MFD1", "EICAS", "MFD2", "PFD2", "RMU1", "RMU2", "STANDBY", "ALTIMETER", "GUIDANCE", "CLOCK1",
+           "CLOCK2", "FMS1", "CLEARANCE", "VOLTS", "LANDING", "OUTBOARD")
 for _name in SCREENS:
     MATERIALS["SCREEN_" + _name] = ("screen", (0.01, 0.01, 0.012), 0.0, 0.20)
 # How opaque coloured lamp glass is; clear glass has the value of its user.

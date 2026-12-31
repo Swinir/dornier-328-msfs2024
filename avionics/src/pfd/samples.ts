@@ -1,6 +1,9 @@
 /** Made-up flights for tests and pictures. Places and stations are invented. A key or a push that is held down from
  * the start counts as one press. */
 import type { Now } from "./sources.ts";
+import { LATERAL, VERTICAL } from "./words.ts";
+
+const number = <T extends string>(words: readonly T[], word: T): number => words.indexOf(word);
 
 /** Everything at rest: no signal, nothing set, no failure. */
 const IDLE: Now = {
@@ -10,6 +13,9 @@ const IDLE: Now = {
   ap: 0, fd: 0, fdPitch: 0, fdBank: 0, hdgMode: 0, navMode: 0, appMode: 0, bcMode: 0, takeoff: 0, flchMode: 0,
   vsMode: 0, altMode: 0, altArm: 0, gsArm: 0, gsActive: 0, maxBank: 27, selSpeed: 0, selHeading: 0, selAltitude: 0,
   selVertical: 0, couple: 0, cross: 1, directorOff: 0,
+  guided: 0, autopilot: 0, warning: 0, flownLateral: 0, lateralArmed: 0, flownVertical: 0, verticalArmed: 0,
+  lateralAge: 99, verticalAge: 99, bars: 0, wantedPitch: 0, wantedBank: 0, lowBank: 0, limiting: 0, categoryTwo: 0,
+  directorFail: 0,
   v1: 0, vr: 0, v2: 0, vfsc: 0, vsec: 0, vcl: 0, vc: 0, vlr: 0, ve: 0, vref: 0, vflo: 0,
   gps: 0, wpId: "", wpDistance: 0, wpBearing: 0, wpTrack: 0, wpTime: 0, gpsCdi: 0, gpsGsi: 0, gpsApproach: 0, adfTwo: 0,
   altitude1: 0, altitude2: 0, baro1: 1013.25, baro2: 1013.25, has1: 0, has2: 0, loc1: 0, loc2: 0, slope1: 0, slope2: 0,
@@ -17,7 +23,7 @@ const IDLE: Now = {
   hasDme1: 0, hasDme2: 0, dme1: 0, dme2: 0, ident1: "", ident2: "", frequency1: 113.2, frequency2: 114.7,
   adf1: 0, adf2: 0, adfSignal1: 0, adfSignal2: 0,
   attSource: 1, adcSource: 1, sgSource: 1, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
-  bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, cancelLeft: 0, cancelRight: 0,
+  bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, cancelLeft: 0, cancelRight: 0,
 };
 
 const cruise: Now = {
@@ -36,6 +42,20 @@ const approach: Now = {
   has1: 1, loc1: 1, slope1: 1, flag1: 1, frequency1: 109.5, obs1: 194, cdi1: 14, gsi1: -20, hasDme1: 1, dme1: 1.9,
   ident1: "IAL", has2: 1, obs2: 210, radial2: 338, to2: 1, hasDme2: 1, dme2: 14.4, ident2: "BRN", frequency2: 114.7,
   adfSignal1: 1, adf1: 201,
+};
+
+/** Our own guidance, issue 16. A steep descent that the speed protection holds back, while a pilot steers with TCS. */
+const limited: Now = {
+  ...cruise, guided: 1, autopilot: 2, flownLateral: number(LATERAL, "HDG"), lateralArmed: number(LATERAL, "VOR"),
+  flownVertical: number(VERTICAL, "VS"), verticalArmed: number(VERTICAL, "ASEL"), bars: 2, wantedPitch: -2.5,
+  wantedBank: -17, bank: 12, lowBank: 1, limiting: 1, selAltitude: 8000, selVertical: -3000, vertical: -2300, ias: 262,
+  selSpeed: 262, mach: 0.49, pitch: 2, couple: 1, altitude1: 15480, altitude2: 15480,
+};
+/** The same: both pilots' receivers on one instrument landing system. */
+const dual: Now = {
+  ...approach, guided: 1, autopilot: 1, flownLateral: number(LATERAL, "LOC"), flownVertical: number(VERTICAL, "GS"),
+  bars: 2, wantedPitch: -0.4, wantedBank: 0.5, categoryTwo: 1, couple: 2, has2: 1, loc2: 1, slope2: 1, flag2: 1,
+  ident2: "IAL", frequency2: 109.5,
 };
 
 const ground: Now = {
@@ -80,4 +100,4 @@ const upset: Now = {
   ias: 98, mach: 0.15, vertical: 4200, altitude1: 9930, altitude2: 9600, alpha: 14, selAltitude: 9000, vsMode: 1, ap: 1,
 };
 
-export const SAMPLES = { cruise, approach, ground, takeoff, arc, descent, failed, upset };
+export const SAMPLES = { cruise, approach, ground, takeoff, arc, descent, failed, upset, limited, dual };

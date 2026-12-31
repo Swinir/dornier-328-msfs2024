@@ -4,9 +4,9 @@
  *
  * A supply is a source of the unit "supply", so a display may also read it: ["BUS_1:A07 ESS:A23", "supply"] is 1 while
  * bus 1 has volts and breaker A7 is in, or the essential bus and breaker A23. Those beside the seats are called
- * WALL_L_F1 or WALL_R_N1. A bus without a breaker: that one is on the wall behind the seats, which the 3D model has as
- * one piece. DISPLAY is a small bus of battery 2 that keeps the
- * big screens alive while an engine starts on ground power; that a screen's breaker cuts it too is an estimate. */
+ * WALL_L_F1 or WALL_R_N1, those behind the seat REAR_U1. INV_BUS_1_LOW are the 26 V of inverter 1. DISPLAY is a small
+ * bus of battery 2 that keeps the big screens alive while an engine starts on ground power; that a screen's breaker cuts
+ * it too is an estimate. */
 import type { Source } from "./display.ts";
 
 /** Volts under which a screen goes dark. Estimate: starting the second engine takes a bus down to 14 V, and the
@@ -23,11 +23,18 @@ export const running = (ask: (name: string, unit: string) => number): boolean =>
 export const ours = (name: string, otherwise: string, unit: string): readonly [string, "number", readonly Source[]] =>
   [`L:DO328_${name}`, "number", [[otherwise, unit]]];
 
+/** 1 while our flight guidance runs. The module runs without it as long as it is not linked to the simulator. */
+export const GUIDES = "L:DO328_FGC_RUNS";
+/** A value of our flight guidance or of its knobs, and what the simulator says instead while the guidance does not run.
+ * The unit "guidance" tells sim.ts what to look at. */
+export const guided = (name: string, otherwise: string, unit: string):
+  readonly [string, "guidance", readonly Source[]] => [`L:DO328_${name}`, "guidance", [[otherwise, unit]]];
+
 export function fed(supply: string, ask: (name: string, unit: string) => number): number {
   if (!running(ask)) return ask(OTHERWISE, "bool") > 0.5 ? 1 : 0;
   return supply.split(" ").some(feed => {
     const [bus, breaker] = feed.split(":");
-    return ask(`L:DO328_DC_${bus}_VOLTS`, "number") >= LEAST
+    return ask(`L:DO328_${bus.startsWith("INV_") ? bus : "DC_" + bus}_VOLTS`, "number") >= LEAST
       && !(breaker && ask(`L:DO328_BREAKER_${breaker}`, "number") > 0.5);              // 1: pulled
   }) ? 1 : 0;
 }

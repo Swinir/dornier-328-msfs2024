@@ -1,4 +1,4 @@
-//! Finds what is new in the counts of the buttons and of the pitch wheel.
+//! Finds what is new in the counts of the buttons and of the pitch wheel, and at the knobs.
 use super::inputs::{Button, Inputs};
 
 /// What was done since the last step.
@@ -7,6 +7,10 @@ pub struct News {
     pressed: [u32; Button::ALL.len()],
     /// Clicks of the pitch wheel.
     pub clicks: i32,
+    /// Knots by which the IAS knob was turned.
+    pub speed: f64,
+    /// The ALT knob was turned.
+    pub altitude: bool,
 }
 
 impl News {
@@ -16,24 +20,28 @@ impl News {
     }
 }
 
-/// The counts as they were.
+/// The counts and knobs as they were.
 #[derive(Debug, Default, Clone)]
 pub struct Panel {
-    seen: Option<([u32; Button::ALL.len()], i32)>,
+    seen: Option<Inputs>,
 }
 
 impl Panel {
     /// The news. What was pressed before the first step does not count, nor does a count that starts again from 0.
-    /// Without power for the panel only the button on the wheels is heard.
+    /// Without power for the panel only the button on the wheels is heard. The knobs stand on other panels.
     pub fn news(&mut self, inputs: &Inputs, powered: bool) -> News {
-        let (pressed, wheel) =
-            self.seen.replace((inputs.pressed, inputs.wheel)).unwrap_or((inputs.pressed, inputs.wheel));
-        let mut news = News::default();
+        let seen = self.seen.replace(inputs.clone()).unwrap_or(inputs.clone());
+        let mut news = News {
+            speed: inputs.speed_knob - seen.speed_knob,
+            altitude: (inputs.selected - seen.selected).abs() > 0.5,
+            ..Default::default()
+        };
         for button in Button::ALL.into_iter().filter(|&button| powered || button == Button::Disconnect) {
-            news.pressed[button as usize] = inputs.pressed[button as usize].saturating_sub(pressed[button as usize]);
+            let i = button as usize;
+            news.pressed[i] = inputs.pressed[i].saturating_sub(seen.pressed[i]);
         }
         if powered {
-            news.clicks = inputs.wheel.saturating_sub(wheel);
+            news.clicks = inputs.wheel.saturating_sub(seen.wheel);
         }
         news
     }

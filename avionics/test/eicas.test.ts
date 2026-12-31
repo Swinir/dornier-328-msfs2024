@@ -237,9 +237,9 @@ test("amber flashes until the master caution is answered, cyan for five seconds"
 test("the master caution light: on with a new amber message, off without any", () => {
   const { run, sent } = start("cruise");
   run(1, { oxygenOff: 1 });
-  assert.deepEqual(sent.splice(0).filter(one => one.startsWith("MASTER")), []);
+  assert.deepEqual(sent.splice(0).filter(one => /MASTER|CAUTION/.test(one)), []);
   run(1, { inverter1: 0 });
-  assert.deepEqual(sent.splice(0), ["MASTER CAUTION ACKNOWLEDGED 0", "MASTER CAUTION ACTIVE 1"]);
+  assert.deepEqual(sent.splice(0), ["MASTER CAUTION ACKNOWLEDGED 0", "L:DO328_NEW_CAUTION 1", "MASTER CAUTION ACTIVE 1"]);
   run(1, { inverter1: 1 });
   assert.deepEqual(sent, ["MASTER CAUTION ACTIVE 0"]);
 });
@@ -262,12 +262,12 @@ test("phases hold back new messages and leave the old ones", () => {
   const { run, answer } = start("takeoff", { key1: 0 });
   const amber = () => answer().window.rows.filter(row => row.colour === "amber").map(row => row.text);
   run(2, { inverter1: 0 });
-  run(1, { speed: 90 });
+  run(1, { speed: 90, takeoffPhase: 1 });
   run(1, { inverter2: 0 });
   assert.deepEqual(amber(), ["INV 1 FAIL"]);
   run(1, { ground: 0, height: 60, altitude: 410 });
   assert.deepEqual(amber(), ["INV 1 FAIL"]);
-  run(1, { altitude: 800, height: 450 });
+  run(1, { altitude: 800, height: 450, takeoffPhase: 0 });
   assert.deepEqual(amber(), ["INV 2 FAIL", "INV 1 FAIL"]);
 });
 
@@ -322,22 +322,19 @@ test("electrics: a dead bus is told, and a standing engine's parts only where th
   assert.ok(told.includes("NON-ESS 2 FAIL") && !told.includes("NON-ESS 1 FAIL"), String(told));
 });
 
-test("the take-off configuration: flaps, trim, propellers, brake", () => {
-  const wrong = start("takeoff", { flapLeft: 0, flapRight: 0, elevatorTrim: 13, condition1: 76, parkingBrake: 1 });
-  wrong.run(1);
-  const seen = wrong.answer().window.rows.filter(row => row.colour === "amber").map(row => row.text);
-  assert.deepEqual(seen, ["FLAPS", "ELEV TRIM", "PROP SPEED", "P-BRK ON"]);
-  const texts = (changes: Parameters<typeof start>[1]) => {
-    const one = start("takeoff", changes);
+test("the take-off configuration: each item that the systems find wrong has its message", () => {
+  const texts = (sample: string, changes: Parameters<typeof start>[1]) => {
+    const one = start(sample, changes);
     one.run(1);
-    return one.answer().window.rows.map(row => row.text).filter(it => ["FLAPS", "ELEV TRIM"].includes(it));
+    return one.answer().window.rows.map(row => `${row.text} ${row.colour}`).filter(it =>
+      /^(FLAPS|ELEV TRIM|PROP SPEED|P-BRK ON|AUTOFEATHER BUTTON) /.test(it));
   };
-  assert.deepEqual(texts({ elevatorTrim: 50 }), []);
-  assert.deepEqual(texts({ flapLeft: 20, flapRight: 20, elevatorTrim: -90 }), ["FLAPS", "ELEV TRIM"],
-    "take-off is with 12 degrees only");
-  const parked = start("ground", { testConfig: 1, nh1: 80, burning1: 1 });
-  parked.run(1);
-  assert.ok(parked.answer().window.rows.some(row => row.text === "P-BRK ON" && row.colour === "amber"));
+  const all = { wrongFlaps: 1, wrongTrim: 1, wrongProps: 1, wrongBrake: 1, parkingBrake: 1, wrongFeather: 1 };
+  assert.deepEqual(texts("takeoff", all),
+    ["AUTOFEATHER BUTTON amber", "FLAPS amber", "ELEV TRIM amber", "PROP SPEED amber", "P-BRK ON amber"]);
+  assert.deepEqual(texts("takeoff", {}), []);
+  assert.deepEqual(texts("takeoff", { flapLeft: 0, flapRight: 0, elevatorTrim: 13 }), [], "the screen does not judge");
+  assert.deepEqual(texts("ground", {}), ["P-BRK ON cyan"]);
 });
 
 test("REF DATA: a key chooses the rating and opens its page, < goes back", () => {
@@ -398,6 +395,11 @@ test("flaps and trims in take-off mode", () => {
   assert.equal(run(0.1, { ground: 0, altitude: 900 }).flight.flaps.colours[0], "cyan");
 });
 
+test("a trim without a signal has no pointer", () => {
+  const { aileron, rudder, elevator } = start("cruise", { aileronSignal: 0, elevatorSignal1: 0 }).run(0.3).flight.trims;
+  assert.deepEqual([aileron, elevator, rudder === undefined], [undefined, undefined, false]);
+});
+
 test("the cabin box", () => {
   const { cabin } = start("trouble").run(0.1).flight;
   assert.deepEqual([cabin.altitude, cabin.rate, cabin.climbs, cabin.heat], ["5400", "450", true, "24"]);
@@ -426,4 +428,11 @@ test("the speeds of the chosen part of the flight go to the flight displays, onc
   sent.length = 0;
   run(1);
   assert.deepEqual(sent.filter(one => one.includes("DO328_V")), []);
+});
+
+test("the TEST menu of the other screens fills the message window while its key is held", () => {
+  const words = shows(eicas(1), "cruise", { test2: 4 });
+  assert.equal(words.filter(one => one === "CAS TEST").length, 13);
+  assert.ok(words.includes("END") && !shows(eicas(1), "cruise").includes("CAS TEST"));
+  assert.ok(shows(eicas(1), "cruise", { test1: 5 }).includes("GPWS FAIL"));
 });

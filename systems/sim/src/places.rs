@@ -1,13 +1,13 @@
 //! Where the switches stand when a flight begins. The simulator loads the aircraft cold and only a moment later starts
 //! the engines of a flight that begins on the runway or in the air, so the cockpit cannot know by itself. A parked
 //! aircraft stands as the last crew has left it, one that is ready as its crew has set it before the take-off.
-//! AOM volume 1, PDF pages 145 to 147, 160, 164, 178, 179, 183 and 184.
+//! AOM volume 1, PDF pages 108, 128, 145 to 147, 160, 164, 178, 179, 183 and 184.
 use crate::reads::SIDES;
 use crate::vars::{Given, Own, Vars};
 
 /// Our switches, `L:DO328_<NAME>`: parked, ready on the runway, in the air. The cockpit leaves them to us: `placed` in
 /// `data/cockpit-controls.json`.
-pub const PLACES: [(&str, [f64; 3]); 15] = [
+pub const PLACES: [(&str, [f64; 3]); 17] = [
     ("NWS", [1.0, 0.0, 0.0]),
     ("ANTI_SKID", [1.0, 0.0, 0.0]),
     ("AIR_PACK_LH", [1.0, 0.0, 0.0]),
@@ -17,6 +17,9 @@ pub const PLACES: [(&str, [f64; 3]); 15] = [
     ("FUEL_ELPMP_AUTO_RH", [0.0, 0.0, 0.0]),
     ("HYD_STBY_PUMP", [0.0, 1.0, 1.0]),
     ("EMERGENCY_LIGHTS", [0.0, 1.0, 1.0]),
+    // ON before the start; AUTO in the air is an estimate
+    ("SIGN_SEAT_BELT", [0.0, 2.0, 1.0]),
+    ("SIGN_NO_SMOKING", [0.0, 2.0, 1.0]),
     ("GUST_LOCK", [1.0, 0.0, 0.0]),
     ("BRAKE", [2.0, 0.0, 0.0]),
     // the standby trims, which lock the normal ones out while their button is lit

@@ -16,6 +16,7 @@ TABLE = pathlib.Path(__file__).resolve().parents[2] / "data" / "cockpit-controls
 TEMPLATES = {"switch": "Switch", "guard": "Switch", "lever": "Lever", "button": "Button", "endless": "Knob_Infinite",
              "knob": "Knob_Finite"}  # kind -> the sim's template; one with positions: see component()
 FIELDS, MAY = {"clip", "object", "kind", "label", "positions"}, {"rest"}
+CLICKS = {"switch": "SWITCH", "guard": "SWITCH", "button": "BUTTON", "knob": "KNOB", "endless": "KNOB"}  # its sound
 
 
 def load(path=TABLE):
@@ -84,6 +85,12 @@ def driven(control, sim):
     return "(L:%s)" % own, "(>L:%s)" % own, ("ASOBO_Watch_LocalVar_Helper", "LOCAL_VAR", own)
 
 
+def clicking(control, put, smooth=False):
+    """The code that sets the control, and turns over its sound's variable. Levers and what moves smoothly are silent."""
+    kind = None if smooth else CLICKS.get(control["kind"])
+    return "%s (L:DO328_CLICK_%s) ! (>L:DO328_CLICK_%s)" % (put, kind, kind) if kind else put
+
+
 def watching(watch):
     template, name, value = watch
     return ['\t\t\t\t<UseParametersFn Name="%s">' % template, tag(name, value, 5), "\t\t\t\t</UseParametersFn>"]
@@ -106,14 +113,15 @@ def settings(control, sim):
         values = sim.get(name, {}).get("values", range(len(places)))
         for place, value in zip(places, values):
             lines.append(tag("POS_%s_CHECK" % place, "%s %s ==" % (escaped(get), value), 4))
-            lines.append(tag("POS_%s_CODE" % place, "%s %s" % (value, escaped(put)), 4))
+            lines.append(tag("POS_%s_CODE" % place, "%s %s" % (value, escaped(clicking(control, put))), 4))
     else:
         row = sim.get(name, {})
         smooth = "NUMBER" if control["kind"] == "endless" else "PERCENT"
         step = row.get("step", 1 if control["kind"] == "endless" else None)     # avionics/ counts such steps of 1
         lines += [tag("IE_INCREMENT", step, 4)] if step else []
-        lines += [tag("VALUE_TYPE", row.get("type", smooth), 4),
-                  tag("IE_GET_STATE", escaped(get), 4), tag("IE_SET_STATE", escaped(put), 4)]
+        slides = control["kind"] != "endless"  # a knob with no positions turns as far as it is dragged
+        lines += [tag("VALUE_TYPE", row.get("type", smooth), 4), tag("IE_GET_STATE", escaped(get), 4),
+                  tag("IE_SET_STATE", escaped(clicking(control, put, slides)), 4)]
     return lines + watching(watch) + ["\t\t\t</ReturnParameters>", "\t\t</ParametersFn>"]
 
 
@@ -136,7 +144,7 @@ def component(control, sim, guard=None):
     if control["kind"] == "button" and not places:
         _, put, _ = driven(control, sim)
         once = {"once", "toggle"} & set(sim.get(name, ()))  # what turns something over is sent when pressed only
-        lines.append(tag("ON_EVENT", escaped(put if once else "1 " + put), 5))
+        lines.append(tag("ON_EVENT", escaped(clicking(control, put if once else "1 " + put)), 5))
         if not once:
             lines.append(tag("ON_RELEASE", escaped("0 " + put), 5))
     else:

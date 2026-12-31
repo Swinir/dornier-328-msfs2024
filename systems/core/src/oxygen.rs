@@ -11,15 +11,19 @@ const REDUCED: f64 = 70.0;
 const SWITCH: [f64; 2] = [13_800.0, 10_000.0];
 /// Masks that hang in the cabin when they fall: 33 passengers, an attendant and three children, PDF page 953.
 const MASKS: f64 = 37.0;
-/// Litres a minute of one of them at 10,000 ft and for each 1,000 ft more, and of a pilot's mask: estimates.
+/// Litres a minute of one of them at 10,000 ft and for each 1,000 ft more: estimates.
 const FLOW: (f64, f64) = (1.0, 0.35);
-const PILOT: f64 = 10.0;
+/// Percent of the full bottle that a pilot breathes in an hour at 15,000 ft, and for each 1,000 ft more: half of what
+/// QRH, PDF page 219, gives for two.
+const PILOT: (f64, f64) = (2.5, 0.1);
 /// Litres a minute that a leaking bottle loses: estimate.
 const LEAK: f64 = 60.0;
 /// Psi under which the low pressure switches speak: estimate.
 const LOW: f64 = 50.0;
 /// Percent under which OXY QTY LOW comes: PDF page 933.
 const LITTLE: f64 = 80.0;
+/// Percent under which the red panel warns: QRH, PDF page 220.
+const EMPTY: f64 = 20.0;
 
 /// The switches, and what the oxygen feels of the rest.
 #[derive(Debug, Default, Clone)]
@@ -61,8 +65,9 @@ impl Oxygen {
         self.flows = (self.switched || inputs.drop) && !inputs.shut && power.fed("E5");
         self.fallen |= self.flows;
         let each = FLOW.0 + FLOW.1 * ((inputs.cabin - SWITCH[1]) / 1000.0).max(0.0);
+        let pilot = (PILOT.0 + PILOT.1 * (inputs.cabin / 1000.0 - 15.0)).max(0.0);
         let used = if self.flows { MASKS * each } else { 0.0 }
-            + inputs.pilots * PILOT
+            + inputs.pilots * pilot / 100.0 * BOTTLE / 60.0
             + if faults.has(Fault::OxygenLeak) { LEAK } else { 0.0 };
         self.litres = (self.litres - used * seconds / 60.0).max(0.0);
         let behind = REDUCED.min(self.litres / BOTTLE * PRESSURE);
@@ -79,10 +84,10 @@ impl Oxygen {
         self.percent() < LITTLE
     }
 
-    /// The low pressure warnings of the pilots' line and of the passengers' one, which light OXYGEN on the red panel.
+    /// The warnings of the pilots' line, which also speaks for a bottle that is nearly empty, and of the passengers' one, which light OXYGEN on the red panel.
     /// The second can only speak while its valves are open.
     pub fn weak(&self) -> [bool; 2] {
-        [self.lines[0] < LOW, self.flows && self.lines[1] < LOW]
+        [self.lines[0] < LOW || self.percent() < EMPTY, self.flows && self.lines[1] < LOW]
     }
 }
 

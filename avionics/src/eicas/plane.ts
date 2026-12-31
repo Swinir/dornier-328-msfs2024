@@ -15,8 +15,6 @@ export interface Plane extends Whole {
   readonly phases: readonly [boolean, boolean, boolean];
   /** Engines that ran and stopped although their levers ask for power. */
   readonly failed: readonly [boolean, boolean];
-  /** On the ground with the power levers up for take-off, or the test button held. */
-  readonly leaving: boolean;
   /** Before the 400 ft or 20 seconds after lift-off. */
   readonly low: boolean;
   /** Slowed down after a flight: true once. */
@@ -28,7 +26,6 @@ export class Past {
   private air = 0;
   private wheels = 0;
   private flown = false;
-  private takeoff = false;
   private landing = false;
   private readonly ran = [false, false];
 
@@ -42,10 +39,7 @@ export class Past {
     const landed = ground && this.flown && left.np < 70 && right.np < 70;      // page 690
     this.flown = !ground || this.flown && !landed;
 
-    // take-off and landing phases: the values of PDF pages 84 to 86
-    const strong = left.tq >= 51 && right.tq >= 51;
-    if (strong && seen.speed >= 70 && ground) this.takeoff = true;
-    if (left.tq <= 50 || right.tq <= 50 || seen.speed <= 70 || !low) this.takeoff = false;
+    // the landing phase: the values of PDF pages 85 and 86. The systems have the one of the take-off, for the chimes
     const down = Math.min(seen.gearLeft, seen.gearNose, seen.gearRight) > 99;
     if (left.tq < 51 && right.tq < 51 && down && seen.height < 300 && !ground) this.landing = true;
     if (left.tq >= 51 || right.tq >= 51 || !down || seen.height >= 310 || this.wheels >= 5
@@ -57,9 +51,8 @@ export class Past {
       return (this.ran[i] || !ground) && one.condition >= 10 && one.nh < 40;
     });
     return {
-      ...seen, sides, stopped, phases: [ground && stopped, this.takeoff, this.landing], low, landed,
+      ...seen, sides, stopped, phases: [ground && stopped, seen.takeoffPhase > 0.5, this.landing], low, landed,
       failed: [failed[0], failed[1]],
-      leaving: ground && (seen.testConfig > 0.5 || left.power > 60 && right.power > 60),   // 60 %: estimate
     };
   }
 }

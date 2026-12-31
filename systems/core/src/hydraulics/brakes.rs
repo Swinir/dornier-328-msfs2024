@@ -12,8 +12,8 @@ const LITRES: (f64, f64) = (0.03, 0.07);
 const FULL: [f64; 2] = [1500.0, 850.0];
 /// Under this the lever's accumulator may be too empty to be filled quickly, estimate near the gas's 798 psi.
 const EMPTY: f64 = 850.0;
-/// What the restrictor lets through, and the wide way while the lever is at MAX, litres a second for a root of a psi:
-/// estimates for "slowly" and "quickly" on PDF page 416.
+/// What the restrictor lets through, and the wide way while the lever is at MAX or PARK, litres a second for a root of a
+/// psi: estimates for "slowly" and "quickly" on PDF page 416, and for the most 60 s at PARK of QRH, PDF page 162.
 const FILL: [f64; 2] = [2.5e-5, 2e-3];
 
 /// Both systems. The accumulators' gas has the pressures of AOM volume 2, PDF pages 410 and 416; its litres are estimates.
@@ -80,7 +80,7 @@ impl Brakes {
         let strength = (self.normal.psi() / FULL[0]).min(1.0);
         self.pedal = self.pushed.map(|pushed| pushed * strength);
 
-        let wide = inputs.brake == 1 && self.park.psi() > EMPTY;
+        let wide = inputs.brake > 0 && self.park.psi() > EMPTY;
         if sensing && line.psi() > self.park.psi() {
             let oil = self.park.draws(line.psi(), if wide { FILL[1] } else { FILL[0] }, seconds) * seconds;
             self.park.oil += line.take(oil);

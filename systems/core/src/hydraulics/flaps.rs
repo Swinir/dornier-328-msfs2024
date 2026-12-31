@@ -8,6 +8,8 @@ pub const STOPS: [f64; 4] = [0.0, 12.0, 20.0, 32.0];
 const SPEED: f64 = 1.6;
 /// The least pressure with which the control unit lets the flaps out, and in: PDF pages 359 and 360.
 const PRESSURE: [f64; 2] = [2600.0, 1445.0];
+/// The pressure that lets them go out again after a low one has stopped them: QRH, PDF page 120.
+const AGAIN: f64 = 2900.0;
 /// Degrees between the two sides at which it locks them: PDF page 327.
 const APART: f64 = 3.0;
 /// Litres for a degree of one side, estimate.
@@ -35,6 +37,7 @@ pub struct Flaps {
     /// The control unit does not move them though the lever asks for it.
     pub failed: bool,
     waiting: f64,
+    stopped: bool,
 }
 
 impl Flaps {
@@ -50,8 +53,10 @@ impl Flaps {
             (self.apart, self.at[1]) = (false, self.at[0]);
         }
         let ways = self.at.map(|at| goal - at);
-        let enough = |way: f64| way == 0.0 || psi >= if way > 0.0 { PRESSURE[0] } else { PRESSURE[1] };
+        let out = if self.stopped { AGAIN } else { PRESSURE[0] };
+        let enough = |way: f64| way == 0.0 || psi >= if way > 0.0 { out } else { PRESSURE[1] };
         let weak = !ways.into_iter().all(enough);
+        self.stopped = weak;
         self.waiting = if weak { self.waiting + seconds } else { 0.0 };
         self.failed = broken || self.apart || self.waiting > 1.0;
         if inputs.on_ground && psi < SINK.0 {

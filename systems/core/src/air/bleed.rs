@@ -6,7 +6,6 @@
 use super::sky::{PSI, ZERO};
 use super::valve::Valve;
 use super::{Inputs, SIDES};
-use crate::electrics::Bus;
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
@@ -84,13 +83,13 @@ impl Bleed {
     /// One step. `used` is what each pack has taken in the step before.
     pub fn step(&mut self, inputs: &Inputs, power: Power, faults: Faults, used: [f64; SIDES], seconds: f64) {
         let mut own = [0, 1].map(|i| self.side(i, inputs, power, faults, seconds));
-        // the auxiliary power unit joins the left duct: estimate
-        let apu = inputs.apu_bleed && inputs.apu_speed > APU.0 && own[0].pressure < APU.1;
+        // the auxiliary power unit joins the right duct: QRH, PDF pages 59 and 227
+        let apu = inputs.apu_bleed && power.fed("Y5") && inputs.apu_speed > APU.0 && own[1].pressure < APU.1;
         if apu {
-            own[0] = Air { pressure: APU.1, heat: APU.2 };
+            own[1] = Air { pressure: APU.1, heat: APU.2 };
         }
         self.apu = apu;
-        let fed = power.fed("E16") || power.bus(Bus::Bus2);
+        let fed = power.fed("X3") || power.fed("E16");
         self.cross.step(inputs.cross, inputs.cross, faults.has(Fault::BleedCross) || !fed, seconds);
         let joined = self.cross.open();
         let best = if own[1].pressure > own[0].pressure { own[1] } else { own[0] };
@@ -98,7 +97,7 @@ impl Bleed {
 
         let leaks = [Fault::BleedLeak1, Fault::BleedLeak2].map(|fault| faults.has(fault));
         for i in 0..SIDES {
-            let gives = |side: usize| self.main[side].open() && own[side].pressure > 1.0 && !(side == 0 && apu);
+            let gives = |side: usize| self.main[side].open() && own[side].pressure > 1.0 && !(side == 1 && apu);
             let (mine, other) = (gives(i), gives(1 - i));
             let share = |of: usize| match (mine, joined, other) {
                 (true, true, true) => used[of] / 2.0,
@@ -117,8 +116,7 @@ impl Bleed {
     fn side(&mut self, i: usize, inputs: &Inputs, power: Power, faults: Faults, seconds: f64) -> Air {
         let has = |pair: [Fault; SIDES]| faults.has(pair[i]);
         let [low, high] = ports(inputs.speed[i], inputs.pressure, inputs.outside);
-        // the right one's breaker is behind the seats
-        let fed = if i == 0 { power.fed("E1") } else { power.bus(Bus::Bus2) };
+        let fed = power.fed(["E1", "X5"][i]);
         if !inputs.bleed[i] {
             (self.overheat[i], self.overpressure[i]) = (false, false);
         }

@@ -1,7 +1,10 @@
 """The nose wheel tiller on the captain's side console: a blue lever with a rounded grip on a round housing. It is
-pushed down to engage and turned; photo 033 shows the grip's end, 035 the placard, research photo
+pushed down to engage and turned, and has a button on its end (AOM volume 2, PDF page 727); photo 033 shows the
+grip's end, 035 the placard, research photo
 img/fl_31942650973.jpg the thick leaning post and the black plate, the operating manual (14-01-00) its
 shape and the 60 degrees each way."""
+from mathutils import Vector
+
 from blender import kit
 from blender.cockpit import soft
 from blender.cockpit.details import text
@@ -35,10 +38,12 @@ def build(into):
     shape = grip()
     points, faces = soft.skin(shape, (-0.05, -0.05, 0.015), (0.05, 0.14, 0.16), 0.0056, shape)
     lever = Solid().add(points, faces, BLUE, normals=soft.facing(shape, points))
-    lever.lathe([(0.0055, 0), (0.0055, 0.0030), (0.0040, 0.0040), (0, 0.0040)], "PLASTIC_BLACK",
-                place((0, 0.1235, 0.1160), x=-101), 14)
     lever.lathe([(0.017, 0.010), (0.017, 0.034)], "STEEL", None, 18)
     made = lever.thing("COCKPIT_TILLER", into, None, (X, Y, top), sharp=55)
     kit.moves(made, "CTL_TILLER", [(0, {"turn": ((0, 0, 1), 60)}), (50, {}), (100, {"turn": ((0, 0, 1), -60)})])
+    button, end = Solid(), place((0, 0.1235, 0.1160), x=-101)   # it parts the pedals from the wheel while it is held
+    button.lathe([(0.0055, 0), (0.0055, 0.0030), (0.0040, 0.0040), (0, 0.0040)], "PLASTIC_BLACK", end, 14)
+    pushed = button.thing("COCKPIT_TILLER_BUTTON", into, made)
+    kit.moves(pushed, "CTL_TILLER_BUTTON", [(0, {}), (100, {"slide": tuple(end.to_3x3() @ Vector((0, 0, -0.002)))})])
     text(into, "STEER", "PRESS TO STEER\nLEFT       RIGHT", 0.0075, place((X + 0.010, Y + 0.105, top - 0.0150), x=-8.0),
          "placard")

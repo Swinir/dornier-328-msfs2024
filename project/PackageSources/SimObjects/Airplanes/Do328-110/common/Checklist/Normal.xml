@@ -1,0 +1,512 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by tools/make_package.py from tools/package_checklists.py and data/checklists.json. Do not edit by hand. -->
+<SimBase.Document Type="Checklist" version="1,0">
+  <Checklist.Checklist>
+    <IncludeCheckpointLibrary FileName="Library.xml"/>
+    <Step ChecklistStepId="PREFLIGHT_GATE">
+      <Page SubjectTT="Flight deck preparation">
+        <Checkpoint ReferenceId="DO328_01_01"/>
+        <Checkpoint ReferenceId="DO328_01_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_03">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_04">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_05">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_06">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_07">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_08">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_09" LevelOfDetail="PRO">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_01_10" LevelOfDetail="PRO"/>
+        <Checkpoint ReferenceId="DO328_01_11" LevelOfDetail="PRO"/>
+      </Page>
+      <Page SubjectTT="Aircraft initialisation">
+        <Checkpoint ReferenceId="DO328_02_01">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_03">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_04">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_07">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_08">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_09">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_10">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_11" LevelOfDetail="PRO">
+          <ForceCamera name="Ceiling breakers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_12">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_02_13" LevelOfDetail="PRO"/>
+        <Checkpoint ReferenceId="DO328_02_14"/>
+        <Checkpoint ReferenceId="DO328_02_15"/>
+        <Checkpoint ReferenceId="DO328_02_16"/>
+      </Page>
+      <Page SubjectTT="Before the first start of the day">
+        <Checkpoint ReferenceId="DO328_03_01">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_03"/>
+        <Checkpoint ReferenceId="DO328_03_04" LevelOfDetail="PRO">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_07">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_08">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_09">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_10">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_11" LevelOfDetail="PRO">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_12">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_13">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_14">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_15">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_16">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_17" LevelOfDetail="PRO">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_18" LevelOfDetail="PRO">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_19">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_20" LevelOfDetail="PRO">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_21">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_22">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_23" LevelOfDetail="PRO">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_24">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_25">
+          <ForceCamera name="Radios and FMS"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_26">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_27" LevelOfDetail="PRO">
+          <ForceCamera name="Rear pedestal"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_28">
+          <ForceCamera name="Rear pedestal"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_29" LevelOfDetail="PRO">
+          <ForceCamera name="Rear pedestal"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_03_30" LevelOfDetail="PRO">
+          <ForceCamera name="Rear pedestal"/>
+        </Checkpoint>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="PREFLIGHT_PUSHBACK">
+      <Page SubjectTT="Before start">
+        <Checkpoint ReferenceId="DO328_04_01"/>
+        <Checkpoint ReferenceId="DO328_04_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_04_03">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_04_04">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_04_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_04_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_04_07">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_04_08">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+      </Page>
+      <Page SubjectTT="Engine start, right one first">
+        <Checkpoint ReferenceId="DO328_05_01">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_05_02">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_05_03"/>
+        <Checkpoint ReferenceId="DO328_05_04"/>
+        <Checkpoint ReferenceId="DO328_05_05"/>
+        <Checkpoint ReferenceId="DO328_05_06"/>
+      </Page>
+      <Page SubjectTT="After start">
+        <Checkpoint ReferenceId="DO328_06_01">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_03">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_04">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_07">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_08">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_09">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_10">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_11">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_06_12"/>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="PREFLIGHT_TAXI_OUT">
+      <Page SubjectTT="Taxi">
+        <Checkpoint ReferenceId="DO328_07_01">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_07_02">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_07_03"/>
+        <Checkpoint ReferenceId="DO328_07_04">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_07_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_07_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_07_07">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_07_08">
+          <ForceCamera name="Rear pedestal"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_07_09"/>
+      </Page>
+      <Page SubjectTT="First flight of the day">
+        <Checkpoint ReferenceId="DO328_08_01" LevelOfDetail="PRO"/>
+        <Checkpoint ReferenceId="DO328_08_02" LevelOfDetail="PRO">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_08_03" LevelOfDetail="PRO">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_08_04" LevelOfDetail="PRO">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+      </Page>
+      <Page SubjectTT="Before take-off, to the line">
+        <Checkpoint ReferenceId="DO328_09_01">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_09_02"/>
+        <Checkpoint ReferenceId="DO328_09_03">
+          <ForceCamera name="Rear pedestal"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_09_04">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_09_05"/>
+        <Checkpoint ReferenceId="DO328_09_06">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_09_07"/>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="FLIGHT_RUNWAY">
+      <Page SubjectTT="Before take-off, below the line">
+        <Checkpoint ReferenceId="DO328_10_01">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_10_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_10_03"/>
+        <Checkpoint ReferenceId="DO328_10_04">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_10_05">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_10_06">
+          <ForceCamera name="Rear pedestal"/>
+        </Checkpoint>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="FLIGHT_TAKEOFF">
+      <Page SubjectTT="After take-off">
+        <Checkpoint ReferenceId="DO328_11_01">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_11_02">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_11_03">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_11_04">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_11_05"/>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="FLIGHT_CLIMB">
+      <Page SubjectTT="Climb">
+        <Checkpoint ReferenceId="DO328_12_01">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_12_02"/>
+        <Checkpoint ReferenceId="DO328_12_03">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_12_04"/>
+        <Checkpoint ReferenceId="DO328_12_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_12_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_12_07">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="FLIGHT_CRUISE">
+      <Page SubjectTT="Cruise">
+        <Checkpoint ReferenceId="DO328_13_01"/>
+        <Checkpoint ReferenceId="DO328_13_02">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_13_03"/>
+        <Checkpoint ReferenceId="DO328_13_04"/>
+        <Checkpoint ReferenceId="DO328_13_05"/>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="FLIGHT_DESCENT">
+      <Page SubjectTT="Descent">
+        <Checkpoint ReferenceId="DO328_14_01">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_14_02"/>
+        <Checkpoint ReferenceId="DO328_14_03">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_14_04">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_14_05">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_14_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="LANDING_APPROACH">
+      <Page SubjectTT="Approach">
+        <Checkpoint ReferenceId="DO328_15_01">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_15_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_15_03">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_15_04"/>
+        <Checkpoint ReferenceId="DO328_15_05"/>
+        <Checkpoint ReferenceId="DO328_15_06"/>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="LANDING_APPROACH_VFR"/>
+    <Step ChecklistStepId="LANDING_APPROACH_IFR"/>
+    <Step ChecklistStepId="LANDING_FINAL">
+      <Page SubjectTT="Before landing">
+        <Checkpoint ReferenceId="DO328_16_01">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_16_02">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_16_03"/>
+        <Checkpoint ReferenceId="DO328_16_04">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_16_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_16_06">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_16_07">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_16_08">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="LANDING_TOUCHDOWN"/>
+    <Step ChecklistStepId="LANDING_GROUNDROLL"/>
+    <Step ChecklistStepId="LANDING_TAXI_IN">
+      <Page SubjectTT="After landing">
+        <Checkpoint ReferenceId="DO328_17_01">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_17_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_17_03">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_17_04">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_17_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_17_06"/>
+        <Checkpoint ReferenceId="DO328_17_07">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_17_08">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+      </Page>
+    </Step>
+    <Step ChecklistStepId="LANDING_GATE">
+      <Page SubjectTT="Engine shutdown, after 3 min to cool">
+        <Checkpoint ReferenceId="DO328_18_01">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_02">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_03">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_04">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_06">
+          <ForceCamera name="Levers"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_07">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_08">
+          <ForceCamera name="Guidance panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_18_09">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+      </Page>
+      <Page SubjectTT="Securing">
+        <Checkpoint ReferenceId="DO328_19_01">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_19_02">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_19_03">
+          <ForceCamera name="Centre panel"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_19_04">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_19_05">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+        <Checkpoint ReferenceId="DO328_19_06">
+          <ForceCamera name="Overhead"/>
+        </Checkpoint>
+      </Page>
+    </Step>
+  </Checklist.Checklist>
+</SimBase.Document>

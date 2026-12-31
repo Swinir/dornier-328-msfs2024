@@ -11,6 +11,81 @@ fn it_counts_its_steps() {
     assert_eq!(sim.own["DO328_SYSTEMS_STEPS"], 20.0);
 }
 
+/// A flight that goes on, for the links that come last and read the others' results.
+pub struct Scene {
+    pub sim: vars::Fake,
+    running: Option<Running>,
+}
+
+impl Scene {
+    /// High up, clean, both engines running and nothing wrong. Variables that are not here must be given before
+    /// [`Scene::start`].
+    pub fn cruise() -> Scene {
+        let mut sim = cruise();
+        for (name, value) in [
+            ("GENERAL ENG COMBUSTION", 1.0),
+            ("GENERAL ENG THROTTLE LEVER POSITION", 78.0),
+            ("TURB ENG MAX TORQUE PERCENT", 80.0),
+            ("TURB ENG CONDITION LEVER POSITION", 2.0),
+            ("BLEED AIR ENGINE", 1.0),
+            ("ENG ON FIRE", 0.0),
+        ] {
+            sim.given.extend((1..=2).map(|n| (format!("{name}:{n}"), value)));
+        }
+        sim.given.extend((1..=6).map(|n| (format!("FUELSYSTEM TANK QUANTITY:{n}"), 28.0)));
+        sim.given.extend((0..=2).map(|n| (format!("INTERACTIVE POINT OPEN:{n}"), 0.0)));
+        sim.own.insert("DO328_FUEL_XFEED".into(), 1.0);
+        sim.own.extend(["LH", "RH", "APU"].map(|side| (format!("DO328_FIRE_TEST_{side}"), 1.0)));
+        Scene { sim, running: None }.give(&[
+            ("AIRSPEED INDICATED", 210.0),
+            ("AIRSPEED MACH", 0.5),
+            ("PRESSURE ALTITUDE", 25_000.0),
+            ("AMBIENT PRESSURE", 376.0),
+            ("RADIO HEIGHT", 20_000.0),
+            ("TOTAL WEIGHT", 13_000.0),
+            ("G FORCE", 1.0),
+            ("ELEVATOR TRIM PCT EX2", 50.0),
+            ("BRAKE PARKING POSITION", 0.0),
+            ("YOKE Y POSITION", 0.0),
+            ("APU ON FIRE DETECTED", 0.0),
+            ("TRAILING EDGE FLAPS LEFT ANGLE", 0.0),
+            ("TRAILING EDGE FLAPS RIGHT ANGLE", 0.0),
+            ("GEAR HANDLE POSITION", 0.0),
+            ("GEAR CENTER POSITION", 0.0),
+            ("GEAR LEFT POSITION", 0.0),
+            ("GEAR RIGHT POSITION", 0.0),
+        ])
+    }
+
+    /// The simulator's variables.
+    pub fn give(mut self, changes: &[(&str, f64)]) -> Self {
+        self.sim.given.extend(changes.iter().map(|&(name, value)| (name.into(), value)));
+        self
+    }
+
+    /// Ours, without `DO328_`.
+    pub fn set(mut self, changes: &[(&str, f64)]) -> Self {
+        self.sim.own.extend(changes.iter().map(|&(name, value)| (format!("DO328_{name}"), value)));
+        self
+    }
+
+    /// The module begins; its first step puts the switches.
+    pub fn start(mut self) -> Self {
+        self.running = Some(Running::new(&mut self.sim));
+        self
+    }
+
+    pub fn run(mut self, seconds: f64) -> Self {
+        let running = self.running.as_mut().expect("it was started");
+        (0..(seconds * 20.0).round() as u32).for_each(|_| running.update(&mut self.sim, 0.05));
+        self
+    }
+
+    pub fn own(&self, name: &str) -> f64 {
+        self.sim.own[&format!("DO328_{name}")]
+    }
+}
+
 /// An aircraft in cruise with everything on, as the simulator shows it.
 fn cruise() -> vars::Fake {
     let mut sim = vars::Fake::default();

@@ -154,11 +154,12 @@ fn engines_that_the_simulator_sets_running_are_taken_over() {
 }
 
 #[test]
-fn an_engine_without_fuel_pressure_is_cut_and_crossfeed_would_have_kept_it() {
+fn an_engine_that_takes_more_than_it_can_suck_is_cut_and_crossfeed_would_have_kept_it() {
     let cut = |crossfeed: f64| {
         let mut sim = sim(true);
         ["CONDITION_L", "CONDITION_R"].iter().for_each(|name| own(&mut sim, name, 100.0));
         own(&mut sim, "FUEL_XFEED", crossfeed);
+        given(&mut sim, "ENG FUEL FLOW PPH:1", 500.0);
         let mut running = Running::new(&mut sim);
         run(&mut running, &mut sim, 5.0);
         assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 2.0);
@@ -167,6 +168,9 @@ fn an_engine_without_fuel_pressure_is_cut_and_crossfeed_would_have_kept_it() {
         }
         run(&mut running, &mut sim, 0.5);
         assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 2.0, "the lines hold some");
+        run(&mut running, &mut sim, 5.0);
+        assert_eq!(sim.given["TURB ENG CONDITION LEVER POSITION:1"], 2.0, "its own pump is enough for a little");
+        given(&mut sim, "ENG FUEL FLOW PPH:1", 1100.0);
         run(&mut running, &mut sim, 5.0);
         sim.given["TURB ENG CONDITION LEVER POSITION:1"]
     };

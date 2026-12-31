@@ -28,6 +28,10 @@ CREW = 85  # kg
 # As the legs of the 3D model (tools/blender/gear/sizes.py), so that its wheels stand on the ground:
 TRAVEL = {"nose": 0.72, "main": 0.81}  # ft that a leg gives under the aircraft at rest
 NOSE_DOWN = 0.062  # m that the ground under the nose wheels is nearer to the centre line than under the main ones
+# Measured on the 3D model of tools/blender/: m behind the nose and above the ground of the wing tip's underside, and
+# m above the ground of the belly between the main wheels, in the middle and this far out.
+WING_TIP = (9.36, 3.18)
+BELLY_MIDDLE, BELLY_SIDE, BELLY_SIDE_OUT = 0.345, 0.65, 1.2
 
 MODEL = ("the model's origin is taken at %d %% MAC on the fuselage centre line; the model of #6 must agree"
          % (ORIGIN * 100))
@@ -41,6 +45,7 @@ ENGINE = "propeller's plane %.2f m behind the spinner's tip, which is placed fro
 SPRING = "; legs give %(nose).2f ft (nose) and %(main).2f ft (main) at rest, from photos" % TRAVEL
 SLOPE = "aircraft at rest %.3f m nearer to the ground at the nose wheels, from photos" % NOSE_DOWN
 TANK = "fuel taken to lie at 40 % MAC, in the wing"
+SHAPE = "measured on the 3D model, whose shape is from photos"
 # The middle of each tank as a share of the half span: the tanks as wide as the FUEL page draws them (AOM volume 2, PDF
 # page 593), the outermost ending at 80 %.
 TANKS = {"inner": ("fuel.tank_inner_wing", 0.18), "outer": ("fuel.tank_outer_wing", 0.47),
@@ -169,6 +174,13 @@ VALUES = {
     "engine_x": (lambda g: g("geometry.engine_axes_distance") / 2 * M, None),
     "engine_y": (lambda g: (ground(g) + g("geometry.propeller_ground_clearance") + g("propeller.diameter") / 2) * M,
                  HEIGHT),
+    "prop_tip_y": (lambda g: (ground(g) + g("geometry.propeller_ground_clearance")) * M, HEIGHT),
+    "tip_z": (lambda g: -(nose(g) + WING_TIP[0]) * M, SHAPE),
+    "tip_x": (lambda g: g("geometry.wingspan") / 2 * M, None),
+    "tip_y": (lambda g: (ground(g) + WING_TIP[1]) * M, SHAPE),
+    "belly_middle_y": (lambda g: (ground(g) + BELLY_MIDDLE) * M, SHAPE),
+    "belly_side_x": (lambda g: BELLY_SIDE_OUT * M, SHAPE),
+    "belly_side_y": (lambda g: (ground(g) + BELLY_SIDE) * M, SHAPE),
     "tank_z": (lambda g: -mac(g, 0.40) * M, TANK),
     "lift_table": (lift_table, "most lift carries the max take-off weight at the clean stall speed; slope "
                    "is Helmbold's for the aspect ratio; 0.25 at no angle of attack and the shape past the stall "
@@ -179,7 +191,8 @@ VALUES = {
     "rated_n2": (lambda g: g("propeller.rpm_100_percent") * g("engine.gearbox_ratio"), None),
     "min_gov_rpm": (lambda g: g("propeller.np_min_governing") / 100 * g("propeller.rpm_100_percent"), None),
     "torque_table": (torque_table, None),
-    "full_fuel_flow": (lambda g: g("engine.sfc_takeoff") * g("engine.takeoff_power") / 0.45359237, "of the PW118"),
+    "full_fuel_flow": (lambda g: g("engine.sfc_takeoff") * g("engine.takeoff_power") / 0.45359237,
+                       "the data sheet's consumption is a straight line through a table for the PW119C"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),
 }
 for _name, (_key, _share) in TANKS.items():
