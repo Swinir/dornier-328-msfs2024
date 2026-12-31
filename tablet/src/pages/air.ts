@@ -1,19 +1,22 @@
 /** The air: from the engines' compressors through the packs into cockpit and cabin, and out by the outflow valves. How
  * it works is in systems/core/src/air.rs, the values come from systems/sim/src/air/results.rs. */
 import { plugs, powered } from "../kit/breakers.ts";
-import { type Contact, degrees, feet, fine, type Now, on, type Part, percent, type Reading, type Row, type Scheme,
+import { type Contact, degrees, feet, fine, hourly, type Now, on, type Part, percent, type Reading, type Row, type Scheme,
   type Wire, yes } from "../kit/scheme.ts";
 import { both, mirror, mirrored, type Side, SIDES, spanned, WORDS } from "../kit/sides.ts";
 
 /** psi in a duct that count, and kilograms a second in a pack. */
 const PUSH = 1, FLOWS = 0.005;
+/** Kilograms in a pound. */
+const KILOS = 0.45359237;
 /** A valve's variable: 0 shut, 1 open, 2 failed. */
 const FAILED = 2, is = (value: number): number => Math.round(value);
 const minute = (value: number): string => (value * 60).toFixed(1) + " kg/min";
 const button = (name: string) => (now: Now): string => on(now(name)) ? "OFF" : "In";
 
-const valve = (id: string, name: string, about: string, variable: string, rows: readonly Row[] = []): Contact =>
-  ({ id, name, about, kind: "valve", passes: now => is(now(variable)) === 1,
+const valve = (id: string, name: string, about: string, variable: string, rows: readonly Row[] = [],
+  leg = 0): Contact =>
+  ({ id, name, about, leg, kind: "valve", passes: now => is(now(variable)) === 1,
     fault: now => is(now(variable)) === FAILED,
     rows: [["Position", now => ["Shut", "Open", "Failed"][is(now(variable))] ?? "Shut"], ...rows] });
 
@@ -76,11 +79,20 @@ function room(side: Side): readonly Part[] {
 /** The controller of the cabin pressure has two feeds. */
 const controlled = powered("D5", "X6");
 const middle: readonly Part[] = [
-  { id: "apu", name: "APU", kind: "source", at: [2, 0], about: "The auxiliary power unit in the tail. On the ground it"
-    + " can give the air while the engines stand.",
-    read: (now): Reading => on(now("BLEED_APU")) ? { power: "live", values: ["Gives air"] }
-      : { power: "dead", values: ["No air"] },
-    rows: [["Its air is in the ducts", now => yes(now("BLEED_APU"))], ...plugs("Y5")] },
+  { id: "apu", name: "APU", kind: "source", at: [2, 0], about: "The auxiliary power unit in the tail: a small"
+    + " turbine that gives air and electricity while the engines stand.",
+    read: (now): Reading => {
+      const state = is(now("APU_STATE")), ready = on(now("APU_START_READY"));
+      return { power: on(now("BLEED_APU")) ? "live" : ready ? "ready" : "dead",
+        values: [percent(now("APU_SPEED")), ...state ? [degrees(now("APU_EGT"))] : []],
+        fault: on(now("APU_BURNS")) ? "Fire" : on(now("APU_MASTER_FAIL")) ? "Shut itself down" : undefined };
+    },
+    rows: [["State", now => ["Off", "Starts", "Runs", "Runs down"][is(now("APU_STATE"))] ?? "Off"],
+      ["Speed", now => percent(now("APU_SPEED"))], ["Exhaust gas", now => degrees(now("APU_EGT"))],
+      ["Burns", now => hourly(now("APU_FLOW") * KILOS)],
+      ["Fuel valve", now => ["Shut", "Open", "Failed"][is(now("APU_FUEL_SOV"))] ?? "Shut"],
+      ["Its air is in the ducts", now => yes(now("BLEED_APU"))],
+      ["Gives", now => minute(now("BLEED_APU_FLOW"))], ...plugs("Y2", "Y4")] },
   { id: "pressure", name: "Cabin pressure", kind: "bus", at: [2, 5], span: [0.57, 3.43],
     about: "The height that the air inside is like, and how much more it presses than the air outside.",
     read: (now): Reading => ({ power: now("CABIN_PSI") > 0.05 ? "live" : "ready",
@@ -116,5 +128,8 @@ export const air: Scheme = {
     { from: "pack1", to: "room0", way: [[2.72, 2], [2.72, 2.5], [1.28, 2.5], [1.28, 3]] },
     { from: "duct0", to: "duct1", way: [[0.5, 1], [3.5, 1]], contact: valve("cross", "Crossbleed valve",
       "Joins both ducts, so that one engine can feed both packs.", "BLEED_CROSS", plugs("X3", "E16")) },
-    { from: "apu", to: "duct1", way: [[2.28, 0], [2.28, 0.5], [2.72, 0.5], [2.72, 1]] }],
+    { from: "apu", to: "duct1", way: [[2.28, 0], [2.28, 0.5], [2.72, 0.5], [2.72, 1]],
+      contact: valve("apuValve", "APU bleed valve", "Lets the unit's air into the right duct with BLEED APU in and the"
+        + " unit up to speed.", "BLEED_APU_VALVE", [["Its duct", now => on(now("BLEED_APU_LEAK")) ? "Leaks" : "Tight"],
+        ...plugs("Y5", "Y6")], 1) }],
 };

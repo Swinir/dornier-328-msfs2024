@@ -8,8 +8,9 @@ import { join, resolve } from "node:path";
 import { preview } from "./preview.mjs";
 
 const SET = ["electrics_cold=cold", "electrics_batteries=batteries", "electrics_generators=generators",
-  "electrics_trouble=trouble", "electrics_ground=ground", "electrics_details=trouble:bus1",
-  "electrics_not_running=none", "electrics_standing=generators@900x1400", "details_standing=trouble:bat1@900x1400",
+  "electrics_trouble=trouble", "electrics_ground=ground", "electrics_apu=apu", "air_apu=apu:page-air",
+  "electrics_details=trouble:bus1", "electrics_not_running=none", "electrics_standing=generators@900x1400",
+  "details_standing=trouble:bat1@900x1400",
   "aircraft=generators:page-aircraft:dirt1", "ground=shut:page-ground:do-fuel", "ground_served=served:page-ground",
   "ground_taxi=taxi:page-ground", "ground_standing=served:page-ground@900x1400", ...["fuel", "hydraulics", "air", "engines"].flatMap(page =>
     [`${page}_cold=cold:page-${page}`, `${page}_cruise=cruise:page-${page}`, `${page}_trouble=${page}:page-${page}`,

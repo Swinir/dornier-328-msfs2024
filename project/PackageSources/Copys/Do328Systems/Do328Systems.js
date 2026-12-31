@@ -843,14 +843,16 @@
   // src/pages/air.ts
   var PUSH = 1;
   var FLOWS = 5e-3;
+  var KILOS = 0.45359237;
   var FAILED = 2;
   var is = (value) => Math.round(value);
   var minute = (value) => (value * 60).toFixed(1) + " kg/min";
   var button = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
-  var valve2 = (id, name, about, variable, rows = []) => ({
+  var valve2 = (id, name, about, variable, rows = [], leg = 0) => ({
     id,
     name,
     about,
+    leg,
     kind: "valve",
     passes: (now2) => is(now2(variable)) === 1,
     fault: (now2) => is(now2(variable)) === FAILED,
@@ -965,9 +967,31 @@
       name: "APU",
       kind: "source",
       at: [2, 0],
-      about: "The auxiliary power unit in the tail. On the ground it can give the air while the engines stand.",
-      read: (now2) => on(now2("BLEED_APU")) ? { power: "live", values: ["Gives air"] } : { power: "dead", values: ["No air"] },
-      rows: [["Its air is in the ducts", (now2) => yes(now2("BLEED_APU"))], ...plugs("Y5")]
+      about: "The auxiliary power unit in the tail: a small turbine that gives air and electricity while the engines stand.",
+      read: (now2) => {
+        const state = is(now2("APU_STATE")), ready = on(now2("APU_START_READY"));
+        return {
+          power: on(now2("BLEED_APU")) ? "live" : ready ? "ready" : "dead",
+          values: [percent(now2("APU_SPEED")), ...state ? [degrees(now2("APU_EGT"))] : []],
+          fault: on(now2("APU_BURNS")) ? "Fire" : on(now2("APU_MASTER_FAIL")) ? "Shut itself down" : void 0
+        };
+      },
+      rows: [
+        ["State", (now2) => {
+          var _a;
+          return (_a = ["Off", "Starts", "Runs", "Runs down"][is(now2("APU_STATE"))]) != null ? _a : "Off";
+        }],
+        ["Speed", (now2) => percent(now2("APU_SPEED"))],
+        ["Exhaust gas", (now2) => degrees(now2("APU_EGT"))],
+        ["Burns", (now2) => hourly(now2("APU_FLOW") * KILOS)],
+        ["Fuel valve", (now2) => {
+          var _a;
+          return (_a = ["Shut", "Open", "Failed"][is(now2("APU_FUEL_SOV"))]) != null ? _a : "Shut";
+        }],
+        ["Its air is in the ducts", (now2) => yes(now2("BLEED_APU"))],
+        ["Gives", (now2) => minute(now2("BLEED_APU_FLOW"))],
+        ...plugs("Y2", "Y4")
+      ]
     },
     {
       id: "pressure",
@@ -1031,11 +1055,20 @@
         "BLEED_CROSS",
         plugs("X3", "E16")
       ) },
-      { from: "apu", to: "duct1", way: [[2.28, 0], [2.28, 0.5], [2.72, 0.5], [2.72, 1]] }
+      {
+        from: "apu",
+        to: "duct1",
+        way: [[2.28, 0], [2.28, 0.5], [2.72, 0.5], [2.72, 1]],
+        contact: valve2("apuValve", "APU bleed valve", "Lets the unit's air into the right duct with BLEED APU in and the unit up to speed.", "BLEED_APU_VALVE", [
+          ["Its duct", (now2) => on(now2("BLEED_APU_LEAK")) ? "Leaks" : "Tight"],
+          ...plugs("Y5", "Y6")
+        ], 1)
+      }
     ]
   };
 
   // src/pages/electrics/direct.ts
+  var ACROSS = [[-0.43, 0.37], [0.43, 1.29], [1.35, 1.97], [2.03, 2.65], [2.71, 3.57], [3.63, 4.43]];
   var flow = (one) => amps(Math.abs(one)) + (one > 0.5 ? " out" : one < -0.5 ? " in" : "");
   var short = (one) => one < -0.5 ? flow(one) : amps(one);
   function generator(side) {
@@ -1045,6 +1078,7 @@
       name: "GEN " + name,
       kind: "source",
       at: [side * 4, 0],
+      span: ACROSS[side * 5],
       about: `Turns the ${side ? "right" : "left"} engine for its start, then feeds main bus ${main2}. It joins the bus by itself once the engine is fast enough.`,
       read: (now2) => on(now2(`GEN_${name}_STARTING`)) ? { power: "live", values: ["Start", amps(Math.abs(now2(`GEN_${name}_AMPS`)))] } : on(now2(`GEN_${name}_ONLINE`)) ? { power: "live", values: [volts(now2(`DC_MAIN_${main2}_VOLTS`)), amps(now2(`GEN_${name}_AMPS`))] } : { power: "dead", values: ["Off"], fault: on(now2(`GEN_${name}_TRIPPED`)) ? "Tripped" : on(now2(`ELEC_GEN_${name}_FAIL`)) ? "Failed" : void 0 },
       rows: [
@@ -1062,6 +1096,7 @@
       name: "BAT " + number,
       kind: "source",
       at: [number * 2 - 1, 0],
+      span: ACROSS[number === 1 ? 1 : 4],
       about: `Feeds main bus ${number} while no generator does, and is charged by it afterwards.`,
       read: (now2) => ({
         power: on(now2(bat + "_CLOSED")) ? "live" : on(now2(`DC_HOT_${number}_LIVE`)) ? "ready" : "dead",
@@ -1080,12 +1115,41 @@
     id: "extDc",
     name: "EXT DC",
     kind: "source",
-    at: [2, 0],
+    at: [1.66, 0],
+    span: ACROSS[2],
     about: "The ground unit. While it feeds the aircraft, it joins both main buses and takes the batteries off.",
-    read: (now2) => on(now2("ELEC_EXT_DC_ON")) ? { power: "live", values: [volts(now2("DC_MAIN_1_VOLTS")), amps(now2("EXT_DC_AMPS"))] } : on(now2("ELEC_EXT_DC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["Unplugged"] },
+    read: (now2) => on(now2("ELEC_EXT_DC_ON")) ? { power: "live", values: [amps(now2("EXT_DC_AMPS"))] } : on(now2("ELEC_EXT_DC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["No plug"] },
     rows: [
       ["Plugged in", (now2) => yes(now2("ELEC_EXT_DC_ON") + now2("ELEC_EXT_DC_AVAIL"))],
       ["Current", (now2) => amps(now2("EXT_DC_AMPS"))]
+    ]
+  };
+  var STATES = ["Off", "Starts", "Runs", "Runs down"];
+  var auxiliary = {
+    id: "apu",
+    name: "APU",
+    kind: "source",
+    at: [2.34, 0],
+    span: ACROSS[3],
+    about: "The generator of the auxiliary power unit in the tail. It turns the unit for its start. Then, with GEN APU in, it feeds the main bus whose engine generator is missing.",
+    read: (now2) => on(now2("GEN_APU_STARTING")) || on(now2("GEN_APU_ONLINE")) ? { power: "live", values: [on(now2("GEN_APU_STARTING")) ? "Start" : amps(now2("GEN_APU_AMPS"))] } : {
+      power: on(now2("APU_START_READY")) ? "ready" : "dead",
+      values: [on(now2("APU_START_READY")) ? "Ready" : "Off"],
+      fault: on(now2("GEN_APU_OVHT")) ? "Too hot" : on(now2("GEN_APU_TRIPPED")) ? "Tripped" : void 0
+    },
+    rows: [
+      ["The unit", (now2) => {
+        var _a;
+        return (_a = STATES[now2("APU_STATE")]) != null ? _a : STATES[0];
+      }],
+      ["Its speed", (now2) => percent(now2("APU_SPEED"))],
+      ["Current", (now2) => amps(now2("GEN_APU_AMPS"))],
+      ["Feeds", (now2) => {
+        var _a;
+        return (_a = FEEDS[now2("GEN_APU_BUS")]) != null ? _a : FEEDS[0];
+      }],
+      ["Tripped", (now2) => on(now2("GEN_APU_TRIPPED")) ? "Yes, push its button out and in" : "No"],
+      ...plugs("Y1", "Y2", "Y3")
     ]
   };
   function bus({ id, key, name, at, about, span, fault, more = [] }) {
@@ -1131,6 +1195,7 @@
     generator(0),
     battery(1),
     ground2,
+    auxiliary,
     battery(2),
     generator(1),
     main(1),
@@ -1248,6 +1313,7 @@
     rows: [["Position", (now2) => Math.round(now2(variable)) === way2 ? "Closed" : "Open"]]
   });
   var LINE = "Joins the generator to its bus once it gives the right voltage.";
+  var AUXILIARY = "Closes with GEN APU in and the unit up to speed, on a main bus that no engine generator feeds.";
   var BETTER = "The control unit hangs the essential bus on the better main bus.";
   var wires2 = [
     {
@@ -1265,8 +1331,20 @@
     {
       from: "extDc",
       to: "main1",
-      way: [[1.72, 0], [1.72, 1]],
+      way: [[1.45, 0], [1.45, 1]],
       contact: relay("extRelay", "Ground power relay", "Closes with the EXT DC button in.", "ELEC_EXT_DC_ON")
+    },
+    {
+      from: "apu",
+      to: "main1",
+      way: [[2.15, 0], [2.15, 0.5], [1.75, 0.5], [1.75, 1]],
+      contact: choice("apuRelay1", "APU generator to main bus 1", AUXILIARY, "GEN_APU_BUS", 1, 1)
+    },
+    {
+      from: "apu",
+      to: "main2",
+      way: [[2.5, 0], [2.5, 1]],
+      contact: choice("apuRelay2", "APU generator to main bus 2", AUXILIARY, "GEN_APU_BUS", 2)
     },
     {
       from: "bat2",
@@ -1435,7 +1513,7 @@
       kind: "source",
       at: [1, 4],
       about: "The ground unit for alternating current. It feeds both buses, and only while the other ground unit is on.",
-      read: (now2) => on(now2("ELEC_EXT_AC_ON")) ? { power: "live", values: ["On"] } : on(now2("ELEC_EXT_AC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["Unplugged"] },
+      read: (now2) => on(now2("ELEC_EXT_AC_ON")) ? { power: "live", values: ["On"] } : on(now2("ELEC_EXT_AC_AVAIL")) ? { power: "ready", values: ["Ready"] } : { power: "dead", values: ["No plug"] },
       rows: [["Feeds the buses", (now2) => on(now2("ELEC_EXT_AC_ON")) ? "Yes" : "No"], ...plugs("Z1")]
     },
     alternator(1),
@@ -1528,10 +1606,12 @@
 
   // src/pages/engines.ts
   var TURNS = 1;
+  var AWAKE = 25;
   var SELECTOR = [["START", "OFF", "VENT"], ["VENT", "OFF", "START"]];
   var button2 = (name, pushed, out) => (now2) => on(now2(name)) ? pushed : out;
   function engine(side) {
     const name = SIDES[side], at = mirror(side), of = (key) => (now2) => now2(`ENG_${key}_${name}`);
+    const feeds = side ? ["R4", "D21"] : ["I1", "D15"];
     const [nh, np, torque, itt, blade] = [of("NH"), of("NP"), of("TORQUE"), of("ITT"), of("BLADE")];
     const [oil, heat, level, governor] = [of("OIL_PRESS"), of("OIL_HEAT"), of("OIL_LEVEL"), of("PROP_PRESS")];
     const burns = (now2) => on(of("BURNS")(now2)), ecu = `ENG_ECU_${name}_WORKS`;
@@ -1583,9 +1663,9 @@
         read: (now2) => ({
           power: on(now2(ecu)) ? "live" : "dead",
           values: [on(now2(ecu)) ? "Works" : on(now2("ECU_" + name)) ? "MAN" : "Off"],
-          fault: on(now2(`ECU_${name}_FAIL`)) && !on(now2("ECU_" + name)) ? "Failed" : void 0
+          fault: on(now2(`ECU_${name}_FAIL`)) && !on(now2("ECU_" + name)) && powered(...feeds)(now2) && nh(now2) > AWAKE ? "Failed" : void 0
         }),
-        rows: [["Its button", button2("ECU_" + name, "MAN", "AUTO")], ...plugs(...side ? ["R4", "D21"] : ["I1", "D15"])]
+        rows: [["Its button", button2("ECU_" + name, "MAN", "AUTO")], ...plugs(...feeds)]
       },
       {
         id: "flow" + side,

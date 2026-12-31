@@ -1,17 +1,20 @@
 /** The engines, each with its start, its control, its propeller and its oil. The simulator turns them; our systems
  * control them (systems/core/src/engines.rs), and the values come from systems/sim/src/engines/results.rs. */
-import { plugs } from "../kit/breakers.ts";
+import { plugs, powered } from "../kit/breakers.ts";
 import { angle, degrees, hourly, type Now, on, type Part, percent, psi, type Reading, type Scheme, type Wire, yes }
   from "../kit/scheme.ts";
 import { both, mirror, mirrored, type Side, SIDES, spanned, WORDS } from "../kit/sides.ts";
 
 /** Percent of speed under which a shaft counts as standing, and of torque that counts. */
 const TURNS = 1;
+/** Percent NH under which the electronic control sleeps and its button says FAIL: control.rs. */
+const AWAKE = 25;
 const SELECTOR = [["START", "OFF", "VENT"], ["VENT", "OFF", "START"]] as const;
 const button = (name: string, pushed: string, out: string) => (now: Now): string => on(now(name)) ? pushed : out;
 
 function engine(side: Side): readonly Part[] {
   const name = SIDES[side], at = mirror(side), of = (key: string) => (now: Now): number => now(`ENG_${key}_${name}`);
+  const feeds = side ? ["R4", "D21"] : ["I1", "D15"];
   const [nh, np, torque, itt, blade] = [of("NH"), of("NP"), of("TORQUE"), of("ITT"), of("BLADE")];
   const [oil, heat, level, governor] = [of("OIL_PRESS"), of("OIL_HEAT"), of("OIL_LEVEL"), of("PROP_PRESS")];
   const burns = (now: Now): boolean => on(of("BURNS")(now)), ecu = `ENG_ECU_${name}_WORKS`;
@@ -40,8 +43,9 @@ function engine(side: Side): readonly Part[] {
         + " the limits.",
       read: (now): Reading => ({ power: on(now(ecu)) ? "live" : "dead",
         values: [on(now(ecu)) ? "Works" : on(now("ECU_" + name)) ? "MAN" : "Off"],
-        fault: on(now(`ECU_${name}_FAIL`)) && !on(now("ECU_" + name)) ? "Failed" : undefined }),
-      rows: [["Its button", button("ECU_" + name, "MAN", "AUTO")], ...plugs(...side ? ["R4", "D21"] : ["I1", "D15"])] },
+        fault: on(now(`ECU_${name}_FAIL`)) && !on(now("ECU_" + name)) && powered(...feeds)(now)
+          && nh(now) > AWAKE ? "Failed" : undefined }),
+      rows: [["Its button", button("ECU_" + name, "MAN", "AUTO")], ...plugs(...feeds)] },
     { id: "flow" + side, name: "Fuel " + name, kind: "unit", at: [at(1), 2], about: "What the engine burns.",
       read: (now): Reading => burn(now) > TURNS ? { power: "live", values: [hourly(burn(now))] }
         : { power: "dead", values: ["None"] },
