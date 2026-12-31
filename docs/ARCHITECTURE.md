@@ -106,8 +106,14 @@ like. The clicks are CC0 recordings, with their source in `LICENSE.txt` beside t
 sound's place (then take it out of the tool).
 
 **Engines, gear, flaps and wheels are the King Air 350i's,** the simulator's own twin turboprop: `sound` in
-`common/config/aircraft.cfg` names that aircraft's folder, and nothing of it is copied. If the folder is not where the
-line says, those are silent.
+`common/config/aircraft.cfg` names that aircraft's folder, and nothing of it is copied. The path starts at the preset's
+own `sound/` folder: put a preset at another depth and the engines are silent. Its engines were heard in the sim on
+2026-12-31, by the level that Windows shows for the program.
+
+**The alarms and clicks are not heard yet.** With the borrowed folder the sim reads that aircraft's `sound.xml`, not
+ours. With our own folder it read ours, but played none of the WAV files, whatever the slot, the kind of variable or the
+place (preset, `common/`, an attachment). The SDK calls that way legacy; its own way is a Wwise sound bank, which has to
+be made on Windows with a free licence.
 
 ### Where the numbers come from
 
@@ -165,7 +171,7 @@ Nothing of this has been seen in the sim.
 `common/config/flight_performance.cfg` is what the EFB and the sim's flight planner work out time and fuel from; it
 does not change how the aircraft flies. `tools/package_performance.py` writes it: climb, two cruise profiles and a
 descent from the `planner.*`, `performance.*` and `operations.*` rows of the data sheet, landing distances with flaps
-32, and the lift and drag that `flight_model.cfg` gives. `tests/flight_performance_test.py` plans the operating
+32, the one take-off distance that is known, and the lift and drag that `flight_model.cfg` gives. `tests/flight_performance_test.py` plans the operating
 manual's four trips from the file and holds fuel and time to 5 %.
 
 The climb tables are estimates from the model of `tools/performance/`: make them anew when the flight model is

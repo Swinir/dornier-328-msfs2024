@@ -7,8 +7,8 @@ the last. Every figure comes from the data sheet, mostly its planner.* rows; lif
 flight_model.cfg gives, by tools/performance/.
 
 https://docs.flightsimulator.com/msfs2024/retail/content-configuration/cfg-files/flight_performance.cfg/
-tests/flight_performance_test.py holds the file to the manual's trips. Whether the sim's planner agrees only the
-sim can show.
+tests/flight_performance_test.py holds the file to the manual's trips. The sim's console names what it misses when it
+loads the package. It also asks for engine tables that its tool only makes for jets; its own turboprops lack them too.
 """
 import math
 
@@ -49,7 +49,7 @@ def wing(flight_model, engines, get):
     plane = flying.Aircraft(cfg.parse(flight_model, "flight_model.cfg"), cfg.parse(engines, "engines.cfg"), {})
     machs = (0, get("limits.mmo"), 0.7)     # the points of the file's own drag table
     lifts = [plane.lift_at(math.radians(angle)) for angle in ANGLES]
-    return section("AIRCRAFT_CONFIGURATION.0",
+    return section("AIRCRAFT_CONFIGURATION.0", ("configuration_name", '"Clean"'),
                    ("landing_gear_state", 0), ("wing_configuration_ID", 0),
                    ("CL_table_by_Mach_and_AoA", table(machs, ANGLES, rows=[lifts] * len(machs), decimals=4)),
                    ("CD_table_by_Mach_and_AoA", table(machs, ANGLES, decimals=4, rows=[
@@ -81,6 +81,13 @@ def cruise(number, title, heights, speeds, burns, at, growth, density):
             rows=[[burn(pounds, *pair) for pair in zip(heights, burns)] for pounds in CRUISE_WEIGHTS])))
 
 
+def takeoff(pounds, metres):
+    """The one take-off distance that is known: at the maximum weight, in standard air at sea level."""
+    return section("TAKEOFF_PERFORMANCE", (
+        "takeoff_total_distance_table_by_weight_and_OAT_and_altitude",
+        table([pounds], [AIR_TEMPERATURE], [0], rows=[[metres / 0.3048]], decimals=0)))
+
+
 def landing(figures):
     pounds = [kg / 0.45359237 for kg in figures["kg"]]
     rows = [[figures[place][at] / 0.3048 for place in ("sea level", "4000 ft")] for at in range(len(pounds))]
@@ -106,6 +113,7 @@ def text(flight_model, engines, sheet=None):
                 ("fuel_density_table", plain(density, 3))),
         section("AIRCRAFT_LIMITS", ("cruise_max_altitude_table_by_weight_and_ISA_dev",
                                     "0 : 0 :: %s" % plain(get("performance.service_ceiling", "ft"), 0))),
+        takeoff(round(get("weights.max_takeoff", "lb")), get("performance.takeoff_distance_mtow", "m")),
         climb(get("planner.climb"), density).replace("{speed}", plain(get("operations.climb_speed"))).replace(
             "{mach}", plain(get("operations.climb_mach"), 2)),
         cruise(0, "Normal cruise", normal["ft"], [get("performance.typical_cruise_speed")] * len(normal["ft"]),
@@ -117,7 +125,7 @@ def text(flight_model, engines, sheet=None):
                 ("IAS_below_transition", plain(get("operations.descent_speed_below_fl100"))),
                 ("IAS_above_transition", plain(get("planner.descent_speed_above_fl100"))),
                 ("Mach", plain(get("planner.descent_mach"), 2)),
-                ("average_descent_rate", plain(get("planner.descent_rate"))),
+                ("average_descent_rate", plain(-get("planner.descent_rate"))),
                 ("fuel_to_descent_table_by_cruise_altitude", table(
                     [0] + descent["ft"], rows=[[0] + [one / density for one in descent["lb"]]]))),
         landing(get("planner.landing_distance_flaps_32")),

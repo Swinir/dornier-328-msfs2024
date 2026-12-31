@@ -60,7 +60,7 @@ def trip(miles, feet, pounds):
     climb, cruise, descent = "CLIMB_PERFORMANCE.0", "CRUISE_PERFORMANCE.0", "DESCENT_PERFORMANCE.0"
     up = read(climb, "time_to_climb_table_by_initial_weight_and_altitude", pounds, feet) / 3600
     up_fuel = read(climb, "fuel_to_climb_table_by_initial_weight_and_altitude", pounds, feet)
-    down = feet / float(value(descent, "average_descent_rate")) / 60
+    down = feet / -float(value(descent, "average_descent_rate")) / 60
     down_fuel = read(descent, "fuel_to_descent_table_by_cruise_altitude", feet)
     # the ground covered: at the speed half-way up and half-way down
     far = up * knots(float(value(climb, "IAS_above_transition")), float(value(climb, "Mach")), feet / 2)
@@ -111,6 +111,12 @@ class Planner(unittest.TestCase):
         drag = table("AIRCRAFT_CONFIGURATION.0", "CD_table_by_Mach_and_AoA")
         self.assertEqual(drag[0], heads)
         self.assertGreater(min(min(row) for row in drag[1]), 0)
+
+    def test_what_the_sims_console_asked_for(self):
+        self.assertEqual(value("AIRCRAFT_CONFIGURATION.0", "configuration_name"), "Clean")
+        self.assertLess(float(value("DESCENT_PERFORMANCE.0", "average_descent_rate")), 0)
+        heads, rows = table("TAKEOFF_PERFORMANCE", "takeoff_total_distance_table_by_weight_and_OAT_and_altitude")
+        self.assertEqual((heads, rows), ([[30843], [15], [0]], [[3576]]))
 
     def test_the_landing_distance_of_the_manual_in_feet(self):
         heads, rows = table("LANDING_PERFORMANCE", "landing_total_distance_table_by_weight_and_OAT_and_altitude")
