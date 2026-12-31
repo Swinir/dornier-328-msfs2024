@@ -293,20 +293,25 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | tyre speed max | 165 kt | type certificate | `easa-tcds` | Ground speed; 190 mph. |
 | wiper speed max | 166 kt | type certificate | `faa-tcds` |  |
 | max operating altitude | 9448.8 m (31000 ft) | type certificate | `easa-tcds` | 31,000 ft. The flight test calls it an optional ceiling on the -110; older summaries give 25,000 ft as standard. |
+| max operating altitude long flight | 8229.6 m (27000 ft) | manufacturer | `aom-1` | FL270, for flights of 3 hours or more. PDF page 68. |
 | all weather | Approaches down to Category II. | type certificate | `easa-tcds` |  |
 | steep approach | Certified for steep approaches. | type certificate | `easa-tcds` | Shown on a 6 deg approach in the flight test. |
 | runway surface | The manufacturer advertises operation from grass and gravel; no certified limit was found. | manufacturer | `deutsche-aircraft` |  |
 | touchdown pitch max | 8 deg | manufacturer | `aom-1` | The most that the crew may use, or the tail may touch. PDF page 175. |
 | tail strike pitch | 9 deg | secondary | `flight-1995` | The tail strikes at this attitude. |
 | takeoff landing altitude max | 3657.6 m (12000 ft) | manufacturer | `aom-1` | 12,000 ft pressure altitude; the lowest is -1,000 ft. The page says it of the take-off. PDF page 68. |
+| takeoff temperature min | -40 degC | manufacturer | `aom-1` | For take-off. PDF page 68. |
+| takeoff temperature max above isa | 35 degC | manufacturer | `aom-1` | For take-off: this far above the standard atmosphere. PDF page 68. |
 | gear flap altitude max | 5486.4 m (18000 ft) | manufacturer | `aom-1` | 18,000 ft, for gear operation and flaps extended. PDF pages 67 and 82. |
 | tailwind max | 10 kt | manufacturer | `aom-1` | Take-off and landing. PDF page 66. |
 | crosswind demonstrated | 21 kt | manufacturer | `aom-1` | Dry and wet runway. PDF page 66. |
+| taxi wind demonstrated | 40 kt | manufacturer | `aom-1` | The most wind shown in taxiing. PDF page 67. |
+| taxi gust max without gust lock | 52 kt | manufacturer | `aom-1` | Above gusts of this, taxi only with the gust lock. PDF page 67. |
 | runway slope max | 2 percent | manufacturer | `aom-1` | Up or down. PDF page 66. |
-| load factor max flaps up | 2.7 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| load factor min flaps up | -1 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| load factor max flaps extended | 2 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| load factor min flaps extended | 0 g | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
+| load factor max flaps up | 2.7 g | manufacturer | `aom-1` | PDF page 67. |
+| load factor min flaps up | -1 g | manufacturer | `aom-1` | PDF page 67. |
+| load factor max flaps extended | 2 g | manufacturer | `aom-1` | PDF page 67. |
+| load factor min flaps extended | 0 g | manufacturer | `aom-1` | PDF page 67. |
 
 ## Performance
 
@@ -371,23 +376,26 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | wheels per leg | 2 count | type certificate | `easa-tcds` |  |
 | main tyre diameter | 0.61 m (2 ft) | type certificate | `easa-tcds` | Nominal: tyre 24 x 7.7, 14 ply rating, 10 in rim, tubeless. |
 | main tyre width | 0.196 m (0.6 ft) | type certificate | `easa-tcds` | Nominal: 7.7 in. |
+| main tyre pressure | 122 psi | manufacturer | `aom-1` | Loaded. PDF page 82. |
 | nose tyre diameter | 0.495 m (1.6 ft) | type certificate | `easa-tcds` | Nominal: tyre 19.5 x 6.75-8, 10 ply rating, 8 in rim, tubeless. |
 | nose tyre width | 0.171 m (0.6 ft) | type certificate | `easa-tcds` | Nominal: 6.75 in. |
+| nose tyre pressure | 65 psi | manufacturer | `aom-1` | Loaded. PDF page 82. |
 | wheelbase | 7.413 m (24.3 ft) | manufacturer | `aom-2` | The FAA database's figure is rounded. 7.62 m according to `faa-acdb`. |
 | main gear width outer | 4.54 m (14.9 ft) | secondary | `faa-acdb` | 14.9 ft, between the outer edges of the main tyres. One source only. |
 | track | 3.22 m (10.6 ft) | manufacturer | `aom-2` | Between the middles of the two main legs' wheel pairs. The flight test's is an about. 4 m according to `flight-1995`. |
 | main wheels behind nose | 9.275 m (30.4 ft) | estimate | estimate: solved from side views of parked aircraft; the nose wheels, measured by themselves, agree to 0.03 m |  |
 | cockpit to main gear | 7.62 m (25 ft) | secondary | `faa-acdb` | 25 ft. One source only. |
-| wingtip turning radius | 15 m (49.2 ft) | secondary | `flight-1995` | 14.78 m according to `airport-technology`. |
-| min pavement width 180 turn | 14.5 m (47.6 ft) | secondary | `flight-1995` |  |
-| nose steering pedals | 10 deg | secondary | `aaib-gbwir` | Each way, through the rudder pedals. |
-| nose steering tiller | 60 deg | secondary | `aaib-gbwir` | Each way, through the tiller. |
-| nose steering towing | 100 deg | secondary | `aaib-gbwir` | Each way, when towed with the steering arm connected. |
+| wingtip turning radius | 14.78 m (48.5 ft) | manufacturer | `aom-1` | A circle of 97 ft across. PDF page 49. 15 m according to `flight-1995`. 14.78 m according to `airport-technology`. |
+| min pavement width 180 turn | 14.48 m (47.5 ft) | manufacturer | `aom-1` | 47.5 ft. PDF page 49. 14.5 m according to `flight-1995`. |
+| nose wheel turning radius | 8.53 m (28 ft) | manufacturer | `aom-1` | 28 ft. PDF page 49. |
+| nose steering pedals | 10 deg | manufacturer | `aom-2` | Each way, through the rudder pedals. PDF page 727. |
+| nose steering tiller | 60 deg | manufacturer | `aom-2` | Each way, through the tiller. PDF page 727. |
+| nose steering towing | 100 deg | manufacturer | `aom-2` | Each way, when towed with the steering arm connected. PDF page 727. |
 | nose steering enable delay | 0.5 s | secondary | `aaib-gbwir` | After the nose leg takes weight. |
 | nose steering | Hydraulic. The tiller, on the left side console, is pushed forward and down to engage. It works only with the condition levers at HIGH TAXI or further back and is cut off with them at MAX. Steering is off with the gear up or after a fault, which the EICAS reports. | secondary | `aaib-gbwir` |  |
 | standby extension | Free fall, released with a telescopic lever under a cover at the rear of the centre pedestal. | secondary | `flight-1995` |  |
 | antiskid min speed | 30 kt | secondary | `flight-1995` | Anti-skid works above this. |
-| brake overheat warning | 135 degC | secondary | `flight-1995` | The EICAS warns above this. The source says 135 deg without the scale; Celsius is assumed. |
+| brake overheat warning | 135 degC | manufacturer | `aom-2` | The EICAS warns above this. PDF pages 713 and 714. |
 | parking brake | The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled. | secondary | `bfu-dctob` |  |
 
 ## Autopilot
@@ -459,9 +467,10 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | flaps | Hydraulic trailing-edge flaps. The aircraft balloons as they go to 12 deg; the nose drops about 3 deg at 20 deg and 3 deg more at 32 deg. | secondary | `flight-1995` |  |
 | pitch and yaw | Direct mechanical linkages without power, from the columns to the elevators and from the pedals to the rudder; a spring tab helps the rudder at low speed. | secondary | `aaib-gbwir` |  |
 | roll | The columns move the ailerons directly; hydraulic roll spoilers, outboard on the wing, help once an aileron is far enough up. | secondary | `aaib-gbwir` |  |
-| roll spoiler aileron threshold | 4 deg | secondary | `flight-1995` | A roll spoiler opens once its aileron is more than this up. |
+| roll spoiler aileron threshold | 4 deg | manufacturer | `aom-2` | A roll spoiler opens once its aileron is more than this up. PDF page 353. |
+| roll spoiler max | 68 deg | manufacturer | `aom-2` | Reached at full aileron, with hydraulic power. Only one side works at a time. PDF page 353. |
 | tabs | Ailerons and rudder have servo tabs. | secondary | `jetav` | Described for the 328-120. |
-| rudder limiter speed | 160 kt | secondary | `flight-1995` | Above this a limiter cuts the largest rudder deflection. |
+| rudder limiter speed | 160 kt | manufacturer | `aom-2` | Above this the rudder's spring tab is locked: the pilot moves the rudder without help and gets less of it. No stop comes in. Below 155 kt the tab helps. PDF page 355. |
 | trim | Pitch trim with a double rocker switch on the control wheel; electric rudder trim with two coaxial knobs on the centre console. | secondary | `flight-1995` |  |
 | stall protection | A stick shaker with a bell-like sound, then a stick pusher. The autopilot disconnects at the shaker. | secondary | `flight-1995` |  |
 | ground spoilers | An option on the -110: the inboard pairs of spoilers on each wing open fully when the power levers pass ground idle towards reverse. | secondary | `bfu-dctob` |  |

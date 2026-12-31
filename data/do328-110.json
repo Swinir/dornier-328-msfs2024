@@ -1015,6 +1015,10 @@
       "value": 9448.8, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "31,000 ft. The flight test calls it an optional ceiling on the -110; older summaries give 25,000 ft as standard."
     },
+    "limits.max_operating_altitude_long_flight": {
+      "value": 8229.6, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "FL270, for flights of 3 hours or more. PDF page 68."
+    },
     "limits.all_weather": {
       "value": "Approaches down to Category II.",
       "unit": "text", "source": "easa-tcds", "confidence": "type certificate"
@@ -1040,6 +1044,14 @@
       "value": 3657.6, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
       "note": "12,000 ft pressure altitude; the lowest is -1,000 ft. The page says it of the take-off. PDF page 68."
     },
+    "limits.takeoff_temperature_min": {
+      "value": -40, "unit": "degC", "source": "aom-1", "confidence": "manufacturer",
+      "note": "For take-off. PDF page 68."
+    },
+    "limits.takeoff_temperature_max_above_isa": {
+      "value": 35, "unit": "degC", "source": "aom-1", "confidence": "manufacturer",
+      "note": "For take-off: this far above the standard atmosphere. PDF page 68."
+    },
     "limits.gear_flap_altitude_max": {
       "value": 5486.4, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
       "note": "18,000 ft, for gear operation and flaps extended. PDF pages 67 and 82."
@@ -1052,25 +1064,33 @@
       "value": 21, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
       "note": "Dry and wet runway. PDF page 66."
     },
+    "limits.taxi_wind_demonstrated": {
+      "value": 40, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "The most wind shown in taxiing. PDF page 67."
+    },
+    "limits.taxi_gust_max_without_gust_lock": {
+      "value": 52, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Above gusts of this, taxi only with the gust lock. PDF page 67."
+    },
     "limits.runway_slope_max": {
       "value": 2, "unit": "percent", "source": "aom-1", "confidence": "manufacturer",
       "note": "Up or down. PDF page 66."
     },
     "limits.load_factor_max_flaps_up": {
-      "value": 2.7, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 2.7, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "limits.load_factor_min_flaps_up": {
-      "value": -1.0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": -1.0, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "limits.load_factor_max_flaps_extended": {
-      "value": 2.0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 2.0, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "limits.load_factor_min_flaps_extended": {
-      "value": 0, "unit": "g", "source": "jet-cards", "confidence": "secondary",
-      "note": "From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop."
+      "value": 0, "unit": "g", "source": "aom-1", "confidence": "manufacturer",
+      "note": "PDF page 67."
     },
     "performance.max_cruise_speed": {
       "value": 335, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
@@ -1278,6 +1298,10 @@
       "value": 0.196, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "Nominal: 7.7 in."
     },
+    "gear.main_tyre_pressure": {
+      "value": 122, "unit": "psi", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Loaded. PDF page 82."
+    },
     "gear.nose_tyre_diameter": {
       "value": 0.495, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "Nominal: tyre 19.5 x 6.75-8, 10 ply rating, 8 in rim, tubeless."
@@ -1285,6 +1309,10 @@
     "gear.nose_tyre_width": {
       "value": 0.171, "unit": "m", "source": "easa-tcds", "confidence": "type certificate",
       "note": "Nominal: 6.75 in."
+    },
+    "gear.nose_tyre_pressure": {
+      "value": 65, "unit": "psi", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Loaded. PDF page 82."
     },
     "gear.wheelbase": {
       "value": 7.413, "unit": "m", "source": "aom-2", "confidence": "manufacturer",
@@ -1309,23 +1337,30 @@
       "note": "25 ft. One source only."
     },
     "gear.wingtip_turning_radius": {
-      "value": 15, "unit": "m", "source": "flight-1995", "confidence": "secondary",
-      "also": [{"value": 14.78, "source": "airport-technology"}]
+      "value": 14.78, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "also": [{"value": 15, "source": "flight-1995"}, {"value": 14.78, "source": "airport-technology"}],
+      "note": "A circle of 97 ft across. PDF page 49."
     },
     "gear.min_pavement_width_180_turn": {
-      "value": 14.5, "unit": "m", "source": "flight-1995", "confidence": "secondary"
+      "value": 14.48, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "also": [{"value": 14.5, "source": "flight-1995"}],
+      "note": "47.5 ft. PDF page 49."
+    },
+    "gear.nose_wheel_turning_radius": {
+      "value": 8.53, "unit": "m", "source": "aom-1", "confidence": "manufacturer",
+      "note": "28 ft. PDF page 49."
     },
     "gear.nose_steering_pedals": {
-      "value": 10, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
-      "note": "Each way, through the rudder pedals."
+      "value": 10, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Each way, through the rudder pedals. PDF page 727."
     },
     "gear.nose_steering_tiller": {
-      "value": 60, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
-      "note": "Each way, through the tiller."
+      "value": 60, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Each way, through the tiller. PDF page 727."
     },
     "gear.nose_steering_towing": {
-      "value": 100, "unit": "deg", "source": "aaib-gbwir", "confidence": "secondary",
-      "note": "Each way, when towed with the steering arm connected."
+      "value": 100, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Each way, when towed with the steering arm connected. PDF page 727."
     },
     "gear.nose_steering_enable_delay": {
       "value": 0.5, "unit": "s", "source": "aaib-gbwir", "confidence": "secondary",
@@ -1344,8 +1379,8 @@
       "note": "Anti-skid works above this."
     },
     "gear.brake_overheat_warning": {
-      "value": 135, "unit": "degC", "source": "flight-1995", "confidence": "secondary",
-      "note": "The EICAS warns above this. The source says 135 deg without the scale; Celsius is assumed."
+      "value": 135, "unit": "degC", "source": "aom-2", "confidence": "manufacturer",
+      "note": "The EICAS warns above this. PDF pages 713 and 714."
     },
     "gear.parking_brake": {
       "value": "The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled.",
@@ -1580,16 +1615,20 @@
       "unit": "text", "source": "aaib-gbwir", "confidence": "secondary"
     },
     "controls.roll_spoiler_aileron_threshold": {
-      "value": 4, "unit": "deg", "source": "flight-1995", "confidence": "secondary",
-      "note": "A roll spoiler opens once its aileron is more than this up."
+      "value": 4, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "A roll spoiler opens once its aileron is more than this up. PDF page 353."
+    },
+    "controls.roll_spoiler_max": {
+      "value": 68, "unit": "deg", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Reached at full aileron, with hydraulic power. Only one side works at a time. PDF page 353."
     },
     "controls.tabs": {
       "value": "Ailerons and rudder have servo tabs.", "unit": "text", "source": "jetav", "confidence": "secondary",
       "note": "Described for the 328-120."
     },
     "controls.rudder_limiter_speed": {
-      "value": 160, "unit": "kt", "source": "flight-1995", "confidence": "secondary",
-      "note": "Above this a limiter cuts the largest rudder deflection."
+      "value": 160, "unit": "kt", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Above this the rudder's spring tab is locked: the pilot moves the rudder without help and gets less of it. No stop comes in. Below 155 kt the tab helps. PDF page 355."
     },
     "controls.trim": {
       "value": "Pitch trim with a double rocker switch on the control wheel; electric rudder trim with two coaxial knobs on the centre console.",
