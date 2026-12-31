@@ -5,6 +5,7 @@ import { choices } from "../src/mfd/choices.ts";
 import { beyond, course, project } from "../src/kit/geo.ts";
 import { ARC, PLAN, ROSE } from "../src/mfd/layout.ts";
 import { ahead, levelOff, map, profile } from "../src/mfd/map.ts";
+import { MENUS } from "../src/mfd/menu.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { lasting } from "../src/mfd/nav.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
@@ -75,9 +76,26 @@ test("the level off arc needs a climb towards the chosen altitude", () => {
 });
 
 test("the height profile leaves out what is too far", () => {
-  assert.equal(profile(SAMPLES.map, choices()).point?.feet, "21000");
-  assert.equal(profile(SAMPLES.map, { ...choices(), range: 0 }).point, undefined);
+  const shown = (range: number) => profile(SAMPLES.map, { ...choices(), range }).points;
+  assert.deepEqual(shown(0), []);
+  assert.deepEqual(shown(4).map(one => [one.ident, one.feet, one.limit, one.colour]),
+    [["ALBEN", "FL210", "at", "magenta"], ["RIVOX", "FL240", "above", "white"], ["TANUS", "12000", "below", "white"]]);
+  const [first, second, third] = shown(4);
+  assert.ok(first.x < second.x);
+  near((third.x - second.x) / (second.x - first.x), course(SAMPLES.map.route[2], SAMPLES.map.route[3]).distance
+    / course(SAMPLES.map.route[1], SAMPLES.map.route[2]).distance, 0.01);
   assert.equal(profile({ ...SAMPLES.map, selAltitude: 45000 }, choices()).selected, undefined);
+});
+
+test("XFER sends the place under the cursor", () => {
+  const press = MENUS.CURSOR.keys[0]!.press, sent: [string, string, number][] = [];
+  press(SAMPLES.map, choices(), sent);
+  assert.deepEqual(sent, [], "no cursor, nothing to send");
+  press(SAMPLES.map, { ...choices(), cursor: { to: undefined, bearing: 0, distance: 60 } }, sent);
+  const { lat, lon, heading, trueHeading } = SAMPLES.map, [north, east, count] = sent.map(one => one[2]);
+  near(course({ lat, lon }, { lat: north, lon: east }).distance, 60, 0.01);
+  near(course({ lat, lon }, { lat: north, lon: east }).bearing, trueHeading - heading, 0.01);
+  assert.equal(count, 1);
 });
 
 test("times are minutes, then hours and minutes", () => {

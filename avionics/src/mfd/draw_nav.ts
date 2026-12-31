@@ -79,17 +79,22 @@ function box(pen: Pen, { format, radar, air, profile }: NavPicture): void {
     say(pen, value, RIGHT, y, { ...right, size: 20 });
   });
   if (!profile) return;
-  const { x, y } = PROFILE, { selected, climb, point } = profile;
+  const { x, y } = PROFILE, { selected, climb, points } = profile;
   pen.window(west + 2, LINE + 2, east - west - 4, FOOT - LINE - 4, () => {
     if (selected !== undefined) pen.line([[x + 44, selected], [east, selected]], { ...cyan, width: 2, dash: [8, 8] });
     if (climb) pen.line([[x + 38, y + (climb[1] - y) * 38 / (climb[0] - x)], climb], { width: 2 });
-    if (point) {
+    for (const point of [...points].reverse()) {           // the next one on top of the others
       star(pen, point.x, point.y, point.colour);
-      const over = point.y > LINE + 50 ? -1 : 1;
-      const half = Pen.long(point.ident, 16) / 2 + 4;
+      const over = point.y > LINE + 50 ? -1 : 1, half = Pen.long(point.ident, 16) / 2 + 4;
+      const low = point.y + (point.y > FOOT - 40 ? -48 : over > 0 ? 48 : 26), wide = Pen.long(point.feet, 16) / 2;
       pen.box(point.x - half, point.y + over * 24 - 11, half * 2, 22, { fill: "black", bare: true });
       pen.text(point.ident, point.x, point.y + over * 24, { size: 16, colour: point.colour });
-      pen.text(point.feet, point.x, point.y + (point.y > FOOT - 36 ? -46 : over > 0 ? 46 : 24), { size: 16 });
+      pen.text(point.feet, point.x, low, { size: 16, colour: point.colour });
+      // PDF page 558: a bar over the height is its most, one under it its least
+      for (const [side, not] of [[-11, "above"], [11, "below"]] as const) {
+        const bar: Places = [[point.x - wide, low + side], [point.x + wide, low + side]];
+        if (point.limit !== not) pen.line(bar, { width: 2, colour: point.colour });
+      }
     }
     pen.at(x, y, 0, () => pen.shape(FLYING, { width: 2.5, fill: "black" }));
   });

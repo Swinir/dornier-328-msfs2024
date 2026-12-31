@@ -5,6 +5,7 @@ import { display, type Orders, Press } from "../kit/display.ts";
 import type { Brain } from "./fms_brain.ts";
 import { Chooser } from "./fms_choose.ts";
 import { drawFms } from "./fms_draw.ts";
+import { written } from "./fms_entry.ts";
 import { Flight } from "./fms_flight.ts";
 import { airPage, fuelPage, identPage, indexPage, sensorsPage, tunePage } from "./fms_more.ts";
 import { DELETE, Pad } from "./fms_pad.ts";
@@ -33,6 +34,8 @@ class Memory {
   /** The place we fly to, and when it became so. */
   next = "";
   passed: number | undefined;
+  /** How many places the displays have sent so far. */
+  cursor: number | undefined;
   /** What this unit has tuned: NAV 1 and 2, MHz. */
   readonly tuned: [number?, number?] = [];
   private readonly keys = new Map<string, Press>();
@@ -151,6 +154,11 @@ export function fms(_side: number, made: (() => Brain) | string = "") {
         memory.passed = memory.next && now.next && !(now.ground > 0.5) ? now.time : undefined;
         memory.next = now.next;
       }
+      // a place from a display's cursor, unless the pilot is typing: then it would tear the entry apart
+      if (memory.cursor !== undefined && now.cursor > memory.cursor && !pad.entry) {
+        pad.entry = written({ lat: now.cursorLat, lon: now.cursorLon });
+      }
+      memory.cursor = now.cursor;
       const pushed = ALL.filter(key => memory.pressed(now, key));
       // page keys before NEXT and PREV, and the line keys last: as the pictures' made-up values have them together
       const rank = (key: string) => LINES.includes(key as LineKey) ? 2 : key === "NEXT" || key === "PREV" ? 1 : 0;

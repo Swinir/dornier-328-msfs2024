@@ -8,6 +8,8 @@ import type { Fix, Limit } from "./route.ts";
 
 export const PLAN = "L:DO328_FMS_PLAN", LEADS = "L:DO328_FMS_LEADS", COUNT = "L:DO328_FMS_COUNT";
 export const ACTIVE = "L:DO328_FMS_ACTIVE";
+/** The other way: the place of a display's cursor, which the unit takes when the count changes. */
+export const CURSOR = { count: "L:DO328_FMS_CURSOR", lat: "L:DO328_FMS_CURSOR_LAT", lon: "L:DO328_FMS_CURSOR_LON" } as const;
 /** As many places as the map shows, from the one behind us on: AOM volume 2, PDF page 490. */
 export const PLACES = 16;
 export const LIMITS: readonly (Limit | undefined)[] = [undefined, "at", "above", "below"];

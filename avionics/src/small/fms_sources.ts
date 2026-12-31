@@ -1,6 +1,7 @@
 /** What the flight management unit reads, and made-up values for its pictures. The simulator's own GPS flies the plan:
  * this unit shows it. */
 import type { Source, Values } from "../kit/display.ts";
+import { CURSOR } from "../kit/flown.ts";
 import { burn } from "../kit/fuel.ts";
 import { units, working } from "../kit/health.ts";
 
@@ -29,7 +30,8 @@ const VALUES = {
   cas: ["AIRSPEED INDICATED", "knots"], mach: ["AIRSPEED MACH", "mach"], tas: ["AIRSPEED TRUE", "knots"],
   altitude: ["INDICATED ALTITUDE", "feet"], climb: ["VERTICAL SPEED", "feet per minute"],
   wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"], wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
-  landing: ["L:DO328_LAND_ELEV", "number"], flaps: ["FLAPS HANDLE INDEX", "number"], tail: ["ATC ID", "string"],
+  landing: ["L:DO328_LAND_ELEV", "number"], flaps: ["FLAPS HANDLE INDEX", "number"],
+  cursor: [CURSOR.count, "number"], cursorLat: [CURSOR.lat, "number"], cursorLon: [CURSOR.lon, "number"], tail: ["ATC ID", "string"],
   sat: ["AMBIENT TEMPERATURE", "celsius"], standard: ["STANDARD ATM TEMPERATURE", "celsius"],
   wind: ["AMBIENT WIND DIRECTION", "degrees"], windSpeed: ["AMBIENT WIND VELOCITY", "knots"],
   nav1: ["NAV ACTIVE FREQUENCY:1", "MHz"], navNext1: ["NAV STANDBY FREQUENCY:1", "MHz"],
@@ -71,7 +73,7 @@ function sample(changed: Partial<Now> = {}): Now {
     ...quiet, route: ROUTE, plan: 1, index: 2, next: "TRA", previous: "KPT", distance: 39, track: 266, height: 14000,
     aside: 0.1, ete: 2310, speed: 286, course: 266, lat: 47.722, lon: 9.4, magvar: 3, time: 51753, ground: 0,
     fuel: 1840, weight: 12650, flow1: 290, flow2: 292, cas: 230, mach: 0.46, tas: 291, altitude: 14000, climb: 0,
-    wanted: 14000, wantedSpeed: 230, landing: 1400, flaps: 0, tail: "HB-AEE", sat: -12, standard: -12.7, wind: 250, windSpeed: 14,
+    wanted: 14000, wantedSpeed: 230, landing: 1400, flaps: 0, cursor: 0, cursorLat: 0, cursorLon: 0, tail: "HB-AEE", sat: -12, standard: -12.7, wind: 250, windSpeed: 14,
     nav1: 109.6, navNext1: 110.9, nav2: 114.3, navNext2: 113.9, navThere1: 1, navThere2: 1, ident1: "KPT",
     ident2: "TRA", emergency: 0, ...working("probe"), ...changed,
   } as Now;

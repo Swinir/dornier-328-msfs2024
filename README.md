@@ -32,7 +32,7 @@ What is in it:
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
   control, the APU, crew, ground proximity and traffic warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
-  (by hand or from your SimBrief plan), more than 180 failures to choose (now, at a moment of the flight or by
+  (by hand or from your SimBrief plan), more than 230 failures to choose (now, at a moment of the flight or by
   chance), and how dirty the aircraft looks.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
 

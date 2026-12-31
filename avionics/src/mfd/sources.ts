@@ -4,6 +4,7 @@
 import { AIR_ONE, AIR_PAIRS } from "../kit/air.ts";
 import { CALL, REDS } from "../eicas/calls.ts";
 import type { Source, Values } from "../kit/display.ts";
+import { CURSOR } from "../kit/flown.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { LIMITER } from "../kit/limiter.ts";
@@ -51,6 +52,7 @@ const FLIGHT = {
 
 const PLAN = {
   route: ["GET_FLIGHTPLAN", "route"], wpIndex: ["GPS FLIGHT PLAN WP INDEX", "number"],
+  handed: [CURSOR.count, "number"],
   wpId: ["GPS WP NEXT ID", "string"], wpLat: ["GPS WP NEXT LAT", "degrees"], wpLon: ["GPS WP NEXT LON", "degrees"],
   wpAltitude: ["GPS WP NEXT ALT", "feet"], wpDistance: ["GPS WP DISTANCE", "nautical miles"],
   wpTime: ["GPS WP ETE", "seconds"], wpTrack: ["GPS WP DESIRED TRACK", "degrees"],

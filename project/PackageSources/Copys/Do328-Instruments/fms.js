@@ -77,26 +77,27 @@ let spot2=/^([NS])(\d\d)(\d\d(?:\.\d)?)([EW])(\d{3})(\d\d(?:\.\d)?)$/.exec(entry
 lon=(Number(spot2[5])+Number(spot2[6])/60)*(spot2[4]==="W"?-1:1);return Number(spot2[3])<60&&Number(spot2[6])<60&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{kind:"s\
 pot",spot:{lat,lon}}:void 0}let[one,first,other,second,...more]=entry.split("/"),bearing=degrees(first!=null?first:"");if(more.length||!PLACE.test(one)||bearing===
 void 0||other===void 0)return;if(second===void 0){let miles=/^\d{1,3}(\.\d)?$/.test(other)?Number(other):0;return miles>0?{kind:"bearing",ident:one,bearing,miles}:
-void 0}let across=degrees(second);return across!==void 0&&PLACE.test(other)?{kind:"cross",idents:[one,other],bearings:[bearing,across]}:void 0}function limits(entry){
-let parts=/^(?:(\d{2,3})?\/)?(?:(FL)?(\d{2,5})([AB])?)?$/.exec(entry);if(!parts||!parts[1]&&!parts[3])return;let[,speed,level,figures,letter2]=parts,feet=Number(
-figures)*(level?100:1);return figures&&(level?figures.length!==3:figures.length<3)||feet>45e3||Number(speed)>340?void 0:__spreadValues(__spreadValues({},figures&&
-{feet,limit:letter2==="A"?"above":letter2==="B"?"below":"at"}),speed&&{speed:Number(speed)})}var legOf=({icaoStruct,lat,lon})=>({part:"enroute",ident:icaoStruct.
-ident.trim(),at:{lat,lon},icao:icaoStruct}),Finder=class{constructor(base){this.mine=new Map;this.base=base}async place(ident,near){let own3=this.mine.get(ident);
-if(own3)return __spreadValues({icaoStruct:own3.icao},own3.at);let[found]=await this.base.find(ident,near);if(!found)throw new Refused("NOT IN DATA BASE");return found}own(from,spot2){
-let start="*"+from.replace("*","").slice(-2).padStart(2,"W"),n=1;for(;this.mine.has(start+String(n).padStart(2,"0"))&&n<99;)n++;let ident=start+String(n).padStart(
-2,"0"),leg2={part:"enroute",ident,at:spot2,icao:this.base.own(ident,spot2)};return this.mine.set(ident,leg2),leg2}async airport(entry,near){let parts=/^([A-Z0-9]{2,5})(?:\.(?:RW)?(\d\d?[LRC]?))?$/.
-exec(entry);if(!parts)throw new Refused("INVALID ENTRY");let found=(await this.base.find(parts[1],near)).find(one=>one.icaoStruct.type==="A"),facility=found&&await this.
-base.load(found.icaoStruct);if(!facility)throw new Refused("NOT IN DATA BASE");if(!parts[2])return{leg:legOf(facility),facility};let name="RW"+(/^\d\D?$/.test(parts[2])?
-"0":"")+parts[2],runway=this.base.runways(facility).find(one=>one.name===name);if(!runway)throw new Refused("RUNWAY NOT FOUND");return{leg:legOf(facility),facility,
-runway}}async airway(name,from,end){let all=from!=null&&from.icao&&from.icao.type!=="A"?await this.base.airway(name,from.icao):void 0,start=all?all.findIndex(one=>one.
-icaoStruct.ident.trim()===from.ident):-1;if(!all||start<0)throw new Refused("WAYPOINT NOT FOUND");let goal=all.findIndex((one,i)=>i!==start&&one.icaoStruct.ident.
-trim()===end);if(goal<0)throw new Refused("ENDING WPT NOT FOUND");return(goal>start?all.slice(start+1,goal+1):all.slice(goal,start).reverse()).map(one=>__spreadProps(
-__spreadValues({},legOf(one)),{via:name}))}async legs(words,from){let entry=parse(words),near=from==null?void 0:from.at;if(!entry)throw new Refused("INVALID ENT\
-RY");switch(entry.kind){case"place":return[legOf(await this.place(entry.ident,near))];case"airway":return this.airway(entry.name,from,entry.end);case"spot":return[
-this.own("",entry.spot)];case"bearing":{let place2=await this.place(entry.ident,near),bearing=entry.bearing+this.base.variation(place2);return[this.own(entry.ident,
-beyond(place2,bearing,entry.miles))]}case"cross":{let[one,other]=await Promise.all(entry.idents.map(ident=>this.place(ident,near))),[first,second]=entry.bearings,
-spot2=meeting(one,first+this.base.variation(one),other,second+this.base.variation(other));if(!spot2)throw new Refused("INVALID ENTRY");return[this.own(entry.idents[0],
-spot2)]}}}};var Page=class{constructor(title,sheet=1,sheets=1){this.pieces=[];this.keys={};this.title=title,this.sheet=sheet,this.sheets=sheets;let count=`${sheet}/${sheets}`;
+void 0}let across=degrees(second);return across!==void 0&&PLACE.test(other)?{kind:"cross",idents:[one,other],bearings:[bearing,across]}:void 0}function written({
+lat,lon}){let part=(value3,long)=>{let tenths=Math.round(Math.abs(value3)*600),minutes=tenths%600;return String(Math.floor(tenths/600)).padStart(long,"0")+(minutes/
+10).toFixed(1).padStart(4,"0")};return`${lat<0?"S":"N"}${part(lat,2)}${lon<0?"W":"E"}${part(lon,3)}`}function limits(entry){let parts=/^(?:(\d{2,3})?\/)?(?:(FL)?(\d{2,5})([AB])?)?$/.
+exec(entry);if(!parts||!parts[1]&&!parts[3])return;let[,speed,level,figures,letter2]=parts,feet=Number(figures)*(level?100:1);return figures&&(level?figures.length!==
+3:figures.length<3)||feet>45e3||Number(speed)>340?void 0:__spreadValues(__spreadValues({},figures&&{feet,limit:letter2==="A"?"above":letter2==="B"?"below":"at"}),
+speed&&{speed:Number(speed)})}var legOf=({icaoStruct,lat,lon})=>({part:"enroute",ident:icaoStruct.ident.trim(),at:{lat,lon},icao:icaoStruct}),Finder=class{constructor(base){
+this.mine=new Map;this.base=base}async place(ident,near){let own3=this.mine.get(ident);if(own3)return __spreadValues({icaoStruct:own3.icao},own3.at);let[found]=await this.
+base.find(ident,near);if(!found)throw new Refused("NOT IN DATA BASE");return found}own(from,spot2){let start="*"+from.replace("*","").slice(-2).padStart(2,"W"),
+n=1;for(;this.mine.has(start+String(n).padStart(2,"0"))&&n<99;)n++;let ident=start+String(n).padStart(2,"0"),leg2={part:"enroute",ident,at:spot2,icao:this.base.
+own(ident,spot2)};return this.mine.set(ident,leg2),leg2}async airport(entry,near){let parts=/^([A-Z0-9]{2,5})(?:\.(?:RW)?(\d\d?[LRC]?))?$/.exec(entry);if(!parts)
+throw new Refused("INVALID ENTRY");let found=(await this.base.find(parts[1],near)).find(one=>one.icaoStruct.type==="A"),facility=found&&await this.base.load(found.
+icaoStruct);if(!facility)throw new Refused("NOT IN DATA BASE");if(!parts[2])return{leg:legOf(facility),facility};let name="RW"+(/^\d\D?$/.test(parts[2])?"0":"")+
+parts[2],runway=this.base.runways(facility).find(one=>one.name===name);if(!runway)throw new Refused("RUNWAY NOT FOUND");return{leg:legOf(facility),facility,runway}}async airway(name,from,end){
+let all=from!=null&&from.icao&&from.icao.type!=="A"?await this.base.airway(name,from.icao):void 0,start=all?all.findIndex(one=>one.icaoStruct.ident.trim()===from.
+ident):-1;if(!all||start<0)throw new Refused("WAYPOINT NOT FOUND");let goal=all.findIndex((one,i)=>i!==start&&one.icaoStruct.ident.trim()===end);if(goal<0)throw new Refused(
+"ENDING WPT NOT FOUND");return(goal>start?all.slice(start+1,goal+1):all.slice(goal,start).reverse()).map(one=>__spreadProps(__spreadValues({},legOf(one)),{via:name}))}async legs(words,from){
+let entry=parse(words),near=from==null?void 0:from.at;if(!entry)throw new Refused("INVALID ENTRY");switch(entry.kind){case"place":return[legOf(await this.place(
+entry.ident,near))];case"airway":return this.airway(entry.name,from,entry.end);case"spot":return[this.own("",entry.spot)];case"bearing":{let place2=await this.place(
+entry.ident,near),bearing=entry.bearing+this.base.variation(place2);return[this.own(entry.ident,beyond(place2,bearing,entry.miles))]}case"cross":{let[one,other]=await Promise.
+all(entry.idents.map(ident=>this.place(ident,near))),[first,second]=entry.bearings,spot2=meeting(one,first+this.base.variation(one),other,second+this.base.variation(
+other));if(!spot2)throw new Refused("INVALID ENTRY");return[this.own(entry.idents[0],spot2)]}}}};var Page=class{constructor(title,sheet=1,sheets=1){this.pieces=[];this.keys={};this.title=title,this.sheet=sheet,this.sheets=sheets;let count=`${sheet}/${sheets}`;
 this.put(1,Math.max(0,Math.floor((20-title.length)/2)),title),this.put(1,24-count.length,count,{small:!0})}put(row,at,words,{colour="white",small=!1,inverse=!1}={}){
 return this.pieces.push({row,at,words,colour,small,inverse}),this}right(row,words,how={}){return this.put(row,24-words.length,words,how)}label(row,left,right=""){
 return this.put(row,1,left,{small:!0}),this.right(row,right,{small:!0})}prompt(row,key,words,action){return this.keys[key]=action,key[5]==="L"?this.put(row,0,"\u25C0"+
@@ -495,20 +496,21 @@ null?_k:"",approach:{__Type:"JS_ApproachIdentifier",type:kind.replace("/",""),ru
 approach)==null?void 0:_l.transition)!=null?_m:"",approachVfrPattern:FIELD,cruiseAltitude:null,isVfr:!1,enroute:legs2.filter((leg2,i)=>{var _a2;return!leg2.via||
 ((_a2=legs2[i+1])==null?void 0:_a2.via)!==leg2.via}).map(leg2=>{var _a2,_b2;let own3=((_a2=leg2.icao)==null?void 0:_a2.type)==="U";return{__Type:"JS_EnrouteLeg",
 fixIcao:own3?NONE:icao2(leg2.icao),via:(_b2=leg2.via)!=null?_b2:"",isPpos:!1,hasLatLon:own3,lat:own3?leg2.at.lat:0,lon:own3?leg2.at.lon:0,hasPointBearingDistance:!1,
-referenceIcao:NONE,bearing:0,distance:0,name:own3?leg2.ident:"",altitude:leg2.feet?{__Type:"JS_FlightAltitude",altitude:leg2.feet,isFlightLevel:!1}:null}})}}var PLAN="L:DO328_FMS_PLAN",LEADS="L:DO328_FMS_LEADS",COUNT="L:DO328_FMS_COUNT",ACTIVE="L:DO328_FMS_ACTIVE";var LIMITS2=[void 0,"at","above","below"],placeName=(what,n)=>`L:DO328_FMS_${what}_${n}`,LED={"GPS IS ACTIVE FLIGHT PLAN":LEADS,"GPS FLIGHT PLAN WP INDEX":ACTIVE,
-"GPS WP NEXT ID":"L:DO328_FMS_NEXT","GPS WP PREV ID":"L:DO328_FMS_PREV","GPS WP NEXT LAT":"L:DO328_FMS_NEXT_LAT","GPS WP NEXT LON":"L:DO328_FMS_NEXT_LON","GPS W\
-P NEXT ALT":"L:DO328_FMS_NEXT_FEET","GPS WP DISTANCE":"L:DO328_FMS_DIST","GPS WP ETE":"L:DO328_FMS_ETE","GPS WP DESIRED TRACK":"L:DO328_FMS_DTK","GPS WP BEARING":"\
-L:DO328_FMS_BRG","GPS WP CROSS TRK":"L:DO328_FMS_XTK","GPS CDI NEEDLE":"L:DO328_FMS_CDI","GPS IS APPROACH ACTIVE":"L:DO328_FMS_GLIDES","GPS GSI NEEDLE":"L:DO328\
-_FMS_GSI"},LETTERS3=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*-.",LONGEST=9;function pack(name){return[...name.toUpperCase().slice(0,LONGEST)].reduce((sum,one)=>sum*
-LETTERS3.length+Math.max(0,LETTERS3.indexOf(one)),0)}function unpack(value3){let name="",rest=Number.isFinite(value3)?Math.max(0,Math.round(value3)):0;for(;rest>
-0&&name.length<LONGEST;rest=Math.floor(rest/LETTERS3.length))name=LETTERS3[rest%LETTERS3.length]+name;return name.trim()}var leads=ask2=>ask2(LEADS,"number")>.5,
-Flown=class{constructor(){this.serial=0;this.fixes=[]}read(ask2){let serial=ask2(PLAN,"number");if(!(serial>0)){this.serial=0;return}if(serial!==this.serial){let fixes=[],
-count=Math.min(16,ask2(COUNT,"number"));for(let n=0;n<count;n++){let[name,lat,lon,feet,limit2,gap]=["NAME","LAT","LON","FEET","LIMIT","GAP"].map(what=>ask2(placeName(
-what,n),"number")),kind=LIMITS2[limit2];fixes.push(__spreadValues(__spreadValues({ident:unpack(name),lat,lon},kind&&{feet,limit:kind}),gap>.5&&{gap:!0}))}ask2(PLAN,
-"number")===serial&&([this.serial,this.fixes]=[serial,fixes])}return this.fixes}};var LAMP="L:DO328_LAMP_FMS1_MSG",Sender=class{constructor(){this.sent=new Map;this.serial=0;this.told=""}orders(found,leads2,messages){let values=[[LAMP,messages?
+referenceIcao:NONE,bearing:0,distance:0,name:own3?leg2.ident:"",altitude:leg2.feet?{__Type:"JS_FlightAltitude",altitude:leg2.feet,isFlightLevel:!1}:null}})}}var PLAN="L:DO328_FMS_PLAN",LEADS="L:DO328_FMS_LEADS",COUNT="L:DO328_FMS_COUNT",ACTIVE="L:DO328_FMS_ACTIVE",CURSOR={count:"L:DO328_FMS_CURSOR",lat:"L:DO328_FMS_\
+CURSOR_LAT",lon:"L:DO328_FMS_CURSOR_LON"},PLACES=16,LIMITS2=[void 0,"at","above","below"],placeName=(what,n)=>`L:DO328_FMS_${what}_${n}`,LED={"GPS IS ACTIVE FLI\
+GHT PLAN":LEADS,"GPS FLIGHT PLAN WP INDEX":ACTIVE,"GPS WP NEXT ID":"L:DO328_FMS_NEXT","GPS WP PREV ID":"L:DO328_FMS_PREV","GPS WP NEXT LAT":"L:DO328_FMS_NEXT_LA\
+T","GPS WP NEXT LON":"L:DO328_FMS_NEXT_LON","GPS WP NEXT ALT":"L:DO328_FMS_NEXT_FEET","GPS WP DISTANCE":"L:DO328_FMS_DIST","GPS WP ETE":"L:DO328_FMS_ETE","GPS W\
+P DESIRED TRACK":"L:DO328_FMS_DTK","GPS WP BEARING":"L:DO328_FMS_BRG","GPS WP CROSS TRK":"L:DO328_FMS_XTK","GPS CDI NEEDLE":"L:DO328_FMS_CDI","GPS IS APPROACH A\
+CTIVE":"L:DO328_FMS_GLIDES","GPS GSI NEEDLE":"L:DO328_FMS_GSI"},LETTERS3=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*-.",LONGEST=9;function pack(name){return[...name.
+toUpperCase().slice(0,LONGEST)].reduce((sum,one)=>sum*LETTERS3.length+Math.max(0,LETTERS3.indexOf(one)),0)}function unpack(value3){let name="",rest=Number.isFinite(
+value3)?Math.max(0,Math.round(value3)):0;for(;rest>0&&name.length<LONGEST;rest=Math.floor(rest/LETTERS3.length))name=LETTERS3[rest%LETTERS3.length]+name;return name.
+trim()}var leads=ask2=>ask2(LEADS,"number")>.5,Flown=class{constructor(){this.serial=0;this.fixes=[]}read(ask2){let serial=ask2(PLAN,"number");if(!(serial>0)){this.
+serial=0;return}if(serial!==this.serial){let fixes=[],count=Math.min(PLACES,ask2(COUNT,"number"));for(let n=0;n<count;n++){let[name,lat,lon,feet,limit2,gap]=["N\
+AME","LAT","LON","FEET","LIMIT","GAP"].map(what=>ask2(placeName(what,n),"number")),kind=LIMITS2[limit2];fixes.push(__spreadValues(__spreadValues({ident:unpack(name),
+lat,lon},kind&&{feet,limit:kind}),gap>.5&&{gap:!0}))}ask2(PLAN,"number")===serial&&([this.serial,this.fixes]=[serial,fixes])}return this.fixes}};var LAMP="L:DO328_LAMP_FMS1_MSG",Sender=class{constructor(){this.sent=new Map;this.serial=0;this.told=""}orders(found,leads2,messages){let values=[[LAMP,messages?
 1:0]];found?this.plan(found,leads2,values):values.push([PLAN,0],[LEADS,0]);let fresh=values.filter(([name,value3])=>this.sent.get(name)!==value3);for(let[name,value3]of fresh)
 this.sent.set(name,value3);return fresh.map(([name,value3])=>[name,"number",value3])}plan(_a,leads2,values){var _b=_a,{places,index}=_b,now=__objRest(_b,["place\
-s","index"]);var _a2;let first=index-1,seen=places.slice(first,first+16),whole2=JSON.stringify(seen);seen.forEach(({ident,lat,lon,feet=0,limit:limit2,gap},n)=>{
+s","index"]);var _a2;let first=index-1,seen=places.slice(first,first+PLACES),whole2=JSON.stringify(seen);seen.forEach(({ident,lat,lon,feet=0,limit:limit2,gap},n)=>{
 values.push([placeName("NAME",n),pack(ident)],[placeName("LAT",n),lat],[placeName("LON",n),lon],[placeName("FEET",n),feet],[placeName("LIMIT",n),LIMITS2.indexOf(
 limit2)],[placeName("GAP",n),gap?1:0])}),(whole2!==this.told||!this.serial)&&this.serial++,this.told=whole2;let to=places[index],round2=(value3,one)=>Math.round(
 value3*one)/one,say=(name,value3)=>values.push([LED[name],value3]);say("GPS WP NEXT ID",pack(to.ident)),say("GPS WP PREV ID",pack(places[index-1].ident)),say("G\
@@ -637,19 +639,20 @@ lat:["GPS POSITION LAT","degrees"],lon:["GPS POSITION LON","degrees"],magvar:["M
 fuel:["FUEL TOTAL QUANTITY WEIGHT","kilograms"],weight:["TOTAL WEIGHT","kilograms"],flow1:burn(1,"kilograms per hour"),flow2:burn(2,"kilograms per hour"),cas:["\
 AIRSPEED INDICATED","knots"],mach:["AIRSPEED MACH","mach"],tas:["AIRSPEED TRUE","knots"],altitude:["INDICATED ALTITUDE","feet"],climb:["VERTICAL SPEED","feet pe\
 r minute"],wanted:["AUTOPILOT ALTITUDE LOCK VAR","feet"],wantedSpeed:["AUTOPILOT AIRSPEED HOLD VAR","knots"],landing:["L:DO328_LAND_ELEV","number"],flaps:["FLAP\
-S HANDLE INDEX","number"],tail:["ATC ID","string"],sat:["AMBIENT TEMPERATURE","celsius"],standard:["STANDARD ATM TEMPERATURE","celsius"],wind:["AMBIENT WIND DIR\
-ECTION","degrees"],windSpeed:["AMBIENT WIND VELOCITY","knots"],nav1:["NAV ACTIVE FREQUENCY:1","MHz"],navNext1:["NAV STANDBY FREQUENCY:1","MHz"],nav2:["NAV ACTIV\
-E FREQUENCY:2","MHz"],navNext2:["NAV STANDBY FREQUENCY:2","MHz"],navThere1:["NAV AVAILABLE:1","bool"],navThere2:["NAV AVAILABLE:2","bool"],ident1:["NAV IDENT:1",
-"string"],ident2:["NAV IDENT:2","string"],emergency:["L:DO328_CLEARANCE_EMRG","number"]},units("probe")),SIGNS={".":"POINT","/":"SLASH","-":"PLUS_MINUS"},keysOf=words=>words.
-split(" ").filter(Boolean).reduce((keys,word)=>[...keys,...ALL.includes(word)?[word]:[...word].map(one=>{var _a;return(_a=SIGNS[one])!=null?_a:one})],[]);function fmsSources(){
-let found=__spreadValues({},VALUES);for(let key of ALL)found[key]=[`L:DO328_FMS1_${key}`,"number"];return found}var down=(now,key)=>now[key],ROUTE=[{ident:"EDMO",
-lat:48.08,lon:11.28},{ident:"KPT",lat:47.75,lon:10.35},{ident:"TRA",lat:47.69,lon:8.44},{ident:"WIL",lat:47.18,lon:7.91,feet:12e3,limit:"above"},{ident:"FRI",lat:46.78,
-lon:7.22},{ident:"SPR",lat:46.47,lon:6.45,feet:7e3,limit:"at"},{ident:"LSGG",lat:46.24,lon:6.11}];function sample2(changed={}){let quiet={};for(let key of ALL)quiet[key]=
-0;return __spreadValues(__spreadValues(__spreadProps(__spreadValues({},quiet),{route:ROUTE,plan:1,index:2,next:"TRA",previous:"KPT",distance:39,track:266,height:14e3,
-aside:.1,ete:2310,speed:286,course:266,lat:47.722,lon:9.4,magvar:3,time:51753,ground:0,fuel:1840,weight:12650,flow1:290,flow2:292,cas:230,mach:.46,tas:291,altitude:14e3,
-climb:0,wanted:14e3,wantedSpeed:230,landing:1400,flaps:0,tail:"HB-AEE",sat:-12,standard:-12.7,wind:250,windSpeed:14,nav1:109.6,navNext1:110.9,nav2:114.3,navNext2:113.9,
-navThere1:1,navThere2:1,ident1:"KPT",ident2:"TRA",emergency:0}),working("probe")),changed)}var SAMPLES2={plan:sample2(),empty:sample2({route:[],plan:0,next:"",previous:"",
-ground:1,speed:0}),bag:sample2({plan:0,index:0,next:"",previous:"",distance:0,track:0,height:0,aside:0}),progress:sample2({PROG:1}),direct:sample2({DIR:1}),index:sample2(
+S HANDLE INDEX","number"],cursor:[CURSOR.count,"number"],cursorLat:[CURSOR.lat,"number"],cursorLon:[CURSOR.lon,"number"],tail:["ATC ID","string"],sat:["AMBIENT \
+TEMPERATURE","celsius"],standard:["STANDARD ATM TEMPERATURE","celsius"],wind:["AMBIENT WIND DIRECTION","degrees"],windSpeed:["AMBIENT WIND VELOCITY","knots"],nav1:[
+"NAV ACTIVE FREQUENCY:1","MHz"],navNext1:["NAV STANDBY FREQUENCY:1","MHz"],nav2:["NAV ACTIVE FREQUENCY:2","MHz"],navNext2:["NAV STANDBY FREQUENCY:2","MHz"],navThere1:[
+"NAV AVAILABLE:1","bool"],navThere2:["NAV AVAILABLE:2","bool"],ident1:["NAV IDENT:1","string"],ident2:["NAV IDENT:2","string"],emergency:["L:DO328_CLEARANCE_EMR\
+G","number"]},units("probe")),SIGNS={".":"POINT","/":"SLASH","-":"PLUS_MINUS"},keysOf=words=>words.split(" ").filter(Boolean).reduce((keys,word)=>[...keys,...ALL.
+includes(word)?[word]:[...word].map(one=>{var _a;return(_a=SIGNS[one])!=null?_a:one})],[]);function fmsSources(){let found=__spreadValues({},VALUES);for(let key of ALL)
+found[key]=[`L:DO328_FMS1_${key}`,"number"];return found}var down=(now,key)=>now[key],ROUTE=[{ident:"EDMO",lat:48.08,lon:11.28},{ident:"KPT",lat:47.75,lon:10.35},
+{ident:"TRA",lat:47.69,lon:8.44},{ident:"WIL",lat:47.18,lon:7.91,feet:12e3,limit:"above"},{ident:"FRI",lat:46.78,lon:7.22},{ident:"SPR",lat:46.47,lon:6.45,feet:7e3,
+limit:"at"},{ident:"LSGG",lat:46.24,lon:6.11}];function sample2(changed={}){let quiet={};for(let key of ALL)quiet[key]=0;return __spreadValues(__spreadValues(__spreadProps(
+__spreadValues({},quiet),{route:ROUTE,plan:1,index:2,next:"TRA",previous:"KPT",distance:39,track:266,height:14e3,aside:.1,ete:2310,speed:286,course:266,lat:47.722,
+lon:9.4,magvar:3,time:51753,ground:0,fuel:1840,weight:12650,flow1:290,flow2:292,cas:230,mach:.46,tas:291,altitude:14e3,climb:0,wanted:14e3,wantedSpeed:230,landing:1400,
+flaps:0,cursor:0,cursorLat:0,cursorLon:0,tail:"HB-AEE",sat:-12,standard:-12.7,wind:250,windSpeed:14,nav1:109.6,navNext1:110.9,nav2:114.3,navNext2:113.9,navThere1:1,
+navThere2:1,ident1:"KPT",ident2:"TRA",emergency:0}),working("probe")),changed)}var SAMPLES2={plan:sample2(),empty:sample2({route:[],plan:0,next:"",previous:"",ground:1,
+speed:0}),bag:sample2({plan:0,index:0,next:"",previous:"",distance:0,track:0,height:0,aside:0}),progress:sample2({PROG:1}),direct:sample2({DIR:1}),index:sample2(
 {NAV:1}),perf:sample2({PERF:1}),progress2:sample2({PROG:1,NEXT:1,altitude:9e3,climb:1200}),progress3:sample2({PROG:1,PREV:1}),index2:sample2({NAV:1,NEXT:1}),perf2:sample2(
 {PERF:1,NEXT:1}),tune:sample2({NAV:1,LINE_R4:1}),sensors:sample2({NAV:1,LINE_L4:1}),ident:sample2({NAV:1,NEXT:1,LINE_L2:1}),summary:sample2({NAV:1,NEXT:1,LINE_R4:1}),
 weights:sample2({PERF:1,LINE_L1:1}),cruise:sample2({PERF:1,LINE_R1:1}),fuel:sample2({PERF:1,NEXT:1,LINE_L3:1}),air:sample2({PROG:1,NEXT:1,LINE_L4:1}),refused:sample2(
@@ -673,11 +676,11 @@ brain).keys[key];if(action)return choose(action,memory)}return name&&brain.pendi
 ing"?paperBrain():made();return{width:800,height:528,rate:10,sources:fmsSources(),samples:SAMPLES2,dimmer:"L:DO328_FMS1_BRT",power:["BUS_1:B04","supply"],start:()=>new Memory(
 brain,typeof made=="string"?keysOf(made):[]),dark:(now,seconds)=>brain.follow(now,seconds,!1),step(simulated,memory,seconds){let{pad}=memory,send=[...brain.follow(
 simulated,seconds,pad.message!=="")],now=brain.seen(simulated);memory.flight.follow(now,seconds),now.next!==memory.next&&(memory.passed=memory.next&&now.next&&!(now.
-ground>.5)?now.time:void 0,memory.next=now.next);let pushed=ALL.filter(key=>memory.pressed(now,key)),rank=key=>LINES2.includes(key)?2:key==="NEXT"||key==="PREV"?
-1:0;pushed.sort((a,b)=>rank(a)-rank(b)),memory.script.length&&!memory.waits&&pushed.push(memory.script.shift());for(let key of pushed)send.push(...push(key,now,
-memory,brain));pad.hold(down(now,"CLR")>.5,seconds);for(let[name,,hertz2]of send){let radio=/^K:NAV([12])_RADIO_SET_HZ$/.exec(name);radio&&(memory.tuned[Number(
-radio[1])-1]=Number(hertz2)/1e6)}let page=pageOf(now,memory,brain);return memory.sheet=page.sheet,{page,pad:pad.message||pad.entry,alert:pad.message!=="",send}},
-draw:drawFms}}var BasicConsumer=class _BasicConsumer{constructor(subscribe,state={},currentHandler){this.subscribe=subscribe,this.state=state,this.currentHandler=currentHandler,
+ground>.5)?now.time:void 0,memory.next=now.next),memory.cursor!==void 0&&now.cursor>memory.cursor&&!pad.entry&&(pad.entry=written({lat:now.cursorLat,lon:now.cursorLon})),
+memory.cursor=now.cursor;let pushed=ALL.filter(key=>memory.pressed(now,key)),rank=key=>LINES2.includes(key)?2:key==="NEXT"||key==="PREV"?1:0;pushed.sort((a,b)=>rank(
+a)-rank(b)),memory.script.length&&!memory.waits&&pushed.push(memory.script.shift());for(let key of pushed)send.push(...push(key,now,memory,brain));pad.hold(down(
+now,"CLR")>.5,seconds);for(let[name,,hertz2]of send){let radio=/^K:NAV([12])_RADIO_SET_HZ$/.exec(name);radio&&(memory.tuned[Number(radio[1])-1]=Number(hertz2)/1e6)}
+let page=pageOf(now,memory,brain);return memory.sheet=page.sheet,{page,pad:pad.message||pad.entry,alert:pad.message!=="",send}},draw:drawFms}}var BasicConsumer=class _BasicConsumer{constructor(subscribe,state={},currentHandler){this.subscribe=subscribe,this.state=state,this.currentHandler=currentHandler,
 this.isConsumer=!0}handle(handler,paused=!1){let activeHandler;return this.currentHandler!==void 0?activeHandler=data=>{this.currentHandler(data,this.state,handler)}:
 activeHandler=handler,new ConsumerSubscription(this.subscribe(activeHandler,paused))}atFrequency(frequency,immediateFirstPublish=!0){let initialState={previousTime:Date.
 now(),firstRun:immediateFirstPublish};return new _BasicConsumer(this.subscribe,initialState,this.getAtFrequencyHandler(frequency))}getAtFrequencyHandler(frequency){

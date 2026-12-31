@@ -1,7 +1,7 @@
 /** The flight plan on the map and beside it as a height profile. AOM volume 2, PDF pages 555 to 567. */
 import type { Colour } from "../kit/colours.ts";
 import { between, clamp } from "../kit/numbers.ts";
-import { type Fix, nearest } from "../kit/route.ts";
+import { type Fix, type Limit, nearest } from "../kit/route.ts";
 import { type Choices, RANGES } from "./choices.ts";
 import { beyond, type Chart, course, project, type Spot } from "../kit/geo.ts";
 import { ARC, FOOT, LINE, PLAN, PROFILE, ROSE, WALLS } from "./layout.ts";
@@ -76,7 +76,7 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
     const { bearing, distance } = course(here, scrolled);
     Object.assign(cursor, { bearing: bearing - now.trueHeading + now.heading, distance });
   }
-  const spot = cursor && beyond(here, cursor.bearing - now.heading + now.trueHeading, cursor.distance);
+  const spot = cursor && spotOf(now, cursor);
   const level = levelOff(now) * drawn.scale;
   const traffic = arc && chosen.tcas && range <= NEAR;
   return {
@@ -88,6 +88,10 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
   };
 }
 
+/** Where the cursor stands. Its bearing is a magnetic one from the aircraft. */
+export const spotOf = (now: Now, { bearing, distance }: { bearing: number; distance: number }): Spot =>
+  beyond(now, bearing - now.heading + now.trueHeading, distance);
+
 /** Nautical miles until the chosen altitude at this climb or descent, 0 when that says nothing. */
 export function levelOff(now: Now): number {
   const way = now.selAltitude - now.altitude, minutes = way / now.vertical;
@@ -98,23 +102,39 @@ export function levelOff(now: Now): number {
 
 export interface ProfilePicture {
   readonly selected: number | undefined;                    // the dashed line of the chosen altitude
-  readonly point: Point & { readonly feet: string } | undefined;
+  readonly points: readonly (Point & { readonly feet: string; readonly limit: Limit })[];
   readonly climb: readonly [number, number] | undefined;    // where the flight path leaves the box
 }
-/** The same range as the map. Only the active waypoint's altitude is known to the simulator's variables. */
+/** PDF page 558: no more points than these. */
+const STEPS = 5;
+
+/** The places ahead that have a height, with the miles to them along the plan. */
+function heights(now: Now): (Fix & { readonly far: number })[] {
+  const { fixes, active } = ahead(now), found: (Fix & { far: number })[] = [];
+  let far = now.wpDistance;
+  if (on(now.failNav) || now.wpId === "" || far < 0) return [];
+  for (let i = active; i < fixes.length && found.length < STEPS; i++) {
+    const fix = fixes[i], feet = i === active ? fix.feet || now.wpAltitude : fix.feet;
+    if (i > active && fix.gap) break;
+    if (i > active) far += course(fixes[i - 1], fix).distance;
+    if (feet && feet > 0) found.push({ ...fix, feet, far });
+  }
+  return found;
+}
+
+/** The same range as the map. */
 export function profile(now: Now, chosen: Choices): ProfilePicture {
   const long = WALLS[1] - PROFILE.x, scale = (FOOT - LINE) / 2 / PROFILE.reach;
   const up = (feet: number): number => PROFILE.y - clamp((feet - now.altitude) * scale, -86, 86);
   const wide = long / RANGES[chosen.range], away = Math.abs(now.selAltitude - now.altitude) <= PROFILE.reach;
-  const shown = now.wpId !== "" && now.wpAltitude > 0 && now.wpDistance >= 0 && now.wpDistance * wide < long - 40
-    && !on(now.failNav);
   // pixels up for one ahead
   const per = now.groundSpeed > 60 ? now.vertical / now.groundSpeed * 60 / wide * scale : 0;
   const steep = clamp(per, -5, 5), far = Math.min(long, 80 / Math.max(0.001, Math.abs(steep)));
   return {
     selected: away && now.selAltitude > 0 ? up(now.selAltitude) : undefined,
-    point: shown ? { x: PROFILE.x + now.wpDistance * wide, y: up(now.wpAltitude), ident: now.wpId, colour: "magenta",
-      feet: String(Math.round(now.wpAltitude)) } : undefined,
+    points: heights(now).filter(({ far }) => far * wide < long - 40).map(({ ident, feet = 0, far, limit = "at" }) => ({
+      x: PROFILE.x + far * wide, y: up(feet), ident, limit, feet: feet < 18000 ? String(Math.round(feet))
+        : `FL${Math.round(feet / 100)}`, colour: ident === now.wpId ? "magenta" as const : "white" as const })),
     climb: per ? [PROFILE.x + far, PROFILE.y - steep * far] : undefined,
   };
 }

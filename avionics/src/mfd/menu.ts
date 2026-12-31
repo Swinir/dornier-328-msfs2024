@@ -1,11 +1,13 @@
 /** The tree of menus over the five keys. AOM volume 2, PDF pages 479 to 500 and 610. */
 import { left } from "./fuel.ts";
 import { on, pair } from "./sources.ts";
+import { CURSOR } from "../kit/flown.ts";
+import { spotOf } from "./map.ts";
 import type { Page } from "../kit/pages.ts";
 import type { Choices, Format, Key, Menu, MenuName, Send } from "./choices.ts";
 
 const FORMATS: readonly Format[] = ["arc", "rose", "plan"];
-/** These keys do nothing: the one test needs more equipment, and nothing takes the place of the other. */
+/** This key does nothing: its test needs more equipment. */
 const nothing = (): void => {};
 const ground: NonNullable<Key["there"]> = now => on(now.ground);
 
@@ -126,7 +128,14 @@ export const MENUS: Readonly<Record<MenuName, Menu>> = {
   CURSOR: {
     back: "FMS", knob: chosen => chosen.aims || "RNG",
     keys: [
-      { words: "XFER", press: nothing },
+      // the unit gets it in its scratch pad: estimate, the manual only says that it is sent
+      { words: "XFER", press(now, { cursor }, send) {
+        const at = cursor && !on(now.failHeading) && !on(now.failNav) && spotOf(now, cursor);
+        if (at) {
+          send.push([CURSOR.lat, "number", at.lat], [CURSOR.lon, "number", at.lon],
+            [CURSOR.count, "number", now.handed + 1]);
+        }
+      } },
       { words: "CLEAR",
         press: (_now, chosen) => { Object.assign(chosen, { cursor: undefined, aims: "", scroll: 0 }); } },
       scroll("SCROLL\nFORE", 1), scroll("SCROLL\nBACK", -1),

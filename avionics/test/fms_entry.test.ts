@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { course } from "../src/kit/geo.ts";
-import { limits, parse } from "../src/small/fms_entry.ts";
+import { limits, parse, written } from "../src/small/fms_entry.ts";
 import { MOST } from "../src/small/fms_route.ts";
 import { world } from "./fms_world.ts";
 
@@ -34,6 +34,19 @@ test("a whole route entered key by key gives the expected legs", async () => {
   assert.deepEqual([at("BEXIT").feet, at("BEXIT").limit, at("LAKE1").feet, at("LAKE1").limit, at("LAKE1").speed,
     at("GG505").feet, at("LAUSA").via], [7000, "above", 10000, "below", 220, 4000, "Z55"]);
   assert.equal(plan.legs.filter(leg => leg.part === "missed").length, 2, "the way after a missed approach is kept");
+});
+
+test("the place of a display's cursor comes into the pad and can be entered", async () => {
+  assert.equal(written({ lat: -5.51, lon: -8.99999 }), "S0530.6W00900.0");
+  const unit = world();
+  await unit.step();
+  await unit.type("LSZB LINE_L1");
+  unit.now({ cursor: 1, cursorLat: 47.5, cursorLon: 8.205 });
+  await unit.step();
+  assert.equal(unit.pad(), "N4730.0E00812.3");
+  assert.deepEqual(parse(unit.pad()), { kind: "spot", spot: { lat: 47.5, lon: 8 + 12.3 / 60 } });
+  await unit.type("LINE_L2");
+  assert.equal(unit.brain.plan.legs.length, 2);
 });
 
 test("a wrong entry says why and stays in the pad", async () => {

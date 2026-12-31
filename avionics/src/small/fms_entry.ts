@@ -41,6 +41,15 @@ export function parse(entry: string): Entry | undefined {
     : undefined;
 }
 
+/** A place as it is typed: N4730.5E00812.3. */
+export function written({ lat, lon }: Spot): string {
+  const part = (value: number, long: number) => {
+    const tenths = Math.round(Math.abs(value) * 600), minutes = tenths % 600;
+    return String(Math.floor(tenths / 600)).padStart(long, "0") + (minutes / 10).toFixed(1).padStart(4, "0");
+  };
+  return `${lat < 0 ? "S" : "N"}${part(lat, 2)}${lon < 0 ? "W" : "E"}${part(lon, 3)}`;
+}
+
 export interface Limits { readonly feet?: number; readonly limit?: Limit; readonly speed?: number }
 /** The limits of a place: 120/ is a speed, 5000, /5000 or FL180 a height, 120/5000 both. A or B behind the height for
  * at or above, at or below: an estimate for this unit, as on others of its family. */
