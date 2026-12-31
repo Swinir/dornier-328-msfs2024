@@ -89,6 +89,15 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraf
 Building and flying the package needs Microsoft Flight Simulator 2024 on Windows, with Developer Mode and the
 SDK. The tests cannot do that, so those checks are issues with the `needs sim` label.
 
+## Licence
+
+Two licences, by folder; [LICENSE](LICENSE) has the exact list and terms.
+
+- **The 3D model, its textures and the scripts that make them: all rights reserved.** You may fly the released
+  aircraft and share pictures and videos of it. Copying, changing, repainting or reusing the model needs written
+  permission.
+- **Everything else: [GPL-3.0](LICENSE-GPL-3.0).**
+
 ## Good to know
 
 - Not a certified training device. Never use anything here for real flying.

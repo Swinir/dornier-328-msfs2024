@@ -1,0 +1,70 @@
+Dornier 328-110 for Microsoft Flight Simulator 2024
+Copyright (C) 2026 Swinir
+
+This repository has two licences. Which one applies depends on the file.
+
+
+1. The 3D model: all rights reserved
+------------------------------------
+
+This part is the model, its textures and pictures, and the scripts that make them:
+
+  data/airframe-shape.json
+  docs/media/
+  project/PackageDefinitions/swinir-aircraft-do328/ContentInfo/
+  project/PackageSources/SimObjects/Airplanes/Do328-110/common/model/
+  project/PackageSources/SimObjects/Airplanes/Do328-110/common/texture/
+  project/PackageSources/SimObjects/Airplanes/Do328-110/presets/swinir/passenger/thumbnail/
+  tools/airframe/
+  tools/blender/
+  tools/fit_airframe.py
+  tools/make_model.py
+  tools/model/
+  tools/placeholder.py
+
+It is not open source. All rights are reserved. Without written permission from the copyright holder you may not
+copy, pass on, publish, change, sell or reuse it, or anything made from it, in whole or in part.
+
+You may:
+
+  a. download the released aircraft where the copyright holder offers it, and fly it in your own copy of
+     Microsoft Flight Simulator;
+  b. take and share pictures and videos of it in the simulator;
+  c. run the scripts and tests on your own computer, to build the aircraft for your own use;
+  d. change these files on your own computer and in a GitHub fork, only to offer the change back to this project;
+  e. view and fork the repository on GitHub, as GitHub's Terms of Service say for public repositories. That gives
+     no further right.
+
+This part comes as it is, without any warranty, and the copyright holder is not liable for what comes of its use.
+
+
+2. Everything else: GNU General Public License, version 3
+---------------------------------------------------------
+
+All other files are free software: you can redistribute and change them under the terms of the GNU General Public
+License, version 3 only, as published by the Free Software Foundation. The text is in LICENSE-GPL-3.0. They come
+without any warranty.
+
+Additional permission under section 7 of that licence: you may combine these files with the Microsoft Flight
+Simulator SDK and the Microsoft Flight Simulator Avionics Framework, and pass on the result, without those having
+to be under the GNU General Public License. Their own licences apply to them.
+
+This licence gives no right to the part under 1, not even where both are in the same aircraft package.
+
+The source is at https://github.com/Swinir/MSFS-Plane
+
+
+3. What belongs to others
+-------------------------
+
+The cockpit's click sounds are CC0 1.0 recordings: see LICENSE.txt beside them, in the preset's sound folder.
+
+Dornier, Microsoft and other names and marks belong to their owners. This project is not affiliated with them.
+
+
+4. What you offer to this project
+---------------------------------
+
+By offering a change to this project (a pull request, a patch, a file) you say that you have the right to do so,
+and you give the copyright holder a worldwide, perpetual, irrevocable and royalty-free right to use, change, pass
+on, sell and license it under any terms.
