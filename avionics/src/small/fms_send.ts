@@ -3,7 +3,7 @@ import type { Orders } from "../kit/display.ts";
 import { ACTIVE, COUNT, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName } from "../kit/flown.ts";
 import type { Steer } from "./fms_steer.ts";
 
-const LAMP = "L:DO328_LAMP_FMS1_MSG";
+const LAMP = "L:DO328_LAMP_FMS1_MSG", BESIDE = "L:DO328_LAMP_FMS1_OFFSET";
 
 export class Sender {
   private readonly sent = new Map<string, number>();
@@ -11,8 +11,8 @@ export class Sender {
   private told = "";
 
   /** `leads`: the unit follows the legs itself. `messages`: the lamp MSG, AOM volume 2, PDF page 925. */
-  orders(found: Steer | undefined, leads: boolean, messages: boolean): Orders {
-    const values: [string, number][] = [[LAMP, messages ? 1 : 0]];
+  orders(found: Steer | undefined, leads: boolean, messages: boolean, offset = 0): Orders {
+    const values: [string, number][] = [[LAMP, messages ? 1 : 0], [BESIDE, offset ? 1 : 0]];
     if (!found) values.push([PLAN, 0], [LEADS, 0]);
     else this.plan(found, leads, values);
     const fresh = values.filter(([name, value]) => this.sent.get(name) !== value);

@@ -13,7 +13,8 @@ import type { Action, Page, PageName } from "./fms_page.ts";
 import { progressPage, summaryPage } from "./fms_pages.ts";
 import { paperBrain } from "./fms_paper.ts";
 import { dataPage, initPage } from "./fms_perf_pages.ts";
-import { changePage, planPage } from "./fms_plan_page.ts";
+import { changePage, choicePage, planPage } from "./fms_plan_page.ts";
+import { listPage, selectPage } from "./fms_stored.ts";
 import { ALL, down, fmsSources, keysOf, LETTERS, LINES, type LineKey, type Now, SAMPLES } from "./fms_sources.ts";
 
 const OPENS: Readonly<Record<string, PageName>> = {
@@ -59,6 +60,7 @@ class Memory {
 
 function pageOf(now: Now, memory: Memory, brain: Brain): Page {
   const { name, sheet, passed, flight, chooser } = memory;
+  if (brain.choice) return choicePage(brain, now);
   switch (name) {
     case "plan": case "direct": return planPage(now, brain, chooser, sheet, name === "direct", passed);
     case "procedure": return chooser.page(now, sheet);
@@ -73,6 +75,8 @@ function pageOf(now: Now, memory: Memory, brain: Brain): Page {
     case "weights": return initPage(now, brain, sheet);
     case "cruise": return dataPage(now, brain, chooser, sheet);
     case "fuel": return fuelPage(now);
+    case "list": return listPage(brain, sheet);
+    case "select": return selectPage(brain);
   }
 }
 
@@ -80,6 +84,7 @@ function pageOf(now: Now, memory: Memory, brain: Brain): Page {
 function wait(said: ReturnType<NonNullable<Action["run"]>>, memory: Memory, done: () => void): void {
   const end = (words?: string) => {
     memory.waits = false;
+    if (words === "left") return;
     if (words && words !== "asks") return memory.pad.say(words);
     done();
     if (words) memory.open("change");
@@ -129,10 +134,12 @@ function push(key: string, now: Now, memory: Memory, brain: Brain): Orders {
   else if (key === "NEXT" || key === "PREV") {
     const { sheet, sheets } = pageOf(now, memory, brain);
     memory.sheet = key === "NEXT" ? sheet % sheets + 1 : (sheet + sheets - 2) % sheets + 1;
-  } else if (!memory.waits) {
+  } else if (brain.choice) pageOf(now, memory, brain).keys[key as LineKey]?.run?.();
+  else if (!memory.waits) {
     const action = pageOf(now, memory, brain).keys[key as LineKey];
     if (action) return choose(action, memory);
   }
+  if (name) brain.choice?.answer();
   if (name && brain.pending) brain.confirm(false);          // who leaves the question has said no
   return [];
 }
@@ -154,6 +161,7 @@ export function fms(_side: number, made: (() => Brain) | string = "") {
         memory.passed = memory.next && now.next && !(now.ground > 0.5) ? now.time : undefined;
         memory.next = now.next;
       }
+      for (const words of brain.told.splice(0)) pad.say(words);
       // a place from a display's cursor, unless the pilot is typing: then it would tear the entry apart
       if (memory.cursor !== undefined && now.cursor > memory.cursor && !pad.entry) {
         pad.entry = written({ lat: now.cursorLat, lon: now.cursorLon });

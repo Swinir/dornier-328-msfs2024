@@ -5,14 +5,18 @@
  * Two plans can be there: this one, and the one that the simulator's GPS flies. docs/ARCHITECTURE.md says which counts
  * when. */
 import type { Orders } from "../kit/display.ts";
-import { type Base, EMPTY, type Keeper, type Leg, type Message, type Plan, Refused } from "./fms_base.ts";
+import { type Base, EMPTY, type Facility, type Keeper, Left, type Leg, type Message, type Plan,
+  Refused } from "./fms_base.ts";
 import { Finder, legOf, limits } from "./fms_entry.ts";
 import { fromFixes, fromRoute, toRoute, useful } from "./fms_load.ts";
+import type { Said } from "./fms_page.ts";
 import { Perf } from "./fms_perf.ts";
 import { caught, closed, divert, insert, limit, open, remove, setDestination, setOrigin, shown } from "./fms_route.ts";
 import { Sender } from "./fms_send.ts";
 import type { Now } from "./fms_sources.ts";
 import { type Steer, steer } from "./fms_steer.ts";
+import { check, Offset } from "./fms_offset.ts";
+import { Library, paperShelf, type Shelf } from "./fms_stored.ts";
 import type { Tablet } from "./fms_tablet.ts";
 
 /** Within so many miles of an airport the unit takes it as the origin by itself: issue #41, section 4, step 3. */
@@ -32,6 +36,15 @@ export class Brain {
   readonly finder: Finder;
   /** What is waiting for a yes: a change of the leg that is being flown. */
   pending: Plan | undefined;
+  question = "";
+  /** Several places of one name, of which the pilot has to choose. */
+  choice: { readonly found: readonly Facility[]; readonly answer: (one?: Facility) => void } | undefined;
+  /** Words of the unit that wait for the scratch pad. */
+  readonly told: Message[] = [];
+  readonly stored: Library;
+  /** The stored plan that was picked, by its name. */
+  wanted = "";
+  readonly offset = new Offset();
   /** An entry is being looked up. */
   busy = false;
   /** The pilot has typed something into this plan: the tablet's route does not replace it by itself any more. */
@@ -56,11 +69,19 @@ export class Brain {
   /** Where the airport beside the aircraft was looked for. */
   private looked = "";
 
-  constructor(base: Base, keeper: Keeper, tablet: Tablet) {
+  constructor(base: Base, keeper: Keeper, tablet: Tablet, shelf: Shelf = paperShelf()) {
     this.base = base;
     this.keeper = keeper;
     this.tablet = tablet;
-    this.finder = new Finder(base);
+    this.stored = new Library(shelf);
+    this.finder = new Finder(base, found => new Promise((take, leave) => {
+      if (this.loading) return take(found[0]);              // nobody has typed it
+      this.choice = { found, answer: one => {
+        this.choice = undefined;
+        if (one) take(one);
+        else leave(new Left());
+      } };
+    }));
   }
 
   private get flying(): boolean {
@@ -79,12 +100,13 @@ export class Brain {
   }
 
   /** Makes a plan of the pilot's the one that counts. In the air a change of the active leg waits for a yes. */
-  change(plan: Plan): "asks" | undefined {
+  change(plan: Plan, question = ""): "asks" | undefined {
     const to = (one: Plan) => shown(one).find(({ leg }) => leg >= one.active);
     const [before, after] = [to(this.plan), to(plan)];
     const other = before?.ident !== after?.ident || before?.lat !== after?.lat;
-    if (this.flying && before && shown(this.plan).length > 1 && other) {
+    if (shown(this.plan).length > 1 && (question || this.flying && before && other)) {
       this.pending = plan;
+      this.question = question || "CHANGE ACTIVE LEG?";
       return "asks";
     }
     this.keep(plan);
@@ -102,16 +124,20 @@ export class Brain {
   }
 
   /** Does something that may have to ask the navigation data. Gives the message for what it cannot do. */
-  async attempt(work: () => Promise<Plan>): Promise<Message | "asks" | undefined> {
+  async attempt(work: () => Promise<Plan>, question = ""): Said {
     if (this.busy) return undefined;
     this.busy = true;
     let late: ReturnType<typeof setTimeout> | undefined;
     try {
       const plan = await Promise.race([work(), new Promise<never>((_, failed) => {
-        late = setTimeout(() => failed(new Refused("NOT IN DATA BASE")), PATIENCE * 1000);
+        const wait = () => {
+          late = setTimeout(() => this.choice ? wait() : failed(new Refused("NOT IN DATA BASE")), PATIENCE * 1000);
+        };
+        wait();
       })]);
-      return this.change(plan);
+      return this.change(plan, question);
     } catch (wrong) {
+      if (wrong instanceof Left) return "left";
       if (!(wrong instanceof Refused)) console.error("DO328 FMS:", wrong);
       return wrong instanceof Refused ? wrong.words : "NOT IN DATA BASE";
     } finally {
@@ -180,8 +206,47 @@ export class Brain {
     });
   }
 
+  /** Makes a stored plan the active one. */
+  recall(name: string, back = false) {
+    return this.attempt(async () => {
+      const plan = this.stored.plan(name, back), { now } = this;
+      if (!plan) throw new Refused("NOT IN DATA BASE");
+      return this.flying && now ? caught(plan, now, this.track(now)) : plan;
+    }, "REPLACE ACTIVE PLAN?");
+  }
+
+  /** Keeps the active plan: on the ground only. */
+  async store(name: string): Said {
+    return this.keeping(() => {
+      if (this.flying) throw new Refused("NOT AVAILABLE");
+      this.stored.store(name, this.plan);
+    });
+  }
+
+  async forget(name: string): Said {
+    return this.keeping(() => {
+      this.stored.drop(name);
+      if (this.wanted === name) this.wanted = "";
+    });
+  }
+
+  private keeping(work: () => void): Message | undefined {
+    try {
+      work();
+      return undefined;
+    } catch (wrong) {
+      if (!(wrong instanceof Refused)) console.error("DO328 FMS:", wrong);
+      return wrong instanceof Refused ? wrong.words : "NOT AVAILABLE";
+    }
+  }
+
   get openEnd(): number | undefined {
     return closed(this.plan) ? undefined : open(this.plan);
+  }
+
+  /** A plan that is whole can be kept while the aircraft stands. */
+  get stores(): boolean {
+    return !this.flying && !!this.plan.origin && closed(this.plan);
   }
 
   /** The way to the alternate is offered near the destination. */
@@ -208,15 +273,19 @@ export class Brain {
     this.tablet.update(seconds);
     this.take(now);
     this.tablet.answer(() => shown(this.plan).length > 1 ? toRoute(this.plan) : undefined);
-    this.leads = placesOf(this.plan) !== this.taken || !(now.plan > 0.5) || !this.agrees(now);
-    this.found = steer(this.plan, now);
+    this.leads = this.offset.miles !== 0 || placesOf(this.plan) !== this.taken || !(now.plan > 0.5) || !this.agrees(now);
+    this.found = steer(this.plan, now, this.offset.miles);
+    if (this.offset.miles && !check(this.plan, this.found, now)) {
+      this.offset.miles = 0;
+      this.told.push("OFFSET CANCEL");
+    }
     if (this.leads && this.found?.passed && !this.busy && !this.pending) {
       const next = this.found.places[this.found.index + 1];
       this.keep({ ...this.plan, active: next.leg });
-      this.found = steer(this.plan, now);
+      this.found = steer(this.plan, now, this.offset.miles);
     }
     this.perf.follow(now, this.found?.rest);
-    return this.sender.orders(this.found, this.leads, messages);
+    return this.sender.orders(this.found, this.leads, messages, this.offset.miles);
   }
 
   /** While the simulator's GPS flies this plan its next place is ours: it is found by its name. */

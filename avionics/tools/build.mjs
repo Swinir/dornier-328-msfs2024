@@ -22,6 +22,8 @@ const PAGE = { fms: `import { fms } from "./src/small/fms.ts"; import { simBrain
   import { register, ROUTES } from "./src/kit/sim.ts";
   register("fms", { fms: side => fms(side, () => simBrain(ROUTES)) });` };
 
+/** Pages that keep something between flights: the simulator's own script has the calls. */
+const KEEPS = ["fms"];
 const page = (name, { size: [wide, high], sharp }) => `<!DOCTYPE html>
 <script type="text/html" id="DO328_${name.toUpperCase()}">
 	<div id="Mainframe">
@@ -31,7 +33,7 @@ const page = (name, { size: [wide, high], sharp }) => `<!DOCTYPE html>
 	</div>
 </script>
 <link rel="stylesheet" href="screen.css">
-<script type="text/html" import-script="/Pages/VCockpit/Instruments/Do328/${name}.js"></script>
+${KEEPS.includes(name) ? '<script type="text/html" import-script="/JS/dataStorage.js"></script>\n' : ""}<script type="text/html" import-script="/Pages/VCockpit/Instruments/Do328/${name}.js"></script>
 `;
 const STYLE = `#Mainframe, #Electricity, canvas {
 	position: absolute;

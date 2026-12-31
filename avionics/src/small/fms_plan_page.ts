@@ -4,10 +4,12 @@
  * Honeywell's manual for a later unit of the same family; that it looked so here is an estimate, as are the lines of a
  * gap and of the alternate. */
 import type { Colour } from "../kit/colours.ts";
+import { course, type Spot } from "../kit/geo.ts";
 import { clamp, heading } from "../kit/numbers.ts";
 import type { Brain } from "./fms_brain.ts";
 import type { Chooser } from "./fms_choose.ts";
-import { type Action, Page } from "./fms_page.ts";
+import { written } from "./fms_entry.ts";
+import { type Action, COLUMNS, Page } from "./fms_page.ts";
 import { clockOf, letterOf, levelOf, milesOf, type Place, placesOf } from "./fms_plan.ts";
 import { MOST } from "./fms_perf.ts";
 import type { LineKey, Now } from "./fms_sources.ts";
@@ -123,6 +125,10 @@ function alternateLine(page: Page, row: number, left: LineKey, right: LineKey, b
   page.keys[left] = { ...(goal && { copy: goal }), enter: entry => brain.alternate(entry),
     ...(goal && { erase: () => brain.alternate(undefined) }) };
   if (brain.diverts) page.prompt(row, right, "ALTERNATE", { run: () => brain.toAlternate(), go: "plan" });
+  else if (brain.stores) {
+    page.right(row - 1, "SAVE FPL AS", { small: true }).right(row, "----------", { colour: "orange" });
+    page.keys[right] = { enter: entry => brain.store(entry) };
+  }
 }
 
 function emptyPlan(page: Page, brain: Brain): Page {
@@ -131,14 +137,27 @@ function emptyPlan(page: Page, brain: Brain): Page {
   page.label(4, "RECALL OR CREATE").label(5, "FPL NAMED").put(6, 0, "----------", { colour: "amber" });
   page.keys.LINE_L1 = { enter: entry => brain.origin(entry) };
   page.keys.LINE_R1 = { enter: entry => brain.destination(entry) };
-  page.keys.LINE_L2 = page.keys.LINE_L3 = {};
-  return page.prompt(8, "LINE_L4", "FPL LIST", {}).prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
+  page.keys.LINE_L2 = page.keys.LINE_L3 = { enter: entry => brain.recall(entry) };
+  return page.prompt(8, "LINE_L4", "FPL LIST", { go: "list" }).prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
+}
+
+/** Several places of one name, the nearest first: Honeywell's manual of the same family, PDF page 6-20. */
+export function choicePage(brain: Brain, near: Spot): Page {
+  const { found, answer } = brain.choice!, page = new Page("WAYPOINT SELECT");
+  const kinds: Record<string, string> = { A: "AIRPORT", V: "VOR", N: "NDB", W: "INTERSECTION", U: "PILOT" };
+  found.slice(0, 3).forEach((one, i) => {
+    const { type, region, ident } = one.icaoStruct, { bearing, distance } = course(near, one);
+    page.label(2 + i * 2, `${kinds[type] ?? ""} ${region}`.trim(), `${Math.round(distance)}NM ${heading(bearing)}T`);
+    page.put(3 + i * 2, 0, ident.trim(), { colour: "green" }).right(3 + i * 2, written(one), { colour: "green" });
+    page.keys[`LINE_L${i + 1}` as LineKey] = { run: () => answer(one) };
+  });
+  return page.prompt(8, "LINE_R4", "RETURN", { run: () => answer() });
 }
 
 /** The question before the leg that is flown changes: AOM volume 2, PDF page 924, names the message. The two answers
  * and their keys are an estimate. */
 export function changePage(brain: Brain): Page {
   const answer = (yes: boolean) => ({ run: () => brain.confirm(yes), go: "plan" as const });
-  return new Page("ACTIVE FLT PLAN").put(4, 3, "CHANGE ACTIVE LEG?", { colour: "amber" })
+  return new Page("ACTIVE FLT PLAN").put(4, (COLUMNS - brain.question.length) >> 1, brain.question, { colour: "amber" })
     .prompt(8, "LINE_L4", "NO", answer(false)).prompt(8, "LINE_R4", "YES", answer(true));
 }

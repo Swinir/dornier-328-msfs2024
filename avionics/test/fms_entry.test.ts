@@ -135,7 +135,7 @@ test("limits are typed at the right and shown", async () => {
 test("the alternate has its line, and near the destination the way there", async () => {
   const unit = world();
   await unit.type("LSGG LINE_R2 LSGG LINE_L2 LFLL LINE_L3");
-  assert.deepEqual(unit.lines().slice(5, 7), [" ALTERNATE", "LFLL"]);
+  assert.deepEqual(unit.lines().slice(5, 7), [" ALTERNATE   SAVE FPL AS", "LFLL          ----------"]);
   unit.now({ ...AIR, lat: 46.4, lon: 6.4 });
   await unit.step();
   assert.match(unit.lines()[6], /ALTERNATE\u25b6$/);

@@ -44,7 +44,7 @@ test("DEL writes *DELETE*, CLR removes it whole", () => {
 test("a line is copied to an empty pad, an entry that is not known yet is refused and kept", () => {
   const unit = start();
   assert.equal(unit.press("LINE_L2").pad, "TRA");
-  const refused = unit.press("PROG", "PREV", "LINE_R1");
+  const refused = unit.press("NAV", "LINE_L2");
   assert.deepEqual([refused.pad, refused.alert], ["NOT AVAILABLE", true]);
   assert.equal(unit.press("DEL").pad, "NOT AVAILABLE");
   assert.equal(unit.press("CLR").pad, "TRA");
@@ -64,7 +64,7 @@ test("the function keys open their pages, PREV and NEXT go round", () => {
   assert.equal(title(), "PROGRESS 1");
   unit.press("NAV", "LINE_R4");
   assert.equal(title(), "TUNE 1");
-  assert.equal(unit.press("NAV", "LINE_L1").pad, "NOT AVAILABLE");
+  assert.equal(unit.press("NAV", "LINE_L2").pad, "NOT AVAILABLE");
 });
 
 test("the tune page takes a NAV frequency and refuses a wrong one", () => {
@@ -137,7 +137,7 @@ test("progress: a letter behind the frequency says who has tuned, and the third 
   assert.equal(unit.step({ nav1: 110 }).page.pieces.find((one: any) => one.row === 7).words, "KPT 110.00R");
   unit.press("PREV");
   assert.deepEqual(unit.row(3), ["R0.1NM", "---"]);
-  assert.equal(unit.press("2", "LINE_R1").pad, "NOT AVAILABLE");
+  unit.press("2", "LINE_R1");
 });
 
 test("the place behind us gets the time when we passed it", () => {

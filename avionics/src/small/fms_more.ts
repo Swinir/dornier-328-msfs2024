@@ -19,7 +19,7 @@ const PERF: readonly (readonly (readonly [Entry, Entry])[])[] = [
   [[["INIT"], ["DATA"]], [["INIT"], ["DATA"]], [["FUEL MGT", "fuel"], ["S.E. RANGE"]], [["THRUST MGT"], [""]]],
 ];
 const INDEX: typeof PERF = [
-  [[["FPL LIST"], ["FPL SEL"]], [["WPT LIST"], ["DATA BASE"]], [["DEPARTURE"], ["ARRIVAL"]],
+  [[["FPL LIST", "list"], ["FPL SEL", "select"]], [["WPT LIST"], ["DATA BASE"]], [["DEPARTURE"], ["ARRIVAL"]],
     [["POS SENSORS", "sensors"], ["TUNE", "tune"]]],
   [[["NOTAM"], ["PATTERNS"]], [["IDENT", "ident"], ["MAINTENANCE"]], [["POS INIT", "sensors"], ["CROSS PTS"]],
     [["DATA LOAD"], ["FLT SUM", "summary"]]],

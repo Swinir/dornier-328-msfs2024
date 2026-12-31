@@ -1,8 +1,11 @@
 /** What the pilot may type on a line of the plan, and what it means in the navigation data. Forms: issue #41, section
  * 4; latitude and longitude from AOM volume 2, PDF page 916, their form an estimate. */
-import { beyond, meeting, type Spot } from "../kit/geo.ts";
+import { beyond, course, meeting, type Spot } from "../kit/geo.ts";
 import type { Limit } from "../kit/route.ts";
 import { type Base, type Facility, type Leg, Refused, type Runway } from "./fms_base.ts";
+
+/** Two beacons of one name this close, in miles, are one place: estimate. */
+const TOGETHER = 1;
 
 export type Entry =
   | { readonly kind: "place"; readonly ident: string }
@@ -71,18 +74,21 @@ export const legOf = ({ icaoStruct, lat, lon }: Facility): Leg =>
 export class Finder {
   private readonly base: Base;
   private readonly mine = new Map<string, Leg>();
+  /** Asks the pilot which one of several places is meant. */
+  private readonly choose: (found: readonly Facility[]) => Promise<Facility>;
 
-  constructor(base: Base) {
+  constructor(base: Base, choose: Finder["choose"] = async ([nearest]) => nearest) {
     this.base = base;
+    this.choose = choose;
   }
 
-  /** The nearest place of a name. The real unit's page for a choice between several is not known. */
   private async place(ident: string, near?: Spot): Promise<Facility> {
     const own = this.mine.get(ident);
     if (own) return { icaoStruct: own.icao!, ...own.at! };
-    const [found] = await this.base.find(ident, near);
-    if (!found) throw new Refused("NOT IN DATA BASE");
-    return found;
+    const found = await this.base.find(ident, near);
+    if (!found.length) throw new Refused("NOT IN DATA BASE");
+    const others = found.filter((one, i) => found.slice(0, i).every(other => course(one, other).distance > TOGETHER));
+    return others.length > 1 ? this.choose(others) : found[0];
   }
 
   /** Our own places are named after the place that they were made from: * and its last two letters, then a number. The

@@ -3,6 +3,7 @@
 import type { Colour } from "../kit/colours.ts";
 import { clamp, heading } from "../kit/numbers.ts";
 import type { Brain } from "./fms_brain.ts";
+import { offsetOf } from "./fms_offset.ts";
 import type { Flight } from "./fms_flight.ts";
 import { Page } from "./fms_page.ts";
 import { activeOf, clockOf, milesOf, type Place, placesOf, spanOf } from "./fms_plan.ts";
@@ -63,14 +64,16 @@ function progress2(now: Now, { perf, plan }: Brain): Page {
 
 /** The third page: how far we are beside the leg, and the offset that the pilot may enter at the first right key (issue
  * #41). The simulator's GPS flies no offset, so none is taken. The words are an estimate. */
-function progress3(now: Now): Page {
+function progress3(now: Now, brain: Brain): Page {
   const page = new Page("PROGRESS", 3, 3), aside = activeOf(now)?.aside;
   page.label(2, "CROSS TRACK", "LAT OFFSET");
   const side = aside === undefined || Math.abs(aside) < 0.05 ? "" : aside > 0 ? "R" : "L";
   page.put(3, 0, aside === undefined ? "---" : `${side}${Math.abs(clamp(aside, -99, 99)).toFixed(1)}NM`,
     { colour: "green" });
-  page.right(3, "---", { colour: "green" });
-  page.keys.LINE_R1 = {};
+  const beside = offsetOf(brain.offset.miles);
+  page.right(3, beside || "---", { colour: "green" });
+  page.keys.LINE_R1 = { ...(beside && { copy: beside, erase: () => { brain.offset.miles = 0; } }),
+    enter: entry => brain.offset.enter(entry, brain.plan, brain.found, now) };
   return page.prompt(8, "LINE_L4", "POS SENSORS", { go: "sensors" })
     .prompt(8, "LINE_R4", "FLT SUM", { go: "summary" });
 }
@@ -89,7 +92,7 @@ export function placeOf(now: Now): string {
 }
 
 export const progressPage = (now: Now, sheet: number, brain: Brain, tuned: Tuned = []): Page =>
-  sheet <= 1 ? progress1(now, brain, tuned) : sheet === 2 ? progress2(now, brain) : progress3(now);
+  sheet <= 1 ? progress1(now, brain, tuned) : sheet === 2 ? progress2(now, brain) : progress3(now, brain);
 
 /** What the flight took. The averages are over the time in the air. */
 export function summaryPage(flight: Flight): Page {

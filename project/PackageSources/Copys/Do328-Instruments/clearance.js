@@ -689,6 +689,7 @@
     red: "#ff2a1e",
     yellow: "#fff04a",
     blue: "#2a6be0",
+    orange: "#ff8a1f",
     /** The radio units' tubes are not black: photos of two aircraft show them green by day and turquoise by night. */
     tube: "#26452f",
     sky: "#1f66cf",

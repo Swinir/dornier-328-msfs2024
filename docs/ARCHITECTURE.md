@@ -712,6 +712,7 @@ When neither the unit nor the sim's GPS flies the route, the maps take the leg n
 | `avionics/src/small/fms_tablet.ts`, `avionics/src/small/fms_load.ts` | The route of the sim's tablet: asking for it, and turning it into a plan and back. |
 | `avionics/src/small/fms_steer.ts`, `avionics/src/small/fms_send.ts`, `avionics/src/small/fms_plan.ts` | Where the aircraft is on the plan, what goes to the other screens, and the figures of the pages. |
 | `avionics/src/small/fms_perf.ts`, `avionics/src/small/fms_perf_pages.ts`, `avionics/src/kit/airspeed.ts` | Speeds, times, fuel and the top of the descent, the pages `PERF INIT` and `PERF DATA`, and the sums between indicated, true and Mach speed. |
+| `avionics/src/small/fms_stored.ts`, `avionics/src/small/fms_offset.ts` | Plans that are kept between flights with their pages, and flying beside the plan. |
 | `avionics/src/small/fms_msfs.ts`, `avionics/src/small/fms_paper.ts` | The two worlds behind the brain: Microsoft's framework in the sim, a few made-up places for tests and pictures. |
 
 `avionics/src/small/fms_msfs.ts` alone uses **Microsoft's avionics framework**, the npm package `@microsoft/msfs-sdk` in the exact version
@@ -748,6 +749,12 @@ the plan shows what the unit asks for in each part of the flight, or `SPD INTV` 
 Nothing flies these speeds yet (issue 16). The approach speeds with flaps, step climbs, the way to the alternate and the
 real unit's learned table are missing.
 
+**Stored plans** are kept by the simulator's own store for scripts, whose calls come with `/JS/dataStorage.js`; the page
+of the unit loads it. A closed plan can be saved on the ground under a name of 6 to 10 letters, without procedures and
+limits, and recalled from `FPL LIST` and `FPL SEL`, also the other way round. Where several places have the name that was
+typed, `WAYPOINT SELECT` shows the three nearest. `PROGRESS` 3 takes an offset such as `R5`; the needle then leads beside
+the plan, until one of the rules in `fms_offset.ts` ends it.
+
 The other screens read the plan as plain numbers, with names packed into them by `pack` in `kit/flown.ts`:
 
 | Variable | Meaning |
@@ -759,7 +766,7 @@ The other screens read the plan as plain numbers, with names packed into them by
 | `L:DO328_FMS_NEXT`, `_PREV`, `_NEXT_LAT`, `_NEXT_LON`, `_NEXT_FEET` | The active place and the one before it. |
 | `L:DO328_FMS_DIST`, `_ETE`, `_DTK`, `_BRG`, `_XTK`, `_CDI` | Miles, seconds, magnetic track and bearing, miles to the right of the leg, needle from -127 to 127. |
 | `L:DO328_FMS_CURSOR`, `_CURSOR_LAT`, `_CURSOR_LON` | From a display: the key `XFER` counts up and gives the place under the cursor, which the unit writes into its scratch pad (that it goes there is an estimate). |
-| `L:DO328_LAMP_FMS1_MSG` | The lamp `MSG`: a message waits in the scratch pad. |
+| `L:DO328_LAMP_FMS1_MSG`, `L:DO328_LAMP_FMS1_OFFSET` | The lamps `MSG`, a message waits in the scratch pad, and `OFFSET`. |
 
 The needle's full scale (2, 1 and 0.3 miles), the lead of a turn, the names of the pilot's own places, the page of a
 gap, of the alternate and of the choice of procedures are estimates, marked in the code. Nobody has tried the unit in

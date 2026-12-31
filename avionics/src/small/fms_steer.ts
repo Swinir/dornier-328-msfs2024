@@ -33,8 +33,8 @@ export interface Steer {
  * general: estimate for this unit. */
 export const fullScale = (left: number, start: number): number => left <= 10 ? 0.3 : left <= 30 || start <= 30 ? 1 : 2;
 
-/** Undefined without two places. */
-export function steer(plan: Plan, now: Now): Steer | undefined {
+/** Undefined without two places. `offset`: miles to the right of the plan where the pilot wants to fly. */
+export function steer(plan: Plan, now: Now, offset = 0): Steer | undefined {
   const places = shown(plan);
   if (places.length < 2) return undefined;
   const found = places.findIndex(one => one.leg >= plan.active), index = clamp(found < 0 ? places.length : found, 1,
@@ -57,7 +57,7 @@ export function steer(plan: Plan, now: Now): Steer | undefined {
     places, index, distance: left.distance, rest, aside, bearing: circle(left.bearing - now.magvar),
     track: circle(track - now.magvar), seconds: moves ? left.distance / now.speed * 3600 : 0,
     // to the right of the leg the needle goes to the left
-    needle: clamp(-aside / scale * 127, -127, 127),
-    passed: air && moves && !!next && along <= (Math.abs(aside) < 5 ? Math.max(0, lead) : 0),
+    needle: clamp((offset - aside) / scale * 127, -127, 127),
+    passed: air && moves && !!next && along <= (Math.abs(aside - offset) < 5 ? Math.max(0, lead) : 0),
   };
 }

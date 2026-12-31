@@ -77,7 +77,10 @@ export interface Base {
 
 /** The words of the unit for an entry that it cannot take: issue #41, section 7. */
 export type Message = "INVALID ENTRY" | "INVALID DELETE" | "NOT IN DATA BASE" | "WAYPOINT NOT FOUND"
-  | "ENDING WPT NOT FOUND" | "RUNWAY NOT FOUND" | "FLIGHT PLAN FULL" | "RESET ALT SEL?" | "NOT AVAILABLE";
+  | "ENDING WPT NOT FOUND" | "RUNWAY NOT FOUND" | "FLIGHT PLAN FULL" | "RESET ALT SEL?" | "DUPLICATE FLT PLN NAME"
+  | "UNABLE OFFSET" | "OFFSET CANCEL" | "NOT AVAILABLE";
+/** The pilot has turned away from a question: nothing happens, and nothing is said. */
+export class Left extends Error {}
 /** Thrown by whatever cannot do what was typed. */
 export class Refused extends Error {
   readonly words: Message;
