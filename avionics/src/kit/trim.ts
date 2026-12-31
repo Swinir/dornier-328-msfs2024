@@ -6,6 +6,9 @@ export const TAB = { down: 5, up: 15 } as const;
 /** Degrees from the simulator's percent, which counts each way by itself from 0. */
 export const tab = (percent: number): number => percent / 100 * (percent > 0 ? TAB.up : TAB.down);
 
+/** The other way round. */
+export const percentOf = (degrees: number): number => degrees * 100 / (degrees > 0 ? TAB.up : TAB.down);
+
 const signal = (inverter: 1 | 2, place: string): Source => [`INV_BUS_${inverter}_LOW:REAR_${place}`, "supply"];
 /** Whether the signal of each trim has power: 26 V of an inverter, by the list in AOM volume 2, PDF page 280. The
  * elevator has one for each side. A trim without a signal has no pointer: page 644. */
