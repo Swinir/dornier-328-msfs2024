@@ -7,7 +7,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `README.md` | What the project is and where it stands. |
 | `LICENSE` | Which files are all rights reserved (the 3D model and its scripts) and which are GPL-3.0. |
 | `LICENSE-GPL-3.0` | The GNU General Public License, version 3. |
-| `CONTRIBUTING.md` | How the work is done: issues, claiming, tests, review, working rules. |
+| `CONTRIBUTING.md` | How the work is done: issues, claiming, tests, merging, working rules. |
 | `CLAUDE.md` | What a Claude session reads first. It points to `CONTRIBUTING.md`. |
 | `docs/` | Pages that describe the files in the repository. |
 | `docs/AIRCRAFT.md` | The real aircraft's numbers as tables. Written by `tools/make_aircraft_doc.py`; never edited by hand. |
@@ -66,9 +66,9 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tests/ci.sh` | Runs every test suite. The Claude hooks ask for it before a commit. |
 | `tests/*_test.py` | The `python` suite: one `unittest` file per thing it checks. |
 | `.claude/` | The Claude Code hooks that hold a session to `CONTRIBUTING.md`. |
+| `.github/CODEOWNERS` | Who must approve a change before it can reach `main`: the owner. |
 | `.github/ISSUE_TEMPLATE/` | The forms for an idea, a task and a bug. |
-| `.github/workflows/` | `tests.yml` runs the tests; `review.yml` reviews and merges pull requests. |
-| `.github/review/gate.py` | Decides whether a reviewed pull request may merge by itself. |
+| `.github/workflows/` | `tests.yml` runs the tests; `build.yml` builds the aircraft's project with the real model and keeps it as a ZIP. |
 
 ## The aircraft package
 

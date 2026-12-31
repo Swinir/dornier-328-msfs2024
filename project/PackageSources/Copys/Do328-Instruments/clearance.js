@@ -1244,6 +1244,7 @@
     jetStays: (n) => result("JETPMP_#_STAYS", n),
     transfer: (n) => result("TRANSFER_#", n),
     filter: (n) => result("FILTER_#", n),
+    dirty: (n) => result("CONTAMIN_#", n),
     tankHeat: (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
     feedHeat: (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
     blade: numbered("PROP BETA", "degrees"),
@@ -2141,6 +2142,7 @@
     { words: "# FUEL LOW FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.lowFail) },
     { words: "# FEED TANK LOW", each: "LR", held: "23", page: 374, when: (_plane, one) => one.feeder < LOW_FEED },
     { words: "# FUEL QTY FAIL", each: "LR", held: "123", page: 375, when: (_plane, one) => on(one.fuelFail) },
+    { words: "# FUEL CONTAMIN", each: "LR", held: "123", page: 374, when: (_plane, one) => on(one.dirty) },
     {
       words: "# FUEL PRSS LOW",
       each: "LR",
@@ -2860,6 +2862,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     feeder: 187,
     fuelShown: 0,
     fuelFail: 0,
+    dirty: 0,
     fuelInexact: 0,
     fuelLow: 0,
     lowFail: 0,

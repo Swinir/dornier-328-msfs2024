@@ -23,8 +23,7 @@ Read this first. Ideas, decisions, tasks and their status live on GitHub, not in
 6. **Push your branch and open a pull request,** on your own.
    - The template asks for the issue ("Closes #12"), the test run, what a person must check in the sim and, if
      you tuned numbers, the figures before and after.
-7. **Merge into `main` only through a pull request,** after it has been looked at: by
-   [Claude's review](#review-and-merge) or by a person.
+7. **Merge into `main` only through a pull request,** and [a person merges it](#merging).
    - Never force-push.
 
 Labels:
@@ -37,7 +36,7 @@ Labels:
 | Priority | `priority: high`, `priority: medium`, `priority: low`: inside a milestone, take high first, then medium, then low |
 | Decisions | `needs decision`: waits for the owner's answers on design details; the questions, with a recommendation, are in a comment |
 | The sim | `needs sim`: a person with Microsoft Flight Simulator 2024 must do it (build, fly, report). Agents never claim these |
-| Status | `in progress`: someone holds it. `hold`: do not merge automatically |
+| Status | `in progress`: someone holds it. `hold`: do not merge yet |
 
 **Build order: the milestones are numbered** (`1. Foundations`, `2. ...`). Take an issue from the
 lowest-numbered open milestone that has one you may claim. Inside it, take the highest priority label first;
@@ -123,8 +122,7 @@ and tell the person what you have.
 2. Run all tests in one go: `bash tests/ci.sh`. It fails on any failure or time-out.
    - Name suites to run only those: `bash tests/ci.sh python`.
    - GitHub Actions runs the same on every push to `main` and on every pull request (`.github/workflows/`).
-3. To run one test file: `python tests/guard_test.py` (the Claude hooks) or `python tests/gate_test.py` (the
-   merge gate).
+3. To run one test file: `python tests/guard_test.py` (the Claude hooks).
 4. The simulator is not needed for any test. Building the package and flying it needs Microsoft Flight
    Simulator 2024 on Windows with Developer Mode and the SDK. That is the owner's part: see
    [What only the sim can tell](#what-only-the-sim-can-tell).
@@ -161,26 +159,16 @@ The tests here read the files. They cannot build the package or fly it. So:
 They catch mistakes. They are not a lock: keep to the rules where the hooks cannot see, such as the agreed
 design, the claim comments and what is written with `gh api`.
 
-## Review and merge
+## Merging
 
-`.github/workflows/review.yml` handles every pull request into `main`: the tests, then a review by Claude
-(Sonnet), then the merge. It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`).
-Until the owner adds it, the review step fails and a person merges.
+**A person merges.** `main` is protected by a ruleset in the repository's settings: a change comes in by pull
+request, with the approval of the code owner named in `.github/CODEOWNERS`. Nothing merges by itself.
 
-**It merges by itself** when the tests pass and the review says so. **So pushing a pull request can put it in
-`main` with nobody else looking: the review is the look. Agents open pull requests on their own, and a
-person can stop one with a draft or the `hold` label.**
+On every pull request into `main`, and every push to it, `.github/workflows/` runs two things:
 
-It leaves the merge to a person when:
-
-- the review finds a problem, gives no verdict, or the change is too big to review;
-- the pull request is a draft or has the `hold` label;
-- `main` moved while it ran (update the branch and it runs again);
-- it changes what guards `main`: `.github/`, `.claude/`, `CLAUDE.md`, `CONTRIBUTING.md`, `tests/ci.sh` or the
-  tests of the hooks and the gate.
-
-The rules are in `.github/review/gate.py`. This catches mistakes; GitHub does not enforce it on this plan, and a
-pull request can change the workflow it runs.
+- `tests.yml`: the whole of `tests/ci.sh`;
+- `build.yml`: the aircraft's project with the real model, built in Blender and kept as a ZIP under the run's
+  Artifacts. It is not yet a package for the sim's Community folder: only the sim's own tool can make that one.
 
 ## Working rules
 
