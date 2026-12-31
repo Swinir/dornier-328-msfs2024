@@ -60,6 +60,8 @@ pub struct Fuel {
     pub inlet: [f64; 2],
     /// Seconds that each engine has got no fuel, neither by pressure nor by its own pump.
     pub starved: [f64; 2],
+    /// No pump pushes, but the engine sucks what it burns out of its own side's tank.
+    pub sucks: [bool; 2],
     /// Pounds an hour drawn from each side's feeder tank.
     pub drawn: [f64; 2],
     /// The shut-off valves.
@@ -84,7 +86,6 @@ pub struct Fuel {
     no_automatic: [f64; 2],
     tested: [f64; 2],
     weak: [bool; 2],
-    dry: [bool; 2],
     broken: Broken,
     started: bool,
 }
@@ -93,12 +94,6 @@ impl Fuel {
     /// Whether this side's engine has the pressure it needs.
     pub fn delivers(&self, side: usize) -> bool {
         self.inlet[side] >= LOW_INLET
-    }
-
-    /// Whether this side's engine can suck what it burns out of a tank by itself.
-    fn sucks(&self, side: usize, flow: f64) -> bool {
-        let some = !self.dry[side] || self.crossfeed.passes() && !self.dry[1 - side];
-        self.shut_off[side].passes() && some && flow <= SUCKS
     }
 
     /// Whether this side's engine still has fuel: what stands in its lines lasts a little longer than the pressure.
@@ -123,7 +118,7 @@ impl Fuel {
         self.turn_valves(inputs, supply, faults, seconds);
         let transfer = pair(Fault::Transfer1, Fault::Transfer2);
         let dead = [pair(Fault::JetPump1, Fault::JetPump2), pair(Fault::ElectricPump1, Fault::ElectricPump2)];
-        let fed = inputs.crossfeed.fed();
+        let (fed, mut dry) = (inputs.crossfeed.fed(), [false; 2]);
         for i in [0, 1] {
             self.runs[i] = supply.electric[i] && (inputs.electric[i] || self.automatic[i]);
             // a spring holds the stream's valve open, and closing takes power: estimate
@@ -137,13 +132,17 @@ impl Fuel {
             }
             let alone = pumps.iter().filter(|pump| pump.head > LOW_INLET).count() < 2;
             let (feeder, wing) = (inputs.tanks[i][2], inputs.tanks[i].iter().sum::<f64>());
-            let dry = feeder <= if alone { LEFT_BEHIND[0] } else { 0.0 } || transfer[i] && wing <= LEFT_BEHIND[1];
-            self.dry[i] = dry;
-            self.pumps[i] = if dry { Default::default() } else { pumps };
+            let empty = feeder <= if alone { LEFT_BEHIND[0] } else { 0.0 } || transfer[i] && wing <= LEFT_BEHIND[1];
+            dry[i] = empty;
+            self.pumps[i] = if empty { Default::default() } else { pumps };
         }
         self.share_pressure(inputs);
-        let gets = |i: usize| self.delivers(i) || self.sucks(i, inputs.flow[i]);
-        self.starved = [0, 1].map(|i| if gets(i) { 0.0 } else { self.starved[i] + seconds });
+        // only an engine that runs has a pump that is fast enough: no start without the electric one
+        self.sucks = [0, 1].map(|i| {
+            let can = self.shut_off[i].passes() && !dry[i] && inputs.speed[i] >= RUNS && inputs.flow[i] <= SUCKS;
+            can && !self.delivers(i)
+        });
+        self.starved = [0, 1].map(|i| if self.delivers(i) || self.sucks[i] { 0.0 } else { self.starved[i] + seconds });
         self.watch(inputs, pair(Fault::PumpAuto1, Fault::PumpAuto2), transfer, seconds);
         self.warm(inputs, seconds);
         let pushes = self.electrics.map(|pressure| pressure > ELECTRIC_LEAST);
