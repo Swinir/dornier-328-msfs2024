@@ -16,11 +16,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 import cfg  # noqa: E402
+import datasheet  # noqa: E402
+import package_cameras  # noqa: E402
+import package_values  # noqa: E402
 from blender.export import looks, textures, tints  # noqa: E402
 from blender.materials import MATERIALS  # noqa: E402
 from gltf_test import EXTENSIONS_SEEN, SEEN_IN_THE_SAMPLE  # noqa: E402
 from model import behaviours, control_list, controls, document, install, model_files, model_keys  # noqa: E402
-from model import modular, part_lights, reader, rules  # noqa: E402
+from model import modular, part_lights, reader, rules, tablet  # noqa: E402
 
 PICTURE = "DO328_TEST_ALBD.PNG"
 CONTROLS = {
@@ -212,7 +215,24 @@ class ModularTest(Aircraft):
 
     def test_the_base_is_an_empty_model(self):
         made, data = modular.base()
-        self.assertEqual((len(made["nodes"]), data, "meshes" in made), (1, b"", False))
+        self.assertEqual(([node["name"] for node in made["nodes"]], data, "meshes" in made),
+                         ([modular.NODE, tablet.NODE], b"", False))
+
+    def test_the_tablet_hangs_in_the_cockpit_and_looks_at_the_captain(self):
+        self.assertNotIn("Tablet", modular.attached(["Body"]))
+        self.assertIn('[SIM_ATTACHMENT.1]\nalias = "Tablet"', modular.attached(["Cockpit"]))
+        eye = [e - t for e, t in zip(tablet.EYE, tablet.TABLET)]
+        for told, wanted in zip(reader.turned(tablet.turned(), (0, 0, -1)), tablet.sim(tablet.unit(eye))):
+            self.assertAlmostEqual(told, wanted, 6)
+        self.assertGreater(reader.turned(tablet.turned(), (0, 1, 0))[1], 0.5, "upright")
+        self.assertAlmostEqual(reader.turned(tablet.turned(), (1, 0, 0))[1], 0, 6, "level")
+        # the cameras count from the same origin: right, up and forward
+        origin = package_values.mac(datasheet.get, package_values.ORIGIN) - package_values.nose(datasheet.get)
+        x, y, z = tablet.TABLET
+        right, up, forward = package_cameras.offset(package_cameras.OUTSIDE, (x, -y, z), origin)
+        for told, wanted in zip(tablet.place(), (-right, up, forward)):
+            self.assertAlmostEqual(told, wanted, 6)
+        self.assertEqual(tablet.EYE, (package_cameras.EYE[0], -package_cameras.EYE[1], package_cameras.EYE[2]))
 
 
 class DocumentTest(unittest.TestCase):

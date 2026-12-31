@@ -15,6 +15,9 @@ RACK_Y, WALL_Y = -3.040, -3.500  # front of the avionics racks and of the cabin'
 DOORWAY = 0.330                 # half its width: plan drawing
 CEILING_DOOR = 0.620            # top of the doorway: as high as leaves the door room to slide inside the body
 SIDES = (-1, 1)
+EYE = (-0.455, -2.480, 0.300)   # the captain's, as in ../panels/places.py
+TABLET = (-0.820, -2.260, -0.100)   # middle of the glass of the captain's tablet, which looks at the eye: our choice
+TABLET_SIZE = (0.195, 0.135)    # the 8.3 inch one with its frame, lying: estimate
 
 
 def console_top(y):

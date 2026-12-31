@@ -21,7 +21,7 @@ import sys
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from model import behaviours, document, panel_cfg, part_lights  # noqa: E402
+from model import behaviours, document, panel_cfg, part_lights, tablet  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AIRCRAFT = ROOT / "project" / "PackageSources" / "SimObjects" / "Airplanes" / "Do328-110"
@@ -98,13 +98,15 @@ def attached(parts):
                   'attachment_root = "SimObjects/Airplanes/Do328-110/attachments/%s/%s"' % (COMPANY, part),
                   'attachment_file = "model/%s.xml"' % part, 'attach_to_model = "%s"' % PARTS[part],
                   "attach_to_model_minsize = 0", 'attach_to_node = "%s"' % NODE, "attach_offset = 0, 0, 0"]
+    if "Cockpit" in parts:
+        lines += tablet.section(len(parts))
     return "\n".join(lines) + "\n"
 
 
 def base():
-    """The empty model on which the parts hang."""
+    """The empty model on which the parts hang, with the node for the captain's tablet."""
     made = document.Document()
-    made.node(NODE)
+    made.node(tablet.NODE, made.node(NODE), tablet.place(), tablet.turned())
     return made.finish(BASE + ".bin")
 
 

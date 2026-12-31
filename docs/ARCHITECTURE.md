@@ -909,23 +909,19 @@ The app keeps to the
 [public contract](https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb/electronic-flight-bag-api/) of
 the tablet's app class and uses the two globals that the tablet has; it brings no library along.
 
-**The tablet in the cockpit** is not there yet; until then the app is in the tablet's window. By the
+**The tablet in the cockpit** is the simulator's own, the 8.3 inch one, on a holder at the captain's side wall. By the
 [documentation](https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/cockpit/adding-an-efb/)
-it takes a support and a node in the 3D model, and the sim's own tablet attached to the node:
+it hangs on a node. Three files share its place, `TABLET` in `tools/blender/cockpit/places.py`:
 
-1. A support and a node `ATTACH_POINT_EFB` in a new file in `tools/blender/cockpit/`, listed in its `build.py`. A free
-   place, by the places of the other parts and not yet looked at in a picture: the captain's window belt between the lamp
-   box (y -2.025) and the headset hook (y -2.462), with the middle of the glass near (-0.80, -2.28, 0.07) in the axes of
-   `places.py`, turned towards the eye at (-0.455, -2.480, 0.300). That is some 0.46 m from the eye. The glass of 10.9
-   inches is about 0.25 m by 0.18 m with its frame (estimate). The hatch below it (its upper edge is at z -0.056) and the
-   wheel at full deflection have to stay free.
-2. A section more in `attached()` of `tools/model/modular.py`:
-   `attachment = "SimAttachments\Instruments\Asobo_Tablet_Generic\model\TABLET_Generic_10_9.xml"`,
-   `attach_to_node = "ATTACH_POINT_EFB"`, `attach_to_model = "interior"`, `attach_to_model_minsize = 1`, and an `alias`.
-   There is a smaller `TABLET_Generic_8_3.xml`.
-3. The behaviour templates `ASOBO_IT_EFB_Visibility_Template` for the support and `..._Toggle_Template` for a place to
-   click that shows and hides it, through `data/model-behaviours.json`.
-4. A row in `CAMERAS` of `tools/package_cameras.py`, of the kind `PANEL`. The sim has no view of its own for the tablet.
+- `tools/blender/cockpit/tablet.py` builds the holder. It is 7 cm from the wheel at any travel and 4 cm from what else
+  is there; the 10.9 inch tablet came within 1 cm of the wheel.
+- `tools/model/tablet.py` puts the node `ATTACH_POINT_EFB` into the base model and the section into
+  `attached_objects.cfg`. The documentation does not say which way the tablet's model looks: if it stands wrong in the
+  simulator, correct `TURN` and `MOVE` there and run `python tools/model/modular.py`. No new model is needed for that.
+- `CTL_TABLET`, the button on the tab above the glass, puts the tablet away and brings it back. It turns the
+  simulator's own variable over, the one its templates for the tablet use.
+
+The view "Tablet" looks at it (`tools/package_cameras.py`). None of this has been seen in the simulator.
 
 ## Numbers of the real aircraft
 

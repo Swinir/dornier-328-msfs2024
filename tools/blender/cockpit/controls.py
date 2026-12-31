@@ -19,6 +19,7 @@ def listed():
                       {"folded behind the seat": 0, "down": 100})]
     rows.append(("CTL_TILLER", "TILLER", "Nose wheel tiller", {"left 60 deg": 0, "straight": 50, "right 60 deg": 100}))
     rows.append(("CTL_TILLER_BUTTON", "TILLER_BUTTON", "Pedals off the steering", {}))
+    rows.append(("CTL_TABLET", "TABLET_BUTTON", "Tablet away or back", {}))
     rows.append(("DOOR_COCKPIT", "DOOR", "Cockpit door", {"shut": 0, "open": 100}))
     found = [{"clip": clip, "object": "COCKPIT_" + thing, "kind": "lever" if positions else "button",
               "label": label, "positions": positions} for clip, thing, label, positions in rows]
