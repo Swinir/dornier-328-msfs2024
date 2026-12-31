@@ -31,8 +31,9 @@ What is in it:
   messages, the radio units, clocks and standby instruments.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
   control and crew warnings, worked out part by part in Rust. Parts can fail.
-- **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet,
-  more than 100 failures to choose (now, at a moment of the flight or by chance), and how dirty the aircraft looks.
+- **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
+  (by hand or from your SimBrief plan), more than 100 failures to choose (now, at a moment of the flight or by
+  chance), and how dirty the aircraft looks.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
 
 What does not work yet:
@@ -69,6 +70,24 @@ Follow the checklists in the sim's tablet. Without the flight management system:
 4. `NAV` follows the VOR and `APP` the ILS. `ALT` holds the height, `VS` a rate of climb or descent.
 5. Land with flaps 32 at about 100 to 110 kt, by weight. Take the autopilot off by 200 ft: it does not land
    the aircraft.
+
+## With SimBrief
+
+The tablet app's page `Load` takes passengers, baggage and fuel from your latest SimBrief plan. It asks for your Pilot
+ID once, keeps it on your computer, and sends it to SimBrief only.
+
+SimBrief has no Dornier 328 in its list (December 2026). Plan with a similar turboprop, and give that aircraft these
+figures in SimBrief first:
+
+| | lb | kg |
+|---|---|---|
+| Empty weight, with two pilots | 20,039 | 9,090 |
+| Zero fuel weight at most | 27,800 | 12,610 |
+| Take-off weight at most | 30,843 | 13,990 |
+| Landing weight at most | 29,167 | 13,230 |
+| Fuel at most | 7,596 | 3,445 |
+
+Seats: 32, and 189 lb (86 kg) for a passenger. Fuel burn and times then still are those of the other type.
 
 ## Working on it
 

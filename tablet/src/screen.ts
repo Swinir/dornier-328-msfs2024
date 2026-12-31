@@ -4,20 +4,22 @@ import { Frame } from "./frame.ts";
 import { Alive } from "./kit/alive.ts";
 import type { Now } from "./kit/scheme.ts";
 import { pressed, Shown } from "./kit/tree.ts";
+import type { Desk } from "./pages/brief.ts";
 import type { Order } from "./pages/ground.ts";
 
 /** Milliseconds between two looks at the values: numbers that change faster cannot be read. */
 const EVERY = 250;
 
 export class Screen {
-  readonly frame = new Frame();
+  readonly frame: Frame;
   private readonly shown: Shown;
   private readonly alive = new Alive();
   private last = -EVERY;
   private readonly glass: HTMLElement;
   private readonly now: Now;
 
-  constructor(glass: HTMLElement, now: Now, give: (order: Order) => void) {
+  constructor(glass: HTMLElement, now: Now, give: (order: Order) => void, desk?: Desk) {
+    this.frame = new Frame(desk);
     [this.glass, this.now, this.shown] = [glass, now, new Shown(glass)];
     glass.addEventListener("click", event => {
       const name = pressed(event.target);

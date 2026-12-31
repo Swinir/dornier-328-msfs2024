@@ -3,8 +3,10 @@
 import type { Now } from "./kit/scheme.ts";
 import { DIRT, type Dirt } from "./pages/aircraft.ts";
 import { RATE } from "./pages/failures.ts";
+import type { Desk } from "./pages/brief.ts";
 import { GIVEN, type Order } from "./pages/ground.ts";
 import { LOADED } from "./pages/load.ts";
+import { address } from "./simbrief.ts";
 
 declare const SimVar: {
   GetSimVarValue(name: string, unit: string): number | null;
@@ -35,3 +37,13 @@ export function give({ variable, unit, value }: Order): void {
   if (KEPT[variable]) SetStoredData(KEPT[variable], String(value));
   void SimVar.SetSimVarValue(variable, unit, value);
 }
+
+/** Milliseconds to wait for SimBrief, and where the pilot's number is kept. */
+const PATIENCE = 20000, PILOT = "do328.simbrief";
+export const desk: Desk = {
+  pilot: () => (GetStoredData(PILOT) || "").replace(/\D/g, ""),
+  keep: pilot => { SetStoredData(PILOT, pilot); },
+  // an unknown number comes with status 400, and its reason in the answer as always
+  ask: pilot => Promise.race([fetch(address(pilot)).then(answer => answer.json() as Promise<unknown>),
+    new Promise((_, late) => { setTimeout(() => late(new Error("late")), PATIENCE); })]),
+};

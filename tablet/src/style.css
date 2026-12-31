@@ -219,3 +219,13 @@
   border-left: 8px solid #7fe0a8; }
 .do328 .verdict.fault { background: #33291f; border-left-color: #ffb347; }
 .do328 .result p { margin-top: 8px; color: #b3bfd2; }
+.do328 .chip.wide { display: inline-block; margin: 14px 0 0; }
+.do328 .brief p { margin: 12px 0; font-size: 22px; line-height: 30px; color: #b3bfd2; }
+.do328 .brief .quick { margin-top: 16px; }
+.do328 .brief .quick .chip:first-child { margin-left: 0; }
+.do328 .brief .number { height: 60px; line-height: 60px; text-align: center; font-size: 36px; background: #18243a; }
+.do328 .brief .keys { display: flex; flex-wrap: wrap; margin: 10px -5px 0; }
+.do328 .brief .key { box-sizing: border-box; width: calc(33.33% - 10px); height: 76px; margin: 5px; line-height: 76px;
+  text-align: center; font-size: 28px; background: #34456a; }
+.do328 .brief .key.go { background: #1f5a3c; }
+.do328 .brief .key.off { color: #5f6b81; background: #18243a; }

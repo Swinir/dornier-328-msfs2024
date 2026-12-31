@@ -2,6 +2,7 @@
  * here is what the simulator has on board now; a tap tells it another load. */
 import type { Now } from "../kit/scheme.ts";
 import { h, type Node } from "../kit/tree.ts";
+import type { Plan } from "../simbrief.ts";
 import { type Order, parked } from "./ground.ts";
 import { envelope } from "./load_picture.ts";
 import FIGURES from "./loading.json" with { type: "json" };
@@ -58,7 +59,7 @@ export function forward(weight: number): number {
   return low + (high - low) * (weight - light) / (heavy - light);
 }
 
-const said = (pounds: number): string => String(Math.round(pounds)).replace(/\B(?=(\d{3})+$)/g, ",") + " lb";
+export const said = (pounds: number): string => String(Math.round(pounds)).replace(/\B(?=(\d{3})+$)/g, ",") + " lb";
 /** What is wrong with the load, in words. */
 export function wrong(now: Now): readonly string[] {
   const { dry, full } = balance(now), found: string[] = [];
@@ -114,6 +115,31 @@ export function load(name: string, now: Now): readonly Order[] {
     : weigh(one, Math.min(Math.round(on(now, one) / BAGS + more) * BAGS, one.most!))];
 }
 
+const CABIN = HOLDS.reduce((sum, { most }) => sum + most!, 0);
+/** Why a flight plan's load does not go into this aircraft; empty if it does. */
+export function unfit({ people, cargo, fuel }: Plan, now: Now): string {
+  if (people > SEATS) return `${people} passengers are too many: there are ${SEATS} seats.`;
+  if (cargo > CABIN + 0.5) return `The baggage is ${said(cargo - CABIN)} more than both parts may hold.`;
+  const most = mostFuel(now);
+  return fuel > most + 1 ? `The fuel is ${said(fuel - most)} more than the tanks hold.` : "";
+}
+/** The orders that load a flight plan: baggage in the front part first. */
+export function carry(plan: Plan, now: Now): readonly Order[] {
+  let rest = plan.cargo;
+  const bags = HOLDS.map(hold => {
+    const here = Math.min(rest, hold.most!);
+    rest -= here;
+    return weigh(hold, here);
+  });
+  return [...seat(Math.min(plan.people, SEATS)), ...bags, ...pump(plan.fuel, now)];
+}
+/** Pounds of this aircraft without its fuel, with the flight plan's load. */
+export function dryWith(plan: Plan, now: Now): number {
+  const loaded: Record<string, number> = {};
+  for (const { variable, value } of carry(plan, now)) loaded[variable.replace(/^.*WEIGHT:/, "LOAD_")] = value;
+  return balance(name => loaded[name] ?? now(name)).dry.weight;
+}
+
 function row(name: string, value: string, id: string, may: readonly [less: boolean, more: boolean]): Node {
   const button = (sign: string, allowed: boolean) => h("div", { class: "step" + (allowed ? "" : " off"),
     role: "button", "aria-disabled": String(!allowed), "data-press": allowed && `load-${id.replace("*", sign)}` },
@@ -126,7 +152,8 @@ const quick = (names: readonly string[], id: string, free: boolean, first: numbe
   names.map((name, i) => h("div", { class: "chip" + (free ? "" : " off"), role: "button",
     "aria-disabled": String(!free), "data-press": free && `load-${id}${i + first}` }, name)));
 
-export function sheet(lying: boolean, now: Now): Node {
+/** `instead`: what stands in place of the load, for the flight plan. */
+export function sheet(lying: boolean, now: Now, instead?: Node): Node {
   const free = parked(now), { dry, full } = balance(now), bad = wrong(now), kerosene = fuel(now);
   const people = ROWS.reduce((sum, one) => sum + sitting(now, one), 0);
   const line = (name: string, is: string, most: string, fault: boolean) =>
@@ -134,7 +161,7 @@ export function sheet(lying: boolean, now: Now): Node {
       h("span", { class: "most" }, most));
   const land = full.weight - LIMITS.landing;
   return h("div", { class: "load" },
-    h("div", { class: "goods" },
+    instead ?? h("div", { class: "goods" },
       h("div", { class: "head" }, h("h3", {}, `Passengers: ${people} of ${SEATS}`),
         quick(["None", "Half", "Full"], "all", free, 0)),
       ROWS.map(one => row(one.name, `${sitting(now, one)} of ${one.seats}`, "station*" + one.station,
@@ -152,5 +179,6 @@ export function sheet(lying: boolean, now: Now): Node {
       h("div", { class: "verdict" + (bad.length ? " fault" : "") },
         bad.length ? bad.slice(0, 5).map(text => h("div", {}, text))
         : land > 0 ? `Inside the limits. Burn ${said(land)} before landing.` : "Inside the limits."),
-      !free && h("p", {}, "Loading needs a parked aircraft.")));
+      !free && h("p", {}, "Loading needs a parked aircraft."),
+      !instead && h("div", { class: "chip wide", role: "button", "data-press": "brief-open" }, "Load from SimBrief")));
 }

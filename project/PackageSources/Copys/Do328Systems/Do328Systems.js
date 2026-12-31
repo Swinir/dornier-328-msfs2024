@@ -254,9 +254,9 @@
 
   // src/kit/scheme.ts
   function subjects(scheme) {
-    const found = [...scheme.parts];
-    for (const { contact: contact2 } of scheme.wires) if (contact2) found.push(contact2);
-    return found;
+    const found2 = [...scheme.parts];
+    for (const { contact: contact2 } of scheme.wires) if (contact2) found2.push(contact2);
+    return found2;
   }
   var on = (value2) => value2 > 0.5;
   var plain = (value2, places = 0) => value2.toFixed(places).replace(/^-(0(\.0+)?)$/, "$1");
@@ -296,10 +296,10 @@
     const [wide, high] = cell(scheme, sheet2);
     return [(column + 0.5) * wide, (row4 + 0.5) * high];
   }
-  function box(scheme, sheet2, part3) {
+  function box(scheme, sheet2, part4) {
     var _a;
-    const [wide, high] = cell(scheme, sheet2), [column, row4] = part3.at;
-    const [from, to] = (_a = part3.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
+    const [wide, high] = cell(scheme, sheet2), [column, row4] = part4.at;
+    const [from, to] = (_a = part4.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
     const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
     return { x: (from + 0.5) * wide, y: (row4 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
   }
@@ -309,7 +309,7 @@
   }
   function way(scheme, sheet2, wire2) {
     const spots = wire2.way.map((place) => spot(scheme, sheet2, place));
-    const at = (id) => box(scheme, sheet2, scheme.parts.find((part3) => part3.id === id));
+    const at = (id) => box(scheme, sheet2, scheme.parts.find((part4) => part4.id === id));
     const last = spots.length - 1, first = edge(at(wire2.from), spots[0], spots[1]);
     const end = edge(at(wire2.to), spots[last], spots[last - 1]);
     return [first, ...spots.slice(1, last), end];
@@ -646,185 +646,40 @@
     ), h("p", {}, about))))
   );
 
-  // src/pages/failure_list.ts
-  var one = (name, fault, word = "Fail") => ({ name, parts: [[word, fault]] });
-  var sides = (name, fault) => ({ name, parts: [["Left", fault + "_LH"], ["Right", fault + "_RH"]] });
-  var numbers = (name, fault) => ({ name, parts: [["1", fault + "_1"], ["2", fault + "_2"]] });
-  var GROUPS = [
-    { id: "electrics", name: "Electrics", rows: [
-      sides("Generator dead", "GEN"),
-      sides("Generator voltage too high", "GCU"),
-      numbers("Battery cut off", "BAT"),
-      numbers("Battery hot", "BAT_HOT"),
-      sides("Alternator dead", "ALT"),
-      numbers("Inverter dead", "INV"),
-      one("Rectifier (TRU) dead", "TRU"),
-      numbers("Short on DC main bus", "SHORT_MAIN"),
-      numbers("Short on DC bus", "SHORT_BUS"),
-      one("Short on essential bus", "SHORT_ESS"),
-      one("Essential bus cut off", "ESS_FEED"),
-      one("Bus tie stays open", "DC_TIE")
-    ] },
-    { id: "fuel", name: "Fuel", rows: [
-      sides("Jet pump dead", "JETPMP"),
-      sides("Electric pump dead", "ELPMP"),
-      sides("Jet pump stays on", "JETPMP_ON"),
-      sides("Electric pump stays on", "ELPMP_ON"),
-      sides("Electric pump, no AUTO", "ELPMP_AUTO"),
-      sides("Transfer pumps dead", "FUEL_TRANSFER"),
-      sides("Quantity gauge dead", "FUEL_QTY"),
-      sides("Quantity sensor broken", "FUEL_SENSOR"),
-      sides("Low level sensors dead", "FUEL_LOW"),
-      sides("Shut-off valve stuck", "FUEL_SOV"),
-      sides("Fuel filter blocked", "FUEL_FILTER"),
-      one("Crossfeed valve stuck", "FUEL_XFEED"),
-      sides("Leak in the wing", "FUEL_LEAK_WING"),
-      sides("Leak at the engine", "FUEL_LEAK_ENG")
-    ] },
-    { id: "hydraulics", name: "Hydraulics", rows: [
-      { name: "Pump dead", parts: [["Main", "HYD_MAIN_PUMP"], ["Standby", "HYD_STBY_PUMP"]] },
-      one("Pressure too high", "HYD_REGULATOR"),
-      one("Pressure sensor dead", "HYD_SENSOR"),
-      { name: "Oil leak", parts: [["Main", "HYD_LEAK"], ["Auxiliary", "HYD_AUX_LEAK"]] },
-      { name: "Priority valve", parts: [["Stuck", "HYD_PRIO_VALVE"], ["Closes", "HYD_PRIO_CLOSES"]] },
-      { name: "Reservoir switch", parts: [["A", "PROXI_A"], ["B", "PROXI_B"], ["C", "PROXI_C"]] },
-      one("Gear valve stuck", "GEAR_VALVE"),
-      one("Gear uplock signal wrong", "GEAR_UPLOCK"),
-      one("Right flap stuck", "FLAP_JAM"),
-      one("Flap control unit dead", "FLAP_CTRL"),
-      one("Anti-skid dead", "ANTI_SKID"),
-      one("Nose wheel steering dead", "NWS"),
-      one("Parking brake leaks", "PARK_BRAKE_LEAK")
-    ] },
-    { id: "air", name: "Air", rows: [
-      sides("High pressure bleed open", "BLEED_HP"),
-      sides("Bleed valve stuck", "BLEED_SOV"),
-      sides("Bleed pressure too high", "BLEED_REG"),
-      sides("Bleed duct leaks", "BLEED_LEAK"),
-      one("Crossbleed valve stuck", "BLEED_CROSS"),
-      sides("Pack stuck", "PACK"),
-      { name: "Fan dead", parts: [["Screens", "FAN_EFIS"], ["Avionics", "FAN_AVIONIC"]] },
-      one("Automatic pressure control", "CPCS_AUTO"),
-      { name: "Outflow valve stuck", parts: [["Rear", "OUTFLOW_REAR"], ["Front", "OUTFLOW_FRONT"]] },
-      one("Hole in the cabin", "HULL"),
-      one("Oxygen leaks", "OXYGEN_LEAK"),
-      one("Masks do not fall", "MASK_SWITCH"),
-      one("Door switch broken", "DOOR_SWITCH")
-    ] },
-    { id: "ice", name: "Ice", rows: [
-      one("Wing boots do not fill", "BOOT_WING"),
-      sides("Intake boots do not fill", "BOOT_INTAKE"),
-      sides("Propeller heat dead", "HEAT_PROP"),
-      sides("Horn heat dead", "HEAT_HORN"),
-      sides("Windshield heat dead", "HEAT_WINDSHIELD"),
-      { name: "Pitot heat dead", parts: [
-        ["Left", "HEAT_PITOT_LH"],
-        ["Right", "HEAT_PITOT_RH"],
-        ["Standby", "HEAT_PITOT_STBY"]
-      ] },
-      one("Ice detector dead", "ICE_DETECTOR")
-    ] },
-    { id: "engines", name: "Engines", rows: [
-      sides("Flames out", "ENG_FLAMEOUT"),
-      sides("Hot start", "ENG_HOT_START"),
-      sides("Hung start", "ENG_HUNG_START"),
-      sides("Electronic control dead", "ECU"),
-      sides("Loses its oil", "ENG_OIL"),
-      sides("Propeller does not feather", "PROP_FEATHER"),
-      sides("Lever does not feather", "PROP_LEVER"),
-      sides("Propeller feathers by itself", "PROP_FEATHERS")
-    ] },
-    { id: "autopilot", name: "Controls", rows: [
-      one("Guidance computer dead", "FGC"),
-      { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
-      one("Yaw damper servo dead", "YD_SERVO"),
-      { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] }
-    ] }
-  ];
-  var faultsOf = ({ rows }) => rows.reduce((all, { parts: parts4 }) => [...all, ...parts4.map(([, fault]) => fault)], []);
-  var FAULTS = GROUPS.reduce((all, group) => [...all, ...faultsOf(group)], []);
-
-  // src/pages/failures.ts
-  var RATE = "DO328_FAIL_RATE";
-  var MOMENTS = [
-    { value: 2, name: "Now", waits: "" },
-    { value: 3, name: "In 5 min", waits: "in 5 min" },
-    { value: 4, name: "Take-off, 90 kt", waits: "at 90 kt" },
-    { value: 5, name: "1,000 ft", waits: "at 1,000 ft" },
-    { value: 6, name: "10,000 ft", waits: "at 10,000 ft" }
-  ];
-  var RATES = [[0, "Off"], [0.1, "1 in 10 h"], [1, "1 an hour"], [5, "5 an hour"]];
-  var FIRST = { group: GROUPS[0].id, moment: 0 };
-  var value = (now2, fault) => Math.round(now2("FAIL_" + fault));
-  var broken = (now2, fault) => [1, 2].includes(value(now2, fault));
-  var set = (fault, to) => ({ variable: "L:DO328_FAIL_" + fault, unit: "number", value: to });
-  function pick(name, now2, choice2) {
-    var _a;
-    const [, kind, what] = (_a = /^fail-(\w+?)-(\w+)$/.exec(name)) != null ? _a : [];
-    if (kind === "group") return [__spreadProps(__spreadValues({}, choice2), { group: what }), []];
-    if (kind === "when") return [__spreadProps(__spreadValues({}, choice2), { moment: Number(what) }), []];
-    if (kind === "rate") return [choice2, [{ variable: "L:" + RATE, unit: "number", value: RATES[Number(what)][0] }]];
-    if (kind === "all") return [choice2, FAULTS.filter((fault) => value(now2, fault)).map((fault) => set(fault, 0))];
-    if (kind === "part") return [choice2, [set(what, value(now2, what) ? 0 : MOMENTS[choice2.moment].value)]];
-    return [choice2, []];
-  }
-  var chip = (name, press, chosen, mark2) => h("div", {
-    class: "chip" + (chosen ? " chosen" : ""),
-    role: "button",
-    "aria-pressed": String(chosen),
-    "data-press": press
-  }, name, mark2);
-  function part2(word, fault, now2) {
-    const is2 = value(now2, fault), fails = broken(now2, fault), plan2 = MOMENTS.find((one2) => one2.waits && one2.value === is2);
-    return h(
-      "div",
-      {
-        class: "part" + (fails ? " fault" : plan2 ? " waits" : ""),
-        role: "button",
-        "aria-pressed": String(is2 > 0),
-        "data-press": "fail-part-" + fault
-      },
-      h("strong", {}, word),
-      h("span", {}, fails ? "failed" : plan2 ? plan2.waits : "works")
-    );
-  }
-  var row = (one2, now2) => h(
-    "div",
-    { class: "failure" },
-    h("div", { class: "what" }, one2.name),
-    one2.parts.map(([word, fault]) => part2(word, fault, now2))
-  );
-  function count(group, now2) {
-    const many = faultsOf(group).filter((fault) => broken(now2, fault)).length;
-    return many > 0 && h("span", { class: "count" }, String(many));
-  }
-  function failures(lying, now2, choice2) {
-    const group = GROUPS.find((one2) => one2.id === choice2.group), any = FAULTS.some((fault) => value(now2, fault) > 0);
-    const half = lying ? Math.ceil(group.rows.length / 2) : group.rows.length, rate = now2("FAIL_RATE");
-    return h(
-      "div",
-      { class: "failures" },
-      h(
-        "div",
-        { class: "chips" },
-        h("span", { class: "says" }, "A tap fails it"),
-        MOMENTS.map((one2, i) => chip(one2.name, "fail-when-" + i, i === choice2.moment))
-      ),
-      h(
-        "div",
-        { class: "chips" },
-        h("span", { class: "says" }, "By chance"),
-        RATES.map(([many, name], i) => chip(name, "fail-rate-" + i, Math.abs(many - rate) < 0.01)),
-        h("div", {
-          class: "chip mend" + (any ? "" : " off"),
-          role: "button",
-          "aria-disabled": String(!any),
-          "data-press": any && "fail-all-parts"
-        }, "Repair all")
-      ),
-      h("div", { class: "chips groups" }, GROUPS.map((one2) => chip(one2.name, "fail-group-" + one2.id, one2 === group, count(one2, now2)))),
-      [group.rows.slice(0, half), group.rows.slice(half)].map((rows) => rows.length > 0 && h("div", { class: "half" }, rows.map((one2) => row(one2, now2))))
-    );
+  // src/simbrief.ts
+  var LONGEST = 8;
+  var address = (pilot) => `https://www.simbrief.com/api/xml.fetcher.php?userid=${pilot.replace(/\D/g, "")}&json=1`;
+  var POUNDS = { lbs: 1, kgs: 2.20462 };
+  var part2 = (of, name) => {
+    const found2 = typeof of === "object" && of ? of[name] : void 0;
+    return typeof found2 === "object" && found2 ? found2 : {};
+  };
+  var number = (value2) => typeof value2 === "number" || typeof value2 === "string" && value2.trim() !== "" ? Number(value2) : NaN;
+  var word = (value2) => typeof value2 === "string" || typeof value2 === "number" ? String(value2).trim().slice(0, 12) : "";
+  function read(answer) {
+    var _a, _b, _c;
+    const weights = part2(answer, "weights"), general = part2(answer, "general");
+    const status = String((_a = part2(answer, "fetch").status) != null ? _a : "");
+    if (/unknown user/i.test(status)) return "SimBrief does not know this Pilot ID.";
+    if (status && status !== "Success") return "SimBrief says: " + status.replace(/^error:\s*/i, "").slice(0, 80);
+    const pounds = POUNDS[word(part2(answer, "params").units).toLowerCase()];
+    const people = number((_b = weights.pax_count_actual) != null ? _b : weights.pax_count), dry = number(weights.est_zfw);
+    const cargo = number(weights.cargo) * pounds, fuel3 = number(part2(answer, "fuel").plan_ramp) * pounds;
+    if (![people, cargo, fuel3].every((value2) => value2 >= 0 && value2 < 1e6)) {
+      return "The answer of SimBrief has no passengers, baggage or fuel that this page can read.";
+    }
+    const made = number(part2(answer, "params").time_generated);
+    return {
+      flight: word(general.icao_airline) + word(general.flight_number),
+      from: word(part2(answer, "origin").icao_code),
+      to: word(part2(answer, "destination").icao_code),
+      type: word((_c = part2(answer, "aircraft").icaocode) != null ? _c : part2(answer, "aircraft").icao_code),
+      made: made > 0 ? made : 0,
+      people: Math.round(people),
+      cargo,
+      fuel: fuel3,
+      dry: dry > 0 ? dry * pounds : 0
+    };
   }
 
   // src/pages/ground_plan.ts
@@ -958,8 +813,8 @@
     const one2 = THINGS.find(({ id }) => "do-" + id === name);
     return one2 && allowed(one2, now2) ? one2.order(now2) : void 0;
   }
-  function row2(one2, now2, called) {
-    const { power, word } = stateOf(one2, now2, called), may = allowed(one2, now2);
+  function row(one2, now2, called) {
+    const { power, word: word2 } = stateOf(one2, now2, called), may = allowed(one2, now2);
     return h(
       "div",
       { class: "thing" },
@@ -969,7 +824,7 @@
         mark(power, false, 0, 0)
       ),
       h("div", { class: "what" }, h("strong", {}, one2.name), h("span", {}, one2.about)),
-      h("div", { class: "word " + power }, word),
+      h("div", { class: "word " + power }, word2),
       h("div", {
         class: "do" + (may ? "" : " off"),
         role: "button",
@@ -1006,9 +861,9 @@
         "div",
         { class: "things" },
         h("h3", {}, "Doors"),
-        DOORS2.map((one2) => row2(one2, now2, called)),
+        DOORS2.map((one2) => row(one2, now2, called)),
         h("h3", {}, "Vehicles"),
-        VEHICLES2.map((one2) => row2(one2, now2, called))
+        VEHICLES2.map((one2) => row(one2, now2, called))
       )
     );
   }
@@ -1162,11 +1017,11 @@
   var TOP = 12;
   var RIGHT = 14;
   var PERCENT = [10, 45];
-  var POUNDS = [19e3, 32e3];
+  var POUNDS2 = [19e3, 32e3];
   var x = (at) => LEFT + (at - PERCENT[0]) / (PERCENT[1] - PERCENT[0]) * (WIDE3 - LEFT - RIGHT);
-  var y = (weight) => HIGH3 - FOOT - (weight - POUNDS[0]) / (POUNDS[1] - POUNDS[0]) * (HIGH3 - FOOT - TOP);
+  var y = (weight) => HIGH3 - FOOT - (weight - POUNDS2[0]) / (POUNDS2[1] - POUNDS2[0]) * (HIGH3 - FOOT - TOP);
   var kept = (value2, low, high) => Math.min(Math.max(value2, low), high);
-  var spot2 = ({ weight, at }) => [x(kept(at, ...PERCENT)), y(kept(weight, ...POUNDS))].map((value2) => Math.round(value2 * 10) / 10);
+  var spot2 = ({ weight, at }) => [x(kept(at, ...PERCENT)), y(kept(weight, ...POUNDS2))].map((value2) => Math.round(value2 * 10) / 10);
   function envelope(dry, full, high) {
     const { forward: forward2, aft, limits } = loading_default, takeoff = limits.takeoff;
     const inside = forward2.filter(([pounds]) => pounds <= takeoff);
@@ -1236,19 +1091,19 @@
   }
   var said = (pounds) => String(Math.round(pounds)).replace(/\B(?=(\d{3})+$)/g, ",") + " lb";
   function wrong(now2) {
-    const { dry, full } = balance(now2), found = [];
+    const { dry, full } = balance(now2), found2 = [];
     const over = (is2, most, what) => {
-      if (is2 > most + 0.5) found.push(`${said(is2 - most)} over the ${what}`);
+      if (is2 > most + 0.5) found2.push(`${said(is2 - most)} over the ${what}`);
     };
     over(dry.weight, LIMITS.zero_fuel, "zero fuel weight");
     over(full.weight, LIMITS.takeoff, "take-off weight");
     HOLDS.forEach((hold) => over(on2(now2, hold), hold.most, `limit of the ${hold.name.toLowerCase()}`));
-    if (full.weight < LIMITS.least) found.push(`${said(LIMITS.least - full.weight)} under the least weight for flight`);
+    if (full.weight < LIMITS.least) found2.push(`${said(LIMITS.least - full.weight)} under the least weight for flight`);
     for (const [one2, when] of [[dry, "without fuel"], [full, "with fuel"]]) {
-      if (one2.at < forward(one2.weight)) found.push("Too heavy in front " + when);
-      if (one2.at > loading_default.aft) found.push("Too heavy behind " + when);
+      if (one2.at < forward(one2.weight)) found2.push("Too heavy in front " + when);
+      if (one2.at > loading_default.aft) found2.push("Too heavy behind " + when);
     }
-    return found;
+    return found2;
   }
   function seated(count2) {
     const seats = ROWS.map((row4) => row4.seats), all = seats.map((many) => Math.floor(many * count2 / SEATS));
@@ -1279,7 +1134,31 @@
     if (kind !== "station" || !one2) return [];
     return [one2.seats ? weigh(one2, Math.min(sitting(now2, one2) + more, one2.seats) * EACH) : weigh(one2, Math.min(Math.round(on2(now2, one2) / BAGS + more) * BAGS, one2.most))];
   }
-  function row3(name, value2, id, may) {
+  var CABIN = HOLDS.reduce((sum, { most }) => sum + most, 0);
+  function unfit({ people, cargo, fuel: fuel3 }, now2) {
+    if (people > SEATS) return `${people} passengers are too many: there are ${SEATS} seats.`;
+    if (cargo > CABIN + 0.5) return `The baggage is ${said(cargo - CABIN)} more than both parts may hold.`;
+    const most = mostFuel(now2);
+    return fuel3 > most + 1 ? `The fuel is ${said(fuel3 - most)} more than the tanks hold.` : "";
+  }
+  function carry(plan2, now2) {
+    let rest = plan2.cargo;
+    const bags = HOLDS.map((hold) => {
+      const here = Math.min(rest, hold.most);
+      rest -= here;
+      return weigh(hold, here);
+    });
+    return [...seat(Math.min(plan2.people, SEATS)), ...bags, ...pump(plan2.fuel, now2)];
+  }
+  function dryWith(plan2, now2) {
+    const loaded = {};
+    for (const { variable, value: value2 } of carry(plan2, now2)) loaded[variable.replace(/^.*WEIGHT:/, "LOAD_")] = value2;
+    return balance((name) => {
+      var _a;
+      return (_a = loaded[name]) != null ? _a : now2(name);
+    }).dry.weight;
+  }
+  function row2(name, value2, id, may) {
     const button4 = (sign2, allowed2) => h(
       "div",
       {
@@ -1309,7 +1188,7 @@
       "data-press": free && `load-${id}${i + first}`
     }, name))
   );
-  function sheet(lying, now2) {
+  function sheet(lying, now2, instead) {
     const free = parked(now2), { dry, full } = balance(now2), bad = wrong(now2), kerosene = fuel(now2);
     const people = ROWS.reduce((sum, one2) => sum + sitting(now2, one2), 0);
     const line4 = (name, is2, most, fault) => h(
@@ -1323,7 +1202,7 @@
     return h(
       "div",
       { class: "load" },
-      h(
+      instead != null ? instead : h(
         "div",
         { class: "goods" },
         h(
@@ -1332,21 +1211,21 @@
           h("h3", {}, `Passengers: ${people} of ${SEATS}`),
           quick(["None", "Half", "Full"], "all", free, 0)
         ),
-        ROWS.map((one2) => row3(
+        ROWS.map((one2) => row2(
           one2.name,
           `${sitting(now2, one2)} of ${one2.seats}`,
           "station*" + one2.station,
           [free && sitting(now2, one2) > 0, free && sitting(now2, one2) < one2.seats]
         )),
         h("div", { class: "head" }, h("h3", {}, "Baggage")),
-        HOLDS.map((one2) => row3(
+        HOLDS.map((one2) => row2(
           one2.name.replace(" baggage", " part"),
           said(on2(now2, one2)),
           "station*" + one2.station,
           [free && on2(now2, one2) > 0, free && on2(now2, one2) < one2.most]
         )),
         h("div", { class: "head" }, h("h3", {}, "Fuel"), quick(["\xBC", "\xBD", "\xBE", "Full"], "fuel", free, 1)),
-        row3("Both wings", said(kerosene), "tank*", [free && kerosene > 0, free && kerosene < mostFuel(now2) - 1])
+        row2("Both wings", said(kerosene), "tank*", [free && kerosene > 0, free && kerosene < mostFuel(now2) - 1])
       ),
       h(
         "div",
@@ -1365,8 +1244,305 @@
           { class: "verdict" + (bad.length ? " fault" : "") },
           bad.length ? bad.slice(0, 5).map((text) => h("div", {}, text)) : land > 0 ? `Inside the limits. Burn ${said(land)} before landing.` : "Inside the limits."
         ),
-        !free && h("p", {}, "Loading needs a parked aircraft.")
+        !free && h("p", {}, "Loading needs a parked aircraft."),
+        !instead && h("div", { class: "chip wide", role: "button", "data-press": "brief-open" }, "Load from SimBrief")
       )
+    );
+  }
+
+  // src/pages/brief.ts
+  var NOBODY = { pilot: () => "", keep: () => void 0, ask: () => Promise.reject(new Error("nobody")) };
+  var APART = 300;
+  var Brief = class {
+    constructor(desk2) {
+      this.step = "shut";
+      this.pilot = "";
+      this.why = "";
+      this.asked = 0;
+      this.desk = desk2;
+    }
+    press(name, now2) {
+      const key = name.slice("brief-".length);
+      if (key === "open") {
+        this.pilot = this.desk.pilot();
+        if (this.pilot) void this.get();
+        else this.step = "number";
+      } else if (key === "close") this.shut();
+      else if (key === "number") this.step = "number";
+      else if (key === "get") void this.get();
+      else if (key === "back") this.pilot = this.pilot.slice(0, -1);
+      else if (/^\d$/.test(key) && this.step === "number") this.pilot = (this.pilot + key).slice(0, LONGEST);
+      else if (key === "load" && this.plan && this.step === "plan" && parked(now2) && !unfit(this.plan, now2)) {
+        this.shut();
+        return carry(this.plan, now2);
+      }
+      return [];
+    }
+    shut() {
+      this.step = "shut";
+      this.asked++;
+    }
+    /** Asks for the plan. An answer that comes after another tap does not count. */
+    async get() {
+      if (!this.pilot) return;
+      const mine = ++this.asked;
+      this.step = "waits";
+      let found2;
+      try {
+        found2 = read(await this.desk.ask(this.pilot));
+      } catch (e) {
+        found2 = "No answer from SimBrief. Is this computer online?";
+      }
+      if (mine !== this.asked) return;
+      if (typeof found2 === "string") [this.step, this.why] = ["failed", found2];
+      else {
+        [this.step, this.plan] = ["plan", found2];
+        this.desk.keep(this.pilot);
+      }
+    }
+    view(now2) {
+      const body = this.step === "plan" ? found(this.plan, now2) : this.step === "number" ? keys(this.pilot) : [
+        h("p", {}, this.step === "waits" ? "Asking SimBrief for the latest plan\u2026" : this.why),
+        this.step === "failed" && h("div", { class: "quick" }, chip("Try again", "get"), OTHER)
+      ];
+      return h(
+        "div",
+        { class: "goods brief" },
+        h("div", { class: "head" }, h("h3", {}, "Load from SimBrief"), chip("Close", "close")),
+        body
+      );
+    }
+  };
+  var chip = (name, id, may = true) => h("div", {
+    class: "chip" + (may ? "" : " off"),
+    role: "button",
+    "aria-disabled": String(!may),
+    "data-press": may && "brief-" + id
+  }, name);
+  var OTHER = chip("Other Pilot ID", "number");
+  function keys(pilot) {
+    const key = (name, id = name, look = "") => h("div", {
+      class: "key" + look,
+      role: "button",
+      "aria-disabled": String(!id),
+      "data-press": id && "brief-" + id
+    }, name);
+    return [
+      h("p", {}, "Your SimBrief Pilot ID. It stands in SimBrief's account settings, and is kept on this computer."),
+      h("div", { class: "number" }, pilot || "\u2013"),
+      h(
+        "div",
+        { class: "keys" },
+        ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((name) => key(name)),
+        key("Delete", "back"),
+        key("0"),
+        key("Get plan", pilot && "get", pilot ? " go" : " off")
+      )
+    ];
+  }
+  function doubt(plan2, now2) {
+    const apart = plan2.dry ? dryWith(plan2, now2) - plan2.dry : 0;
+    return unfit(plan2, now2) || (Math.abs(apart) <= APART ? "" : `Without fuel this aircraft is ${said(Math.abs(apart))} ${apart > 0 ? "heavier" : "lighter"} than in the plan. Check the empty weight in SimBrief.`);
+  }
+  function found(plan2, now2) {
+    const line4 = (name, value2) => h("div", { class: "sum" }, h("span", { class: "grow" }, name), h("span", {}, value2));
+    const word2 = doubt(plan2, now2), made = new Date(plan2.made * 1e3).toISOString().slice(0, 16).replace("T", " ");
+    return [
+      line4(plan2.flight || "Flight", `${plan2.from || "?"} to ${plan2.to || "?"}`),
+      line4("Made", plan2.made ? made + " UTC" : "?"),
+      line4("Planned for the type", plan2.type || "?"),
+      line4("Passengers", String(plan2.people)),
+      line4("Baggage and freight", said(plan2.cargo)),
+      line4("Fuel", said(plan2.fuel)),
+      word2 !== "" && h("div", { class: "verdict fault" }, word2),
+      h(
+        "div",
+        { class: "quick" },
+        chip("Load it", "load", !unfit(plan2, now2) && parked(now2)),
+        chip("Get again", "get"),
+        OTHER
+      )
+    ];
+  }
+
+  // src/pages/failure_list.ts
+  var one = (name, fault, word2 = "Fail") => ({ name, parts: [[word2, fault]] });
+  var sides = (name, fault) => ({ name, parts: [["Left", fault + "_LH"], ["Right", fault + "_RH"]] });
+  var numbers = (name, fault) => ({ name, parts: [["1", fault + "_1"], ["2", fault + "_2"]] });
+  var GROUPS = [
+    { id: "electrics", name: "Electrics", rows: [
+      sides("Generator dead", "GEN"),
+      sides("Generator voltage too high", "GCU"),
+      numbers("Battery cut off", "BAT"),
+      numbers("Battery hot", "BAT_HOT"),
+      sides("Alternator dead", "ALT"),
+      numbers("Inverter dead", "INV"),
+      one("Rectifier (TRU) dead", "TRU"),
+      numbers("Short on DC main bus", "SHORT_MAIN"),
+      numbers("Short on DC bus", "SHORT_BUS"),
+      one("Short on essential bus", "SHORT_ESS"),
+      one("Essential bus cut off", "ESS_FEED"),
+      one("Bus tie stays open", "DC_TIE")
+    ] },
+    { id: "fuel", name: "Fuel", rows: [
+      sides("Jet pump dead", "JETPMP"),
+      sides("Electric pump dead", "ELPMP"),
+      sides("Jet pump stays on", "JETPMP_ON"),
+      sides("Electric pump stays on", "ELPMP_ON"),
+      sides("Electric pump, no AUTO", "ELPMP_AUTO"),
+      sides("Transfer pumps dead", "FUEL_TRANSFER"),
+      sides("Quantity gauge dead", "FUEL_QTY"),
+      sides("Quantity sensor broken", "FUEL_SENSOR"),
+      sides("Low level sensors dead", "FUEL_LOW"),
+      sides("Shut-off valve stuck", "FUEL_SOV"),
+      sides("Fuel filter blocked", "FUEL_FILTER"),
+      one("Crossfeed valve stuck", "FUEL_XFEED"),
+      sides("Leak in the wing", "FUEL_LEAK_WING"),
+      sides("Leak at the engine", "FUEL_LEAK_ENG")
+    ] },
+    { id: "hydraulics", name: "Hydraulics", rows: [
+      { name: "Pump dead", parts: [["Main", "HYD_MAIN_PUMP"], ["Standby", "HYD_STBY_PUMP"]] },
+      one("Pressure too high", "HYD_REGULATOR"),
+      one("Pressure sensor dead", "HYD_SENSOR"),
+      { name: "Oil leak", parts: [["Main", "HYD_LEAK"], ["Auxiliary", "HYD_AUX_LEAK"]] },
+      { name: "Priority valve", parts: [["Stuck", "HYD_PRIO_VALVE"], ["Closes", "HYD_PRIO_CLOSES"]] },
+      { name: "Reservoir switch", parts: [["A", "PROXI_A"], ["B", "PROXI_B"], ["C", "PROXI_C"]] },
+      one("Gear valve stuck", "GEAR_VALVE"),
+      one("Gear uplock signal wrong", "GEAR_UPLOCK"),
+      one("Right flap stuck", "FLAP_JAM"),
+      one("Flap control unit dead", "FLAP_CTRL"),
+      one("Anti-skid dead", "ANTI_SKID"),
+      one("Nose wheel steering dead", "NWS"),
+      one("Parking brake leaks", "PARK_BRAKE_LEAK")
+    ] },
+    { id: "air", name: "Air", rows: [
+      sides("High pressure bleed open", "BLEED_HP"),
+      sides("Bleed valve stuck", "BLEED_SOV"),
+      sides("Bleed pressure too high", "BLEED_REG"),
+      sides("Bleed duct leaks", "BLEED_LEAK"),
+      one("Crossbleed valve stuck", "BLEED_CROSS"),
+      sides("Pack stuck", "PACK"),
+      { name: "Fan dead", parts: [["Screens", "FAN_EFIS"], ["Avionics", "FAN_AVIONIC"]] },
+      one("Automatic pressure control", "CPCS_AUTO"),
+      { name: "Outflow valve stuck", parts: [["Rear", "OUTFLOW_REAR"], ["Front", "OUTFLOW_FRONT"]] },
+      one("Hole in the cabin", "HULL"),
+      one("Oxygen leaks", "OXYGEN_LEAK"),
+      one("Masks do not fall", "MASK_SWITCH"),
+      one("Door switch broken", "DOOR_SWITCH")
+    ] },
+    { id: "ice", name: "Ice", rows: [
+      one("Wing boots do not fill", "BOOT_WING"),
+      sides("Intake boots do not fill", "BOOT_INTAKE"),
+      sides("Propeller heat dead", "HEAT_PROP"),
+      sides("Horn heat dead", "HEAT_HORN"),
+      sides("Windshield heat dead", "HEAT_WINDSHIELD"),
+      { name: "Pitot heat dead", parts: [
+        ["Left", "HEAT_PITOT_LH"],
+        ["Right", "HEAT_PITOT_RH"],
+        ["Standby", "HEAT_PITOT_STBY"]
+      ] },
+      one("Ice detector dead", "ICE_DETECTOR")
+    ] },
+    { id: "engines", name: "Engines", rows: [
+      sides("Flames out", "ENG_FLAMEOUT"),
+      sides("Hot start", "ENG_HOT_START"),
+      sides("Hung start", "ENG_HUNG_START"),
+      sides("Electronic control dead", "ECU"),
+      sides("Loses its oil", "ENG_OIL"),
+      sides("Propeller does not feather", "PROP_FEATHER"),
+      sides("Lever does not feather", "PROP_LEVER"),
+      sides("Propeller feathers by itself", "PROP_FEATHERS")
+    ] },
+    { id: "autopilot", name: "Controls", rows: [
+      one("Guidance computer dead", "FGC"),
+      { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
+      one("Yaw damper servo dead", "YD_SERVO"),
+      { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] }
+    ] }
+  ];
+  var faultsOf = ({ rows }) => rows.reduce((all, { parts: parts4 }) => [...all, ...parts4.map(([, fault]) => fault)], []);
+  var FAULTS = GROUPS.reduce((all, group) => [...all, ...faultsOf(group)], []);
+
+  // src/pages/failures.ts
+  var RATE = "DO328_FAIL_RATE";
+  var MOMENTS = [
+    { value: 2, name: "Now", waits: "" },
+    { value: 3, name: "In 5 min", waits: "in 5 min" },
+    { value: 4, name: "Take-off, 90 kt", waits: "at 90 kt" },
+    { value: 5, name: "1,000 ft", waits: "at 1,000 ft" },
+    { value: 6, name: "10,000 ft", waits: "at 10,000 ft" }
+  ];
+  var RATES = [[0, "Off"], [0.1, "1 in 10 h"], [1, "1 an hour"], [5, "5 an hour"]];
+  var FIRST = { group: GROUPS[0].id, moment: 0 };
+  var value = (now2, fault) => Math.round(now2("FAIL_" + fault));
+  var broken = (now2, fault) => [1, 2].includes(value(now2, fault));
+  var set = (fault, to) => ({ variable: "L:DO328_FAIL_" + fault, unit: "number", value: to });
+  function pick(name, now2, choice2) {
+    var _a;
+    const [, kind, what] = (_a = /^fail-(\w+?)-(\w+)$/.exec(name)) != null ? _a : [];
+    if (kind === "group") return [__spreadProps(__spreadValues({}, choice2), { group: what }), []];
+    if (kind === "when") return [__spreadProps(__spreadValues({}, choice2), { moment: Number(what) }), []];
+    if (kind === "rate") return [choice2, [{ variable: "L:" + RATE, unit: "number", value: RATES[Number(what)][0] }]];
+    if (kind === "all") return [choice2, FAULTS.filter((fault) => value(now2, fault)).map((fault) => set(fault, 0))];
+    if (kind === "part") return [choice2, [set(what, value(now2, what) ? 0 : MOMENTS[choice2.moment].value)]];
+    return [choice2, []];
+  }
+  var chip2 = (name, press, chosen, mark2) => h("div", {
+    class: "chip" + (chosen ? " chosen" : ""),
+    role: "button",
+    "aria-pressed": String(chosen),
+    "data-press": press
+  }, name, mark2);
+  function part3(word2, fault, now2) {
+    const is2 = value(now2, fault), fails = broken(now2, fault), plan2 = MOMENTS.find((one2) => one2.waits && one2.value === is2);
+    return h(
+      "div",
+      {
+        class: "part" + (fails ? " fault" : plan2 ? " waits" : ""),
+        role: "button",
+        "aria-pressed": String(is2 > 0),
+        "data-press": "fail-part-" + fault
+      },
+      h("strong", {}, word2),
+      h("span", {}, fails ? "failed" : plan2 ? plan2.waits : "works")
+    );
+  }
+  var row3 = (one2, now2) => h(
+    "div",
+    { class: "failure" },
+    h("div", { class: "what" }, one2.name),
+    one2.parts.map(([word2, fault]) => part3(word2, fault, now2))
+  );
+  function count(group, now2) {
+    const many = faultsOf(group).filter((fault) => broken(now2, fault)).length;
+    return many > 0 && h("span", { class: "count" }, String(many));
+  }
+  function failures(lying, now2, choice2) {
+    const group = GROUPS.find((one2) => one2.id === choice2.group), any = FAULTS.some((fault) => value(now2, fault) > 0);
+    const half = lying ? Math.ceil(group.rows.length / 2) : group.rows.length, rate = now2("FAIL_RATE");
+    return h(
+      "div",
+      { class: "failures" },
+      h(
+        "div",
+        { class: "chips" },
+        h("span", { class: "says" }, "A tap fails it"),
+        MOMENTS.map((one2, i) => chip2(one2.name, "fail-when-" + i, i === choice2.moment))
+      ),
+      h(
+        "div",
+        { class: "chips" },
+        h("span", { class: "says" }, "By chance"),
+        RATES.map(([many, name], i) => chip2(name, "fail-rate-" + i, Math.abs(many - rate) < 0.01)),
+        h("div", {
+          class: "chip mend" + (any ? "" : " off"),
+          role: "button",
+          "aria-disabled": String(!any),
+          "data-press": any && "fail-all-parts"
+        }, "Repair all")
+      ),
+      h("div", { class: "chips groups" }, GROUPS.map((one2) => chip2(one2.name, "fail-group-" + one2.id, one2 === group, count(one2, now2)))),
+      [group.rows.slice(0, half), group.rows.slice(half)].map((rows) => rows.length > 0 && h("div", { class: "half" }, rows.map((one2) => row3(one2, now2))))
     );
   }
 
@@ -1593,21 +1769,21 @@
       ]
     };
   }
-  function battery(number) {
-    const heat = `WARN_${number === 1 ? "L" : "R"}_OIL_PRS_LOWER_BAT${number}_OVHT`, bat = "BAT_" + number;
+  function battery(number2) {
+    const heat = `WARN_${number2 === 1 ? "L" : "R"}_OIL_PRS_LOWER_BAT${number2}_OVHT`, bat = "BAT_" + number2;
     return {
-      id: "bat" + number,
-      name: "BAT " + number,
+      id: "bat" + number2,
+      name: "BAT " + number2,
       kind: "source",
-      at: [number * 2 - 1, 0],
-      about: `Feeds main bus ${number} while no generator does, and is charged by it afterwards.`,
+      at: [number2 * 2 - 1, 0],
+      about: `Feeds main bus ${number2} while no generator does, and is charged by it afterwards.`,
       read: (now2) => ({
-        power: on(now2(bat + "_CLOSED")) ? "live" : on(now2(`DC_HOT_${number}_LIVE`)) ? "ready" : "dead",
-        values: [volts(now2(`DC_HOT_${number}_VOLTS`)), ...on(now2(bat + "_CLOSED")) ? [short(now2(bat + "_AMPS"))] : []],
+        power: on(now2(bat + "_CLOSED")) ? "live" : on(now2(`DC_HOT_${number2}_LIVE`)) ? "ready" : "dead",
+        values: [volts(now2(`DC_HOT_${number2}_VOLTS`)), ...on(now2(bat + "_CLOSED")) ? [short(now2(bat + "_AMPS"))] : []],
         fault: on(now2(heat)) ? "Too hot" : on(now2(`ELEC_${bat}_FAIL`)) ? "Cut off" : void 0
       }),
       rows: [
-        ["Voltage", (now2) => volts(now2(`DC_HOT_${number}_VOLTS`))],
+        ["Voltage", (now2) => volts(now2(`DC_HOT_${number2}_VOLTS`))],
         ["Current", (now2) => flow(now2(bat + "_AMPS"))],
         ["Charge left", (now2) => percent(now2(bat + "_CHARGE"))],
         ["Temperature", (now2) => degrees(now2(bat + "_HEAT"))]
@@ -1650,14 +1826,14 @@
     };
   }
   var blown = (key) => (now2) => on(now2(`DC_${key}_FUSE_BLOWN`)) ? "Fuse blown" : void 0;
-  var main = (number) => bus({
-    id: "main" + number,
-    key: "MAIN_" + number,
-    name: "Main bus " + number,
-    at: [number === 1 ? 0.7 : 3.3, 1],
-    span: number === 1 ? [-0.43, 1.8] : [2.2, 4.43],
+  var main = (number2) => bus({
+    id: "main" + number2,
+    key: "MAIN_" + number2,
+    name: "Main bus " + number2,
+    at: [number2 === 1 ? 0.7 : 3.3, 1],
+    span: number2 === 1 ? [-0.43, 1.8] : [2.2, 4.43],
     about: "Joins the generator and the battery of its side with the buses below. The control unit cuts it off when it has a short circuit.",
-    fault: (now2) => on(now2(`DC_MAIN_${number}_CUT_OFF`)) ? "Cut off" : void 0
+    fault: (now2) => on(now2(`DC_MAIN_${number2}_CUT_OFF`)) ? "Cut off" : void 0
   });
   var pack = (key) => [
     ["Its own pack gives", (now2) => amps(Math.max(0, now2(`PACK_${key}_AMPS`)))],
@@ -1908,46 +2084,46 @@
       ]
     };
   }
-  var mainsBus = (number) => ({
-    id: "ac" + number,
-    name: "AC bus " + number,
+  var mainsBus = (number2) => ({
+    id: "ac" + number2,
+    name: "AC bus " + number2,
     kind: "bus",
-    at: [number * 2 - 2, 5],
+    at: [number2 * 2 - 2, 5],
     about: "115 V, with a frequency that follows the propellers: about 400 Hz in the cruise.",
     read: (now2) => ({
-      power: on(now2(`AC_BUS_${number}_VOLTS`)) ? "live" : "dead",
-      values: [mains(now2(`AC_BUS_${number}_VOLTS`))]
+      power: on(now2(`AC_BUS_${number2}_VOLTS`)) ? "live" : "dead",
+      values: [mains(now2(`AC_BUS_${number2}_VOLTS`))]
     }),
-    rows: [["Voltage", (now2) => mains(now2(`AC_BUS_${number}_VOLTS`))]]
+    rows: [["Voltage", (now2) => mains(now2(`AC_BUS_${number2}_VOLTS`))]]
   });
-  var inverter = (number) => ({
-    id: "inv" + number,
-    name: "INV " + number,
+  var inverter = (number2) => ({
+    id: "inv" + number2,
+    name: "INV " + number2,
     kind: "unit",
-    at: [number + 2, 4],
-    about: `Makes alternating current of 400 Hz from the ${number === 1 ? "essential bus" : "non-essential bus 2"}.`,
-    read: (now2) => on(now2(`INV_${number}_ONLINE`)) ? { power: "live", values: ["On", amps(now2(`INV_${number}_AMPS`))] } : { power: "dead", values: ["Off"], fault: on(now2(`ELEC_INV_${number}_FAIL`)) ? "No output" : void 0 },
+    at: [number2 + 2, 4],
+    about: `Makes alternating current of 400 Hz from the ${number2 === 1 ? "essential bus" : "non-essential bus 2"}.`,
+    read: (now2) => on(now2(`INV_${number2}_ONLINE`)) ? { power: "live", values: ["On", amps(now2(`INV_${number2}_AMPS`))] } : { power: "dead", values: ["Off"], fault: on(now2(`ELEC_INV_${number2}_FAIL`)) ? "No output" : void 0 },
     rows: [
-      ["Takes", (now2) => amps(now2(`INV_${number}_AMPS`))],
-      ["Its button shows", (now2) => on(now2(`ELEC_INV_${number}_OFF`)) ? "OFF" : on(now2(`ELEC_INV_${number}_FAIL`)) ? "FAIL" : "No light"]
+      ["Takes", (now2) => amps(now2(`INV_${number2}_AMPS`))],
+      ["Its button shows", (now2) => on(now2(`ELEC_INV_${number2}_OFF`)) ? "OFF" : on(now2(`ELEC_INV_${number2}_FAIL`)) ? "FAIL" : "No light"]
     ]
   });
-  var inverterBus = (number) => ({
-    id: "invBus" + number,
-    name: "Inv bus " + number,
+  var inverterBus = (number2) => ({
+    id: "invBus" + number2,
+    name: "Inv bus " + number2,
     kind: "bus",
-    at: [number + 2, 5],
-    span: number === 1 ? [2.57, 3.34] : [3.66, 4.43],
+    at: [number2 + 2, 5],
+    span: number2 === 1 ? [2.57, 3.34] : [3.66, 4.43],
     about: "Two buses in one frame, 115 V and 26 V, for instruments and avionics.",
-    breakers: "INV_BUS_" + number,
-    pulled: (now2) => now2(`INV_BUS_${number}_BREAKERS_OUT`),
+    breakers: "INV_BUS_" + number2,
+    pulled: (now2) => now2(`INV_BUS_${number2}_BREAKERS_OUT`),
     read: (now2) => ({
-      power: on(now2(`INV_BUS_${number}_VOLTS`)) ? "live" : "dead",
-      values: [mains(now2(`INV_BUS_${number}_VOLTS`)), mains(now2(`INV_BUS_${number}_LOW_VOLTS`))]
+      power: on(now2(`INV_BUS_${number2}_VOLTS`)) ? "live" : "dead",
+      values: [mains(now2(`INV_BUS_${number2}_VOLTS`)), mains(now2(`INV_BUS_${number2}_LOW_VOLTS`))]
     }),
     rows: [
-      ["High voltage", (now2) => mains(now2(`INV_BUS_${number}_VOLTS`))],
-      ["Low voltage", (now2) => mains(now2(`INV_BUS_${number}_LOW_VOLTS`))]
+      ["High voltage", (now2) => mains(now2(`INV_BUS_${number2}_VOLTS`))],
+      ["Low voltage", (now2) => mains(now2(`INV_BUS_${number2}_LOW_VOLTS`))]
     ]
   });
   var parts2 = [
@@ -2622,7 +2798,7 @@
       gear,
       (now2) => [legs(now2)],
       [
-        ...LEGS.map(([word, name]) => [word + " leg out", (now2) => percent(now2(name))]),
+        ...LEGS.map(([word2, name]) => [word2 + " leg out", (now2) => percent(now2(name))]),
         ["Uplock", (now2) => on(now2("GEAR_UPLOCK_FAIL")) ? "Failed" : "Good"],
         ...plugs("C10", "C11")
       ],
@@ -2780,11 +2956,12 @@
   var LEGEND = ["live", "ready", "dead", "fault"];
   var icon = (paths) => h("svg", { viewBox: "0 0 24 24", style: size(38) }, paths.map((d) => h("path", { d })));
   var Frame = class {
-    constructor() {
+    constructor(desk2 = NOBODY) {
       this.dirt = 0;
       this.page = PAGES[0];
       this.choice = FIRST;
       this.called = {};
+      this.brief = new Brief(desk2);
     }
     /** Takes a tap on what is called `name`. Gives what the simulator is to be told. */
     press(name, now2) {
@@ -2798,6 +2975,7 @@
         this.choice = choice2;
         return orders;
       } else if (name.startsWith("load-")) return load(name, now2);
+      else if (name.startsWith("brief-")) return this.brief.press(name, now2);
       else if (name.startsWith("do-")) {
         const given = order(name, now2);
         if (given) this.called[name.slice(3)] = now2("GROUND_TIME");
@@ -2852,7 +3030,9 @@
     inside(room2, now2, blind) {
       const { scheme } = this.page;
       if (this.page.id === "failures") return [failures(room2.wide > room2.high, now2, this.choice)];
-      if (this.page.id === "load") return [sheet(room2.wide > room2.high, now2)];
+      if (this.page.id === "load") {
+        return [sheet(room2.wide > room2.high, now2, this.brief.step === "shut" ? void 0 : this.brief.view(now2))];
+      }
       if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
@@ -2861,7 +3041,7 @@
       const one2 = subjects(scheme).find((subject) => subject.id === this.open);
       if (!one2) return void 0;
       const wire2 = scheme.wires.find(({ contact: contact2 }) => contact2 === one2);
-      const column = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part3) => part3 === one2).at[0];
+      const column = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part4) => part4 === one2).at[0];
       return details(one2, now2, blind, column > (scheme.columns - 1) / 2);
     }
   };
@@ -2884,10 +3064,10 @@
   // src/screen.ts
   var EVERY = 250;
   var Screen = class {
-    constructor(glass, now2, give2) {
-      this.frame = new Frame();
+    constructor(glass, now2, give2, desk2) {
       this.alive = new Alive();
       this.last = -EVERY;
+      this.frame = new Frame(desk2);
       [this.glass, this.now, this.shown] = [glass, now2, new Shown(glass)];
       glass.addEventListener("click", (event) => {
         const name = pressed(event.target);
@@ -2930,6 +3110,21 @@
     if (KEPT[variable]) SetStoredData(KEPT[variable], String(value2));
     void SimVar.SetSimVarValue(variable, unit, value2);
   }
+  var PATIENCE2 = 2e4;
+  var PILOT = "do328.simbrief";
+  var desk = {
+    pilot: () => (GetStoredData(PILOT) || "").replace(/\D/g, ""),
+    keep: (pilot) => {
+      SetStoredData(PILOT, pilot);
+    },
+    // an unknown number comes with status 400, and its reason in the answer as always
+    ask: (pilot) => Promise.race([
+      fetch(address(pilot)).then((answer) => answer.json()),
+      new Promise((_, late) => {
+        setTimeout(() => late(new Error("late")), PATIENCE2);
+      })
+    ])
+  };
 
   // src/app.ts
   var NAME2 = "Do328Systems";
@@ -2949,7 +3144,7 @@
       }
       onAfterRender(node) {
         super.onAfterRender(node);
-        this.screen = new Screen(this.glass.instance, now, give);
+        this.screen = new Screen(this.glass.instance, now, give, desk);
         this.onResume();
       }
       onOpen() {
