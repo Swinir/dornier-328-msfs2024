@@ -355,7 +355,7 @@ class LooksTest(unittest.TestCase):
         self.assertLessEqual({"SCREEN_CLEARANCE", "SCREEN_VOLTS", "SCREEN_LANDING", "SCREEN_OUTBOARD"}, set(screens))
         for name in screens:
             with self.subTest(name):
-                self.assertEqual(self.entry(name)["emissiveFactor"], [3000] * 3)
+                self.assertEqual(self.entry(name)["emissiveFactor"], [looks.LUMINANCE["SCREEN"]] * 3)
                 self.uses("SCREEN_IDLE_ALBD", "SCREEN_IDLE_COMP", "SCREEN_IDLE_EMIS")
 
     def test_a_pane_has_its_mask_and_only_the_windscreen_fine_scratches(self):

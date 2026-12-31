@@ -11,13 +11,14 @@ been released or announced for the sim.
 | ![The cockpit](docs/media/sim_cockpit.jpg) | ![The cockpit at dusk](docs/media/sim_dusk.jpg) |
 | ![The take-off](docs/media/sim_takeoff.jpg) | ![In the climb](docs/media/sim_climb.jpg) |
 | ![An engine and its propeller](docs/media/sim_engine.jpg) | ![On the approach](docs/media/sim_landing.jpg) |
-| ![The screens](docs/media/sim_screens.jpg) | ![The tablet's page of the engines](docs/media/sim_tablet.jpg) |
+| ![The screens](docs/media/sim_screens.jpg) | ![The tablet in its holder](docs/media/sim_tablet.jpg) |
+| ![Around a thunderstorm](docs/media/sim_storm.jpg) | ![The radios and the flight management unit](docs/media/sim_radios.jpg) |
 
 All pictures are from the simulator.
 
 ## Where it stands
 
-**An early test version, 0.1.0.** The aim is study level, and this is not there yet. The version is meant for a flight
+**An early test version, 0.2.0.** The aim is study level, and this is not there yet. The version is meant for a flight
 from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
 
 It was flown that way in the simulator: Oberpfaffenhofen to Friedrichshafen, with the autopilot in `HDG`, `FLCH`, `ALT`,
@@ -25,8 +26,10 @@ It was flown that way in the simulator: Oberpfaffenhofen to Friedrichshafen, wit
 
 What is in it:
 
-- **Outside:** the whole airframe with its gear, doors, stairs, flaps, propellers and lights; a white livery in 8K.
-- **Cockpit:** every switch, button and circuit breaker of the panels, lit for the night.
+- **Outside:** the whole airframe with its gear, doors, stairs, flaps, propellers and lights; a white livery in 8K and one
+  in colours of our own.
+- **Cockpit:** every switch, button and circuit breaker of the panels, lit for the night. A click on the rubber boot at
+  the foot of a control column puts the column out of sight, and brings it back.
 - **Screens:** both flight displays, both multi-function displays with twelve system pages, the engine page with its
   messages, the radio units, clocks and standby instruments.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
@@ -38,13 +41,14 @@ What is in it:
 
 What does not work yet:
 
-- **The flight management system.** A route can be entered on its unit, with departure, arrival and approach, or comes
-  from the sim's tablet; both are tested without the sim only. The autopilot does not follow a route that you entered,
-  and there are no holds, no vertical path and no performance. Fly by headings, VORs and the ILS.
+- **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
+  entered on its unit, and the maps draw it. The autopilot does not follow it, and there is no vertical path. Fly by
+  headings, VORs and the ILS.
 - **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **The voices** of the traffic warning (TCAS) and the ground proximity warning are not recorded yet. Both draw and
-  decide, but neither was tried in the sim.
+  decide. In the sim the traffic showed up on the display and an approach gave no false warning; no real warning has
+  been flown there yet.
 - **The weather radar** has no tilt and finds no targets, for the sim does not give that.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - The performance follows the published figures, but not all of it was measured in the sim.

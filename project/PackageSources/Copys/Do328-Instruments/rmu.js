@@ -11076,7 +11076,11 @@ LBL`, x, y, left3),
     }
     return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit2), unit2);
   }
-  var brightness = (dimmer) => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
+  var SENSOR = ["GLASSCOCKPIT AUTOMATIC BRIGHTNESS", "number"];
+  var DARK = 0.4;
+  var HALF2 = 50;
+  var within = (part) => Math.min(1, Math.max(0, part));
+  var brightness = (dimmer, sensor = 1) => (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK + (1 - DARK) * within(sensor));
   function paint2(canvas, shown4, picture2, light = 1) {
     const on6 = canvas.getContext("2d");
     if (!on6) return;
@@ -11135,8 +11139,8 @@ LBL`, x, y, left3),
         const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);
         this.radar(canvas, shown4, picture2 == null ? void 0 : picture2.under);
-        const dimmer = own11.dimmer ? Number(ask([own11.dimmer, "number"])) : 100;
-        paint2(canvas, shown4, picture2, brightness(dimmer));
+        const dimmer = own11.dimmer ? Number(ask([own11.dimmer, "number"])) : HALF2;
+        paint2(canvas, shown4, picture2, brightness(dimmer, figure2(...SENSOR)));
         show(canvas);
       }
       /** The simulator's radar picture, in an image beneath the canvas. */

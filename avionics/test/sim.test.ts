@@ -24,11 +24,18 @@ Object.assign(globalThis, {
   BaseInstrument, registerInstrument: (_tag: string, made: unknown) => { Made = made; },
   SimVar: { GetSimVarValue: (name: string) => world[name], SetSimVarValue: (...all: unknown[]) => { sent.push(all); } },
 });
-const { clean, register } = await import("../src/kit/sim.ts");
+const { brightness, clean, register } = await import("../src/kit/sim.ts");
 
 test("values that are not there count as nothing", () => {
   assert.deepEqual([clean(undefined, "feet"), clean(null, "string"), clean(true, "bool"), clean(NaN, "feet")],
     [0, "", 1, 0]);
+});
+
+test("a picture is bright in the sun and dim at night, and its knob works in both", () => {
+  assert.equal(brightness(100, 1), 1);
+  assert.ok(brightness(50, 1) > 0.7 && brightness(50, 0) < 0.3);
+  assert.ok(brightness(100, 0) > brightness(50, 0) && brightness(0, 0) > 0);
+  assert.equal(brightness(50, 7), brightness(50, 1), "the sensor tells 0 to 1 only");
 });
 
 test("a screen reads, remembers, sends and goes dark without supply", () => {

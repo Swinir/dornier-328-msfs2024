@@ -78,9 +78,18 @@ function ask([name, unit, instead]: Source, led = false): string | number {
   return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit), unit);
 }
 
-/** How much of the light a dimmer from 0 to 100 leaves. The knobs start at half, which has to be read by day, and the
- * tubes never go quite dark: estimates. */
-export const brightness = (dimmer: number): number => 0.1 + 0.9 * Math.sqrt(Math.min(100, Math.max(0, dimmer)) / 100);
+/** The simulator's light sensor for glass cockpits, 0 in the dark to 1 in the sun. */
+const SENSOR: Source = ["GLASSCOCKPIT AUTOMATIC BRIGHTNESS", "number"];
+/** Share of the picture's brightness that is left in the dark: about an eighth of the light, estimate. */
+const DARK = 0.4;
+/** Where the knobs start, and what a small screen without a knob has. */
+const HALF = 50;
+const within = (part: number): number => Math.min(1, Math.max(0, part));
+
+/** How much of the light a dimmer from 0 to 100 leaves, and the sensor. The knobs start at half, which has to be read
+ * in the sun and must not blind at night, and the tubes never go quite dark: estimates. */
+export const brightness = (dimmer: number, sensor = 1): number =>
+  (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK + (1 - DARK) * within(sensor));
 
 /** Draws one picture at the canvas's own sharpness. */
 export function paint(canvas: HTMLCanvasElement, shown: Any, picture: unknown, light = 1): void {
@@ -150,8 +159,8 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       // the screen that this one stands in for gives its orders itself while it has power
       if (shown === own || (shown.power && !ask(shown.power))) this.order(send);
       this.radar(canvas, shown, (picture as { under?: Beam } | undefined)?.under);
-      const dimmer = own.dimmer ? Number(ask([own.dimmer, "number"])) : 100;
-      paint(canvas, shown, picture, brightness(dimmer));
+      const dimmer = own.dimmer ? Number(ask([own.dimmer, "number"])) : HALF;
+      paint(canvas, shown, picture, brightness(dimmer, figure(...SENSOR)));
       show(canvas);
     }
 
