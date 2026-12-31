@@ -46,8 +46,8 @@ What does not work yet:
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - The performance follows the published figures, but not all of it was measured in the sim.
 
-The [issues](https://github.com/Swinir/MSFS-Plane/issues) hold the rest of the list, and
-[issue #33](https://github.com/Swinir/MSFS-Plane/issues/33) says what study level means here.
+The [issues](https://github.com/Swinir/dornier-328-msfs2024/issues) hold the rest of the list, and
+[issue #33](https://github.com/Swinir/dornier-328-msfs2024/issues/33) says what study level means here.
 
 ## Installing it
 
