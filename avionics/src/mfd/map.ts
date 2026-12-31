@@ -1,6 +1,7 @@
 /** The flight plan on the map and beside it as a height profile. AOM volume 2, PDF pages 555 to 567. */
 import type { Colour } from "../kit/colours.ts";
 import { between, clamp } from "../kit/numbers.ts";
+import { racetrack } from "../kit/holds.ts";
 import { type Fix, type Limit, nearest } from "../kit/route.ts";
 import { type Choices, RANGES } from "./choices.ts";
 import { beyond, type Chart, course, project, type Spot } from "../kit/geo.ts";
@@ -20,6 +21,7 @@ export interface MapPicture {
   readonly points: readonly Point[];
   readonly line: readonly (readonly [number, number])[];
   readonly gaps: readonly number[];                         // the points to which no line leads: the plan is open there
+  readonly holds: readonly (readonly (readonly [number, number])[])[];
   readonly aircraft: { readonly x: number; readonly y: number; readonly turn: number };
   readonly cursor: readonly [number, number] | undefined;
   readonly cursorText: string;
@@ -81,6 +83,8 @@ export function map(now: Now, chosen: Choices, lit: boolean): MapPicture {
   const traffic = arc && chosen.tcas && range <= NEAR;
   return {
     points, line: places, gaps: fixes.map((fix, i) => fix.gap ? i : 0).filter(Boolean),
+    holds: fixes.filter(fix => fix.hold).map(fix =>
+      racetrack(fix, fix.hold!, fix.feet || now.altitude).map(spot => project(drawn, spot))),
     cursor: spot && project(drawn, spot), aircraft: { x, y, turn: plan ? now.trueHeading : 0 },
     cursorText: cursor ? `${Math.round((cursor.bearing % 360 + 360) % 360)}\u00b0/${cursor.distance.toFixed(1)}NM` : "",
     labels: String(arc ? range / 2 : range), level: arc && level < ARC.full ? level : 0,

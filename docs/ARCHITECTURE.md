@@ -713,6 +713,7 @@ When neither the unit nor the sim's GPS flies the route, the maps take the leg n
 | `avionics/src/small/fms_steer.ts`, `avionics/src/small/fms_send.ts`, `avionics/src/small/fms_plan.ts` | Where the aircraft is on the plan, what goes to the other screens, and the figures of the pages. |
 | `avionics/src/small/fms_perf.ts`, `avionics/src/small/fms_perf_pages.ts`, `avionics/src/kit/airspeed.ts` | Speeds, times, fuel and the top of the descent, the pages `PERF INIT` and `PERF DATA`, and the sums between indicated, true and Mach speed. |
 | `avionics/src/small/fms_stored.ts`, `avionics/src/small/fms_offset.ts` | Plans that are kept between flights with their pages, and flying beside the plan. |
+| `avionics/src/small/fms_hold.ts`, `avionics/src/kit/holds.ts` | Holding patterns: their page and the way out of them, and the racetrack that the map draws. |
 | `avionics/src/small/fms_msfs.ts`, `avionics/src/small/fms_paper.ts` | The two worlds behind the brain: Microsoft's framework in the sim, a few made-up places for tests and pictures. |
 
 `avionics/src/small/fms_msfs.ts` alone uses **Microsoft's avionics framework**, the npm package `@microsoft/msfs-sdk` in the exact version
@@ -755,6 +756,10 @@ limits, and recalled from `FPL LIST` and `FPL SEL`, also the other way round. Wh
 typed, `WAYPOINT SELECT` shows the three nearest. `PROGRESS` 3 takes an offset such as `R5`; the needle then leads beside
 the plan, until one of the rules in `fms_offset.ts` ends it.
 
+**Holding patterns** begin with `HOLD` on the page PATTERNS and the line key of a place. The unit then leads: at that
+place the plan stops, and the inbound course and the miles stay until EXIT is chosen. The way round and the way in are
+the pilot's to fly, by the heading; the map shows the racetrack.
+
 The other screens read the plan as plain numbers, with names packed into them by `pack` in `kit/flown.ts`:
 
 | Variable | Meaning |
@@ -762,7 +767,7 @@ The other screens read the plan as plain numbers, with names packed into them by
 | `L:DO328_FMS_PLAN` | Counts up with each change of the list, 0 without a plan. |
 | `L:DO328_FMS_LEADS` | 1 in the third case above: the values below stand for those of the sim's GPS. |
 | `L:DO328_FMS_COUNT`, `L:DO328_FMS_ACTIVE` | How many places are told, 16 at most, and which is flown to. The first one is behind the aircraft. |
-| `L:DO328_FMS_NAME_n`, `_LAT_n`, `_LON_n`, `_FEET_n`, `_LIMIT_n`, `_GAP_n` | Place n from 0: name, degrees, height and its kind (1 at, 2 above, 3 below), 1 when no leg leads there. |
+| `L:DO328_FMS_NAME_n`, `_LAT_n`, `_LON_n`, `_FEET_n`, `_LIMIT_n`, `_GAP_n`, `_HOLD_n` | Place n from 0: name, degrees, height and its kind (1 at, 2 above, 3 below), 1 when no leg leads there; tenths of a mile times 1000 plus the true course of a holding pattern, negative for left turns. |
 | `L:DO328_FMS_NEXT`, `_PREV`, `_NEXT_LAT`, `_NEXT_LON`, `_NEXT_FEET` | The active place and the one before it. |
 | `L:DO328_FMS_DIST`, `_ETE`, `_DTK`, `_BRG`, `_XTK`, `_CDI` | Miles, seconds, magnetic track and bearing, miles to the right of the leg, needle from -127 to 127. |
 | `L:DO328_FMS_CURSOR`, `_CURSOR_LAT`, `_CURSOR_LON` | From a display: the key `XFER` counts up and gives the place under the cursor, which the unit writes into its scratch pad (that it goes there is an estimate). |

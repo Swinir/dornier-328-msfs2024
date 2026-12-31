@@ -14,6 +14,7 @@ import { progressPage, summaryPage } from "./fms_pages.ts";
 import { paperBrain } from "./fms_paper.ts";
 import { dataPage, initPage } from "./fms_perf_pages.ts";
 import { changePage, choicePage, planPage } from "./fms_plan_page.ts";
+import { holdPage, patternsPage } from "./fms_hold.ts";
 import { listPage, selectPage } from "./fms_stored.ts";
 import { ALL, down, fmsSources, keysOf, LETTERS, LINES, type LineKey, type Now, SAMPLES } from "./fms_sources.ts";
 
@@ -77,6 +78,8 @@ function pageOf(now: Now, memory: Memory, brain: Brain): Page {
     case "fuel": return fuelPage(now);
     case "list": return listPage(brain, sheet);
     case "select": return selectPage(brain);
+    case "patterns": return patternsPage(brain);
+    case "hold": return holdPage(now, brain);
   }
 }
 
@@ -85,9 +88,9 @@ function wait(said: ReturnType<NonNullable<Action["run"]>>, memory: Memory, done
   const end = (words?: string) => {
     memory.waits = false;
     if (words === "left") return;
-    if (words && words !== "asks") return memory.pad.say(words);
+    if (words && words !== "asks" && words !== "hold") return memory.pad.say(words);
     done();
-    if (words) memory.open("change");
+    if (words) memory.open(words === "asks" ? "change" : "hold");
   };
   if (!said) return end();
   memory.waits = true;

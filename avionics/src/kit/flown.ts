@@ -4,6 +4,7 @@
  * L:DO328_FMS_PLAN counts up with every change of the plan and is 0 while the unit has none: then the simulator's own
  * plan counts, as before. L:DO328_FMS_LEADS is 1 while the unit follows the legs itself: then the values of LED take
  * the place of the simulator's GPS. It is 0 while the simulator's GPS flies the very plan that the unit shows. */
+import { unpackHold } from "./holds.ts";
 import type { Fix, Limit } from "./route.ts";
 
 export const PLAN = "L:DO328_FMS_PLAN", LEADS = "L:DO328_FMS_LEADS", COUNT = "L:DO328_FMS_COUNT";
@@ -14,7 +15,7 @@ export const CURSOR = { count: "L:DO328_FMS_CURSOR", lat: "L:DO328_FMS_CURSOR_LA
 export const PLACES = 16;
 export const LIMITS: readonly (Limit | undefined)[] = [undefined, "at", "above", "below"];
 /** One value of one place, 0 to 15. */
-export const placeName = (what: "NAME" | "LAT" | "LON" | "FEET" | "LIMIT" | "GAP", n: number): string =>
+export const placeName = (what: "NAME" | "LAT" | "LON" | "FEET" | "LIMIT" | "GAP" | "HOLD", n: number): string =>
   `L:DO328_FMS_${what}_${n}`;
 
 /** What the unit says of the active leg instead of the simulator's GPS. */
@@ -61,11 +62,12 @@ export class Flown {
     if (serial !== this.serial) {
       const fixes: Fix[] = [], count = Math.min(PLACES, ask(COUNT, "number"));
       for (let n = 0; n < count; n++) {
-        const [name, lat, lon, feet, limit, gap] = (["NAME", "LAT", "LON", "FEET", "LIMIT", "GAP"] as const)
+        const [name, lat, lon, feet, limit, gap, round] = (["NAME", "LAT", "LON", "FEET", "LIMIT", "GAP",
+          "HOLD"] as const)
           .map(what => ask(placeName(what, n), "number"));
-        const kind = LIMITS[limit];
+        const kind = LIMITS[limit], hold = unpackHold(round);
         fixes.push({ ident: unpack(name), lat, lon, ...(kind && { feet, limit: kind }), ...(gap > 0.5
-          && { gap: true }) });
+          && { gap: true }), ...(hold && { hold }) });
       }
       // the unit may write while we read: then it is read again the next time
       if (ask(PLAN, "number") === serial) [this.serial, this.fixes] = [serial, fixes];

@@ -9,6 +9,8 @@ import { type Base, EMPTY, type Facility, type Keeper, Left, type Leg, type Mess
   Refused } from "./fms_base.ts";
 import { Finder, legOf, limits } from "./fms_entry.ts";
 import { fromFixes, fromRoute, toRoute, useful } from "./fms_load.ts";
+import type { Hold } from "../kit/holds.ts";
+import { Holds } from "./fms_hold.ts";
 import type { Said } from "./fms_page.ts";
 import { Perf } from "./fms_perf.ts";
 import { caught, closed, divert, insert, limit, open, remove, setDestination, setOrigin, shown } from "./fms_route.ts";
@@ -45,6 +47,7 @@ export class Brain {
   /** The stored plan that was picked, by its name. */
   wanted = "";
   readonly offset = new Offset();
+  readonly holds = new Holds();
   /** An entry is being looked up. */
   busy = false;
   /** The pilot has typed something into this plan: the tablet's route does not replace it by itself any more. */
@@ -240,6 +243,18 @@ export class Brain {
     }
   }
 
+  /** Opens the page of a holding pattern at a leg. */
+  async hold(leg: number): Said {
+    return this.now && this.holds.open(this.plan, leg, this.now) ? "hold" : "INVALID ENTRY";
+  }
+
+  /** Puts a pattern into the plan, or takes it out. */
+  held(leg: number, hold: Hold | undefined) {
+    this.holds.draft = undefined;
+    if (!hold) this.holds.on = false;
+    return this.attempt(async () => limit(this.plan, leg, { hold }));
+  }
+
   get openEnd(): number | undefined {
     return closed(this.plan) ? undefined : open(this.plan);
   }
@@ -273,19 +288,24 @@ export class Brain {
     this.tablet.update(seconds);
     this.take(now);
     this.tablet.answer(() => shown(this.plan).length > 1 ? toRoute(this.plan) : undefined);
-    this.leads = this.offset.miles !== 0 || placesOf(this.plan) !== this.taken || !(now.plan > 0.5) || !this.agrees(now);
-    this.found = steer(this.plan, now, this.offset.miles);
+    const beside = this.offset.miles !== 0 || this.plan.legs.some((leg, i) => leg.hold && i >= this.plan.active);
+    this.leads = beside || placesOf(this.plan) !== this.taken || !(now.plan > 0.5) || !this.agrees(now);
+    this.found = this.steered(now);
     if (this.offset.miles && !check(this.plan, this.found, now)) {
       this.offset.miles = 0;
       this.told.push("OFFSET CANCEL");
     }
-    if (this.leads && this.found?.passed && !this.busy && !this.pending) {
-      const next = this.found.places[this.found.index + 1];
+    const next = this.found?.places[this.found.index + 1];
+    if (this.leads && this.found && !this.busy && !this.pending && this.holds.passes(this.plan, this.found) && next) {
       this.keep({ ...this.plan, active: next.leg });
-      this.found = steer(this.plan, now, this.offset.miles);
+      this.found = this.steered(now);
     }
     this.perf.follow(now, this.found?.rest);
     return this.sender.orders(this.found, this.leads, messages, this.offset.miles);
+  }
+
+  private steered(now: Now): Steer | undefined {
+    return steer(this.plan, now, this.offset.miles, this.holds.on);
   }
 
   /** While the simulator's GPS flies this plan its next place is ours: it is found by its name. */

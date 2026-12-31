@@ -19,10 +19,10 @@ type How = Partial<Pick<Piece, "colour" | "small" | "inverse">>;
 
 export type PageName = "plan" | "direct" | "progress" | "perf" | "index" | "summary" | "air" | "sensors" | "tune"
   | "ident" | "weights" | "cruise" | "fuel" | "procedure" | "change"
-  | "list" | "select";
+  | "list" | "select" | "patterns" | "hold";
 /** What an entry in the plan ends with: the words that the unit says about it, "asks" when it wants a yes first,
- * "left" when the pilot went away from a question. */
-export type Said = Promise<Message | "asks" | "left" | undefined>;
+ * "left" when the pilot went away from a question, "hold" when the page of a holding pattern is next. */
+export type Said = Promise<Message | "asks" | "left" | "hold" | undefined>;
 /** What a line key does: opens a page, copies words to the empty scratch pad, or takes an entry; `take` gives nothing
  * for an entry that it does not understand. `enter` takes one that has to be looked up, `erase` the word of the key
  * DEL. `run` does something whatever the pad holds, and opens `go` when that went well. */

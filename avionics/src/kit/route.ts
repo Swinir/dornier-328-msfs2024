@@ -4,6 +4,7 @@
  * JS_LISTENER_FLIGHTPLAN, is named in the 2024 SDK, but the fields of its answer are not described there: the ones read
  * here are those of the 2020 simulator. It gave no plan in 2024 (issue #93) and stays as the second source. */
 
+import type { Hold } from "./holds.ts";
 import { between } from "./numbers.ts";
 import { course, type Spot } from "./geo.ts";
 
@@ -18,6 +19,7 @@ export interface Fix {
   readonly limit?: Limit;
   /** A speed limit in knots. */
   readonly speed?: number;
+  readonly hold?: Hold;
   /** No leg leads here: the plan is open before this place. */
   readonly gap?: boolean;
 }

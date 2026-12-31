@@ -22,7 +22,7 @@ export class Pad {
 
   write(letter: string): void {
     this.messages.length = 0;
-    if (this.entry === DELETE) this.entry = "";
+    if (/^\*.*\*$/.test(this.entry)) this.entry = "";
     // One key for both signs: a second push changes the sign (estimate).
     if (letter === "-" && this.entry.endsWith("-")) this.entry = this.entry.slice(0, -1) + "+";
     else if (letter === "-" && this.entry.endsWith("+")) this.entry = this.entry.slice(0, -1) + "-";

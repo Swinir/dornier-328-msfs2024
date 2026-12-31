@@ -21,6 +21,7 @@ export interface Steer {
   readonly rest: number;                                    // the same to the end of the plan
   readonly track: number;                                   // magnetic, of the leg where we are
   readonly bearing: number;                                 // magnetic
+  readonly along: number;                                   // miles before the place on the leg's course
   readonly aside: number;                                   // miles, to the right of the leg positive
   readonly seconds: number;                                 // to the active place, 0 when that is not known
   readonly needle: number;                                  // like the simulator's GPS CDI NEEDLE, 127 at the end
@@ -33,8 +34,9 @@ export interface Steer {
  * general: estimate for this unit. */
 export const fullScale = (left: number, start: number): number => left <= 10 ? 0.3 : left <= 30 || start <= 30 ? 1 : 2;
 
-/** Undefined without two places. `offset`: miles to the right of the plan where the pilot wants to fly. */
-export function steer(plan: Plan, now: Now, offset = 0): Steer | undefined {
+/** Undefined without two places. `offset`: miles to the right of the plan where the pilot wants to fly.
+ * `holds`: we go round the active place. */
+export function steer(plan: Plan, now: Now, offset = 0, holds = false): Steer | undefined {
   const places = shown(plan);
   if (places.length < 2) return undefined;
   const found = places.findIndex(one => one.leg >= plan.active), index = clamp(found < 0 ? places.length : found, 1,
@@ -42,22 +44,24 @@ export function steer(plan: Plan, now: Now, offset = 0): Steer | undefined {
   const [from, to, next] = [places[index - 1], places[index], places[index + 1]];
   const here = { lat: now.lat, lon: now.lon }, leg = course(from, to), left = course(here, to);
   // seen from the end of the leg, for there its course is the one that we arrive with
-  const inbound = circle(course(to, from).bearing + 180), off = between(inbound, left.bearing) * Math.PI / 180;
+  const inbound = holds && to.hold ? to.hold.course : circle(course(to, from).bearing + 180);
+  const off = between(inbound, left.bearing) * Math.PI / 180;
   const along = left.distance * Math.cos(off), aside = left.distance * Math.sin(off) * -1;
-  const turn = next && !next.gap ? Math.min(WIDEST, Math.abs(between(inbound, course(to, next).bearing))) : 0;
+  const turn = next && !next.gap && !to.hold ? Math.min(WIDEST, Math.abs(between(inbound,
+    course(to, next).bearing))) : 0;
   const lead = Math.min(now.speed ** 2 / TURN * Math.tan(turn / 2 * Math.PI / 180), leg.distance / 2);
   const air = !(now.ground > 0.5), moves = now.speed > MOVES;
   let rest = left.distance;
   for (let i = index + 1; i < places.length; i++) rest += course(places[i - 1], places[i]).distance;
   // the great circle turns on its way: its course is told for the place abeam of the aircraft
   const abeam = beyond(from, leg.bearing, clamp(leg.distance - along, 0, leg.distance));
-  const track = along > 0.5 ? course(abeam, to).bearing : inbound;
+  const track = along > 0.5 && !holds ? course(abeam, to).bearing : inbound;
   const scale = fullScale(rest, course(places[0], here).distance);
   return {
-    places, index, distance: left.distance, rest, aside, bearing: circle(left.bearing - now.magvar),
+    places, index, distance: left.distance, along, rest, aside, bearing: circle(left.bearing - now.magvar),
     track: circle(track - now.magvar), seconds: moves ? left.distance / now.speed * 3600 : 0,
     // to the right of the leg the needle goes to the left
     needle: clamp((offset - aside) / scale * 127, -127, 127),
-    passed: air && moves && !!next && along <= (Math.abs(aside - offset) < 5 ? Math.max(0, lead) : 0),
+    passed: air && moves && (!!next || !!to.hold) && along <= (Math.abs(aside - offset) < 5 ? Math.max(0, lead) : 0),
   };
 }

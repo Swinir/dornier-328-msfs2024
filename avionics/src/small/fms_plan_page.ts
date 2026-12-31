@@ -9,6 +9,7 @@ import { clamp, heading } from "../kit/numbers.ts";
 import type { Brain } from "./fms_brain.ts";
 import type { Chooser } from "./fms_choose.ts";
 import { written } from "./fms_entry.ts";
+import { HOLD } from "./fms_hold.ts";
 import { type Action, COLUMNS, Page } from "./fms_page.ts";
 import { clockOf, letterOf, levelOf, milesOf, type Place, placesOf } from "./fms_plan.ts";
 import { MOST } from "./fms_perf.ts";
@@ -79,6 +80,7 @@ export function planPage(now: Now, brain: Brain, chooser: Chooser, asked: number
       if (n === 0 && leg === 0) page.put(row - 1, 1, "ORIGIN", { small: true });
       page.keys[left] = leg === undefined ? { copy: place.ident } : { ...entries(brain, leg), copy: place.ident,
         ...(leg === 0 && { enter: (entry: string) => brain.origin(entry) }) };
+      if (leg !== undefined && plan.legs[leg]?.hold) page.put(row, 7, "H", { inverse: true });
       if (n > 0 && leg !== undefined) {
         page.keys[right] = { ...(place.speed || place.height ? { copy: limitsOf(place, transition).replace("---/", "") } : {}),
           enter: entry => brain.limits(leg, entry), erase: () => brain.limits(leg, undefined) };
@@ -90,7 +92,7 @@ export function planPage(now: Now, brain: Brain, chooser: Chooser, asked: number
     const end = plan.destination?.ident ?? places[places.length - 1].ident;
     page.right(3, end, { colour: "green" });
     page.keys.LINE_R1 = { copy: end, enter: entry => brain.destination(entry) };
-    return page.prompt(8, "LINE_L4", "PATTERN", {}).prompt(8, "LINE_R4", "INTERCEPT", {});
+    return page.prompt(8, "LINE_L4", "PATTERN", { go: "patterns" }).prompt(8, "LINE_R4", "INTERCEPT", {});
   }
   if (sheet === 1) {
     const asked = perf.asks(now, places), typed = perf.typed !== undefined;
@@ -105,11 +107,18 @@ export function planPage(now: Now, brain: Brain, chooser: Chooser, asked: number
   }
   const way = sheet === sheets && sheets > 1 ? "arrival" : "departure";
   page.prompt(8, "LINE_L4", way.toUpperCase(), chooser.prompt(way));
+  const exit = brain.holds.exit(plan, brain.found);
+  if (exit) {
+    return page.prompt(8, "LINE_R4", exit, { run: () => brain.holds.press() ? brain.held(plan.active, undefined)
+      : undefined });
+  }
   return page.prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
 }
 
 const entries = (brain: Brain, leg: number): Action =>
-  ({ enter: entry => brain.enter(leg, entry), erase: () => brain.erase(leg) });
+  ({ enter: entry => entry === HOLD ? brain.hold(leg) : brain.enter(leg, entry),
+    // the first DEL takes the pattern, the second one the place
+    erase: () => brain.plan.legs[leg].hold ? brain.held(leg, undefined) : brain.erase(leg) });
 
 function openLine(page: Page, row: number, left: LineKey, right: LineKey, index: number, brain: Brain): void {
   const goal = brain.plan.destination?.ident;

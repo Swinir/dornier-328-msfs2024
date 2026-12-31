@@ -111,7 +111,7 @@ export function remove(plan: Plan, index: number): Plan {
 }
 
 /** A height and speed limit at a place; what is left out stays, `undefined` takes it away. */
-export function limit(plan: Plan, index: number, more: Partial<Pick<Leg, "feet" | "limit" | "speed">>): Plan {
+export function limit(plan: Plan, index: number, more: Partial<Pick<Leg, "feet" | "limit" | "speed" | "hold">>): Plan {
   return { ...plan, legs: plan.legs.map((leg, i) => i === index ? { ...leg, ...more } : leg) };
 }
 
@@ -159,8 +159,8 @@ export function shown(plan: Plan): Shown[] {
   plan.legs.forEach((leg, i) => {
     if (leg.gap) gap = true;
     if (!leg.at || !flown(leg)) return;
-    const { ident, feet, limit, speed } = leg;
-    found.push({ ident, ...leg.at, leg: i, ...(feet ? { feet, limit } : {}), ...(speed ? { speed } : {}),
+    const { ident, feet, limit, speed, hold } = leg;
+    found.push({ ident, ...leg.at, leg: i, ...(feet ? { feet, limit } : {}), ...(speed ? { speed } : {}), ...(hold && { hold }),
       ...(gap && found.length ? { gap } : {}) });
     gap = false;
   });

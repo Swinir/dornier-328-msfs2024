@@ -21,7 +21,7 @@ const PERF: readonly (readonly (readonly [Entry, Entry])[])[] = [
 const INDEX: typeof PERF = [
   [[["FPL LIST", "list"], ["FPL SEL", "select"]], [["WPT LIST"], ["DATA BASE"]], [["DEPARTURE"], ["ARRIVAL"]],
     [["POS SENSORS", "sensors"], ["TUNE", "tune"]]],
-  [[["NOTAM"], ["PATTERNS"]], [["IDENT", "ident"], ["MAINTENANCE"]], [["POS INIT", "sensors"], ["CROSS PTS"]],
+  [[["NOTAM"], ["PATTERNS", "patterns"]], [["IDENT", "ident"], ["MAINTENANCE"]], [["POS INIT", "sensors"], ["CROSS PTS"]],
     [["DATA LOAD"], ["FLT SUM", "summary"]]],
 ];
 

@@ -813,9 +813,9 @@
       this.shape([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], how);
     }
     /** A part of a circle from one angle to another, clockwise. */
-    arc(x, y, radius, from = 0, to = 360, how = {}) {
+    arc(x, y, radius2, from = 0, to = 360, how = {}) {
       this.on.beginPath();
-      this.on.arc(x, y, radius, (from - 90) * TURN, (to - 90) * TURN);
+      this.on.arc(x, y, radius2, (from - 90) * TURN, (to - 90) * TURN);
       if (how.fill) {
         this.on.fillStyle = COLOURS[how.fill];
         this.on.fill();
@@ -3300,7 +3300,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var words = (text2, x, y, how = {}) => ({ kind: "words", words: text2, x, y, how: __spreadValues({ size: SMALL, narrow: 0.95 }, how) });
   var line = (places, how = {}) => ({ kind: "line", places, how: __spreadValues({ width: 2.5 }, how) });
   var shape = (places, how = {}) => ({ kind: "shape", places, how: __spreadValues({ width: 2.5 }, how) });
-  var ring = (x, y, radius, how = {}) => ({ kind: "ring", x, y, radius, how: __spreadValues({ width: 2.5 }, how) });
+  var ring = (x, y, radius2, how = {}) => ({ kind: "ring", x, y, radius: radius2, how: __spreadValues({ width: 2.5 }, how) });
   var box = (x, y, wide, high2, how = {}) => shape([[x, y], [x + wide, y], [x + wide, y + high2], [x, y + high2]], how);
   function value2(text2, x, y, wide, unit2 = "", colour = "white", before = false) {
     const half2 = wide / 2;
@@ -3317,10 +3317,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   function notes(x, y, wide, told3) {
     return told3.filter(([holds]) => holds).map(([, text2, colour], i) => note(text2, x, y + i * 26, colour, wide));
   }
-  function valve(x, y, open3, pipe, colour, radius = 20) {
-    const upright = open3 === (pipe === "up"), end = radius - 1;
+  function valve(x, y, open3, pipe, colour, radius2 = 20) {
+    const upright = open3 === (pipe === "up"), end = radius2 - 1;
     return [
-      ring(x, y, radius, { colour, fill: "black" }),
+      ring(x, y, radius2, { colour, fill: "black" }),
       line(upright ? [[x, y - end], [x, y + end]] : [[x - end, y], [x + end, y]], { colour, width: 3 })
     ];
   }
@@ -3490,6 +3490,28 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     recorder: new Recorder()
   });
 
+  // src/kit/holds.ts
+  var HIGH4 = 14e3;
+  var LOW_LEG = { minutes: 1, knots: 250 };
+  var HIGH_LEG = { minutes: 1.5, knots: 350 };
+  var legAt = (feet) => feet >= HIGH4 ? HIGH_LEG : LOW_LEG;
+  var radius = (feet) => legAt(feet).knots / (60 * Math.PI);
+  var STEP2 = 15;
+  function racetrack(at, { course: course6, turn: turn2, miles }, feet) {
+    const side2 = turn2 === "R" ? 90 : -90, wide = radius(feet), way2 = [at];
+    const half2 = (middle, from) => {
+      for (let angle2 = STEP2; angle2 <= 180; angle2 += STEP2) way2.push(beyond(middle, from + Math.sign(side2) * angle2, wide));
+    };
+    const near = beyond(at, course6 + side2, wide);
+    half2(near, course6 - side2);
+    half2(beyond(near, course6 + 180, miles), course6 + side2);
+    return [...way2, at];
+  }
+  function unpackHold(value3) {
+    const size = Math.abs(Math.round(value3)), miles = Math.floor(size / 1e3) / 10;
+    return miles > 0 ? { course: size % 1e3, turn: value3 > 0 ? "R" : "L", miles } : void 0;
+  }
+
   // src/kit/flown.ts
   var PLAN = "L:DO328_FMS_PLAN";
   var LEADS = "L:DO328_FMS_LEADS";
@@ -3542,9 +3564,17 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       if (serial !== this.serial) {
         const fixes = [], count2 = Math.min(PLACES, ask2(COUNT, "number"));
         for (let n = 0; n < count2; n++) {
-          const [name, lat, lon, feet, limit2, gap] = ["NAME", "LAT", "LON", "FEET", "LIMIT", "GAP"].map((what) => ask2(placeName(what, n), "number"));
-          const kind = LIMITS3[limit2];
-          fixes.push(__spreadValues(__spreadValues({ ident: unpack(name), lat, lon }, kind && { feet, limit: kind }), gap > 0.5 && { gap: true }));
+          const [name, lat, lon, feet, limit2, gap, round2] = [
+            "NAME",
+            "LAT",
+            "LON",
+            "FEET",
+            "LIMIT",
+            "GAP",
+            "HOLD"
+          ].map((what) => ask2(placeName(what, n), "number"));
+          const kind = LIMITS3[limit2], hold2 = unpackHold(round2);
+          fixes.push(__spreadValues(__spreadValues(__spreadValues({ ident: unpack(name), lat, lon }, kind && { feet, limit: kind }), gap > 0.5 && { gap: true }), hold2 && { hold: hold2 }));
         }
         if (ask2(PLAN, "number") === serial) [this.serial, this.fixes] = [serial, fixes];
       }
@@ -4036,8 +4066,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   function chart(now, chosen2, middle) {
     const range2 = RANGES[chosen2.range];
     if (chosen2.format === "plan") return { middle, x: PLAN3.x, y: PLAN3.y, up: 0, scale: PLAN3.radius / range2 };
-    const { x, y, radius } = chosen2.format === "rose" ? ROSE : __spreadProps(__spreadValues({}, ARC2), { radius: ARC2.full });
-    return { middle, x, y, up: now.trueHeading, scale: radius / range2 };
+    const { x, y, radius: radius2 } = chosen2.format === "rose" ? ROSE : __spreadProps(__spreadValues({}, ARC2), { radius: ARC2.full });
+    return { middle, x, y, up: now.trueHeading, scale: radius2 / range2 };
   }
   function map(now, chosen2, lit2) {
     const here = { lat: now.lat, lon: now.lon }, plan2 = chosen2.format === "plan", range2 = RANGES[chosen2.range];
@@ -4064,6 +4094,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       points,
       line: places,
       gaps: fixes.map((fix, i) => fix.gap ? i : 0).filter(Boolean),
+      holds: fixes.filter((fix) => fix.hold).map((fix) => racetrack(fix, fix.hold, fix.feet || now.altitude).map((spot3) => project(drawn, spot3))),
       cursor: spot2 && project(drawn, spot2),
       aircraft: { x, y, turn: plan2 ? now.trueHeading : 0 },
       cursorText: cursor2 ? `${Math.round((cursor2.bearing % 360 + 360) % 360)}\xB0/${cursor2.distance.toFixed(1)}NM` : "",
@@ -4672,13 +4703,13 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     var _a;
     return (_a = NAMES2[circle(angle2)]) != null ? _a : String(circle(angle2) / 10);
   };
-  function card(pen, x, y, radius, up, open3) {
+  function card(pen, x, y, radius2, up, open3) {
     for (const mark2 of marks(up - open3, up + open3, 5)) {
       const angle2 = mark2 - up, long2 = mark2 % 10 ? 12 : 22;
       if (open3 === 180 && angle2 === -180) continue;
-      pen.line([polar(x, y, angle2, radius), polar(x, y, angle2, radius - long2)]);
+      pen.line([polar(x, y, angle2, radius2), polar(x, y, angle2, radius2 - long2)]);
       if (mark2 % 30) continue;
-      pen.at(...polar(x, y, angle2, radius - 40), angle2, () => pen.text(named(mark2), 0, 0, { size: 20 }));
+      pen.at(...polar(x, y, angle2, radius2 - 40), angle2, () => pen.text(named(mark2), 0, 0, { size: 20 }));
     }
   }
   var AIRCRAFT = [
@@ -4717,11 +4748,12 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       [x - near, y - near]
     ], { colour, fill: "black", width: 2 });
   }
-  function plan(pen, { line: line2, gaps, points }) {
+  function plan(pen, { line: line2, gaps, points, holds = [] }) {
     const cuts = [0, ...gaps, line2.length];
     cuts.slice(1).forEach((end, i) => {
       if (end - cuts[i] > 1) pen.line(line2.slice(cuts[i], end), { width: 2, colour: "magenta" });
     });
+    for (const way2 of holds) pen.line(way2, { width: 2, colour: "magenta" });
     for (const { x, y, ident, colour } of points) {
       star(pen, x, y, colour);
       pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });
@@ -4779,16 +4811,16 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     aircraft(pen, x, y, 0);
   }
   function drawPlan(pen, { map: map2, up }) {
-    const { x, y, radius } = PLAN3;
-    pen.arc(x, y, radius, -84, 84, { width: 2 });
-    pen.arc(x, y, radius, 96, 264, { width: 2 });
-    for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * radius, y, { size: 18 });
+    const { x, y, radius: radius2 } = PLAN3;
+    pen.arc(x, y, radius2, -84, 84, { width: 2 });
+    pen.arc(x, y, radius2, 96, 264, { width: 2 });
+    for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * radius2, y, { size: 18 });
     pen.inside(FIELD, () => {
       plan(pen, map2);
       if (up !== void 0) aircraft(pen, map2.aircraft.x, map2.aircraft.y, map2.aircraft.turn);
       cursor(pen, map2);
     });
-    if (up === void 0) pen.text("HDG FAIL", x, y - radius + 24, { colour: "red", size: 22 });
+    if (up === void 0) pen.text("HDG FAIL", x, y - radius2 + 24, { colour: "red", size: 22 });
   }
 
   // src/mfd/draw_rose.ts
@@ -4838,15 +4870,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var INNER = ROSE.radius - 52;
   var INSIDE = Array.from({ length: 72 }, (_, i) => polar(ROSE.x, ROSE.y, i * 5, INNER));
   function drawRose(pen, { rose: rose2, map: map2, up, bug: bug2, drift }) {
-    const { x, y, radius } = ROSE;
+    const { x, y, radius: radius2 } = ROSE;
     if (map2.line.length) {
       pen.inside(INSIDE, () => plan(pen, { line: map2.line, gaps: map2.gaps, points: [] }));
       plan(pen, { line: [], gaps: [], points: map2.points.filter((one) => Math.hypot(one.x - x, one.y - y) < INNER) });
       pen.text(map2.labels + "NM", x + 176, y + 166, { size: 17, align: "left" });
     }
-    card(pen, x, y, radius, up != null ? up : 0, 180);
-    pen.shape([[x, y - radius - 4], [x - 13, y - radius - 25], [x + 13, y - radius - 25]], { width: 2.5 });
-    for (const side2 of [-1, 1]) pen.line([[x + side2 * (radius + 5), y], [x + side2 * (radius + 25), y]]);
+    card(pen, x, y, radius2, up != null ? up : 0, 180);
+    pen.shape([[x, y - radius2 - 4], [x - 13, y - radius2 - 25], [x + 13, y - radius2 - 25]], { width: 2.5 });
+    for (const side2 of [-1, 1]) pen.line([[x + side2 * (radius2 + 5), y], [x + side2 * (radius2 + 25), y]]);
     if (rose2) {
       pointers(pen, rose2);
       course2(pen, rose2);
@@ -4855,19 +4887,19 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     if (bug2) {
       pen.at(x, y, bug2.angle, () => pen.shape(
         [
-          [-15, -radius - 2],
-          [-15, -radius - 12],
-          [-5, -radius - 12],
-          [0, -radius - 4],
-          [5, -radius - 12],
-          [15, -radius - 12],
-          [15, -radius - 2]
+          [-15, -radius2 - 2],
+          [-15, -radius2 - 12],
+          [-5, -radius2 - 12],
+          [0, -radius2 - 4],
+          [5, -radius2 - 12],
+          [15, -radius2 - 12],
+          [15, -radius2 - 2]
         ],
         { colour: "cyan", fill: "cyan", width: 1 }
       ));
     }
     if (drift !== void 0) {
-      pen.at(x, y, drift, () => pen.text("T", 0, -radius - 10, { size: 16, colour: "magenta", width: 3 }));
+      pen.at(x, y, drift, () => pen.text("T", 0, -radius2 - 10, { size: 16, colour: "magenta", width: 3 }));
     }
     if (up === void 0) pen.text("HDG\nFAIL", x, y - 110, { colour: "red", size: 22 });
     aircraft(pen, x, y, 0);
@@ -6006,7 +6038,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const x = 234, y = 468, [roll, turn2] = [now.aileronTrim * 0.4, now.rudderTrim * 0.74].map((way2, i) => clamp(way2, i ? -74 : -40, i ? 74 : 40));
     const apart3 = on2(now.tabsApart), colour = apart3 ? "amber" : "white", tabs = pair2(now, "tab").map(percentOf);
     const [nose, right3] = (apart3 ? tabs : [now.elevatorTrim, now.elevatorTrim]).map((at) => 440 - clamp(at, -100, 100) * 0.68);
-    const curve = (radius) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map((angle2) => polar(x, y, angle2, radius));
+    const curve = (radius2) => [-40, -30, -20, -10, 0, 10, 20, 30, 40].map((angle2) => polar(x, y, angle2, radius2));
     return [
       words("TRIM", 118, 386),
       shape([...curve(102), ...curve(92).reverse()], { width: 2 }),
@@ -6900,7 +6932,7 @@ LBL`, x, y, left3),
   // src/pfd/draw_speed.ts
   var { left: L, right: R2 } = SPEED;
   var { top: top2, bottom, middle: Y2, half } = TAPE;
-  var HIGH4 = bottom - top2;
+  var HIGH5 = bottom - top2;
   var WINDOW = [
     [L + 4, Y2 - 19],
     [84, Y2 - 19],
@@ -6952,12 +6984,12 @@ LBL`, x, y, left3),
     }
   }
   function drawSpeed(pen, tape2) {
-    pen.box(L, top2, R2 - L, HIGH4, { fill: "tape", bare: true });
-    if (!tape2.fail) pen.window(L, top2, R2 - L + 2, HIGH4, () => inside3(pen, tape2));
+    pen.box(L, top2, R2 - L, HIGH5, { fill: "tape", bare: true });
+    if (!tape2.fail) pen.window(L, top2, R2 - L + 2, HIGH5, () => inside3(pen, tape2));
     pen.line([[L, top2], [R2, top2], [R2, bottom], [L, bottom]], { width: 2.5 });
     pen.shape(WINDOW, { fill: "black", width: 2.5 });
     pen.line([[R2 - 7, Y2], [R2 + 16, Y2]], { width: 2.5 });
-    if (tape2.fail) crossed(pen, L, top2, R2 - L, HIGH4);
+    if (tape2.fail) crossed(pen, L, top2, R2 - L, HIGH5);
     else {
       pen.inside(WINDOW, () => {
         tape2.wheels.forEach((wheel, i) => drawWheel(pen, wheel, 51 + i * 21, Y2, 27, tape2.colour, i === 0 && !wheel.digit));
@@ -6979,7 +7011,7 @@ LBL`, x, y, left3),
   // src/pfd/draw_altitude.ts
   var { left: L2, right: R3 } = ALTITUDE;
   var { top: top3, bottom: bottom2, middle: Y3 } = TAPE;
-  var HIGH5 = bottom2 - top3;
+  var HIGH6 = bottom2 - top3;
   var WINDOW2 = [
     [L2 + 9, Y3 - 18],
     [662, Y3 - 18],
@@ -7019,12 +7051,12 @@ LBL`, x, y, left3),
     }
   }
   function drawAltitude(pen, tape2) {
-    pen.box(L2, top3, R3 - L2, HIGH5, { fill: "tape", bare: true });
-    if (!tape2.fail) pen.window(L2 - 2, top3, R3 - L2 + 2, HIGH5, () => inside4(pen, tape2));
+    pen.box(L2, top3, R3 - L2, HIGH6, { fill: "tape", bare: true });
+    if (!tape2.fail) pen.window(L2 - 2, top3, R3 - L2 + 2, HIGH6, () => inside4(pen, tape2));
     pen.line([[R3, top3], [L2, top3], [L2, bottom2], [R3, bottom2]], { width: 2.5 });
     pen.shape(WINDOW2, { fill: "black", width: 2.5 });
     pen.line([[L2 - 18, Y3], [L2 + 9, Y3]], { width: 2.5 });
-    if (tape2.fail) crossed(pen, L2, top3, R3 - L2, HIGH5);
+    if (tape2.fail) crossed(pen, L2, top3, R3 - L2, HIGH6);
     else {
       pen.inside(WINDOW2, () => figures(pen, tape2));
       if (Math.abs(tape2.trend) > 3) pen.line([[L2 - 6, Y3], [L2 - 6, Y3 - tape2.trend]], { colour: "magenta", width: 5 });
@@ -8446,7 +8478,7 @@ LBL`, x, y, left3),
   var TENS = [143, 107, 40, 40];
   var THOUSANDS = [185, 95, 30, 64];
   var HUNDREDS = [217, 107, 70, 40];
-  var STEP2 = 34;
+  var STEP3 = 34;
   var KNOT = 4.35;
   function drawAltimeter(pen, face2) {
     scale4(pen);
@@ -8472,7 +8504,7 @@ LBL`, x, y, left3),
   }
   function figures2(pen, { digit, roll }, x, size) {
     for (const next of [-1, 0, 1, 2]) {
-      pen.text((digit + next + 10) % 10, x, 127 + (roll - next) * STEP2, { size, width: 3.5 });
+      pen.text((digit + next + 10) % 10, x, 127 + (roll - next) * STEP3, { size, width: 3.5 });
     }
   }
   function counter2(pen, { drums, low, below }) {
@@ -9633,8 +9665,8 @@ LBL`, x, y, left3),
   // src/small/landing.ts
   var LOWEST2 = -1500;
   var HIGHEST2 = 14e3;
-  var STEP3 = 100;
-  var HOLD4 = 1;
+  var STEP4 = 100;
+  var HOLD5 = 1;
   var sources5 = {
     set: ["L:DO328_PRESS_ELV_SET", "number"],
     manual: ["L:DO328_PRESS_AUTO_MAN", "number"],
@@ -9642,7 +9674,7 @@ LBL`, x, y, left3),
     given: ["L:DO328_LAND_ELEV_SET", "number"],
     elevation: ["L:DO328_LAND_ELEV", "number"]
   };
-  var idle = { set: HOLD4, manual: 0, given: 0, elevation: 0 };
+  var idle = { set: HOLD5, manual: 0, given: 0, elevation: 0 };
   function steps(memory, way2, seconds) {
     if (!way2) {
       memory.held = memory.rest = 0;
@@ -9652,7 +9684,7 @@ LBL`, x, y, left3),
       memory.held = 1e-6;
       return way2;
     }
-    memory.rest += seconds * (memory.held < 5 ? 200 : 1e3) / STEP3;
+    memory.rest += seconds * (memory.held < 5 ? 200 : 1e3) / STEP4;
     memory.held += seconds;
     const whole = Math.floor(memory.rest + 1e-6);
     memory.rest -= whole;
@@ -9675,7 +9707,7 @@ LBL`, x, y, left3),
         const moved = memory.ready && !(now.manual > 0.5) ? steps(memory, way2, seconds) : 0;
         const send = [];
         if (moved) {
-          memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP3, LOWEST2, HIGHEST2);
+          memory.feet = clamp(((_a = memory.feet) != null ? _a : 0) + moved * STEP4, LOWEST2, HIGHEST2);
           send.push(["L:DO328_LAND_ELEV", "number", memory.feet], ["L:DO328_LAND_ELEV_SET", "number", 1]);
         }
         const words2 = now.manual > 0.5 ? "" : memory.feet === void 0 ? "-----" : String(memory.feet).padStart(5);

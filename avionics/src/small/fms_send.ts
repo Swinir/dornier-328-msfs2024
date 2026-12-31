@@ -1,6 +1,7 @@
 /** What the unit tells the other screens: kit/flown.ts has the names. A variable is sent when its value changes. */
 import type { Orders } from "../kit/display.ts";
 import { ACTIVE, COUNT, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName } from "../kit/flown.ts";
+import { packHold } from "../kit/holds.ts";
 import type { Steer } from "./fms_steer.ts";
 
 const LAMP = "L:DO328_LAMP_FMS1_MSG", BESIDE = "L:DO328_LAMP_FMS1_OFFSET";
@@ -22,10 +23,10 @@ export class Sender {
 
   private plan({ places, index, ...now }: Steer, leads: boolean, values: [string, number][]): void {
     const first = index - 1, seen = places.slice(first, first + PLACES), whole = JSON.stringify(seen);
-    seen.forEach(({ ident, lat, lon, feet = 0, limit, gap }, n) => {
+    seen.forEach(({ ident, lat, lon, feet = 0, limit, gap, hold }, n) => {
       values.push([placeName("NAME", n), pack(ident)], [placeName("LAT", n), lat], [placeName("LON", n), lon],
         [placeName("FEET", n), feet], [placeName("LIMIT", n), LIMITS.indexOf(limit)], [placeName("GAP", n), gap ? 1
-          : 0]);
+          : 0], [placeName("HOLD", n), packHold(hold)]);
     });
     if (whole !== this.told || !this.serial) this.serial++;
     this.told = whole;

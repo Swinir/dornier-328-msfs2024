@@ -1,6 +1,7 @@
 /** What the brain of the flight management unit works with: a plan as a list of legs, the keeper that holds it, and the
  * navigation data. Behind the last two stands Microsoft's framework in the simulator (fms_msfs.ts), and in tests and
  * pictures a made-up world (fms_paper.ts). */
+import type { Hold } from "../kit/holds.ts";
 import { type Icao, keyOf } from "../kit/facilities.ts";
 import type { Spot } from "../kit/geo.ts";
 import type { Limit } from "../kit/route.ts";
@@ -23,6 +24,7 @@ export interface Leg {
   readonly feet?: number;
   readonly limit?: Limit;
   readonly speed?: number;
+  readonly hold?: Hold;
   /** The leg of the navigation data, for a procedure. */
   readonly raw?: object;
 }
