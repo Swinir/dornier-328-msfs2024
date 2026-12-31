@@ -2,13 +2,13 @@
   "aircraft": "Dornier 328-110",
   "sources": {
     "training-24": {
-      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996 (the owner's copy)"
+      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996"
     },
     "training-73": {
-      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995 (the owner's copy)"
+      "title": "Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995"
     },
     "pwc-training": {
-      "title": "Pratt & Whitney Canada, small PW100 series training manual, August 2006 (the owner's copy)"
+      "title": "Pratt & Whitney Canada, small PW100 series training manual, August 2006"
     },
     "easa-tcds": {
       "title": "EASA Type-Certificate Data Sheet EASA.A.096, Dornier 328 Series, Issue 09, 1 March 2023",
@@ -117,10 +117,10 @@
       "title": "Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)"
     },
     "aom-1": {
-      "title": "Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)"
+      "title": "Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (pages are those of the PDF)"
     },
     "qrh": {
-      "title": "Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)"
+      "title": "Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (pages are those of the PDF)"
     },
     "training-22-jet": {
       "title": "Dornier 328-300 training manual, ATA chapter 22, autoflight, August 1999: the jet, not the turboprop"

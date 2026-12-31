@@ -671,9 +671,9 @@ Links only: nothing is copied from them.
 
 ## Sources
 
-- `training-24`: Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996 (the owner's copy)
-- `training-73`: Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995 (the owner's copy)
-- `pwc-training`: Pratt & Whitney Canada, small PW100 series training manual, August 2006 (the owner's copy)
+- `training-24`: Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996
+- `training-73`: Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995
+- `pwc-training`: Pratt & Whitney Canada, small PW100 series training manual, August 2006
 - `easa-tcds`: [EASA Type-Certificate Data Sheet EASA.A.096, Dornier 328 Series, Issue 09, 1 March 2023](https://www.easa.europa.eu/en/downloads/7337/en)
 - `faa-tcds`: [FAA Type Certificate Data Sheet A45NM, Dornier 328-100, Revision 9, 10 February 2022 (copy hosted by Deutsche Aircraft)](https://assets.website-files.com/6100188f47c8fa044a609d7a/635144421e83f167ce7dfe85_TCDS%20FAA%20A45NM_Do328-100_Rev%209_2022-02-10.pdf)
 - `easa-engine-tcds`: [EASA Type-Certificate Data Sheet IM.E.041, PW100 series engines, Issue 07, 20 December 2023](https://www.easa.europa.eu/en/downloads/7725/en)
@@ -701,8 +701,8 @@ Links only: nothing is copied from them.
 - `jet-cards`: [Dornier 328JET pilot study flashcards, flashcardmachine.com (read 2026-12-29)](https://www.flashcardmachine.com/dornier-328j-studyflashcards.html)
 - `training-06-300`: Dornier 328-300 training manual, ATA 06 Dimensions and areas: only a public abstract was seen, the pages were not read
 - `aom-2`: Dornier 328-100 Airplane Operating Manual, Volume 2, issue of 25 October 1999 (read as a scan 2026-12-29)
-- `aom-1`: Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)
-- `qrh`: Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (the owner's copy; pages are those of the PDF)
+- `aom-1`: Dornier 328 Airplane Operating Manual, Volume 1, Vision Airlines, January 2008 (pages are those of the PDF)
+- `qrh`: Do328-100 Quick Reference Handbook, Vision Airlines, January 2008 (pages are those of the PDF)
 - `training-22-jet`: Dornier 328-300 training manual, ATA chapter 22, autoflight, August 1999: the jet, not the turboprop
 - `hartzell-159`: [Hartzell propeller application guide 159, entry of the HD-E6C-3B on the Dornier 328-110 (read 2026-12-29)](https://hartzellprop.com/MANUALS/159-0000-A.pdf)
 - `ch-aviation`: [ch-aviation, Scotland's Loganair ends Do328 operations (2019)](https://www.ch-aviation.com/news/77582-scotlands-loganair-ends-do328-operations)
