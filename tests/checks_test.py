@@ -423,6 +423,15 @@ line.2 = Name:Two #Connection:Diode(Main,Lamp)
         self.one(self.found(" #Amperage:4", ""), "consumer.1: found Voltage, wanted two of")
         self.one(self.found("Capacity:40", "Size:40"), "consumer.1: found no Capacity")
 
+    def test_a_radio_and_the_autopilot_need_a_circuit_of_their_type(self):
+        more = "\n[RADIOS]\nCom.1 = 1, 1\n[AUTOPILOT]\nautopilot_available = 1\n"
+        self.assertEqual(len(self.found("Diode(Main,Lamp)\n", "Diode(Main,Lamp)\n" + more)), 2)
+        for kind in ("COM", "AUTOPILOT"):
+            circuit = "circuit.3 = Name:New #Type:CIRCUIT_%s #Voltage:28 #Wattage:5\ncircuit.2 =" % kind
+            text = self.TEXT.replace("circuit.2 =", circuit) + more
+            left = checks.electrics(self.build({self.SYSTEMS: text}))
+            self.assertEqual(len(left), 1)
+
     def test_a_circuit_s_type_is_a_name_alone(self):
         self.one(self.found("CIRCUIT_FUEL_PUMP", "CIRCUIT_FUEL_PUMP:1"), "circuit.1: Type: found CIRCUIT_FUEL_PUMP:1")
         self.one(self.found(" #Type:CIRCUIT_FUEL_PUMP", ""), "circuit.1: found no Type")

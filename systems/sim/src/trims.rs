@@ -1,5 +1,5 @@
 //! The button TRIM TEST, which runs a trim back that was just operated. Each trim is one of the simulator's, with the
-//! breaker of its motor: AOM volume 2, PDF pages 292 and 323.
+//! breaker of its motor: AOM volume 2, PDF pages 292 and 323. Also the trim of the elevator for the autopilot.
 use do328_core::clock::STEP;
 use do328_core::electrics::{Electrics, breakers::Pulled};
 use do328_core::power::Power;
@@ -16,8 +16,17 @@ const TRIMS: [Row; 3] = [
     ("RUDDER TRIM PCT", "percent", [-100.0, 100.0], "B11", None),
 ];
 
+/// Which of them the autopilot moves.
+const PITCH: usize = 0;
+/// Of the trim's whole way in a second for a full elevator, at most, and the elevator that needs no trim: estimates.
+const FOLLOWS: f64 = 0.15;
+const MOTOR: f64 = 1.0 / 30.0;
+const ENOUGH: f64 = 0.01;
+
 /// The link.
 pub struct Trims {
+    autopilot: Option<Given>,
+    elevator: Option<Given>,
     each: [(Option<Given>, Option<Own>, Trim); 3],
     button: Own,
     ground: Option<Given>,
@@ -27,6 +36,8 @@ impl Trims {
     /// Finds the variables.
     pub fn new(vars: &mut impl Vars) -> Self {
         Trims {
+            autopilot: vars.given("AUTOPILOT MASTER", "bool", None),
+            elevator: vars.given("ELEVATOR POSITION", "position", None),
             each: TRIMS.map(|(name, unit, _, _, standby)| {
                 let standby = standby.map(|name| vars.own(&format!("DO328_{name}")));
                 (vars.given(name, unit, None), standby, Trim::default())
@@ -37,17 +48,23 @@ impl Trims {
     }
 
     /// Follows the trims, and moves them while the button is held. Only on the ground, so that it cannot run away with
-    /// what the autopilot has trimmed: estimate.
+    /// what the autopilot has trimmed: estimate. In the air the elevator's trim takes over what the autopilot holds with
+    /// the elevator, slowly: the simulator's autopilot does not do both, see `[AUTOPILOT]` in `systems.cfg`.
     pub fn step(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled) {
         let power = Power { electrics: now, pulled };
         let stands = self.ground.is_some_and(|ground| vars.given_value(ground) > 0.5);
+        let on = |given: Option<Given>| given.map_or(0.0, |given| vars.given_value(given));
+        let pull = if on(self.autopilot) > 0.5 && !stands { on(self.elevator) } else { 0.0 };
         let held = stands && vars.own_value(self.button) > 0.5;
-        for ((given, standby, trim), (_, _, [low, high], breaker, _)) in self.each.iter_mut().zip(TRIMS) {
+        for (n, ((given, standby, trim), row)) in self.each.iter_mut().zip(TRIMS).enumerate() {
+            let (_, _, [low, high], breaker, _) = row;
             let Some(given) = *given else { continue };
             let taken = standby.is_some_and(|own| vars.own_value(own) > 0.5);
             let place = (vars.given_value(given) - low) / (high - low);
-            let tests = held && !taken && power.fed(breaker);
-            if let Some(to) = trim.step(place, tests, f64::from(due) * STEP) {
+            let (works, seconds) = (!taken && power.fed(breaker), f64::from(due) * STEP);
+            let follows = n == PITCH && works && pull.abs() > ENOUGH;
+            let follows = follows.then(|| (place + (pull * FOLLOWS).clamp(-MOTOR, MOTOR) * seconds).clamp(0.0, 1.0));
+            if let Some(to) = trim.step(place, held && works, seconds).or(follows) {
                 vars.set_given(given, low + to * (high - low));
             }
         }
@@ -89,5 +106,30 @@ mod tests {
         let mut scene = Scene::cruise().give(&[(name, 4.0)]).start().run(5.0).give(&[(name, 6.0)]).run(0.1);
         scene = scene.set(&[("TEST_TRIM", 1.0)]).run(1.0);
         assert_eq!(scene.sim.given[name], 6.0);
+    }
+
+    /// Where the elevator's trim stands a second after 6 degrees.
+    fn flown(given: &[(&str, f64)], own: &[(&str, f64)]) -> f64 {
+        let name = "ELEVATOR TRIM POSITION";
+        let air = [("AUTOPILOT MASTER", 1.0), ("SIM ON GROUND", 0.0), ("ELEVATOR POSITION", 0.1), (name, 6.0)];
+        let scene = Scene::cruise().give(&air).start().run(0.1).give(&[(name, 6.0)]).give(given).set(own).run(1.0);
+        scene.sim.given[name]
+    }
+
+    #[test]
+    fn it_takes_over_what_the_autopilot_holds_with_the_elevator() {
+        assert!((flown(&[], &[]) - 6.3).abs() < 0.05, "0.1 x 0.15 of 20 degrees: {}", flown(&[], &[]));
+        assert!(flown(&[("ELEVATOR POSITION", -0.1)], &[]) < 5.75);
+        assert!(flown(&[("ELEVATOR POSITION", 1.0)], &[]) < 6.7, "no faster than its motor");
+    }
+
+    #[test]
+    fn it_leaves_the_trim_alone_without_the_autopilot_its_breaker_or_an_elevator_to_relieve() {
+        for given in [("AUTOPILOT MASTER", 0.0), ("SIM ON GROUND", 1.0), ("ELEVATOR POSITION", 0.005)] {
+            assert_eq!(flown(&[given], &[]), 6.0, "{given:?}");
+        }
+        for own in ["BREAKER_B09", "ELEVATOR_TRIM_RESET"] {
+            assert_eq!(flown(&[], &[(own, 1.0)]), 6.0, "{own}");
+        }
     }
 }
