@@ -68,6 +68,7 @@ impl Notes {
         self.quantity_failed = [now.levels.failed[0], now.levels.failed[2]];
         self.quantity_low = now.levels.low();
         self.switches = now.levels.failed.iter().filter(|&&failed| failed).count();
-        self.uplock = faults.has(Fault::GearUplock) && now.gear.down();
+        // the hand pump may free it: QRH, PDF page 211
+        self.uplock = faults.has(Fault::GearUplock) && now.gear.down() && !now.gear.freed;
     }
 }

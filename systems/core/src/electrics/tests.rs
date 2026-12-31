@@ -363,8 +363,12 @@ fn a_short_circuit_on_a_main_bus_cuts_it_off_and_saves_the_other() {
     scene.alive(&[Main2, Bus2, Extra2, Essential, Emergency, Backup, Hydraulic]);
     assert_eq!(scene.now.control.isolated, [true, false]);
     assert_eq!(scene.now.control.battery, [false, true]);
-    let joined = scene.with(|inputs| inputs.tie = true);
-    assert!(joined.now.live(Main2) && !joined.now.control.tie, "the tie stays open");
+    // QRH, PDF page 90: the tie costs the other generator, until it is opened and the generator reset
+    let joined = scene.with(|inputs| (inputs.tie, inputs.generator[0]) = (true, false)).run(10.0);
+    assert!(joined.now.generators[1].tripped && !joined.now.control.tie && joined.now.live(Main2));
+    let reset = joined.with(|inputs| (inputs.tie, inputs.generator[1]) = (false, false));
+    let reset = reset.with(|inputs| inputs.generator[1] = true).run(5.0);
+    assert!(reset.now.generators[1].online && reset.now.control.isolated[0]);
 }
 
 #[test]

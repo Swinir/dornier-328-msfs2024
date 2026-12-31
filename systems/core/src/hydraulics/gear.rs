@@ -34,6 +34,8 @@ pub struct Gear {
     pub steering: f64,
     /// The steering does not work though it should.
     pub steering_failed: bool,
+    /// The hand pump has opened the uplocks since the gear was last up.
+    pub freed: bool,
     released: f64,
     ground: f64,
 }
@@ -41,7 +43,15 @@ pub struct Gear {
 impl Default for Gear {
     /// Down.
     fn default() -> Self {
-        Gear { at: [1.0; 3], rate: [0.0; 3], steering: 0.0, steering_failed: false, released: 0.0, ground: 0.0 }
+        Gear {
+            at: [1.0; 3],
+            rate: [0.0; 3],
+            steering: 0.0,
+            steering_failed: false,
+            freed: false,
+            released: 0.0,
+            ground: 0.0,
+        }
     }
 }
 
@@ -66,6 +76,7 @@ impl Gear {
                 self.at = self.at.map(|at| toward(at, goal, speed * seconds));
             }
         }
+        self.freed = (self.freed || self.released >= RELEASE) && self.at != [0.0; 3];
         self.rate = [0, 1, 2].map(|i| (self.at[i] - before[i]) / seconds);
         self.steer(inputs, supply, psi, faults, seconds);
         if inputs.cover { 0.0 } else { (0..3).map(|i| LITRES[i] * (self.at[i] - before[i]).abs()).sum() }

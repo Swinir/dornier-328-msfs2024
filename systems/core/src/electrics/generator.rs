@@ -82,6 +82,8 @@ pub struct Orders {
     pub runaway: bool,
     /// Its main bus may be fed.
     pub allowed: bool,
+    /// Its protection switches it off, for a short circuit behind the tie.
+    pub trips: bool,
 }
 
 impl Generator {
@@ -96,7 +98,10 @@ impl Generator {
         // 600 A for two minutes, 800 A for eight seconds
         let over = (self.amps - RATED) / 200.0;
         self.strain = if over > 0.05 { self.strain + seconds / 120.0 * 15f64.powf(over - 1.0) } else { 0.0 };
-        let broken = orders.dead && self.fast || self.online && volts > TOO_HIGH || self.strain >= 1.0;
+        let broken = orders.dead && self.fast
+            || self.online && volts > TOO_HIGH
+            || self.strain >= 1.0
+            || self.online && orders.trips;
         self.tripped |= orders.wanted && broken;
         self.online = orders.wanted && orders.allowed && self.fast && !self.starting && !self.tripped && !orders.dead;
     }

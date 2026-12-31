@@ -65,6 +65,7 @@ impl Unit {
             dead: faults.has(Fault::ApuGenerator) || unit.fire,
             runaway: false,
             allowed: !relays.external && !unit.stops && free[self.side],
+            trips: relays.trips[0],
         }
     }
 

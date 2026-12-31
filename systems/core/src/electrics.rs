@@ -155,6 +155,7 @@ impl Electrics {
             dead: faults.has(dead[i]) || inputs.fire[i],
             runaway: runaway[i],
             allowed: !self.control.external && !self.control.isolated[i],
+            trips: self.control.trips[i],
         })
     }
 

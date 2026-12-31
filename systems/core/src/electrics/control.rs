@@ -46,9 +46,14 @@ pub struct Control {
     pub isolated: [bool; 2],
     /// Fuses gone: DC bus 1 and 2, non essential bus 1 and 2, essential bus. Only a mechanic replaces them.
     pub blown: [bool; 5],
+    /// The tie was closed onto a short circuit: the generators of the main buses that went down with it are switched
+    /// off, each by its own protection, and the tie stays open until its button is out. QRH, PDF page 90.
+    pub trips: [bool; 2],
+    failed: bool,
     lost: bool,
     sheds: [bool; 2],
     short: [f64; 2],
+    onto: f64,
     heat: [f64; 5],
 }
 
@@ -78,6 +83,11 @@ impl Control {
             self.isolated[i] |= self.short[i] >= PATIENCE && (shorts[i] || !shorts[1 - i]);
             self.isolated[i] &= inputs.battery[i] || inputs.generator[i];
         }
+        // the crew's tie goes past the cut
+        let onto = self.tie && (self.isolated[0] || self.isolated[1]);
+        self.onto = if onto && main[0].max(main[1]) < SHORTED { self.onto + seconds } else { 0.0 };
+        self.trips = [self.onto >= PATIENCE; 2];
+        self.failed = inputs.tie && (self.failed || self.trips[0]);
 
         // ground power: in the air the control unit gives it no right of way; once lost, the button must be pushed anew
         let there = inputs.plugged && inputs.on_ground;
@@ -97,7 +107,8 @@ impl Control {
         let whole = !self.isolated[0] && !self.isolated[1] && !faults.has(Fault::Tie);
         // the auxiliary power unit alone feeds both sides: estimate
         let alone = !engines[0] && !engines[1] && (any || self.battery[0] || self.battery[1]);
-        self.tie = whole && (inputs.tie || self.external || alone);
+        let forced = inputs.tie && !self.failed && !faults.has(Fault::Tie);
+        self.tie = forced || whole && (inputs.tie || self.external || alone);
         // Both non essential buses are off from the order to start an engine until it is fast enough for its generator:
         // training manual, page 24-32, and operating manual volume 1, PDF page 234. A start given up ends it too.
         for i in [0, 1] {
