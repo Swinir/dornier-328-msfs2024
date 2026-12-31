@@ -1481,7 +1481,10 @@
       ] },
       { name: "Left extinguisher leaked", parts: [["1", "BOTTLE_LH_1"], ["2", "BOTTLE_LH_2"]] },
       { name: "Right extinguisher leaked", parts: [["1", "BOTTLE_RH_1"], ["2", "BOTTLE_RH_2"]] },
-      one("APU extinguisher leaked", "BOTTLE_APU", "Empty")
+      one("APU extinguisher leaked", "BOTTLE_APU", "Empty"),
+      { name: "Lavatory", parts: [["Smoke", "SMOKE_LAV"], ["Fire", "FIRE_LAV"]] },
+      { name: "Baggage", parts: [["Smoke", "SMOKE_CARGO"], ["Fire", "FIRE_CARGO"]] },
+      { name: "Smoke detector dead", parts: [["Lavatory", "SMOKE_LAV_DET"], ["Baggage", "SMOKE_CARGO_DET"]] }
     ] },
     { id: "autopilot", name: "Controls", rows: [
       one("Guidance computer dead", "FGC"),

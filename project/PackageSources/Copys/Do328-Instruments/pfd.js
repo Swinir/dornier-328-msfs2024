@@ -655,6 +655,27 @@
     { words: "VOR/LOC # INOP", each: "12", held: "23", page: 672, when: without("nav") }
   ];
 
+  // src/eicas/messages_smoke.ts
+  var own6 = (name) => [`L:DO328_${name}`, "number"];
+  var SMOKE = {
+    smokeLavatory: own6("SMOKE_LAV"),
+    smokeBaggage: own6("SMOKE_CARGO"),
+    blindLavatory: own6("SMOKE_LAV_FAIL"),
+    blindBaggage: own6("SMOKE_CARGO_FAIL")
+  };
+  var NO_SMOKE = {
+    smokeLavatory: 0,
+    smokeBaggage: 0,
+    blindLavatory: 0,
+    blindBaggage: 0
+  };
+  var SMOKE_CAUTIONS = [
+    { words: "SMOKE LAV", held: "", page: 651, when: (plane) => on(plane.smokeLavatory) },
+    { words: "SMOKE CARGO", held: "", page: 651, when: (plane) => on(plane.smokeBaggage) },
+    { words: "SMOKE LAV FAIL", held: "23", page: 651, when: (plane) => on(plane.blindLavatory) },
+    { words: "SMOKE CARGO FAIL", held: "23", page: 651, when: (plane) => on(plane.blindBaggage) }
+  ];
+
   // src/eicas/sources.ts
   var HAND2 = ["LH", "RH"];
   var LETTER = ["L", "R"];
@@ -722,16 +743,16 @@
     ecuFail: (n) => [`L:DO328_ECU_${HAND2[n - 1]}_FAIL`, "number"],
     propOilLow: lit("ENG_PROP_LOW")
   }, AIR_EACH);
-  var own6 = (name) => [`L:DO328_${name}`, "number"];
-  var ONE = __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
-    key0: own6("EICAS_KEY_0"),
-    key1: own6("EICAS_KEY_1"),
-    key2: own6("EICAS_KEY_2"),
-    key3: own6("EICAS_KEY_3"),
-    key4: own6("EICAS_KEY_4"),
-    key5: own6("EICAS_KEY_5"),
-    knob: own6("EICAS_KNOB"),
-    essentialVolts: own6("DC_ESS_VOLTS"),
+  var own7 = (name) => [`L:DO328_${name}`, "number"];
+  var ONE = __spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
+    key0: own7("EICAS_KEY_0"),
+    key1: own7("EICAS_KEY_1"),
+    key2: own7("EICAS_KEY_2"),
+    key3: own7("EICAS_KEY_3"),
+    key4: own7("EICAS_KEY_4"),
+    key5: own7("EICAS_KEY_5"),
+    knob: own7("EICAS_KNOB"),
+    essentialVolts: own7("DC_ESS_VOLTS"),
     acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
     ground: ["SIM ON GROUND", "bool"],
     speed: ["AIRSPEED INDICATED", "knots"],
@@ -739,7 +760,7 @@
     altitude: ["PRESSURE ALTITUDE", "feet"],
     outside: ["AMBIENT TEMPERATURE", "celsius"]
   }, AIR_ONE), {
-    cabinKnob: own6("AIR_TEMP_CABIN"),
+    cabinKnob: own7("AIR_TEMP_CABIN"),
     aileronTrim: ["AILERON TRIM PCT", "percent"],
     rudderTrim: ["RUDDER TRIM PCT", "percent"],
     elevatorTrim: ["ELEVATOR TRIM PCT EX2", "percent"]
@@ -751,13 +772,13 @@
     gearNose: ["GEAR CENTER POSITION", "percent"],
     gearRight: ["GEAR RIGHT POSITION", "percent"],
     parkingBrake: ["BRAKE PARKING POSITION", "bool"],
-    skidOff: own6("ANTI_SKID"),
+    skidOff: own7("ANTI_SKID"),
     brake1: ["BRAKE LEFT TEMPERATURE", "celsius"],
     brake2: ["BRAKE RIGHT TEMPERATURE", "celsius"],
     ice: ["STRUCTURAL ICE PCT", "percent"],
     standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
     autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
-    autofeatherButton: own6("FEATHER_AUTO"),
+    autofeatherButton: own7("FEATHER_AUTO"),
     // 1 is pressed in
     autopilot: ["AUTOPILOT MASTER", "bool"],
     yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
@@ -768,39 +789,39 @@
     door1: ["INTERACTIVE POINT OPEN:1", "percent"],
     door2: ["INTERACTIVE POINT OPEN:2", "percent"],
     beacon: ["ELT ACTIVATED", "bool"],
-    steeringOff: own6("NWS"),
-    pusherOff: own6("STICK_PUSHER")
+    steeringOff: own7("NWS"),
+    pusherOff: own7("STICK_PUSHER")
   }), LIMITER), {
-    doorSwitch: own6("FAIL_DOOR_SWITCH"),
+    doorSwitch: own7("FAIL_DOOR_SWITCH"),
     // a failure to set: a switch of a door is broken
     // the take-off configuration and phase: systems/sim/src/warnings/results.rs
-    takeoffPhase: own6("PHASE_TAKEOFF"),
-    wrongFlaps: own6("TO_CONF_FLAPS"),
-    wrongTrim: own6("TO_CONF_TRIM"),
-    wrongProps: own6("TO_CONF_PROPS"),
-    wrongBrake: own6("TO_CONF_BRAKE"),
-    wrongFeather: own6("TO_CONF_FEATHER"),
-    crossFeed: own6("FUEL_XFEED_FLOW_LEVEL"),
-    crossFail: own6("FUEL_XFEED_FAIL"),
-    connected: own6("FUEL_CONN_VLV"),
-    hydMainOff: own6("HYD_MAIN"),
-    hydStandby: own6("HYD_STBY_PUMP"),
+    takeoffPhase: own7("PHASE_TAKEOFF"),
+    wrongFlaps: own7("TO_CONF_FLAPS"),
+    wrongTrim: own7("TO_CONF_TRIM"),
+    wrongProps: own7("TO_CONF_PROPS"),
+    wrongBrake: own7("TO_CONF_BRAKE"),
+    wrongFeather: own7("TO_CONF_FEATHER"),
+    crossFeed: own7("FUEL_XFEED_FLOW_LEVEL"),
+    crossFail: own7("FUEL_XFEED_FAIL"),
+    connected: own7("FUEL_CONN_VLV"),
+    hydMainOff: own7("HYD_MAIN"),
+    hydStandby: own7("HYD_STBY_PUMP"),
     // 0 OFF, 1 AUTO, 2 MAN
-    hydValve: own6("HYD_VALVE")
+    hydValve: own7("HYD_VALVE")
   }), HYDRAULICS), {
-    iceCycle: own6("ICE_CYCLE"),
+    iceCycle: own7("ICE_CYCLE"),
     // 0 S, 1 OFF, 2 F
-    iceSingle: own6("ICE_SINGLE"),
-    iceTest: own6("ICE_DETECTOR_TEST"),
-    cabinManual: own6("PRESS_AUTO_MAN"),
-    crossBleed: own6("AIR_XBLEED"),
+    iceSingle: own7("ICE_SINGLE"),
+    iceTest: own7("ICE_DETECTOR_TEST"),
+    cabinManual: own7("PRESS_AUTO_MAN"),
+    crossBleed: own7("AIR_XBLEED"),
     // 1 LEVEL is open, PDF page 961
-    oxygenOff: own6("OXY_PAX_SUPPLY"),
-    test1: own6("TEST_MFD1"),
-    test2: own6("TEST_MFD2"),
+    oxygenOff: own7("OXY_PAX_SUPPLY"),
+    test1: own7("TEST_MFD1"),
+    test2: own7("TEST_MFD2"),
     // see self_test.ts
-    groundFail: own6("GPWS_FAIL")
-  }), AVIONICS);
+    groundFail: own7("GPWS_FAIL")
+  }), SMOKE), AVIONICS);
   var KEYS = Object.keys(EACH);
   var sided = {};
   for (const key of KEYS) for (const n of [1, 2]) sided[key + n] = EACH[key](n);
@@ -1636,6 +1657,7 @@
     ...HYDRAULIC_CAUTIONS,
     ...AIR_CAUTIONS,
     ...AVIONICS_CAUTIONS,
+    ...SMOKE_CAUTIONS,
     // a broken switch; an open door lights DOORS on the red panel, in flight too
     { words: "DOOR SWITCH FAIL", held: "123", page: 77, when: (plane) => failed(plane.doorSwitch) }
   ];
@@ -2509,7 +2531,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     pitot: 0,
     condition: 0
   };
-  var CRUISE = __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
+  var CRUISE = __spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({}, SILENT), {
     brake1: 20,
     brake2: 20
   }), SILENT_ONE), {
@@ -2580,7 +2602,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     groundFail: 0,
     test1: 0,
     test2: 0
-  }), WHOLE);
+  }), NO_SMOKE), WHOLE);
   var GROUND = {
     ground: 1,
     speed: 0,
@@ -2780,12 +2802,12 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
   var MINIMA = { DH: { low: 10, high: 2500, preset: 200 }, MDA: { low: 10, high: 16e3, preset: 1500 } };
   var BEARINGS = ["VOR", "ADF", "FMS", "OFF"];
   var Source = class {
-    constructor(own8) {
+    constructor(own9) {
       this.preview = false;
       this.vl = new Press();
       this.fms = new Press();
-      this.own = own8;
-      this.nav = own8;
+      this.own = own9;
+      this.nav = own9;
     }
     /** Back to the own radio, as without a display controller. */
     rest() {
@@ -6460,11 +6482,11 @@ LBL`, x, y, left3),
   var either2 = (one, broken2) => one > 0.5 || broken2 ? 1 : 0;
   function sensed2(read3, side2) {
     const air2 = unit(turned(read3, "sourceAdc"), side2), turn2 = unit(turned(read3, "sourceAtt"), side2);
-    const own8 = side2 === 2 ? 2 : 1, cross = own8 === 1 ? 2 : 1;
+    const own9 = side2 === 2 ? 2 : 1, cross = own9 === 1 ? 2 : 1;
     const airGone = !works(read3, "adc", air2), turnGone = !attitude(read3, turn2);
     const speed = works(read3, "adcWrong", air2) ? 0 : WRONG.speed, tilt = !works(read3, "ahrsWrong", turn2);
     const high2 = [1, 2].map((n) => works(read3, "adcWrong", n) ? 0 : WRONG.altitude);
-    const radar2 = works(read3, "radar", own8) ? own8 : cross, fed2 = works(read3, "radar", radar2);
+    const radar2 = works(read3, "radar", own9) ? own9 : cross, fed2 = works(read3, "radar", radar2);
     const radio4 = [1, 2].map((n) => {
       const lives = works(read3, "nav", n), wrong2 = !works(read3, "navWrong", n);
       return {
@@ -7045,8 +7067,8 @@ LBL`, x, y, left3),
       this.time = 0;
     }
     update(now, seconds, side2) {
-      const own8 = side2 === 2 ? now.test2 : now.test1, other = side2 === 2 ? now.test1 : now.test2;
-      const key = own8 > 0.5 ? own8 : other === SCREENS2 ? other : 0;
+      const own9 = side2 === 2 ? now.test2 : now.test1, other = side2 === 2 ? now.test1 : now.test2;
+      const key = own9 > 0.5 ? own9 : other === SCREENS2 ? other : 0;
       this.time = key === this.key ? this.time + seconds : 0;
       this.key = key;
       return {
@@ -7054,7 +7076,7 @@ LBL`, x, y, left3),
         trend: key !== UNITS3 ? void 0 : this.time < FIGURES2 ? -TREND : TREND,
         units: key === UNITS3,
         screens: key === SCREENS2,
-        radio: own8 === RADIO || other === RADIO
+        radio: own9 === RADIO || other === RADIO
       };
     }
     values(now) {
@@ -8251,7 +8273,7 @@ LBL`, x, y, left3),
 
   // src/small/rmu_send.ts
   var hertz = (mhz) => Math.round(mhz * 1e6);
-  var own7 = (name, value3) => [`L:DO328_${name}`, "number", value3];
+  var own8 = (name, value3) => [`L:DO328_${name}`, "number", value3];
   var band2 = (now, kind, n) => kind === "nav" ? NAV : of2(now, "spacing", n) > 0.5 ? COM_NARROW : COM;
   function free(now, kind, n) {
     return of2(now, `${kind}There`, n) > 0.5 && !(kind !== "adf" && n === 1 && now.emergency > 0.5);
@@ -8271,9 +8293,9 @@ LBL`, x, y, left3),
   var code = (value3) => [["K:XPNDR_SET", "Frequency BCD16", packed(value3)]];
   var spacing = (n) => [[`K:COM_${n}_SPACING_MODE_SWITCH`, "number", 1]];
   var course4 = (n, degrees2) => [[`K:VOR${n}_SET`, "number", degrees2]];
-  var squelch = (now, n) => [own7(`COM${n}_SQUELCH`, of2(now, "squelch", n) > 0.5 ? 0 : 1)];
-  var absolute = (n, on6) => [own7("TCAS_ABSOLUTE_" + n, on6 ? 1 : 0)];
-  var view = (now, n, clicks) => [own7("TCAS_VIEW_" + n, round(Math.round(now.view) + clicks, 3))];
+  var squelch = (now, n) => [own8(`COM${n}_SQUELCH`, of2(now, "squelch", n) > 0.5 ? 0 : 1)];
+  var absolute = (n, on6) => [own8("TCAS_ABSOLUTE_" + n, on6 ? 1 : 0)];
+  var view = (now, n, clicks) => [own8("TCAS_VIEW_" + n, round(Math.round(now.view) + clicks, 3))];
   var MODES2 = ["STANDBY", "ATC ON", "ATC ALT", "TA ONLY", "TA/RA"];
   var STATES = [1, 3, 4, 4, 4];
   var TRAFFIC = [0, 0, 0, 1, 2];
@@ -8282,7 +8304,7 @@ LBL`, x, y, left3),
     if (now.state < 3.5) return 1;
     return now.tcas > 1.5 ? 4 : now.tcas > 0.5 ? 3 : 2;
   }
-  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own7("TCAS_MODE", TRAFFIC[wanted])];
+  var mode = (wanted) => [["TRANSPONDER STATE:1", "enum", STATES[wanted]], own8("TCAS_MODE", TRAFFIC[wanted])];
   function turn(now, memory, outer, inner) {
     const { cursor: cursor2 } = memory;
     switch (cursor2) {
@@ -9671,14 +9693,14 @@ LBL`, x, y, left3),
         super.Update();
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (!canvas) return;
-        const own8 = (_b = this.own) != null ? _b : this.own = all2[name](Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1), gone2 = now - this.last;
-        if (gone2 >= 0 && gone2 < 1 / own8.rate) return;
+        const own9 = (_b = this.own) != null ? _b : this.own = all2[name](Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1), gone2 = now - this.last;
+        if (gone2 >= 0 && gone2 < 1 / own9.rate) return;
         this.last = now;
-        const shown4 = this.choose(own8);
+        const shown4 = this.choose(own9);
         const seconds = gone2 > 0 && gone2 < LONGEST3 ? gone2 : 0;
-        if (own8.power && !ask(own8.power)) {
+        if (own9.power && !ask(own9.power)) {
           this.memory = void 0;
-          if (own8.dark) this.order(own8.dark(this.values(own8, seconds), seconds));
+          if (own9.dark) this.order(own9.dark(this.values(own9, seconds), seconds));
           paint2(canvas, shown4, void 0, 0);
           show(canvas);
           return;
@@ -9686,8 +9708,8 @@ LBL`, x, y, left3),
         (_c = this.memory) != null ? _c : this.memory = shown4.start();
         const picture = shown4.step(this.values(shown4, seconds), this.memory, seconds);
         const { send = [] } = picture != null ? picture : {};
-        if (shown4 === own8 || shown4.power && !ask(shown4.power)) this.order(send);
-        const dimmer = own8.dimmer ? Number(ask([own8.dimmer, "number"])) : 100;
+        if (shown4 === own9 || shown4.power && !ask(shown4.power)) this.order(send);
+        const dimmer = own9.dimmer ? Number(ask([own9.dimmer, "number"])) : 100;
         paint2(canvas, shown4, picture, brightness(dimmer));
         show(canvas);
       }
@@ -9708,24 +9730,24 @@ LBL`, x, y, left3),
         for (const [order, unit2, value3] of send) SimVar.SetSimVarValue(order, unit2, value3);
       }
       /** The display that the knob asks for. Without our systems the knobs do not stand where they rest. */
-      choose(own8) {
+      choose(own9) {
         var _a, _b;
-        if (!own8.stands || !running(figure2)) return (_a = this.shown) != null ? _a : this.shown = own8;
-        const place = failed(figure2("L:DO328_FAIL_REV_CTRL", "number")) ? 1 : Math.round(figure2(own8.stands.variable, "number"));
+        if (!own9.stands || !running(figure2)) return (_a = this.shown) != null ? _a : this.shown = own9;
+        const place = failed(figure2("L:DO328_FAIL_REV_CTRL", "number")) ? 1 : Math.round(figure2(own9.stands.variable, "number"));
         if (this.shown && place === this.place) return this.shown;
-        const [other, side2] = (_b = own8.stands.places[place]) != null ? _b : [];
+        const [other, side2] = (_b = own9.stands.places[place]) != null ? _b : [];
         this.place = place;
         this.memory = void 0;
-        return this.shown = other && side2 ? all2[other](side2) : own8;
+        return this.shown = other && side2 ? all2[other](side2) : own9;
       }
       /** The flight plan: that of our flight management unit if it has one, but for the unit itself. Which source gave
        * it, and how many places, is to be seen from outside: two variables for each screen, and a line on the console
        * when that changes. */
       plan(seconds, unit2) {
         var _a, _b;
-        const flown = unit2 ? void 0 : this.flown.read(figure2), own8 = (_a = this.route) != null ? _a : this.route = routeOf(unit2);
-        const asked = flown ? { name: "flight management unit", source: 3 } : own8;
-        const fixes = flown != null ? flown : own8.update(seconds), said = `${asked.name}, ${fixes.length} places`;
+        const flown = unit2 ? void 0 : this.flown.read(figure2), own9 = (_a = this.route) != null ? _a : this.route = routeOf(unit2);
+        const asked = flown ? { name: "flight management unit", source: 3 } : own9;
+        const fixes = flown != null ? flown : own9.update(seconds), said = `${asked.name}, ${fixes.length} places`;
         if (said !== this.told) {
           const screen = `${name.toUpperCase()}_${Number((_b = this.urlConfig) == null ? void 0 : _b.index) || 1}`;
           this.told = said;

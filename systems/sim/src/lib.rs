@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use do328_core::clock::{Clock, STEP};
 use do328_core::electrics::Electrics;
+use do328_core::power::Power;
 
 mod air;
 mod apu;
@@ -21,6 +22,7 @@ mod lines;
 mod places;
 mod reads;
 mod resets;
+mod smoke;
 mod supplies;
 mod tablet;
 mod trims;
@@ -49,6 +51,7 @@ struct Running {
     fuel: fuel::Link,
     air: air::Link,
     apu: apu::Link,
+    smoke: smoke::Link,
     warnings: warnings::Link,
     cabin: cabin::Link,
     trims: trims::Trims,
@@ -76,6 +79,7 @@ impl Running {
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
             apu: apu::Link::new(vars),
+            smoke: smoke::Link::new(vars),
             warnings: warnings::Link::new(vars),
             cabin: cabin::Link::new(vars),
             trims: trims::Trims::new(vars),
@@ -124,6 +128,8 @@ impl Running {
         self.tablet.send(vars, &self.electrics, &inputs);
         self.supplies.send(vars, &self.electrics, &inputs.pulled);
         self.lines.send(vars, &self.electrics, &inputs.pulled, due);
+        let power = Power { electrics: &self.electrics, pulled: &inputs.pulled };
+        self.smoke.steps(vars, due, power, faults);
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
         self.trims.step(vars, due, &self.electrics, &inputs.pulled);

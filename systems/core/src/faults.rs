@@ -327,6 +327,18 @@ faults! {
     ApuBleedValve = "BLEED_SOV_APU",
     /// Its bleed air duct leaks.
     ApuBleedLeak = "BLEED_LEAK_APU",
+    /// Something smokes in the lavatory.
+    SmokeLavatory = "SMOKE_LAV",
+    /// Something smokes in the baggage compartment.
+    SmokeBaggage = "SMOKE_CARGO",
+    /// The lavatory's waste bin burns.
+    FireLavatory = "FIRE_LAV",
+    /// The baggage burns.
+    FireBaggage = "FIRE_CARGO",
+    /// The lavatory's smoke detector is dead.
+    DetectorLavatory = "SMOKE_LAV_DET",
+    /// That of the baggage compartment is.
+    DetectorBaggage = "SMOKE_CARGO_DET",
     // From here on the avionics. The screens alone know their units: avionics/src/kit/health.ts.
     /// Air data computer 1 gives nothing.
     AirData1 = "ADC_1",

@@ -42,8 +42,8 @@ pub struct Reads {
     outside: Outside,
     oil: Pair<Own>,
     torque: Pair<Own>,
-    /// The three fires, BAT1 OVHT, BAT2 OVHT, OXYGEN and CAB ALT, which their systems write.
-    words: [(Word, Own); 7],
+    /// The five fires, BAT1 OVHT, BAT2 OVHT, OXYGEN and CAB ALT, which their systems write.
+    words: [(Word, Own); 9],
     panel: Own,
     pressed: Own,
     caution: Own,
@@ -95,6 +95,8 @@ impl Reads {
                 (Word::FireLeft, own("FIRE_ALARM_LH")),
                 (Word::FireRight, own("FIRE_ALARM_RH")),
                 (Word::FireApu, own("FIRE_ALARM_APU")),
+                (Word::Lavatory, own("FIRE_LAV")),
+                (Word::Baggage, own("FIRE_CARGO")),
                 (Word::Battery1, own("WARN_L_OIL_PRS_LOWER_BAT1_OVHT")),
                 (Word::Battery2, own("WARN_R_OIL_PRS_LOWER_BAT2_OVHT")),
                 (Word::Oxygen, own("WARN_OXYGEN_OXYGEN")),

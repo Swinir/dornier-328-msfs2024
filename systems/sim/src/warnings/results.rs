@@ -3,7 +3,7 @@
 use do328_core::warnings::{Warnings, master::Word, sounds::Sound};
 
 /// The words that no other system writes. A lamp's name is its cell in the red panel and its word.
-const WORDS: [(Word, &str); 8] = [
+const WORDS: [(Word, &str); 10] = [
     (Word::FireLeft, "WARN_LH_FIRE_LH_ENG_FIRE"),
     (Word::FireRight, "WARN_RH_FIRE_RH_ENG_FIRE"),
     (Word::FireApu, "WARN_OXYGEN_LOWER_APU_FIRE"),
@@ -12,6 +12,8 @@ const WORDS: [(Word, &str); 8] = [
     (Word::Doors, "WARN_DOORS_DOORS"),
     (Word::Displays, "WARN_LAV_FIRE_PFD"),
     (Word::Configuration, "WARN_TO_CONF_T_O_CONF"),
+    (Word::Lavatory, "WARN_LAV_FIRE_LOWER_LAV_FIRE"),
+    (Word::Baggage, "WARN_DOORS_LOWER_CARG_FIRE"),
 ];
 
 /// 1 for as long as it should be heard, and never two at a time.

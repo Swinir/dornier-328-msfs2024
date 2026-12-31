@@ -90,7 +90,7 @@ export const HOLDS: readonly Hold[] = [...ENGINES, ...BUSES];
 export const WAITING: readonly string[] = ["NWS BYPASS FAIL", "PUSH RESET FAIL", "FMS DEGRAD", "RUD EXP DEFL FAIL",
   "GND SPOILER OFF", "L SHAKER FAIL", "R SHAKER FAIL", "PUSHER FAIL", "ADF INOP", "GND SPOIL NOT STOW", "FGC FAIL",
   "RAD ALT INOP", "DME INOP", "PROXI GNDSPLR FAIL", "ATC INOP", "R SHAKER ONSIDE", "L SHAKER ONSIDE",
-  "R ALTIM ACCURACY", "L ALTIM ACCURACY", "SMOKE LAV", "SMOKE LAV FAIL"];
+  "R ALTIM ACCURACY", "L ALTIM ACCURACY"];
 
 /** Whether the line with these words is kept away now, for each line once: the tables are searched only here. */
 export function holding(words: string): (plane: Plane) => boolean {

@@ -5,6 +5,7 @@ import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
 import { NO_APU } from "./messages_apu.ts";
 import { WHOLE } from "./messages_avionics.ts";
+import { NO_SMOKE } from "./messages_smoke.ts";
 import { both, type Seen, type Side, type Whole } from "./sources.ts";
 
 const RUNNING: Side = {
@@ -36,7 +37,7 @@ const CRUISE: Whole = {
   takeoffPhase: 0, wrongFlaps: 0, wrongTrim: 0, wrongProps: 0, wrongBrake: 0, wrongFeather: 0,
   crossFail: 0, connected: 0,
   hydMainOff: 0, hydStandby: 1, hydValve: 1, iceCycle: 1, iceSingle: 0, iceTest: 0, cabinManual: 0,
-  crossBleed: 0, oxygenOff: 0, groundFail: 0, test1: 0, test2: 0, ...WHOLE,
+  crossBleed: 0, oxygenOff: 0, groundFail: 0, test1: 0, test2: 0, ...NO_SMOKE, ...WHOLE,
 };
 const GROUND: Partial<Whole> = {
   ground: 1, speed: 0, height: 0, altitude: 350, outside: 18, cabinAltitude: 350, cabinPressure: 0, rudderTrim: 0,

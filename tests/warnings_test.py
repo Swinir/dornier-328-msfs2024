@@ -67,7 +67,7 @@ class Warnings(unittest.TestCase):
                 if word:
                     lamps.add("WARN_%s_%s" % (name, re.sub("[^A-Z0-9]+", "_", word)))
         written = set(re.findall(r'"(WARN_\w+)"', read(LINK / "results.rs") + read(LINK / "reads.rs")))
-        self.assertEqual(len(written), 12)
+        self.assertEqual(len(written), 14)
         self.assertEqual(written - lamps, set())
 
     def test_the_master_buttons_and_the_screens_tell_the_warnings(self):

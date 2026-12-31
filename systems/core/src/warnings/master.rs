@@ -1,6 +1,6 @@
 //! The red words and the two MASTER buttons: AOM volume 1, PDF page 196, and volume 2, page 315.
 
-/// The words of the red warning panel that have a cause. LAV FIRE, CARG FIRE and GAL FIRE have none yet.
+/// The words of the red warning panel that have a cause. GAL FIRE has none yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Word {
     /// ENG FIRE, left.
@@ -27,10 +27,14 @@ pub enum Word {
     Displays,
     /// T/O CONF.
     Configuration,
+    /// LAV FIRE.
+    Lavatory,
+    /// CARG FIRE.
+    Baggage,
 }
 
 /// How many there are.
-pub const WORDS: usize = 12;
+pub const WORDS: usize = 14;
 /// All of them, in their order.
 pub const ALL: [Word; WORDS] = [
     Word::FireLeft,
@@ -45,11 +49,14 @@ pub const ALL: [Word; WORDS] = [
     Word::Doors,
     Word::Displays,
     Word::Configuration,
+    Word::Lavatory,
+    Word::Baggage,
 ];
 
 impl Word {
+    /// Whether the bell rings for it. That it does so for the last two is an estimate.
     fn burns(self) -> bool {
-        matches!(self, Word::FireLeft | Word::FireRight | Word::FireApu)
+        matches!(self, Word::FireLeft | Word::FireRight | Word::FireApu | Word::Lavatory | Word::Baggage)
     }
 
     /// Whether the triple chime comes with it: fires have the bell, the take-off configuration its horn.

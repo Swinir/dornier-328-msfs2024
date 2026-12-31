@@ -17,5 +17,6 @@ pub mod ice;
 pub mod network;
 pub mod oxygen;
 pub mod power;
+pub mod smoke;
 pub mod trim_test;
 pub mod warnings;

@@ -22,12 +22,13 @@ const RUN: f64 = 90.0;
 const LOW: f64 = 1_000.0;
 const HIGH: f64 = 10_000.0;
 /// What chance leaves alone, as it ends the flight: a hole in the cabin, and an engine that goes out or burns. Estimate.
-const SPARED: [&str; 9] = [
+const SPARED: [&str; 10] = [
     "HULL",
     "ENG_FLAMEOUT_LH",
     "ENG_FLAMEOUT_RH",
     "FIRE_ENG_LH",
     "FIRE_ENG_RH",
+    "FIRE_CARGO",
     "PROP_OVERSPEED_LH",
     "PROP_OVERSPEED_RH",
     "PROP_LOW_PITCH_LH",
