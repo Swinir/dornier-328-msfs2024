@@ -1993,28 +1993,29 @@ if(unit==="string")return typeof value3=="string"?value3:"";let number3=Number(v
 one));function ask([name,unit,instead],led=!1){if(led&&LED[name]){let value3=clean(SimVar.GetSimVarValue(LED[name],"number"),"number");return unit==="string"?unpack(
 Number(value3)):value3}if(unit==="supply")return fed(name,figure);let guidance=unit==="guidance";return instead!=null&&instead.length&&!(guidance?figure(GUIDES,
 "number")>0:running(figure))?instead.reduce((sum,one)=>sum+figure(...one),0):clean(SimVar.GetSimVarValue(name,guidance?"number":unit),unit)}var SENSOR=["GLASSCO\
-CKPIT AUTOMATIC BRIGHTNESS","number"],DARK=.4,HALF=50,within=part=>Math.min(1,Math.max(0,part)),brightness=(dimmer,sensor=1)=>(.1+.9*Math.sqrt(within(dimmer/100)))*
-(DARK+(1-DARK)*within(sensor));function paint(canvas,shown2,picture,light=1){let on=canvas.getContext("2d");if(!on)return;on.setTransform(canvas.width/shown2.width,
-0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);if(pen.cover(shown2.width,shown2.height),light<=0)return;let{under}=picture!=null?picture:{};under&&pen.
-cut(under.x,under.y,under.radius,under.open),on.save(),shown2.draw(pen,picture),on.restore(),light<1&&pen.cover(shown2.width,shown2.height,"black",1-light)}function show(canvas){
-canvas.style.opacity=canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){class Screen extends BaseInstrument{constructor(){super(...arguments);this.
-last=0;this.flown=new Flown;this.told="";this.kept={};this.keptAt=0;this.feeler=new Feeler(TRAFFIC)}get templateID(){return"DO328_"+name.toUpperCase()}Update(){
-var _a,_b,_c,_d;super.Update();let canvas=this.querySelector("canvas"),now=Date.now()/1e3;if(feels(name,Number((_a=this.urlConfig)==null?void 0:_a.index)||1)&&this.
-feeler.update(now,(...one)=>figure(...one),(...one)=>{SimVar.SetSimVarValue(...one)}),!canvas)return;let own3=(_c=this.own)!=null?_c:this.own=all[name](Number((_b=
-this.urlConfig)==null?void 0:_b.index)||1),gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(own3),seconds=gone>0&&gone<
-LONGEST2?gone:0;if(own3.power&&!ask(own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),this.radar(canvas,shown2,
-void 0),paint(canvas,shown2,void 0,0),show(canvas);return}(_d=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(this.values(shown2,seconds),
-this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(canvas,shown2,picture==null?
-void 0:picture.under);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):HALF;paint(canvas,shown2,picture,brightness(dimmer,figure(...SENSOR))),show(canvas)}radar(canvas,{
-width,height:height3},beam){var _a,_b;!beam&&!this.scope||((_b=this.scope)!=null||(this.scope=new Scope(`DO328_${name.toUpperCase()}_${Number((_a=this.urlConfig)==
-null?void 0:_a.index)||1}`,MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(beam,()=>canvas.parentNode.insertBefore(document.createElement("img"),canvas),
-width,height3,this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.abs(this.last-this.keptAt)>=SELDOM&&(this.kept=
-{},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];values[key]=source[1]==="route"?this.plan(seconds,!!shown2.
-dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){for(let[order2,unit,value3]of send)
-SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?_a:this.shown=own3;let place3=failed(
-figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.shown&&place3===this.place)return this.shown;let[other,side]=(_b=
-own3.stands.places[place3])!=null?_b:[];return this.place=place3,this.memory=void 0,this.shown=other&&side?all[other](side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?
-void 0:this.flown.read(figure),own3=(_a=this.route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"flight management unit",source:3}:own3,fixes=flown2!=null?
-flown2:own3.update(seconds),said=`${asked.name}, ${fixes.length} places`;if(said!==this.told){let screen=`${name.toUpperCase()}_${Number((_b=this.urlConfig)==null?
-void 0:_b.index)||1}`;this.told=said,console.info(`DO328 ${screen} flight plan: ${said}`),SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_"+screen,"number",asked.source),
-SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_"+screen,"number",fixes.length)}return fixes}}registerInstrument("do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();
+CKPIT AUTOMATIC BRIGHTNESS","number"],DARK=.1,HALF=50,within=part=>Math.min(1,Math.max(0,part)),brightness=(dimmer,sensor=1)=>(.1+.9*Math.sqrt(within(dimmer/100)))*
+(DARK+(1-DARK)*within(sensor)**2);function paint(canvas,shown2,picture,light=1){let on=canvas.getContext("2d");if(!on)return;on.setTransform(canvas.width/shown2.
+width,0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);if(pen.cover(shown2.width,shown2.height),light<=0)return;let{under}=picture!=null?picture:{};under&&
+pen.cut(under.x,under.y,under.radius,under.open),on.save(),shown2.draw(pen,picture),on.restore(),light<1&&pen.cover(shown2.width,shown2.height,"black",1-light)}
+function show(canvas){canvas.style.opacity=canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){class Screen extends BaseInstrument{constructor(){
+super(...arguments);this.last=0;this.flown=new Flown;this.told="";this.kept={};this.keptAt=0;this.feeler=new Feeler(TRAFFIC)}get templateID(){return"DO328_"+name.
+toUpperCase()}Update(){var _a,_b,_c,_d;super.Update();let canvas=this.querySelector("canvas"),now=Date.now()/1e3;if(feels(name,Number((_a=this.urlConfig)==null?
+void 0:_a.index)||1)&&this.feeler.update(now,(...one)=>figure(...one),(...one)=>{SimVar.SetSimVarValue(...one)}),!canvas)return;let own3=(_c=this.own)!=null?_c:
+this.own=all[name](Number((_b=this.urlConfig)==null?void 0:_b.index)||1),gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(
+own3),seconds=gone>0&&gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),
+this.radar(canvas,shown2,void 0),paint(canvas,shown2,void 0,0),show(canvas);return}(_d=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(
+this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(
+canvas,shown2,picture==null?void 0:picture.under);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):HALF;paint(canvas,shown2,picture,brightness(dimmer,
+figure(...SENSOR))),show(canvas)}radar(canvas,{width,height:height3},beam){var _a,_b;!beam&&!this.scope||((_b=this.scope)!=null||(this.scope=new Scope(`DO328_${name.
+toUpperCase()}_${Number((_a=this.urlConfig)==null?void 0:_a.index)||1}`,MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(beam,()=>canvas.parentNode.insertBefore(
+document.createElement("img"),canvas),width,height3,this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.abs(this.
+last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];values[key]=source[1]===
+"route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){
+for(let[order2,unit,value3]of send)SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?
+_a:this.shown=own3;let place3=failed(figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.shown&&place3===this.
+place)return this.shown;let[other,side]=(_b=own3.stands.places[place3])!=null?_b:[];return this.place=place3,this.memory=void 0,this.shown=other&&side?all[other](
+side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?void 0:this.flown.read(figure),own3=(_a=this.route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"\
+flight management unit",source:3}:own3,fixes=flown2!=null?flown2:own3.update(seconds),said=`${asked.name}, ${fixes.length} places`;if(said!==this.told){let screen=`${name.
+toUpperCase()}_${Number((_b=this.urlConfig)==null?void 0:_b.index)||1}`;this.told=said,console.info(`DO328 ${screen} flight plan: ${said}`),SimVar.SetSimVarValue(
+"L:DO328_ROUTE_SOURCE_"+screen,"number",asked.source),SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_"+screen,"number",fixes.length)}return fixes}}registerInstrument(
+"do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();

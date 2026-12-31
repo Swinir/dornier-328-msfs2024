@@ -11077,10 +11077,10 @@ LBL`, x, y, left3),
     return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit2), unit2);
   }
   var SENSOR = ["GLASSCOCKPIT AUTOMATIC BRIGHTNESS", "number"];
-  var DARK = 0.4;
+  var DARK = 0.1;
   var HALF2 = 50;
   var within = (part) => Math.min(1, Math.max(0, part));
-  var brightness = (dimmer, sensor = 1) => (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK + (1 - DARK) * within(sensor));
+  var brightness = (dimmer, sensor = 1) => (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK + (1 - DARK) * within(sensor) ** 2);
   function paint2(canvas, shown4, picture2, light = 1) {
     const on6 = canvas.getContext("2d");
     if (!on6) return;

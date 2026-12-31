@@ -80,8 +80,9 @@ function ask([name, unit, instead]: Source, led = false): string | number {
 
 /** The simulator's light sensor for glass cockpits, 0 in the dark to 1 in the sun. */
 const SENSOR: Source = ["GLASSCOCKPIT AUTOMATIC BRIGHTNESS", "number"];
-/** Share of the picture's brightness that is left in the dark: about an eighth of the light, estimate. */
-const DARK = 0.4;
+/** Share of the picture's brightness that is left in the dark. The sensor tells 0.15 on a clear night over a city; with
+ * the knobs at half the tapes and the sky burned out there at twice this share (seen in the simulator, 2026-12-31). */
+const DARK = 0.1;
 /** Where the knobs start, and what a small screen without a knob has. */
 const HALF = 50;
 const within = (part: number): number => Math.min(1, Math.max(0, part));
@@ -89,7 +90,7 @@ const within = (part: number): number => Math.min(1, Math.max(0, part));
 /** How much of the light a dimmer from 0 to 100 leaves, and the sensor. The knobs start at half, which has to be read
  * in the sun and must not blind at night, and the tubes never go quite dark: estimates. */
 export const brightness = (dimmer: number, sensor = 1): number =>
-  (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK + (1 - DARK) * within(sensor));
+  (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK + (1 - DARK) * within(sensor) ** 2);
 
 /** Draws one picture at the canvas's own sharpness. */
 export function paint(canvas: HTMLCanvasElement, shown: Any, picture: unknown, light = 1): void {
