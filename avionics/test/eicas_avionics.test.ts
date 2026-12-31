@@ -130,3 +130,13 @@ test("a disagreement marks its values and has its line, while there are two chan
   assert.deepEqual([1, 0].map(sourceDau => after({ engineApartFail1: 1, sourceDau }).picture.engines.sides[0]
     .gauges[0].figure), ["82.3", "95.3"]);
 });
+
+test("smoke in the cabin, and its detectors, which a dead bus keeps away", () => {
+  const sets = [["smokeLavatory", "SMOKE LAV"], ["smokeBaggage", "SMOKE CARGO"], ["blindLavatory", "SMOKE LAV FAIL"],
+    ["blindBaggage", "SMOKE CARGO FAIL"]] as const;
+  for (const [key, words] of sets) {
+    assert.ok(shows(eicas(1), "cruise", { [key]: 1 }).includes(words), words);
+    assert.ok(!shows(eicas(1), "cruise").includes(words), words);
+  }
+  assert.ok(!shows(eicas(1), "cruise", { blindLavatory: 1, busVolts2: 0 }).includes("SMOKE LAV FAIL"));
+});

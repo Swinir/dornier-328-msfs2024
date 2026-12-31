@@ -230,11 +230,12 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
 | `systems/core/src/warnings.rs` and `systems/core/src/warnings/` | The crew warnings: the red words and the MASTER buttons (`master.rs`), the take-off configuration (`configuration.rs`) and phase (`phase.rs`), the gear horn (`gear.rs`), the tests of stick shaker and pusher (`stall.rs`), and the one player for all sounds (`sounds.rs`). |
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
+| `systems/core/src/smoke.rs` | Smoke and fire in the lavatory and the baggage compartment, their detectors, and the air that clears them. |
 | `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries; the button TRIM TEST. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -252,7 +253,7 @@ the screens, `L:DO328_ELEC_GEN_LH_FAIL` and the like for the lit words. Setting 
 from `faults.rs`, makes that part fail for good. At 2 it fails until the crew does the reset of the quick reference
 handbook, such as a button OFF and ON again: `systems/sim/src/resets.rs` has the table. 3 to 6 are plans, which turn
 into 2 in five minutes, at 90 kt on the take-off run, at 1,000 ft above the ground or at 10,000 ft. By chance come
-`L:DO328_FAIL_RATE` failures in an hour in the air; never both of a pair, no hole in the cabin and no engine that goes
+`L:DO328_FAIL_RATE` failures in an hour in the air; never both of a pair, no hole in the cabin, no fire in the baggage and no engine that goes
 out or burns, and no propeller that runs away, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
 handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
 cure it or make it safe.
@@ -283,7 +284,8 @@ They run after the other systems and read their red words. `systems/sim/src/warn
 
 | Variables | What they are |
 |---|---|
-| `L:DO328_WARN_<LAMP>` | The words of the red panel, named as its lamps. The systems that own BAT OVHT, OXYGEN and CAB ALT write those themselves. LAV FIRE, CARG FIRE and GAL FIRE have no cause yet. |
+| `L:DO328_WARN_<LAMP>` | The words of the red panel, named as its lamps. The systems that own BAT OVHT, OXYGEN and CAB ALT write those themselves. GAL FIRE has no cause yet. |
+| `L:DO328_SMOKE_LAV`, `_CARGO`, `L:DO328_FIRE_LAV`, `_CARGO`, `L:DO328_SMOKE_LAV_FAIL`, `_CARGO_FAIL` | Smoke found in the lavatory or the baggage compartment, a fire there, and a detector that does not work. |
 | `L:DO328_MASTER_WARNING` | 1 while the red halves of the MASTER buttons flash. A button sets `L:DO328_MASTER_PRESSED` to 1, and the module takes that back. |
 | `L:DO328_SOUND_STICK_SHAKER`, `_FIRE_BELL`, `_TAKEOFF_HORN`, `_OVERSPEED`, `_GEAR_HORN`, `_TRIPLE_CHIME`, `_SINGLE_CHIME` | 1 for as long as the sound should be heard, in the order of their importance; never two at a time. `sound.xml` plays a file for each. |
 | `L:DO328_SOUND_CLOCK_ALARM` | The alarm of the captain's clock, while the clock has power and no other sound is heard. The clock sets `L:DO328_CLOCK_ALARM_L`. |

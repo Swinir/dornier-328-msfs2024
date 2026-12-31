@@ -6,6 +6,7 @@ use crate::tests::Scene;
 mod air;
 mod electric;
 mod engine;
+mod fire;
 mod fuel;
 mod hydraulic;
 mod ice;

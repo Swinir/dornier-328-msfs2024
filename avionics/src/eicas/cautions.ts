@@ -10,6 +10,7 @@ import { on, type Message } from "./message.ts";
 import { AIR_CAUTIONS } from "./messages_air.ts";
 import { APU_CAUTIONS } from "./messages_apu.ts";
 import { AVIONICS_CAUTIONS } from "./messages_avionics.ts";
+import { SMOKE_CAUTIONS } from "./messages_smoke.ts";
 import { type Plane, RUNS } from "./plane.ts";
 import type { Side } from "./sources.ts";
 
@@ -92,6 +93,7 @@ export const CAUTIONS: readonly Message[] = [
   ...HYDRAULIC_CAUTIONS,
   ...AIR_CAUTIONS,
   ...AVIONICS_CAUTIONS,
+  ...SMOKE_CAUTIONS,
   // a broken switch; an open door lights DOORS on the red panel, in flight too
   { words: "DOOR SWITCH FAIL", held: "123", page: 77, when: plane => failed(plane.doorSwitch) },
 ];
