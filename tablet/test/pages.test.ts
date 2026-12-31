@@ -167,6 +167,19 @@ test("clean or dirty: the present one is marked, and a tap changes it", () => {
   assert.deepEqual(new Frame().press("gen1", () => 0), []);
 });
 
+test("control columns: each is marked by what the cockpit shows, and a tap turns that over", () => {
+  const hidden = (name: string) => name === "YOKE_HIDDEN_L" ? 1 : 0;
+  const frame = new Frame();
+  frame.press("page-aircraft", hidden);
+  const glass = frame.view(1400, 900, hidden, "live");
+  assert.deepEqual(["column-L", "column-R"].map(name => pressable(glass, name).attributes["aria-pressed"]),
+    ["true", "false"]);
+  assert.deepEqual(["column-L", "column-R"].map(name => frame.press(name, hidden)[0]), [
+    { variable: "L:DO328_YOKE_HIDDEN_L", unit: "number", value: 0 },
+    { variable: "L:DO328_YOKE_HIDDEN_R", unit: "number", value: 1 }]);
+  assert.deepEqual(frame.press("column-X", hidden), []);
+});
+
 /** A row of the page about the ground: the state's word and the button, with a mark when it is off. */
 const thing = (scene: string, name: string, taps: string[] = []) => {
   const row = [...all(view(scene, ["page-ground", ...taps]))].find(one => one.attributes.class === "thing"

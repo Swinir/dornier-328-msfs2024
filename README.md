@@ -29,7 +29,7 @@ What is in it:
 - **Outside:** the whole airframe with its gear, doors, stairs, flaps, propellers and lights; a white livery in 8K and one
   in colours of our own.
 - **Cockpit:** every switch, button and circuit breaker of the panels, lit for the night. A click on the rubber boot at
-  the foot of a control column puts the column out of sight, and brings it back.
+  the foot of a control column, or on the tablet's page Aircraft, puts the column out of sight and brings it back.
 - **Screens:** both flight displays, both multi-function displays with twelve system pages, the engine page with its
   messages, the radio units, clocks and standby instruments.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine

@@ -1,6 +1,9 @@
-/** Choices about the aircraft itself: clean or dirty. The app only sets L:DO328_DIRT; the 3D model shows it. */
+/** Choices about the aircraft itself: clean or dirty, and control columns out of the way of the screens. The app only
+ * sets L:DO328_DIRT and L:DO328_YOKE_HIDDEN_L and _R; the 3D model shows them. */
 import { size } from "../kit/draw.ts";
+import type { Now } from "../kit/scheme.ts";
 import { h, type Node } from "../kit/tree.ts";
+import type { Order } from "./ground.ts";
 
 /** Without "L:". 0 is clean, 1 is dirty. */
 export const DIRT = "DO328_DIRT";
@@ -27,10 +30,28 @@ function skin(dirt: Dirt): Node {
     rivets.map(x => h("circle", { cx: x, cy: 70, r: 3.5, class: "rivet" })));
 }
 
-export const aircraft = (now: Dirt): Node => h("div", { class: "choices" },
+/** The columns: a click on the boot at the foot of one in the cockpit does the same. */
+const COLUMNS = [["L", "Captain's column"], ["R", "First officer's column"]] as const;
+const away = (side: string, now: Now): boolean => now("YOKE_HIDDEN_" + side) > 0.5;
+
+/** What a tap on `column-L` or `column-R` tells the simulator. */
+export function column(name: string, now: Now): readonly Order[] {
+  const one = COLUMNS.find(([side]) => "column-" + side === name);
+  if (!one) return [];
+  return [{ variable: "L:DO328_YOKE_HIDDEN_" + one[0], unit: "number", value: away(one[0], now) ? 0 : 1 }];
+}
+
+export const aircraft = (chosen: Dirt, now: Now): Node => h("div", { class: "choices" },
   h("p", {}, "How the outside of the aircraft looks. The tablet keeps your choice for the next flights."),
   h("div", { class: "pair" }, CHOICES.map(({ dirt, name, about }) =>
-    h("div", { class: "choice" + (dirt === now ? " chosen" : ""), role: "button", "aria-pressed": String(dirt === now),
-      "data-press": "dirt" + dirt }, skin(dirt), h("div", { class: "line" }, h("h2", {}, name),
-      dirt === now && h("span", { class: "tick" }, h("svg", { viewBox: "0 0 24 24", style: size(28) },
-        h("polyline", { points: "4,13 10,19 20,6" })), "Chosen")), h("p", {}, about)))));
+    h("div", { class: "choice" + (dirt === chosen ? " chosen" : ""), role: "button",
+      "aria-pressed": String(dirt === chosen), "data-press": "dirt" + dirt }, skin(dirt),
+      h("div", { class: "line" }, h("h2", {}, name),
+      dirt === chosen && h("span", { class: "tick" }, h("svg", { viewBox: "0 0 24 24", style: size(28) },
+        h("polyline", { points: "4,13 10,19 20,6" })), "Chosen")), h("p", {}, about)))),
+  h("p", { class: "columns" }, "A column can go out of the way of the screens. The controls work all the same."),
+  h("div", { class: "pair" }, COLUMNS.map(([side, name]) =>
+    h("div", { class: "choice" + (away(side, now) ? " chosen" : ""), role: "button",
+      "aria-pressed": String(away(side, now)), "data-press": "column-" + side },
+    h("div", { class: "line" }, h("h2", {}, name),
+      h("span", { class: "tick" }, away(side, now) ? "Hidden" : "Shown"))))));

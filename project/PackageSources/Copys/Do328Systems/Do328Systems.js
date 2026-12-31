@@ -292,14 +292,14 @@
   var LEAST = 70;
   var MOST = 100;
   var cell = (scheme, sheet2) => [sheet2.wide / scheme.columns, sheet2.high / scheme.rows];
-  function spot(scheme, sheet2, [column, row4]) {
+  function spot(scheme, sheet2, [column2, row4]) {
     const [wide, high] = cell(scheme, sheet2);
-    return [(column + 0.5) * wide, (row4 + 0.5) * high];
+    return [(column2 + 0.5) * wide, (row4 + 0.5) * high];
   }
   function box(scheme, sheet2, part4) {
     var _a;
-    const [wide, high] = cell(scheme, sheet2), [column, row4] = part4.at;
-    const [from, to] = (_a = part4.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
+    const [wide, high] = cell(scheme, sheet2), [column2, row4] = part4.at;
+    const [from, to] = (_a = part4.span) != null ? _a : [column2 - WIDE / 2, column2 + WIDE / 2];
     const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
     return { x: (from + 0.5) * wide, y: (row4 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
   }
@@ -625,25 +625,54 @@
       rivets.map((x2) => h("circle", { cx: x2, cy: 70, r: 3.5, class: "rivet" }))
     );
   }
-  var aircraft = (now2) => h(
+  var COLUMNS = [["L", "Captain's column"], ["R", "First officer's column"]];
+  var away = (side, now2) => now2("YOKE_HIDDEN_" + side) > 0.5;
+  function column(name, now2) {
+    const one2 = COLUMNS.find(([side]) => "column-" + side === name);
+    if (!one2) return [];
+    return [{ variable: "L:DO328_YOKE_HIDDEN_" + one2[0], unit: "number", value: away(one2[0], now2) ? 0 : 1 }];
+  }
+  var aircraft = (chosen, now2) => h(
     "div",
     { class: "choices" },
     h("p", {}, "How the outside of the aircraft looks. The tablet keeps your choice for the next flights."),
-    h("div", { class: "pair" }, CHOICES.map(({ dirt, name, about }) => h("div", {
-      class: "choice" + (dirt === now2 ? " chosen" : ""),
-      role: "button",
-      "aria-pressed": String(dirt === now2),
-      "data-press": "dirt" + dirt
-    }, skin(dirt), h(
+    h("div", { class: "pair" }, CHOICES.map(({ dirt, name, about }) => h(
       "div",
-      { class: "line" },
-      h("h2", {}, name),
-      dirt === now2 && h("span", { class: "tick" }, h(
-        "svg",
-        { viewBox: "0 0 24 24", style: size(28) },
-        h("polyline", { points: "4,13 10,19 20,6" })
-      ), "Chosen")
-    ), h("p", {}, about))))
+      {
+        class: "choice" + (dirt === chosen ? " chosen" : ""),
+        role: "button",
+        "aria-pressed": String(dirt === chosen),
+        "data-press": "dirt" + dirt
+      },
+      skin(dirt),
+      h(
+        "div",
+        { class: "line" },
+        h("h2", {}, name),
+        dirt === chosen && h("span", { class: "tick" }, h(
+          "svg",
+          { viewBox: "0 0 24 24", style: size(28) },
+          h("polyline", { points: "4,13 10,19 20,6" })
+        ), "Chosen")
+      ),
+      h("p", {}, about)
+    ))),
+    h("p", { class: "columns" }, "A column can go out of the way of the screens. The controls work all the same."),
+    h("div", { class: "pair" }, COLUMNS.map(([side, name]) => h(
+      "div",
+      {
+        class: "choice" + (away(side, now2) ? " chosen" : ""),
+        role: "button",
+        "aria-pressed": String(away(side, now2)),
+        "data-press": "column-" + side
+      },
+      h(
+        "div",
+        { class: "line" },
+        h("h2", {}, name),
+        h("span", { class: "tick" }, away(side, now2) ? "Hidden" : "Shown")
+      )
+    )))
   );
 
   // src/simbrief.ts
@@ -1640,8 +1669,8 @@
   // src/kit/sides.ts
   var SIDES = ["LH", "RH"];
   var WORDS = ["left", "right"];
-  var mirror = (side) => (column) => side ? 4 - column : column;
-  var mirrored = (side, ...places) => places.map(([column, row4]) => [mirror(side)(column), row4]);
+  var mirror = (side) => (column2) => side ? 4 - column2 : column2;
+  var mirrored = (side, ...places) => places.map(([column2, row4]) => [mirror(side)(column2), row4]);
   var spanned = (side, from, to) => side ? [4 - to, 4 - from] : [from, to];
   var both2 = (make3) => [...make3(0), ...make3(1)];
 
@@ -3507,7 +3536,8 @@
       else if (name.startsWith("dirt")) {
         this.dirt = name === "dirt1" ? 1 : 0;
         return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
-      } else if (name.startsWith("fail-")) {
+      } else if (name.startsWith("column-")) return column(name, now2);
+      else if (name.startsWith("fail-")) {
         const [choice2, orders] = pick(name, now2, this.choice);
         this.choice = choice2;
         return orders;
@@ -3572,7 +3602,7 @@
       if (this.page.id === "load") {
         return [sheet(room2.wide > room2.high, now2, this.brief.step === "shut" ? void 0 : this.brief.view(now2))];
       }
-      if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt)];
+      if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt, now2)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
@@ -3580,8 +3610,8 @@
       const one2 = subjects(scheme).find((subject) => subject.id === this.open);
       if (!one2) return void 0;
       const wire2 = scheme.wires.find(({ contact: contact2 }) => contact2 === one2);
-      const column = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part4) => part4 === one2).at[0];
-      return details(one2, now2, blind, column > (scheme.columns - 1) / 2);
+      const column2 = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part4) => part4 === one2).at[0];
+      return details(one2, now2, blind, column2 > (scheme.columns - 1) / 2);
     }
   };
 

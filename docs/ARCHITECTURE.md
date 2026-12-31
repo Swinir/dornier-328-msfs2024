@@ -535,7 +535,9 @@ lever that a key or the sim's own start moves takes ours along. Ground idle, ful
 lever's range that sets the blades stand in `engines.cfg` and in the module; `tests/systems_test.py` compares them.
 
 A flight that begins on the runway or in the air is loaded cold, and a moment later the sim sets its engines running with
-its own condition levers at 0. The module takes such engines over as they are, with their fuel valves open. Three things in
+its own condition levers at 0. The module takes such engines over as they are, with their fuel valves open. Their
+propellers stand nearly still then, and took 50 s to 60 percent by themselves; the module puts them to 74 percent with
+`PROP RPM` in the first moment (not tried in the sim yet). Three things in
 `engines.cfg` were found in the sim (1.9.37.0) and not in its pages: without `DisableMixtureControls` the condition levers
 give no fuel, without `oil_press_max` the engines run down although they burn, and without `min_flight_beta_throttle_pos`
 the blades stay at ground idle on the ground and push backwards at any power.
@@ -950,10 +952,10 @@ it hangs on a node. Three files share its place, `TABLET` in `tools/blender/cock
   simulator's own variable over, the one its templates for the tablet use.
 
 A click on the rubber boot at the foot of a control column puts that column with its wheel out of sight, or back, so
-that it does not cover the screens: `L:DO328_YOKE_HIDDEN_L` and `_R`. The rows `hidden` in `data/model-behaviours.json`
-say which nodes go.
+that it does not cover the screens: `L:DO328_YOKE_HIDDEN_L` and `_R`. The page Aircraft of the tablet app has a button
+for each too. The rows `hidden` in `data/model-behaviours.json` say which nodes go.
 
-The view "Tablet" looks at it (`tools/package_cameras.py`). In the simulator the tablet is
+The view "Tablet" looks at the tablet (`tools/package_cameras.py`). In the simulator it is
 in its holder and its pages work by touch. The button has not been tried there yet.
 
 ## Numbers of the real aircraft
