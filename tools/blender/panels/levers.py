@@ -11,6 +11,7 @@ from blender import decals, kit
 from blender.panels import arcs, fasteners, grips, paints
 from blender.panels.board import LIT, make, write_down
 from blender.panels.places import DRUM_FRONT, DRUM_HALF, DRUM_RADIUS, DRUM_REAR
+from blender.panels.solids import Solid
 
 X = (1, 0, 0)
 POWER = {"MAX": -2.1, "NORM T/O": -1.1, "FI": 12.8, "GI": 19.4, "REV": 26.2}
@@ -57,6 +58,27 @@ def slots(solid):
     return solid
 
 
+def flap_floor(left, right, start, end):
+    """The floor of the flap lever's box round the slot of its stem: a slot with round ends, sunk into the metal."""
+    first, last, half, middle = 15.5, 35.2, 0.0050, 0.113
+    turn = math.degrees(half / (DRUM_RADIUS + FLAP_DEEP))         # the angle that a round end takes up
+    arc = [math.pi / 2 * i / 6 for i in range(7)]
+    rows = [(first + turn * (1 - math.cos(one)), half * math.sin(one)) for one in arc]
+    rows += [(angle, half) for angle in arcs.stations(first + turn, last - turn)[1:-1]]
+    rows += [(first + last - angle, wide) for angle, wide in rows[6::-1]]
+    solid = arcs.strip(left, right, start, first, paints.BLUE, FLAP_DEEP)
+    solid = solid + arcs.strip(left, right, last, end, paints.BLUE, FLAP_DEEP)
+    for (angle, wide), (then, wider) in zip(rows, rows[1:]):
+        for way, side in ((-1, left), (1, right)):
+            ring = [arcs.spot(x, at, DRUM_RADIUS + high) for x, at, high in (
+                (side, angle, FLAP_DEEP), (side, then, FLAP_DEEP), (middle + way * wider, then, FLAP_DEEP),
+                (middle + way * wide, angle, FLAP_DEEP), (middle + way * wide, angle, FLAP_DEEP - 0.0030),
+                (middle + way * wider, then, FLAP_DEEP - 0.0030))]
+            faces = [(0, 1, 2, 3), (3, 2, 5, 4)]
+            solid = solid + Solid(ring, faces if way < 0 else [face[::-1] for face in faces], [paints.BLUE] * 2)
+    return solid + arcs.strip(middle - half, middle + half, first, last, paints.KNOB, FLAP_DEEP - 0.0028)
+
+
 def cheek(degrees):
     """How high the cheeks beside the flap lever stand over the drum: an arch that falls to the drum's rear end."""
     share = (degrees - FLAP_FRONT) / (DRUM_REAR - FLAP_FRONT)
@@ -79,8 +101,7 @@ def shell():
     solid = solid + arcs.slab(left, right, bar, 0.0010, cheek(FLAP_FRONT), paints.BLUE, -1)
     solid = solid + arcs.strip(left, right, bar, shelf, paints.BLUE, 0.0010)     # the shelf with two screws
     solid = solid + arcs.slab(left, right, shelf, FLAP_DEEP, 0.0010, paints.BLUE, -1)
-    solid = solid + arcs.strip(left, right, shelf, 39.2, paints.BLUE, FLAP_DEEP)
-    solid = solid + arcs.strip(0.109, 0.117, 15, 38, paints.KNOB, FLAP_DEEP + 0.0002)
+    solid = solid + flap_floor(left, right, shelf, 39.2)
     solid = solid + arcs.slab(left, right, 39.2, FLAP_DEEP, 0.0040, paints.BLUE, 1)
     return solid + arcs.strip(left, right, 39.2, DRUM_REAR, paints.BLUE, 0.0040)
 

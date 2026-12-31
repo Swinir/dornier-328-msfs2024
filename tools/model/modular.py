@@ -27,7 +27,7 @@ AIRCRAFT = ROOT / "project" / "PackageSources" / "SimObjects" / "Airplanes" / "D
 COMPANY, PRESET, BASE, NODE = "swinir", "presets/swinir/passenger", "Do328_BASE", "Do328"
 PARTS = {  # part -> the model it hangs on
     "Body": "exterior", "Wing": "exterior", "Tail": "exterior", "Nacelle": "exterior", "Propeller": "exterior",
-    "Gear": "exterior", "Cockpit": "interior", "Panels": "interior", "Cabin": "interior"}
+    "Gear": "exterior", "Cockpit": "interior", "Seats": "interior", "Panels": "interior", "Cabin": "interior"}
 TEXTURES = "../../../../common/texture/"  # from a part's model folder to the shared textures
 # The sim's curve at the setting High: (vertices, smallest height on screen in % at which they may show). Page
 # models-and-textures/modeling/lods/lod-selection-system of the 2024 documentation.

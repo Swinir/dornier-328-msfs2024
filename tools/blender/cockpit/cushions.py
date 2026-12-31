@@ -116,7 +116,8 @@ SEAMS_BACK = ([from_back(x, float(back_front(0.485)), 0.485) for x in np.linspac
 
 
 def cushion(name, shapes, low, high, woolly, seams, into, parent):
-    """One cushion's object. The points between both cloths are moved onto the line where the sheepskin ends."""
+    """One cushion's object. The points between both cloths are moved onto the line where the sheepskin ends.
+    Thread shows on the smooth cloth only: in the wool it sinks out of sight."""
     points, faces = soft.skin(shapes[0], low, high, 0.0136, shapes[1])
     ring = np.array(faces)
     wool = woolly(points[ring].mean(1)) > 0
@@ -131,9 +132,9 @@ def cushion(name, shapes, low, high, woolly, seams, into, parent):
     solid = Solid().add(points, faces, "FABRIC", slots=names, normals=soft.facing(shapes[1], points, 0.0030))
     tree = sewing.tree_of(points, faces)
     for line in borders(ring[wool]):
-        sewing.seam(solid, tree, evened(points[line]), 0.0036, "FABRIC", (-0.0085, 0.0085), closed=True)
+        sewing.seam(solid, tree, evened(points[line]), 0.0036, "FABRIC", (-0.0085,), closed=True)
     for line in seams:
-        sewing.seam(solid, tree, sewing.even(line, 0.012), 0.0026, "SHEEPSKIN", (-0.0070, 0.0070))
+        sewing.seam(solid, tree, sewing.even(line, 0.012), 0.0026, "SHEEPSKIN", ())
     made = solid.thing(name, into, parent, sharp=70)
     smooth.unfold(made, panels(points, ring, wool))
     return made

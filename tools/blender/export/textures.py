@@ -21,7 +21,8 @@ from blender.materials import SCREENS
 ALL = ("ALBD", "COMP", "NORM")
 RELIEF = ("COMP", "NORM")
 DARK = ("ALBD", "COMP", "EMIS")
-SHADED = ("GEAR", "COCKPIT")  # parts with a picture DO328_<PART>_AO.PNG, baked on the finished scene
+# the pictures DO328_<NAME>_AO.PNG, baked on the finished scene -> the parts that share each
+SHADED = {"GEAR": ("Gear",), "COCKPIT": ("Cockpit", "Seats")}
 
 
 def entry(maps=(), tile=None, borrow=None, borrowed=RELIEF):
@@ -96,6 +97,11 @@ MAPS = ("ALBD", "COMP", "NORM", "EMIS", "MASK", "SCRA", "AO")
 def file_name(material, name):
     """The picture's file name."""
     return "DO328_%s_%s.PNG" % (material, name)
+
+
+def shade(part):
+    """The file with a part's baked shade, by the part's name in capitals; one without any never asks for it."""
+    return file_name(next((sheet for sheet, users in SHADED.items() if part.title() in users), part), "AO")
 
 
 def pictures(material):

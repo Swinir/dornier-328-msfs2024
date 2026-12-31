@@ -11,6 +11,7 @@ from blender.cockpit import wall
 STEP = 0.003      # metres to both sides of a place, to see how the lining leans there
 CREASE = 0.016    # metres round the belt's lower lip, where the lining turns within millimetres
 FOLD = 0.0004     # so near to the lip a place is on it
+EASY = 0.045      # metres round a place far from every edge, over which the lean is evened out
 
 
 def leaning(back, far, step=STEP):
@@ -19,6 +20,20 @@ def leaning(back, far, step=STEP):
     along = _point(back, far + step) - _point(back, far - step)
     out = ahead.cross(along).normalized()
     return out if out.dot(wall.inward(back, far / wall.ROUND_METRES)) > 0 else -out
+
+
+def eased(back, far, room):
+    """The same, evened out over the places round it, up to `room` metres away: the body's skin has a fold from every
+    corner of a pane down to its belly, where its flats end. A moulded panel has none."""
+    size = min(EASY, room)
+    if size < STEP:
+        return leaning(back, far)
+    whole = leaning(back, far)
+    for share, count in ((0.5, 6), (1.0, 12)):
+        for i in range(count):
+            turn = 2 * math.pi * (i + share) / count
+            whole += leaning(back + size * share * math.cos(turn), far + size * share * math.sin(turn)) * (1.3 - share)
+    return whole.normalized()
 
 
 def _point(back, far):
@@ -30,9 +45,11 @@ def _past_lip(spot):
     return (wall.lip(spot[0]) - abs(spot[1]) / wall.ROUND_METRES) * wall.ROUND_METRES
 
 
-def lining(made, spots):
+def lining(made, spots, holes):
     """Gives the lining, whose points lie at the flat places `spots`, the normals of its shape. A point on the fold
-    along the lip has two: one for the wall below it, one for the belt above."""
+    along the lip has two: one for the wall below it, one for the belt above. At the `holes` for the panes they are
+    those of the reveals that begin there."""
+    rings = np.concatenate([np.array(hole) for hole in holes])
     data, plain, chosen = made.data, {}, [None] * len(made.data.loops)
     for face in data.polygons:
         above = _past_lip(np.mean([spots[i] for i in face.vertices], axis=0)) > 0
@@ -43,7 +60,11 @@ def lining(made, spots):
                 back, far = spots[i]
                 if key[1] is not None:
                     far -= math.copysign(FOLD if above else -FOLD, far)
-                plain[key] = leaning(back, far, FOLD / 2 if abs(off) < CREASE else STEP)
+                if abs(off) < CREASE:
+                    plain[key] = leaning(back, far, FOLD / 2)
+                else:
+                    edge = np.linalg.norm(rings - spots[i], axis=1).min()
+                    plain[key] = eased(back, far, 0.8 * min(edge, abs(off) - CREASE))
             chosen[loop] = plain[key]
     data.set_sharp_from_angle(angle=math.pi)
     data.normals_split_custom_set([tuple(one) for one in chosen])

@@ -716,8 +716,9 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   closed shapes that are inside out (`tools/blender/look.py`); open sheets it cannot judge.
 - **One model per part.** The sim picks a level of detail by its number of vertices, so a heavy aircraft in one file
   would show its best level only when it fills the screen. Each part (body, wing, tail, nacelle, propeller, gear,
-  cockpit, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
-  `attached_objects.cfg` hangs them on an empty base model.
+  cockpit, seats, panels, cabin) is a SimAttachment with its own levels in `attachments/swinir/<Part>/model/`, and
+  `attached_objects.cfg` hangs them on an empty base model. The seats are apart from the cockpit's room only because
+  one file may hold 250,000 vertices; both share the room's picture of baked shade.
 - **Levels of detail.** `levels.py` leaves out small objects and decals and thins the rest; `far.py` makes the last
   level, a few smooth lumps of at most 100 triangles. `modular.py` works out from the vertices at which height on
   screen a level may show.

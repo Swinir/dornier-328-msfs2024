@@ -21,19 +21,20 @@ def even(line, step, closed=False):
 
 
 def stitch(solid, start, stop, up, thick=THICK, material=THREAD):
-    """One stitch between two holes in the cloth: a low bow of two faces, since there are thousands of them."""
+    """One stitch between two holes in the cloth: a flat thread of six points, since there are thousands of them."""
     ahead = stop - start
-    middle, side = (start + stop) / 2 + up * 0.0006, up.cross(ahead).normalized() * thick
-    under = up * thick * 0.4
-    points = [start - under, middle - side, stop - under, middle + side]
-    flat = [(0, 0), (thick, ahead.length / 2), (0, ahead.length), (-thick, ahead.length / 2)]
-    faces = [(0, 1, 3), (1, 2, 3)]
-    if (points[1] - points[0]).cross(points[3] - points[0]).dot(up) < 0:
+    side, under, high = up.cross(ahead).normalized() * thick * 0.8, up * thick * 0.4, up * thick
+    near, far = start + ahead * 0.18 + high, start + ahead * 0.82 + high
+    points = [start - under, near - side, near + side, far - side, far + side, stop - under]
+    flat = [(way * thick, share * ahead.length) for way, share in ((0, 0), (1, 0.18), (-1, 0.18), (1, 0.82),
+                                                                   (-1, 0.82), (0, 1))]
+    faces = [(0, 1, 2), (1, 3, 4, 2), (3, 5, 4)]
+    if (points[1] - points[0]).cross(points[2] - points[0]).dot(up) < 0:
         faces = [face[::-1] for face in faces]
     solid.add(points, faces, material, uv=[flat[i] for face in faces for i in face])
 
 
-def stitches(solid, tree, line, off, closed=False):
+def stitches(solid, tree, line, off, closed=False, material=THREAD):
     """One row of thread beside a line, `off` metres to its left as seen from outside."""
     spots = even(line, PITCH, closed)
     for a, b in zip(spots, spots[1:]):
@@ -41,7 +42,7 @@ def stitches(solid, tree, line, off, closed=False):
         here, out, _, _ = tree.find_nearest(middle)
         here, out, _, _ = tree.find_nearest(here + out.cross(ahead) * off)
         way = (ahead - out * ahead.dot(out)).normalized() * LONG / 2
-        stitch(solid, here - way, here + way, out)
+        stitch(solid, here - way, here + way, out, material=material)
 
 
 def eased(line, closed, rounds=1):
