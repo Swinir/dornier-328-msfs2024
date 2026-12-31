@@ -62,6 +62,29 @@ fn a_flight_from_the_runway_is_ready_though_the_simulator_loads_it_cold() {
 }
 
 #[test]
+fn on_the_ground_the_autopilot_is_off_and_the_probes_are_warm_for_the_take_off_only() {
+    let told = |burns: bool, stands: bool| {
+        let mut sim = sim(burns, stands);
+        for (name, value) in [("AUTOPILOT MASTER", 0.0), ("PITOT HEAT SWITCH:1", 1.0), ("PITOT HEAT SWITCH:2", 0.0)] {
+            sim.given.insert(name.into(), value);
+        }
+        sim.given.insert("PITOT HEAT SWITCH:3".into(), 0.0);
+        let mut running = Running::new(&mut sim);
+        running.update(&mut sim, 0.05);
+        sim.given.insert("AUTOPILOT MASTER".into(), 1.0);
+        running.update(&mut sim, 0.05);
+        let of = |wanted: &str| {
+            let events = sim.events.iter().filter(|(name, _)| name == wanted);
+            events.map(|(_, values)| values.clone()).collect::<Vec<_>>()
+        };
+        (of("PITOT_HEAT_TOGGLE"), of("AUTOPILOT_OFF").len())
+    };
+    assert_eq!(told(true, true), (vec![vec![2], vec![3]], 1));
+    assert_eq!(told(false, true), (vec![vec![1]], 1));
+    assert_eq!(told(true, false), (vec![vec![2], vec![3]], 0), "in the air it may fly on");
+}
+
+#[test]
 fn in_the_air_autofeather_is_off_whatever_the_flight_before_has_left() {
     let mut sim = sim(true, false);
     for name in ["CONDITION_L", "CONDITION_R", "NWS", "FEATHER_AUTO"] {

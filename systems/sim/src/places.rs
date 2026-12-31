@@ -38,6 +38,8 @@ pub struct Places {
     burns: [Option<Given>; 2],
     ground: Option<Given>,
     caged: Option<Given>,
+    probes: [Option<Given>; 3],
+    autopilot: Option<Given>,
     begun: bool,
     ready: bool,
 }
@@ -50,6 +52,8 @@ impl Places {
             burns: [1, 2].map(|n| vars.given("GENERAL ENG COMBUSTION", "bool", Some(n))),
             ground: vars.given("SIM ON GROUND", "bool", None),
             caged: vars.given("ATTITUDE CAGE", "bool", None),
+            probes: [1, 2, 3].map(|n| vars.given("PITOT HEAT SWITCH", "enum", Some(n))),
+            autopilot: vars.given("AUTOPILOT MASTER", "bool", None),
             begun: false,
             ready: false,
         }
@@ -68,6 +72,11 @@ impl Places {
         } else if first && stands {
             self.put(vars, 0);
         }
+        // The simulator puts its autopilot on some time after it has loaded a flight, and then it holds against the pilot
+        // in the take-off. It may only fly above 80 ft: AOM volume 1, section "Minimum Altitudes for Autopilot Use".
+        if stands && on(vars, self.autopilot) {
+            vars.event("AUTOPILOT_OFF", &[]);
+        }
     }
 
     /// Puts all of them to the place with this number, the simulator's own switches with them.
@@ -82,6 +91,12 @@ impl Places {
         // the standby horizon; there is only an event that turns it over
         if self.caged.is_some_and(|caged| (vars.given_value(caged) > 0.5) != parked) {
             vars.event("ATTITUDE_CAGE_BUTTON", &[]);
+        }
+        // the simulator heats only the captain's probe by itself; the crew has all three on before the take-off
+        for (index, probe) in (1..).zip(self.probes) {
+            if probe.is_some_and(|probe| (vars.given_value(probe) > 0.5) == parked) {
+                vars.event("PITOT_HEAT_TOGGLE", &[index]);
+            }
         }
     }
 }

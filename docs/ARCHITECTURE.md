@@ -21,6 +21,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/performance/` | The sums behind it: `air.py` (the standard atmosphere), `aircraft.py` (lift, drag, power and thrust as the files give them), `flight.py` (stall, level flight, climb, take-off), `figures.py` (one function for each figure), `seen.py` (what was read in the sim). |
 | `data/performance-targets.json` | The figures of that check, their tolerances, the ones known to be off, the assumptions, and what was read in the sim. |
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
+| `tools/pack_release.py` | Packs the built package into the zip of a release. See [Packing a release](#packing-a-release). |
 | `tools/make_sounds.py` | Writes the alarm sounds, WAV files of the preset's `sound/` folder. See [The sounds](#the-sounds). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
@@ -57,7 +58,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `systems/` | The aircraft's systems, in Rust. See [The systems](#the-systems). |
 | `tools/build_systems.py` | Builds them into the module that the sim loads. Needs the sim's development kit. |
 | `project/PackageSources/SimObjects/Airplanes/Do328-110/common/wasm/do328.wasm` | That module. Never edited by hand. |
-| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`; `aircraft_*.png` are drawn by hand in Blender from the scene that `build_aircraft.py` leaves. |
+| `docs/media/` | Pictures these pages and pull requests show. `placeholder_*.png` and `airframe_*.png` are written by `tools/make_model.py`; `aircraft_*.png` are drawn by hand in Blender from the scene that `build_aircraft.py` leaves. `sim_*.jpg` are photos taken in the simulator, for the README. |
 | `tests/ci.sh` | Runs every test suite. The Claude hooks ask for it before a commit. |
 | `tests/*_test.py` | The `python` suite: one `unittest` file per thing it checks. |
 | `.claude/` | The Claude Code hooks that hold a session to `CONTRIBUTING.md`. |
@@ -75,7 +76,7 @@ project/
   Do328.xml                               the project file: names the package
   PackageDefinitions/
     swinir-aircraft-do328.xml             the package: what is built, and into which folders
-    swinir-aircraft-do328/ContentInfo/    Thumbnail.jpg, the package's picture (a placeholder, not made by a tool)
+    swinir-aircraft-do328/ContentInfo/    Thumbnail.jpg, the package's picture (a photo from the simulator)
   PackageSources/SimObjects/Airplanes/Do328-110/
     common/config/                        what every preset shares:
       aircraft.cfg                          the type's name, designator and ceiling
@@ -89,12 +90,18 @@ project/
                                           the part that holds their glass (tools/model/panel_cfg.py)
     common/wasm/do328.wasm                the systems' own simulation: see "The systems"
     common/model/, common/texture/        the 3D model: see "How a model is made"
-    presets/swinir/passenger/             the one preset: title, seats, thumbnails (placeholders), an empty panel, and the sounds (see "The sounds")
+    presets/swinir/passenger/             the one preset: title, seats, thumbnails (a photo from the simulator, and side views drawn in Blender), an empty panel, and the sounds (see "The sounds")
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-It has no autopilot yet, which has its own issue. The sim itself moves the
-gear and the flaps without hydraulics: our module adds them, see "The systems".
+The autopilot is the sim's own (`[AUTOPILOT]` in `systems.cfg`) until our flight guidance is linked, which has its own
+issue. The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
+
+Seen in the sim on 2026-12-31: without a circuit of its own type (`CIRCUIT_AUTOPILOT`, `CIRCUIT_COM`, …) the autopilot
+or a radio has no power, and nothing says so: `tools/checks.py` looks for that. The sim's autopilot steers the pitch by
+the trim alone unless `pitch_use_elevator_only` is set: ours then swung ever wider. So it has the elevator, with a pitch
+loop of its own (`ai.cfg`), and the module trims for it, slowly (`trims.rs`). The sim puts it on by itself after it has
+loaded a flight, so the module takes it off on the ground (`places.rs`).
 
 ### The sounds
 
@@ -151,6 +158,14 @@ This needs Microsoft Flight Simulator 2024 on Windows with Developer Mode on. Th
    it: **Tools > Virtual File System > Packages Folders > Open Community 2024 Folder**.
 
 What the build writes (`Packages/`, `PackagesMetadata/`, `_PackageInt/`) is ignored by git.
+
+### Packing a release
+
+The version stands in one place, `Version` in `project/PackageDefinitions/swinir-aircraft-do328.xml`; the systems'
+`Cargo.toml` has to say the same, which a test checks. After a build in the sim, `python tools/pack_release.py` compares
+every built file with the package's `layout.json` and writes `build/release/swinir-aircraft-do328-<version>.zip`. The
+sim refuses a package whose files do not match that list, so nothing is added to the zip or changed in it: what a reader
+needs to know goes beside it.
 
 ### The checklists
 
@@ -213,7 +228,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -283,8 +298,9 @@ their code.
 | `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`. |
 
 While `L:DO328_FGC_RUNS` is 0, which is until the guidance flies the aircraft, the buttons also send the sim's events and
-the knobs step and set the sim's own selectors, so the sim's autopilot works from the cockpit as before. `TCS` and
-go-around do nothing yet. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
+the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also
+brings the flight director when it is off, `BANK` changes between the two bank limits of `systems.cfg`, and `STBY` takes
+the modes off. `VNAV`, `TCS` and go-around do nothing yet. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
 of the TCS button (where the jet has it) and the buttons' travel.
 
 ### The hydraulics

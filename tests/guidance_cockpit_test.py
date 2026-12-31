@@ -66,9 +66,11 @@ class Sim:
 TABLE = controls.load()
 RUNS = "DO328_FGC_RUNS"   # 1 once the module's guidance flies the aircraft; until then the sim's autopilot does
 BUTTONS = {"AP_HDG": "AP_PANEL_HEADING_HOLD", "AP_NAV": "AP_NAV1_HOLD", "AP_APP": "AP_APR_HOLD",
-           "AP_BC": "AP_BC_HOLD", "AP_BANK": None, "AP_STBY": None, "AP_FLCH": "FLIGHT_LEVEL_CHANGE",
+           "AP_BC": "AP_BC_HOLD", "AP_BANK": "AP_MAX_BANK_SET", "AP_STBY": "FLIGHT_LEVEL_CHANGE_OFF", "AP_FLCH": "FLIGHT_LEVEL_CHANGE",
            "AP_VS": "AP_PANEL_VS_HOLD", "AP_ALT": "AP_ALT_HOLD", "AP_VNAV": None, "AP_ENGAGE": "AP_MASTER",
            "YD_ENGAGE": "YAW_DAMPER_TOGGLE", "CPL": None}
+MODES = ("AP_HDG", "AP_NAV", "AP_APP", "AP_BC", "AP_FLCH", "AP_VS", "AP_ALT")   # bring the flight director with them
+OFF = ["AP_HDG_HOLD_OFF", "AP_NAV1_HOLD_OFF", "AP_APR_HOLD_OFF", "AP_BC_HOLD_OFF", "AP_ALT_HOLD_OFF", "AP_VS_OFF"]
 
 
 def push(name, sim):
@@ -88,15 +90,27 @@ def click(name, clicks, sim):
 class ButtonsTest(unittest.TestCase):
     def test_a_push_counts_up_and_the_sim_s_autopilot_hears_it_only_until_ours_runs(self):
         for name, event in BUTTONS.items():
+            before = ["TOGGLE_FLIGHT_DIRECTOR"] if name in MODES else OFF if name == "AP_STBY" else []
             with self.subTest(name):
                 sim = Sim()
                 push(name, sim)
                 push(name, sim)
                 self.assertEqual(sim.get("DO328_%s_PRESSED" % name), 2)
-                self.assertEqual([sent for sent, _ in sim.events], [event, event] if event else [])
+                self.assertEqual([sent for sent, _ in sim.events], (before + [event]) * 2 if event else [])
                 sim = Sim(**{RUNS: 1})
                 push(name, sim)
                 self.assertEqual((sim.get("DO328_%s_PRESSED" % name), sim.events), (1, []))
+
+    def test_a_mode_leaves_the_flight_director_on(self):
+        sim = Sim(**{"AUTOPILOT FLIGHT DIRECTOR ACTIVE": 1})
+        push("AP_HDG", sim)
+        self.assertEqual([name for name, _ in sim.events], ["AP_PANEL_HEADING_HOLD"])
+
+    def test_bank_changes_between_the_two_limits(self):
+        for now in (0, 1):
+            sim = Sim(**{"AUTOPILOT MAX BANK ID": now})
+            push("AP_BANK", sim)
+            self.assertEqual(sim.events, [("AP_MAX_BANK_SET", 1 - now)])
 
     def test_cpl_still_changes_the_coupled_side(self):
         sim = Sim()
