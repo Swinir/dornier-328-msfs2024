@@ -18,7 +18,7 @@ def sources():
     """The same sum as sources() in tablet/tools/shared.mjs."""
     names = [path.relative_to(HOME).as_posix() for path in (HOME / "src").rglob("*") if path.is_file()]
     done = hashlib.sha256()
-    for name in sorted(names + ["package.json", "tools/build.mjs"]):
+    for name in sorted(names + ["../avionics/src/kit/torque.ts", "package.json", "tools/build.mjs"]):
         done.update(name.encode() + b"\n" + (HOME / name).read_bytes().replace(b"\r\n", b"\n"))
     return done.hexdigest()
 
