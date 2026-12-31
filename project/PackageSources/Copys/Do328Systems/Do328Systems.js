@@ -1230,7 +1230,7 @@
       h(
         "div",
         { class: "result" },
-        envelope(dry, full, lying ? 330 : 420),
+        envelope(dry, full, lying ? 330 : 290),
         line5("Without fuel", said(dry.weight), "of " + said(LIMITS.zero_fuel), dry.weight > LIMITS.zero_fuel),
         line5("Take-off", said(full.weight), "of " + said(LIMITS.takeoff), full.weight > LIMITS.takeoff),
         line5(

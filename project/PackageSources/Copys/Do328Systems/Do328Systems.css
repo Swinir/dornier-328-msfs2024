@@ -200,6 +200,10 @@
 .do328 .goods .chip { height: 46px; margin: 0 0 0 8px; line-height: 40px; }
 .do328 .goods .chip.off, .do328 .step.off { color: #5f6b81; }
 .do328 .loaded { display: flex; align-items: center; height: 56px; box-sizing: border-box; border-top: 1px solid #34456a; }
+/* So that all of it ends above the row of buttons of the standing tablet. */
+.do328.standing .goods .head, .do328.standing .loaded { height: 50px; }
+.do328.standing .goods .chip { height: 42px; line-height: 36px; }
+.do328.standing .step { height: 42px; line-height: 42px; }
 .do328 .loaded .what { flex: 1 1 0; }
 .do328 .loaded .value { width: 130px; text-align: center; }
 .do328 .step { width: 76px; height: 46px; line-height: 46px; text-align: center; font-size: 30px; color: #ffffff;

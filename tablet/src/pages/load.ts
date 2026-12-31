@@ -171,7 +171,7 @@ export function sheet(lying: boolean, now: Now, instead?: Node): Node {
         [free && on(now, one) > 0, free && on(now, one) < one.most!])),
       h("div", { class: "head" }, h("h3", {}, "Fuel"), quick(["\u00bc", "\u00bd", "\u00be", "Full"], "fuel", free, 1)),
       row("Both wings", said(kerosene), "tank*", [free && kerosene > 0, free && kerosene < mostFuel(now) - 1])),
-    h("div", { class: "result" }, envelope(dry, full, lying ? 330 : 420),
+    h("div", { class: "result" }, envelope(dry, full, lying ? 330 : 290),
       line("Without fuel", said(dry.weight), "of " + said(LIMITS.zero_fuel), dry.weight > LIMITS.zero_fuel),
       line("Take-off", said(full.weight), "of " + said(LIMITS.takeoff), full.weight > LIMITS.takeoff),
       line("Balance", `${full.at.toFixed(1)} %`, `${forward(full.weight).toFixed(1)} to ${FIGURES.aft} %`,

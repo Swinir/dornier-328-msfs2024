@@ -139,7 +139,7 @@ def build(into, side, parent, at):
     """One wheel hanging on its column. `side` is -1 for the captain and 1 for the first officer."""
     mirror = Matrix.Diagonal((-side, 1, 1, 1))
     shape = body()
-    points, faces = soft.skin(shape, (-0.19, -0.075, -DROP - 0.01), (0.19, 0.11, 0.165), 0.0062, shape)
+    points, faces = soft.skin(shape, (-0.19, -0.075, -DROP - 0.01), (0.19, 0.11, 0.165), 0.0034, shape)
     tag = "L" if side < 0 else "R"
     wheel = Solid().add(points, faces, YOKE, mirror, normals=soft.facing(shape, points))
     made = wheel.thing("COCKPIT_YOKE_%s" % tag, into, parent, at, sharp=60)

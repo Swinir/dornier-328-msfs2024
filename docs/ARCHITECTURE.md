@@ -935,8 +935,8 @@ the tablet's app class and uses the two globals that the tablet has; it brings n
 [documentation](https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/cockpit/adding-an-efb/)
 it hangs on a node. Three files share its place, `TABLET` in `tools/blender/cockpit/places.py`:
 
-- `tools/blender/cockpit/tablet.py` builds the holder. It is 7 cm from the wheel at any travel and 4 cm from what else
-  is there; the 10.9 inch tablet came within 1 cm of the wheel.
+- `tools/blender/cockpit/tablet.py` builds the holder. It is 5 cm from the wheel at any travel and 3 cm from what else
+  is there. The tablet stands upright, about 140 by 198 mm.
 - `tools/model/tablet.py` puts the node `ATTACH_POINT_EFB` into the base model and the section into
   `attached_objects.cfg`. `TURN` and `MOVE` there change its place; run `python tools/model/modular.py` after that. No
   new model is needed. The library's folder is `Asobo_Tablet_Generic_8_3`, not `Asobo_Tablet_Generic` as the page has
@@ -945,8 +945,8 @@ it hangs on a node. Three files share its place, `TABLET` in `tools/blender/cock
 - `CTL_TABLET`, the button on the tab above the glass, puts the tablet away and brings it back. It turns the
   simulator's own variable over, the one its templates for the tablet use.
 
-The view "Tablet" looks at it (`tools/package_cameras.py`). It stands there in the simulator; the button and the touch
-have not been tried yet.
+The view "Tablet" looks at it (`tools/package_cameras.py`). In the simulator the tablet is
+there and its pages work by touch. The place and the button are new since and have not been tried there yet.
 
 ## Numbers of the real aircraft
 
@@ -1099,8 +1099,8 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
   to pressed in the second. **Tyres** stay still and their texture slides.
 - **Drawn on the finished scene.** Livery, lettering, the panes' vertex colours and the baked shade of gear and cockpit
   room need all parts, so `build_aircraft.py` makes them last. The shade is a picture on a second set of texture
-  coordinates, in the nearest level only. All other pictures come from `tools/blender/textures/make.py`, which the
-  build runs for those that are missing or older than its scripts.
+  coordinates, in the nearest level only; `textures/bake.py` keeps its pieces apart and evens out where they
+  meet. All other pictures come from `tools/blender/textures/make.py`, which the build runs for those that are missing or older than its scripts.
 - **What hands touch.** Yokes, columns, tiller, pedals, levers, the lever drum, the hand pump's cover and the belts'
   buckles share one picture `TOUCHED`, on which each of their faces has a place of its own. `textures/touched.py` lays it
   out and bakes edges and corners, `touched_look.py` paints wear, grease and dirt where they belong. Its grain is drawn

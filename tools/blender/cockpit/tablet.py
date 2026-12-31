@@ -2,9 +2,9 @@
 with four rubber-tipped claws. It carries the simulator's own tablet, which tools/model/tablet.py hangs on it.
 
 Nothing of it belongs to the Dornier as built. Shape and place are ours: below the side window, so that it hides
-neither the window nor the main panel, 7 cm from the wheel at any travel and 4 cm from the lining, the headset and
-the tiller. That takes the smaller tablet of the two; the larger one came within 1 cm of the wheel. The button on
-the tab above the glass puts the tablet away and brings it back."""
+neither the window nor the main panel, 5 cm from the wheel at any travel and 3 cm from the lining, the headset and
+the tiller. The simulator's tablet stands upright. The button on the tab above the glass puts it away and brings it
+back."""
 from mathutils import Vector
 
 from blender import kit
@@ -16,7 +16,7 @@ from blender.cockpit.shapes import Solid, frame, place
 BACK = 0.014            # from the glass to the plate behind it: the tablet's thickness and a rubber mat, estimate
 WALL = (-2.225, -0.095)  # where the arm starts on the lining
 BALL = 0.0125
-TAB = TABLET_SIZE[1] / 2 + 0.034     # how far the plate reaches up behind the glass, for the button
+TAB = TABLET_SIZE[1] / 2 + 0.030     # how far the plate reaches up behind the glass, for the button
 
 
 def glass():
@@ -24,23 +24,22 @@ def glass():
     return frame(TABLET, Vector(EYE) - Vector(TABLET))
 
 
-def claw(solid, at, x, y):
-    """An arm of the back plate to the tablet's edge, with a hooked rubber end."""
-    edge = TABLET_SIZE[1] / 2 + 0.003
-    way = 1 if y > 0 else -1
-    solid.box((0.016, edge - 0.030, 0.0035), "PLASTIC_BLACK", at @ place((x, way * (edge + 0.030) / 2, -0.0030)), 0.001)
-    solid.box((0.018, 0.0055, 0.018), "RUBBER", at @ place((x, way * (edge + 0.0020), 0.0050)), 0.0018, 3)
+def claw(solid, at, way, y):
+    """An arm of the back plate to the tablet's side, with a hooked rubber end. `way` is -1 for the left side."""
+    edge = TABLET_SIZE[0] / 2 + 0.003
+    solid.box((edge - 0.030, 0.016, 0.0035), "PLASTIC_BLACK", at @ place((way * (edge + 0.030) / 2, y, -0.0030)), 0.001)
+    solid.box((0.0055, 0.018, 0.018), "RUBBER", at @ place((way * (edge + 0.0020), y, 0.0050)), 0.0018, 3)
 
 
 def holder(solid):
     """The plate behind the tablet, the arm and the plate on the wall."""
     rear = glass() @ place((0, 0, -BACK))
-    plate = fit.rounded([(-0.070, -0.036), (0.070, -0.036), (0.070, 0.036), (0.017, 0.036), (0.017, TAB), (-0.017, TAB),
-                         (-0.017, 0.036), (-0.070, 0.036)], [0.012, 0.012, 0.012, 0.002, 0.009, 0.009, 0.002, 0.012], 6)
+    plate = fit.rounded([(-0.036, -0.070), (0.036, -0.070), (0.036, 0.070), (0.017, 0.070), (0.017, TAB), (-0.017, TAB),
+                         (-0.017, 0.070), (-0.036, 0.070)], [0.012, 0.012, 0.012, 0.002, 0.009, 0.009, 0.002, 0.012], 6)
     solid.plate(plate, 0.005, "PLASTIC_BLACK", rear, 0.0012, 2, back=True)
-    for x in (-0.054, 0.054):
-        for y in (-1, 1):
-            claw(solid, rear, x, y)
+    for way in (-1, 1):
+        for y in (-0.054, 0.054):
+            claw(solid, rear, way, y)
     root = fit.on_wall(*WALL, -1, 0.0)
     base = fit.rounded([(-0.030, -0.042), (0.030, -0.042), (0.030, 0.042), (-0.030, 0.042)], 0.010, 6)
     solid.plate(base, 0.008, "PLASTIC_BLACK", root @ place((0, 0, 0.006)), 0.002, 3)
