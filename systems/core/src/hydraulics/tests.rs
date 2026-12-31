@@ -165,7 +165,8 @@ fn off_leaves_the_standby_pump_still_and_manual_keeps_it_going() {
     let off = off.run(60.0);
     assert!(off.psi() < 1.0 && off.now.notes.standby_off);
     let manual = off.with(|i| i.standby = Standby::Manual).run(120.0);
-    assert!(manual.psi() > 2900.0 && manual.now.pumps.standby == Reason::Manual);
+    assert!(manual.psi() > 3191.0 && manual.now.pumps.standby == Reason::Manual);
+    assert!(manual.now.notes.pressure_high, "QRH, PDF page 165");
     assert!(!manual.power(|s| s.manual = false).run(1.0).now.pumps.ordered());
 }
 
@@ -279,6 +280,18 @@ fn low_pressure_stops_the_flaps_until_it_is_back() {
     assert!(scene.now.flaps.failed && scene.now.flaps.at == [0.0; 2]);
     let scene = scene.mend(Fault::HydMainPump).run(12.0);
     assert!(!scene.now.flaps.failed && scene.now.flaps.at == [12.0; 2]);
+}
+
+/// QRH, PDF page 120: they stop under 2,600 psi and go on above 2,900.
+#[test]
+fn stopped_flaps_wait_for_more_pressure_than_stopped_them() {
+    let (mut flaps, inputs) = (Flaps::default(), Inputs { flaps: 3, ..Default::default() });
+    let moves = [2700.0, 2500.0, 2700.0, 2890.0, 2910.0, 2700.0].map(|psi| {
+        let before = flaps.at;
+        flaps.step(&inputs, true, psi, Faults::default(), 0.1);
+        flaps.at != before
+    });
+    assert_eq!(moves, [true, false, false, false, true, true]);
 }
 
 #[test]
@@ -403,6 +416,8 @@ fn anti_skid_fails_with_its_breaker_and_is_off_without_any_power() {
 fn the_emergency_brake_works_six_times_from_its_accumulator() {
     let mut scene = Scene::ready().power(|s| *s = Supply::default());
     scene.now.brakes.park = Store::new(798.0, 0.75, 2e-5).at(3000.0);
+    // nothing is left that could fill it again
+    (scene.now.line.oil, scene.now.main.oil) = (0.0, 0.0);
     for used in 1..=6 {
         scene = scene.with(|i| i.brake = 2).run(0.5);
         assert!(scene.now.brakes.lever > 0.99, "use {used}: {}", scene.now.brakes.lever);
@@ -422,6 +437,7 @@ fn the_accumulator_of_the_parking_brake_fills_slowly_or_quickly() {
     };
     let (slow, quick, stuck) = (empty(0, 1200.0), empty(1, 1200.0), empty(1, 700.0));
     assert!((120.0..1800.0).contains(&slow) && quick < 20.0 && stuck > 60.0, "{slow} {quick} {stuck}");
+    assert!(empty(2, 1200.0) < 60.0, "QRH, PDF page 162: at PARK for 60 s at the most");
 }
 
 #[test]

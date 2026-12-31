@@ -240,6 +240,32 @@ fn an_engine_without_feed_or_flame_goes_out_and_can_be_lit_again() {
     assert!(out.run(3.0).now.orders()[1].fuel);
 }
 
+/// QRH, PDF page 30: the igniters come on by themselves under 60 %, and the relight has failed under 20 %.
+#[test]
+fn an_engine_that_runs_down_is_lit_again_by_itself() {
+    let mut scene = Scene::cruise();
+    scene.inputs.each.iter_mut().for_each(|one| one.selector = Selector::Off);
+    let mut scene = scene.fail(Fault::FlameOut1).run(1.0);
+    let mut sparks = |nh: f64| {
+        scene.inputs.each[0].nh = nh;
+        scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        scene.now.each[0].start.sparks
+    };
+    assert_eq!([70.0, 59.0, 30.0, 19.0, 30.0].map(&mut sparks), [false, true, true, false, false]);
+}
+
+/// AOM volume 1, PDF pages 129 and 143.
+#[test]
+fn the_control_s_lamp_goes_out_at_25_percent() {
+    let mut scene = Scene::cold().run(1.0);
+    let mut fails = |nh: f64| {
+        scene.inputs.each[0].nh = nh;
+        scene.now.step(&scene.inputs, &scene.electrics, &Pulled::default(), scene.faults, STEP);
+        scene.now.each[0].control.fail
+    };
+    assert_eq!([0.0, 24.0, 26.0].map(&mut fails), [true, true, false]);
+}
+
 #[test]
 fn the_simulator_s_own_flame_out_is_believed() {
     let mut now = Engines::default();

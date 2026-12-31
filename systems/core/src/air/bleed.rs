@@ -83,10 +83,10 @@ impl Bleed {
     /// One step. `used` is what each pack has taken in the step before.
     pub fn step(&mut self, inputs: &Inputs, power: Power, faults: Faults, used: [f64; SIDES], seconds: f64) {
         let mut own = [0, 1].map(|i| self.side(i, inputs, power, faults, seconds));
-        // the auxiliary power unit joins the left duct: estimate
-        let apu = inputs.apu_bleed && power.fed("Y5") && inputs.apu_speed > APU.0 && own[0].pressure < APU.1;
+        // the auxiliary power unit joins the right duct: QRH, PDF pages 59 and 227
+        let apu = inputs.apu_bleed && power.fed("Y5") && inputs.apu_speed > APU.0 && own[1].pressure < APU.1;
         if apu {
-            own[0] = Air { pressure: APU.1, heat: APU.2 };
+            own[1] = Air { pressure: APU.1, heat: APU.2 };
         }
         self.apu = apu;
         let fed = power.fed("X3") || power.fed("E16");
@@ -97,7 +97,7 @@ impl Bleed {
 
         let leaks = [Fault::BleedLeak1, Fault::BleedLeak2].map(|fault| faults.has(fault));
         for i in 0..SIDES {
-            let gives = |side: usize| self.main[side].open() && own[side].pressure > 1.0 && !(side == 0 && apu);
+            let gives = |side: usize| self.main[side].open() && own[side].pressure > 1.0 && !(side == 1 && apu);
             let (mine, other) = (gives(i), gives(1 - i));
             let share = |of: usize| match (mine, joined, other) {
                 (true, true, true) => used[of] / 2.0,

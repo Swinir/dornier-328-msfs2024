@@ -116,5 +116,5 @@ export const air: Scheme = {
     { from: "pack1", to: "room0", way: [[2.72, 2], [2.72, 2.5], [1.28, 2.5], [1.28, 3]] },
     { from: "duct0", to: "duct1", way: [[0.5, 1], [3.5, 1]], contact: valve("cross", "Crossbleed valve",
       "Joins both ducts, so that one engine can feed both packs.", "BLEED_CROSS", plugs("X3", "E16")) },
-    { from: "apu", to: "duct0", way: [[1.72, 0], [1.72, 0.5], [1.28, 0.5], [1.28, 1]] }],
+    { from: "apu", to: "duct1", way: [[2.28, 0], [2.28, 0.5], [2.72, 0.5], [2.72, 1]] }],
 };

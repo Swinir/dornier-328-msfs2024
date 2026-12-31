@@ -4,9 +4,10 @@ use super::{Heat, Inputs, SIDES};
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
-/// Seconds of a turn, and when each half of the blades is warmed: the tables on PDF page 457.
-const COLD: (f64, [(f64, f64); 2]) = (72.0, [(0.0, 7.0), (36.0, 43.0)]);
-const MILD: (f64, [(f64, f64); 2]) = (85.0, [(0.0, 25.0), (42.5, 67.5)]);
+/// Seconds of a turn, and when each half of the blades is warmed: PDF pages 456 and 457. The text gives the long heat
+/// to BELOW -10, the headings of the tables give it to ABOVE -10. The text is taken: colder blades need more heat.
+const COLD: (f64, [(f64, f64); 2]) = (85.0, [(0.0, 25.0), (42.5, 67.5)]);
+const MILD: (f64, [(f64, f64); 2]) = (72.0, [(0.0, 7.0), (36.0, 43.0)]);
 /// Percent of the propeller's speed that the heaters need, and degrees above which the cold setting is off: page 430.
 const TURNS: f64 = 46.0;
 const WARM: f64 = 10.0;
