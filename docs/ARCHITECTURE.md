@@ -580,6 +580,10 @@ ALT, LOC, GS, RA or ENG in amber (`Comparison` in `pfd/sensed.ts`). On the EICAS
 unit is channel A until `L:DO328_FAIL_DAU_DIFF_...` adds to it: an amber ? at the value and a MISCMP line
 (`eicas/monitor.ts`; the limits of ITT and fuel are estimates).
 
+**The air temperature** comes from a double probe, one sensor for each air data computer. `L:DO328_FAIL_TAT_PROBE_1` or
+`_2` takes the temperature, the true airspeed and the Mach number from the pilot who reads that computer; with both gone
+the oxygen's quantity and the automatic torque go too.
+
 **The messages** of the EICAS screen are tables in `eicas/cautions.ts`, `advisories.ts` and `messages_*.ts`.
 `eicas/holds.ts` has the manual's tables of what keeps a message away while an engine stands or a bus is dead, so that a
 dead bus makes one line. Lines added there without a page are marked as estimates. Radio unit 2 opens its engine page by

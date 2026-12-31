@@ -89,6 +89,7 @@ export const GROUPS: readonly Group[] = [
     sides("Data differ: engine", "DAU_DIFF_ENG"),
     { name: "Data differ: fuel, trim", parts: [["Left", "DAU_DIFF_FUEL_LH"], ["Right", "DAU_DIFF_FUEL_RH"],
       ["Trim", "DAU_DIFF_TRIM"]] },
+    one("Data differ: cabin, oxygen", "DAU_DIFF_AIR"), numbers("Air temperature sensor dead", "TAT_PROBE"),
     numbers("Avionics computer dead", "IAC"), numbers("Symbol generator dead", "SG"),
     numbers("Warning computer dead", "FWC"),
     { name: "Display panel dead", parts: [["1", "DISP_CTRL_1"], ["2", "DISP_CTRL_2"], ["Knobs", "REV_CTRL"]] }] },

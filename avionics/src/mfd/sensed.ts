@@ -7,7 +7,7 @@ import { acquired, attitude, generator, NORMAL, REVERSION, turned, type Unit, un
 import type { Now } from "./sources.ts";
 
 const NEEDED = ["adc", "adcWrong", "ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "fwc", "dauA", "dauB", "nav",
-  "dme", "adf"] as const satisfies readonly Unit[];
+  "dme", "adf", "probe"] as const satisfies readonly Unit[];
 export const UNITS = { ...units(...NEEDED), ...REVERSION } as const;
 export const WHOLE: Readonly<Record<keyof typeof UNITS, number>> = { ...working(...NEEDED), ...NORMAL };
 
@@ -26,6 +26,8 @@ export function sensed(read: Now, side: number) {
     adfSignal1: radio[0].adfSignal, adfSignal2: radio[1].adfSignal,
   };
   return { now, drawn: generator(read, unit(turned(read, "sourceSg"), side)), airless: !works(read, "adc", air),
+    /** The air temperature, and with it the true airspeed: quick reference handbook, PDF page 297. */
+    cold: !works(read, "probe", air),
     /** Whether any data of the aircraft's systems arrive. */
     systems: acquired(read, 1) || acquired(read, 2) };
 }

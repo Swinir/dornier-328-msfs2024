@@ -388,6 +388,12 @@ faults! {
     FuelApart2 = "DAU_DIFF_FUEL_RH",
     /// The two channels disagree on the elevator trim.
     TrimApart = "DAU_DIFF_TRIM",
+    /// The two channels disagree on the cabin pressure or the oxygen.
+    AirApart = "DAU_DIFF_AIR",
+    /// Sensor 1 of the double air temperature probe, for air data computer 1.
+    TemperatureProbe1 = "TAT_PROBE_1",
+    /// Sensor 2, for air data computer 2. Without both the oxygen's quantity is unknown too: sim/src/air.rs.
+    TemperatureProbe2 = "TAT_PROBE_2",
     /// Avionics computer 1, with its symbol generator, warning computer and bus controller.
     Computer1 = "IAC_1",
     /// Avionics computer 2.

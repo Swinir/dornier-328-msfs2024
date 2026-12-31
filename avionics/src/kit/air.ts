@@ -10,6 +10,7 @@ const PAIRS = {
   bleedLeak: "BLEED_#_LEAK", bleedHot: "BLEED_#_OVHT", bleedPressed: "BLEED_#_OVPRSS",
   highValve: "BLEED_#_HP", mainValve: "BLEED_#_MAIN",
   packOpen: "PACK_#_OPEN", packHot: "PACK_#_OVHT", packFan: "PACK_#_FAN_FAIL",
+  packStarved: "PACK_#_NO_APU",
   intakeBoot: "ICE_BOOT_INTAKE_#", iceLow: "ICE_AIR_#_LOW", iceBlind: "ICE_AIR_#_SENS_FAIL",
   propFail: "ICE_PROP_#_FAIL", hornFail: "ICE_HORNS_#_FAIL", pitotFail: "ICE_PITOT_#_FAIL",
   screenFail: "ICE_WINDSHIELD_#_FAIL", frontPane: "ICE_PANE_FRONT_#", sidePane: "ICE_PANE_SIDE_#",

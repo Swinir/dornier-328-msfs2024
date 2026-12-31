@@ -25,7 +25,7 @@ export const AIR_CAUTIONS: readonly Message[] = [
   { words: "# BLEED LEAK", each: "LR", held: "23", page: 963, when: (_plane, one) => on(one.bleedLeak) },
   // packs, fans and cabin
   { words: "# PACK FAIL", each: "LR", held: "2", page: 122,
-    when: (_plane, one) => on(one.bleedHot) || on(one.bleedPressed) || on(one.packHot) },
+    when: (_plane, one) => on(one.bleedHot) || on(one.bleedPressed) || on(one.packHot) || on(one.packStarved) },
   { words: "HX FAN FAIL", held: "23", page: 122, when: (_plane, one, other) => on(one.packFan) || on(other.packFan) },
   { words: "REC FAN FAIL", held: "123", page: 123, when: plane => on(plane.mixingFail) },
   { words: "EFIS FAN FAIL", held: "123", page: 122, when: plane => on(plane.efisFanFail) },

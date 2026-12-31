@@ -11,11 +11,12 @@ import { on, type Message } from "./message.ts";
 import { altimetersApart } from "../kit/apart.ts";
 
 const NEEDED = ["adc", "ahrsMain", "ahrsAux", "ahrs", "iac", "sg", "fwc", "dauA", "dauB", "control", "radar", "nav",
-  "dme", "adf", "atc", "com", "tone", "rmu", "vane", "radarWrong", "engineApart", "fuelApart"] as const satisfies
+  "dme", "adf", "atc", "com", "tone", "rmu", "vane", "radarWrong", "engineApart", "fuelApart", "probe"] as const satisfies
   readonly Unit[];
 const own = (name: string): Source => [`L:DO328_${name}`, "number"], feed = (name: string): Source => [name, "supply"];
 export const AVIONICS = {
   ...units(...NEEDED), ...REVERSION, trimApart: own("FAIL_DAU_DIFF_TRIM"),
+  airApart: own("FAIL_DAU_DIFF_AIR"),
   // the big screens from left to right; without the supply a screen does not answer the avionics computers
   glass1: feed("ESS:A11 DISPLAY:A11"), glass2: feed("ESS:A12 DISPLAY:A12"), glass3: feed("ESS:A13 DISPLAY:A13"),
   glass4: feed("BUS_2:A28 DISPLAY:A28"), glass5: feed("BUS_2:A27 DISPLAY:A27"),
@@ -25,7 +26,7 @@ export const AVIONICS = {
 } as const satisfies Readonly<Record<string, Source>>;
 /** Made-up values: all of it works. */
 export const WHOLE: Readonly<Record<keyof typeof AVIONICS, number>> = {
-  ...working(...NEEDED), ...NORMAL, trimApart: 0, glass1: 1, glass2: 1, glass3: 1, glass4: 1, glass5: 1, managerFed: 1,
+  ...working(...NEEDED), ...NORMAL, trimApart: 0, airApart: 0, glass1: 1, glass2: 1, glass3: 1, glass4: 1, glass5: 1, managerFed: 1,
   recorderFed: 1, trafficState: 2, staticTest1: 1, staticTest2: 1,
 };
 
@@ -67,6 +68,11 @@ export const AVIONICS_CAUTIONS: readonly Message[] = [
   { words: "MISCMP-ENGINE", held: "", page: 648, wait: 1, when: ({ differs }) => differs.some(one => one.engine) },
   { words: "MISCMP-FUEL", held: "23", page: 376, wait: 1, when: ({ differs }) => differs.some(one => one.fuel) },
   { words: "MISCMP-TRIM", held: "23", page: 328, wait: 1, when: plane => plane.trimDiffers },
+  // with one channel gone nothing is compared
+  { words: "MISCMP-CPCS/OXY", held: "23", page: 933, wait: 1,
+    when: plane => failed(plane.airApart)
+      && ([1, 2] as const).every(n => works(plane, "dauA", n) && works(plane, "dauB", n)) },
+  { words: "TAT PROBE # FAIL", each: "12", held: "12", page: 431, when: without("probe") },
 ];
 
 export const AVIONICS_ADVISORIES: readonly Message[] = [

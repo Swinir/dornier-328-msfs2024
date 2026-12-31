@@ -134,6 +134,8 @@
     ahrsWrong: ["AHRS_WRONG_1", "AHRS_WRONG_2"],
     radarWrong: ["RAD_ALT_WRONG_1", "RAD_ALT_WRONG_2"],
     navWrong: ["NAV_WRONG_1", "NAV_WRONG_2"],
+    /** The two sensors of the air temperature probe, one for each air data computer. */
+    probe: ["TAT_PROBE_1", "TAT_PROBE_2"],
     /** The channels of a data acquisition unit disagree: on an engine, on its fuel. */
     engineApart: ["DAU_DIFF_ENG_LH", "DAU_DIFF_ENG_RH"],
     fuelApart: ["DAU_DIFF_FUEL_LH", "DAU_DIFF_FUEL_RH"]
@@ -169,6 +171,7 @@
   var attitude = (now, n) => (works(now, "ahrsMain", n) || works(now, "ahrsAux", n)) && works(now, "ahrs", n);
   var generator = (now, n) => works(now, "iac", n) && works(now, "sg", n);
   var warner = (now, n) => works(now, "iac", n) && works(now, "fwc", n);
+  var tempered = (now) => works(now, "probe", 1) || works(now, "probe", 2);
   var turned = (now, knob) => {
     const at = value(now, knob);
     return failed(value(now, "reversionFail")) ? 1 : at < 0.5 ? 0 : at > 1.5 ? 2 : 1;
@@ -312,6 +315,7 @@
     packOpen: "PACK_#_OPEN",
     packHot: "PACK_#_OVHT",
     packFan: "PACK_#_FAN_FAIL",
+    packStarved: "PACK_#_NO_APU",
     intakeBoot: "ICE_BOOT_INTAKE_#",
     iceLow: "ICE_AIR_#_LOW",
     iceBlind: "ICE_AIR_#_SENS_FAIL",
@@ -921,12 +925,14 @@
     "vane",
     "radarWrong",
     "engineApart",
-    "fuelApart"
+    "fuelApart",
+    "probe"
   ];
   var own6 = (name) => [`L:DO328_${name}`, "number"];
   var feed = (name) => [name, "supply"];
   var AVIONICS = __spreadProps(__spreadValues(__spreadValues({}, units(...NEEDED)), REVERSION), {
     trimApart: own6("FAIL_DAU_DIFF_TRIM"),
+    airApart: own6("FAIL_DAU_DIFF_AIR"),
     // the big screens from left to right; without the supply a screen does not answer the avionics computers
     glass1: feed("ESS:A11 DISPLAY:A11"),
     glass2: feed("ESS:A12 DISPLAY:A12"),
@@ -942,6 +948,7 @@
   });
   var WHOLE = __spreadProps(__spreadValues(__spreadValues({}, working(...NEEDED)), NORMAL), {
     trimApart: 0,
+    airApart: 0,
     glass1: 1,
     glass2: 1,
     glass3: 1,
@@ -1019,7 +1026,16 @@
     { words: "MISCMP-RAD ALT", held: "23", page: 656, wait: 1, when: (plane) => altimetersApart(plane, plane.height) },
     { words: "MISCMP-ENGINE", held: "", page: 648, wait: 1, when: ({ differs }) => differs.some((one) => one.engine) },
     { words: "MISCMP-FUEL", held: "23", page: 376, wait: 1, when: ({ differs }) => differs.some((one) => one.fuel) },
-    { words: "MISCMP-TRIM", held: "23", page: 328, wait: 1, when: (plane) => plane.trimDiffers }
+    { words: "MISCMP-TRIM", held: "23", page: 328, wait: 1, when: (plane) => plane.trimDiffers },
+    // with one channel gone nothing is compared
+    {
+      words: "MISCMP-CPCS/OXY",
+      held: "23",
+      page: 933,
+      wait: 1,
+      when: (plane) => failed(plane.airApart) && [1, 2].every((n) => works(plane, "dauA", n) && works(plane, "dauB", n))
+    },
+    { words: "TAT PROBE # FAIL", each: "12", held: "12", page: 431, when: without("probe") }
   ];
   var AVIONICS_ADVISORIES = [
     { words: "ADF # INOP", each: "12", held: "23", page: 671, when: without("adf") },
@@ -1581,7 +1597,7 @@
       each: "LR",
       held: "2",
       page: 122,
-      when: (_plane, one) => on(one.bleedHot) || on(one.bleedPressed) || on(one.packHot)
+      when: (_plane, one) => on(one.bleedHot) || on(one.bleedPressed) || on(one.packHot) || on(one.packStarved)
     },
     { words: "HX FAN FAIL", held: "23", page: 122, when: (_plane, one, other) => on(one.packFan) || on(other.packFan) },
     { words: "REC FAN FAIL", held: "123", page: 123, when: (plane) => on(plane.mixingFail) },
@@ -2475,14 +2491,16 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       /** The torque set by hand, and whether it is used instead of the computed one. */
       this.manual = __spreadValues({}, TORQUES);
       this.byHand = {};
+      /** No sensor gives the temperature, so there is no computed torque: quick reference handbook, PDF page 297. */
+      this.blind = false;
     }
     /** Where the torque bug stands. */
     get target() {
       if (!this.rating) return void 0;
-      return this.byHand[this.rating] ? this.manual[this.rating] : TORQUES[this.rating];
+      return this.byHand[this.rating] ? this.manual[this.rating] : this.computed(this.rating);
     }
     computed(rating2) {
-      return TORQUES[rating2];
+      return this.blind ? void 0 : TORQUES[rating2];
     }
     /** What the other screens need of the chosen part of the flight, as [variable, number], 0 for none: the speeds for
      * the bugs of the flight displays, the flaps that belong to them, and the torque. FSC, the final segment's climb
@@ -2640,7 +2658,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       return String(refs.speeds[what]);
     }
     look(sensed3) {
-      var _a;
+      var _a, _b, _c;
       const { page, refs } = this, knob = this.set ? "SET" : "MSG";
       const chosen2 = (key, words3, yes) => ({ key, words: words3, mark: yes ? "box" : void 0 });
       if (page === "MAIN") {
@@ -2672,7 +2690,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       } : { key: i + 1, words: "" });
       if (page === "T/O") words2.push({ key: 5, words: "T/O\nTQ" });
       if (!TORQUED.includes(page) || !refs.rating) return { title: page, knob, words: words2 };
-      const auto = refs.computed(refs.rating).toFixed(1);
+      const auto = (_c = (_b = refs.computed(refs.rating)) == null ? void 0 : _b.toFixed(1)) != null ? _c : "---";
       return { title: page, knob, words: words2, torque: {
         left: auto,
         right: auto,
@@ -2992,6 +3010,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         const pressed = memory.keys.map((key, i) => key.pressed(down3[i]) ? i : -1).filter((i) => i >= 0);
         const turned2 = memory.knob.clicks(now.knob);
         const heard = works(now, "control", 1) || works(now, "control", 2);
+        menus.refs.blind = !tempered(now);
         const clicks = menus.step(heard ? pressed : [], heard ? turned2 : 0, now.outside, seconds);
         const answered = memory.answer.pressed(now.acknowledged);
         const { fresh, amber: waiting, window: messages, answered: message, second: second2 } = plane.warned && plane.drawn ? memory.alerts.step(plane, answered, clicks, seconds, now.uninhibited > 0.5) : { fresh: false, amber: false, window: CROSSED, answered: void 0, second: packed([]) };
@@ -3366,7 +3385,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     "dauB",
     "nav",
     "dme",
-    "adf"
+    "adf",
+    "probe"
   ];
   var UNITS = __spreadValues(__spreadValues({}, units(...NEEDED2)), REVERSION);
   var WHOLE2 = __spreadValues(__spreadValues({}, working(...NEEDED2)), NORMAL);
@@ -3397,6 +3417,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       now,
       drawn: generator(read4, unit(turned(read4, "sourceSg"), side2)),
       airless: !works(read4, "adc", air2),
+      /** The air temperature, and with it the true airspeed: quick reference handbook, PDF page 297. */
+      cold: !works(read4, "probe", air2),
       /** Whether any data of the aircraft's systems arrive. */
       systems: acquired(read4, 1) || acquired(read4, 2)
     };
@@ -6276,7 +6298,7 @@ LBL`, x, y, left3),
       },
       start: () => ({ controls: opened(side2, first), panel: new Chosen(side2), clock: 0, news: new News() }),
       step(read4, memory, seconds) {
-        const { now, drawn, airless, systems } = sensed(read4, side2);
+        const { now, drawn, airless, cold, systems } = sensed(read4, side2);
         const { controls, panel } = memory, { chosen: chosen2 } = controls;
         memory.clock = (memory.clock + seconds) % 3600;
         const send = controls.update(now, seconds), chosenThere = panel.update(now), menu = controls.picture(now);
@@ -6292,7 +6314,7 @@ LBL`, x, y, left3),
           parts: parts && flat(parts),
           empty: !systems,
           over: over ? flat(over) : void 0,
-          nav: parts ? void 0 : navigation(tested2(now, chosen2), chosen2, chosenThere, blink(memory.clock), airless)
+          nav: parts ? void 0 : navigation(tested2(now, chosen2), chosen2, chosenThere, blink(memory.clock), airless || cold)
         };
       },
       draw(pen, { menu, drawn, parts, empty, nav, over }) {
@@ -7134,7 +7156,8 @@ LBL`, x, y, left3),
     "navWrong",
     "dme",
     "adf",
-    "engineApart"
+    "engineApart",
+    "probe"
   ];
   var UNITS2 = __spreadValues(__spreadValues({}, units(...NEEDED3)), REVERSION);
   var WHOLE3 = __spreadValues(__spreadValues({}, working(...NEEDED3)), NORMAL);
@@ -7165,6 +7188,7 @@ LBL`, x, y, left3),
       failAttitude: either2(read4.failAttitude, turnGone),
       failHeading: either2(read4.failHeading, turnGone),
       ias: read4.ias + speed,
+      mach: works(read4, "probe", air2) ? read4.mach : NaN,
       altitude1: read4.altitude1 + high2[0],
       altitude2: read4.altitude2 + high2[1],
       // the simulator counts nose down and left wing down as positive
@@ -7977,6 +8001,7 @@ LBL`, x, y, left3),
         this.rate = follow(this.rate, (ias - this.last) / seconds, seconds, 1.5);
       }
       this.last = ias;
+      const lost = !ground4 && Number.isNaN(now.mach);
       this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
       const guess = ground4 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
       this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
@@ -8012,7 +8037,7 @@ LBL`, x, y, left3),
         bugColour: speeds,
         reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : void 0,
         referenceColour: rating2 === LANDING && wrong2 ? "amber" : "green",
-        foot: foot(now, ias + seen2, ground4, this.machShown, fail, colour, speeds)
+        foot: foot(now, ias + seen2, ground4, this.machShown, fail || lost, colour, speeds)
       };
     }
   };
@@ -9207,7 +9232,7 @@ LBL`, x, y, left3),
     ["PLUS_MINUS", "-"]
   ];
   var ALL = [...LINES2, ...MORE2, ...LETTERS4.map((one) => one[0])];
-  var VALUES2 = {
+  var VALUES2 = __spreadValues({
     route: ["FLIGHT PLAN", "route"],
     plan: ["GPS IS ACTIVE FLIGHT PLAN", "bool"],
     index: ["GPS FLIGHT PLAN WP INDEX", "number"],
@@ -9250,7 +9275,7 @@ LBL`, x, y, left3),
     ident1: ["NAV IDENT:1", "string"],
     ident2: ["NAV IDENT:2", "string"],
     emergency: ["L:DO328_CLEARANCE_EMRG", "number"]
-  };
+  }, units("probe"));
   var ROUTE = [
     { ident: "EDMO", lat: 48.08, lon: 11.28 },
     { ident: "KPT", lat: 47.75, lon: 10.35 },
@@ -9263,7 +9288,7 @@ LBL`, x, y, left3),
   function sample3(changed = {}) {
     const quiet = {};
     for (const key of ALL) quiet[key] = 0;
-    return __spreadValues(__spreadProps(__spreadValues({}, quiet), {
+    return __spreadValues(__spreadValues(__spreadProps(__spreadValues({}, quiet), {
       route: ROUTE,
       plan: 1,
       index: 2,
@@ -9306,7 +9331,7 @@ LBL`, x, y, left3),
       ident1: "KPT",
       ident2: "TRA",
       emergency: 0
-    }), changed);
+    }), working("probe")), changed);
   }
   var SAMPLES5 = {
     plan: sample3(),

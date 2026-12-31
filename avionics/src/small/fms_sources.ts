@@ -2,6 +2,7 @@
  * this unit shows it. */
 import type { Source, Values } from "../kit/display.ts";
 import { burn } from "../kit/fuel.ts";
+import { units, working } from "../kit/health.ts";
 
 export const MORE = ["PERF", "NAV", "PREV", "NEXT", "FPL", "PROG", "DIR", "DEL", "CLR"] as const;
 export const LINES = ["LINE_L1", "LINE_L2", "LINE_L3", "LINE_L4", "LINE_R1", "LINE_R2", "LINE_R3", "LINE_R4"] as const;
@@ -35,7 +36,7 @@ const VALUES = {
   nav2: ["NAV ACTIVE FREQUENCY:2", "MHz"], navNext2: ["NAV STANDBY FREQUENCY:2", "MHz"],
   navThere1: ["NAV AVAILABLE:1", "bool"], navThere2: ["NAV AVAILABLE:2", "bool"],
   ident1: ["NAV IDENT:1", "string"], ident2: ["NAV IDENT:2", "string"],
-  emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
+  emergency: ["L:DO328_CLEARANCE_EMRG", "number"], ...units("probe"),
 } as const satisfies Readonly<Record<string, Source>>;
 
 const SIGNS: Readonly<Record<string, string>> = { ".": "POINT", "/": "SLASH", "-": "PLUS_MINUS" };
@@ -72,7 +73,7 @@ function sample(changed: Partial<Now> = {}): Now {
     fuel: 1840, weight: 12650, flow1: 290, flow2: 292, cas: 230, mach: 0.46, tas: 291, altitude: 14000, climb: 0,
     wanted: 14000, wantedSpeed: 230, landing: 1400, sat: -12, standard: -12.7, wind: 250, windSpeed: 14,
     nav1: 109.6, navNext1: 110.9, nav2: 114.3, navNext2: 113.9, navThere1: 1, navThere2: 1, ident1: "KPT",
-    ident2: "TRA", emergency: 0, ...changed,
+    ident2: "TRA", emergency: 0, ...working("probe"), ...changed,
   } as Now;
 }
 

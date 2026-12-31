@@ -2,7 +2,7 @@
  * chapter 13 of AOM volume 2, from PDF page 621. */
 import { display, type Orders, Press, Turn } from "../kit/display.ts";
 import { crossed } from "../kit/cross.ts";
-import { works } from "../kit/health.ts";
+import { tempered, works } from "../kit/health.ts";
 import { Alerts, CROSSED, packed } from "./alerts.ts";
 import { CALL, Calls } from "./calls.ts";
 import { drawEngines } from "./draw-engines.ts";
@@ -47,6 +47,7 @@ export function eicas(_side: number) {
       const turned = memory.knob.clicks(now.knob);
       // without any display controller the last choices stay: page 614
       const heard = works(now, "control", 1) || works(now, "control", 2);
+      menus.refs.blind = !tempered(now);
       const clicks = menus.step(heard ? pressed : [], heard ? turned : 0, now.outside, seconds);
       const answered = memory.answer.pressed(now.acknowledged);
       const { fresh, amber: waiting, window: messages, answered: message, second } = plane.warned && plane.drawn

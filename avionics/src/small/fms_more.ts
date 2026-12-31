@@ -1,5 +1,6 @@
 /** The two index pages (AOM volume 2, PDF pages 811 and 812) and the pages behind them that the simulator has values
  * for. The layout of those is not in the manual: estimates in the unit's own manner. */
+import { tempered } from "../kit/health.ts";
 import { clamp } from "../kit/numbers.ts";
 import type { Chooser } from "./fms_choose.ts";
 import { kilos, placeOf, windOf } from "./fms_pages.ts";
@@ -66,12 +67,14 @@ export function cruisePage(now: Now): Page {
 export function airPage(now: Now): Page {
   const page = new Page("AIR DATA"), off = Math.round(clamp(now.sat - now.standard, -99, 99));
   const sign = (value: number) => value < 0 ? `-${-value}` : `+${value}`;
-  const speeds = `${Math.round(clamp(now.cas, 0, 999))}/${clamp(now.mach, 0, 9).toFixed(2)}M`;
+  const warm = tempered(now), mach = warm ? clamp(now.mach, 0, 9).toFixed(2) : "-.--";
+  const speeds = `${Math.round(clamp(now.cas, 0, 999))}/${mach}M`;
   page.label(2, "CAS/MACH", "ALT").put(3, 0, speeds, { colour: "blue" });
   page.right(3, String(Math.round(clamp(now.altitude, -9990, 99990) / 10) * 10), { colour: "blue" });
   page.label(4, "SAT/ISA DEV", "TAS");
-  page.put(5, 0, `${sign(Math.round(clamp(now.sat, -99, 99)))}\u00b0/${sign(off)}\u00b0`, { colour: "blue" });
-  page.right(5, String(Math.round(clamp(now.tas, 0, 999))), { colour: "blue" });
+  const heat = warm ? `${sign(Math.round(clamp(now.sat, -99, 99)))}\u00b0/${sign(off)}\u00b0` : "---\u00b0/---\u00b0";
+  page.put(5, 0, heat, { colour: "blue" });
+  page.right(5, warm ? String(Math.round(clamp(now.tas, 0, 999))) : "---", { colour: "blue" });
   page.label(6, "WIND").put(7, 0, windOf(now), { colour: "blue" });
   return page.prompt(8, "LINE_L4", "PROGRESS", { go: "progress", sheet: 2 })
     .prompt(8, "LINE_R4", "FLT SUM", { go: "summary" });

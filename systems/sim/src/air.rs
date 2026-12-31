@@ -4,7 +4,7 @@
 use do328_core::air::Air;
 use do328_core::clock::STEP;
 use do328_core::electrics::{Electrics, breakers::Pulled};
-use do328_core::faults::Faults;
+use do328_core::faults::{Fault, Faults};
 use do328_core::ice::Ice;
 use do328_core::oxygen::Oxygen;
 use do328_core::power::Power;
@@ -20,7 +20,7 @@ struct Found {
     air: Air,
     ice: Ice,
     oxygen: Oxygen,
-    /// The gauge of the oxygen has no power.
+    /// The gauge of the oxygen has no power, or nobody tells it the temperature: QRH, PDF page 297.
     gauge_failed: bool,
 }
 
@@ -71,7 +71,8 @@ impl Link {
             oxygen.cabin = self.now.air.cabin.altitude();
             self.now.oxygen.step(&oxygen, power, faults, STEP);
         }
-        self.now.gauge_failed = !power.fed("E5");
+        let probes = [Fault::TemperatureProbe1, Fault::TemperatureProbe2];
+        self.now.gauge_failed = !power.fed("E5") || probes.iter().all(|&probe| faults.has(probe));
         for (&own, (_, value)) in self.results.iter().zip(results::results(&self.now)) {
             vars.set_own(own, value);
         }

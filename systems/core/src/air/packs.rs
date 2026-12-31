@@ -47,6 +47,8 @@ pub struct Pack {
     pub compressor: f64,
     /// Shut because of the compressor's heat, until it has cooled and the button was out.
     pub overheat: bool,
+    /// The auxiliary power unit's air, on which it ran, has gone by itself. Until the button goes out: QRH, PDF page 225.
+    pub starved: bool,
     /// The fan of its heat exchanger should run and does not.
     pub fan_failed: bool,
     /// The coldest that it can give now, degrees Celsius.
@@ -64,6 +66,7 @@ pub struct Packs {
     pub mixing: [bool; SIDES],
     /// The fan of the big screens has failed, and that of the avionics.
     pub cooling_failed: [bool; 2],
+    on_unit: [bool; SIDES],
 }
 
 impl Packs {
@@ -80,6 +83,9 @@ impl Packs {
             }
             let on = inputs.pack[i] && fed && !pack.overheat;
             let some = duct.pressure > 3.0;
+            // who switches the unit's bleed air off himself has lost nothing: estimate
+            pack.starved = inputs.pack[i] && !some && (pack.starved || self.on_unit[i] && inputs.apu_bleed);
+            self.on_unit[i] = some && bleed.apu && (i == 1 || bleed.cross.open());
             pack.valve.step(inputs.pack[i] && some, on && some, false, seconds);
             let push = (duct.pressure - (cabin - inputs.pressure) / PSI) / NEEDS;
             pack.flow = rated * pack.valve.place * push.clamp(0.0, 1.0);

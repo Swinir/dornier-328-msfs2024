@@ -31,16 +31,18 @@ export class Refs {
   /** The torque set by hand, and whether it is used instead of the computed one. */
   readonly manual: Record<Rating, number> = { ...TORQUES };
   readonly byHand: Partial<Record<Rating, boolean>> = {};
+  /** No sensor gives the temperature, so there is no computed torque: quick reference handbook, PDF page 297. */
+  blind = false;
   /** Set by hand; else the sensed temperature counts. */
   celsius?: number;
 
   /** Where the torque bug stands. */
   get target(): number | undefined {
     if (!this.rating) return undefined;
-    return this.byHand[this.rating] ? this.manual[this.rating] : TORQUES[this.rating];
+    return this.byHand[this.rating] ? this.manual[this.rating] : this.computed(this.rating);
   }
-  computed(rating: Rating): number {
-    return TORQUES[rating];
+  computed(rating: Rating): number | undefined {
+    return this.blind ? undefined : TORQUES[rating];
   }
   /** What the other screens need of the chosen part of the flight, as [variable, number], 0 for none: the speeds for
    * the bugs of the flight displays, the flaps that belong to them, and the torque. FSC, the final segment's climb
