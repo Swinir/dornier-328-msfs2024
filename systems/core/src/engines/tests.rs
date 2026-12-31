@@ -455,6 +455,21 @@ fn the_overspeed_governor_and_its_test() {
     let blade = scene.inputs.each[0].blade;
     scene.step();
     assert!(scene.now.orders()[0].blade.is_some_and(|angle| angle > blade));
+    // power levers slammed forward: seen in the simulator, where it then held 104 % for good, and the fuel control took
+    // half of the torque away. It must turn on until the simulator's own governor can have the blades back.
+    let mut scene = Scene::take_off();
+    let mut turned = [0.0; 2];
+    for (np, turned) in [126.0, 104.0].into_iter().zip(&mut turned) {
+        for _ in 0..(3.0 / STEP) as u32 {
+            scene.inputs.each[0].np = np;
+            scene.step();
+        }
+        *turned = scene.now.orders()[0].blade.unwrap();
+    }
+    assert!(turned[1] > turned[0] + 5.0, "{turned:?}");
+    scene.inputs.each[0].np = 100.5;
+    scene.step();
+    assert_eq!(scene.now.orders()[0].blade, None);
     let scene = Scene::idle().with(|inputs| (inputs.each[0].condition, inputs.each[0].power) = (100.0, 20.0)).run(20.0);
     assert!(scene.inputs.each[0].np > 79.0);
     let scene = scene.with(|inputs| inputs.each[0].governor_test = true).run(60.0);
