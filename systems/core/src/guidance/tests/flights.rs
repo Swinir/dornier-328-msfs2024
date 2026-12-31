@@ -490,6 +490,68 @@ fn an_altitude_just_passed_is_captured_at_once_and_one_that_was_left_is_not() {
     assert_eq!(flight.mode(), Mode::Capture);
 }
 
+/// A climb of about 2,000 ft a minute towards 10,000 ft, a second into the capture.
+fn capturing() -> Flight {
+    let mut flight = Flight::on(12_500.0, 8_000.0, 200.0);
+    flight.inputs.selected = 10_000.0;
+    flight.press(Button::VerticalSpeed);
+    flight.inputs.wheel += 20;
+    flight.aircraft.power += 0.45;
+    flight.until(Mode::Capture, 200.0);
+    flight.run(1.0);
+    flight
+}
+
+/// A way out of a capture: its name, what the crew does, and the mode that follows.
+type Way = (&'static str, fn(&mut Flight), Mode);
+
+#[test]
+fn the_crew_can_leave_a_capture_and_the_altitude_is_still_not_passed() {
+    let ways: [Way; 4] = [
+        ("wheel", |flight| flight.inputs.wheel += 1, Mode::Speed),
+        ("VS", |flight| flight.press(Button::VerticalSpeed), Mode::Speed),
+        ("STBY", |flight| flight.press(Button::Standby), Mode::Pitch),
+        ("CPL", |flight| flight.press(Button::Couple), Mode::Pitch),
+    ];
+    for (name, leave, mode) in ways {
+        let mut flight = capturing();
+        leave(&mut flight);
+        flight.run(2.0);
+        assert_eq!((flight.mode(), flight.now.armed()), (mode, "ASEL"), "{name}");
+        // nothing more is touched: nearer to the altitude it is caught again
+        flight.until(Mode::Altitude, 200.0);
+        let seen = flight.run(60.0);
+        assert!(seen.altitude[1] < 10_150.0, "{name}: {seen:?}");
+        assert!((flight.aircraft.altitude - 10_000.0).abs() < 25.0, "{name}: {}", flight.aircraft.altitude);
+    }
+}
+
+#[test]
+fn a_slower_climb_chosen_in_a_capture_is_captured_as_usual() {
+    let mut flight = capturing();
+    flight.inputs.wheel -= 10;
+    flight.run(4.0);
+    assert_eq!((flight.mode(), flight.now.armed()), (Mode::Speed, "ASEL"));
+    flight.until(Mode::Capture, 200.0);
+    let to_go = 10_000.0 - flight.aircraft.altitude;
+    // about where a climb of 1,000 ft a minute begins to level off, not at half of that
+    assert!((90.0..160.0).contains(&to_go), "{to_go}");
+}
+
+#[test]
+fn the_altitude_knob_turned_with_tcs_held_in_a_capture_is_not_lost() {
+    let mut flight = capturing();
+    flight.inputs.tcs[0] = true;
+    flight.run(1.0);
+    flight.inputs.selected = 11_000.0;
+    flight.run(1.0);
+    flight.inputs.tcs[0] = false;
+    flight.run(STEP);
+    assert_eq!((flight.mode(), flight.now.armed()), (Mode::Speed, "ASEL"));
+    flight.until(Mode::Altitude, 200.0);
+    assert!((flight.aircraft.altitude - 11_000.0).abs() < 25.0, "{}", flight.aircraft.altitude);
+}
+
 #[test]
 fn the_speed_protection_holds_the_speed() {
     let mut flight = Flight::on(12_500.0, 18_000.0, 240.0);
