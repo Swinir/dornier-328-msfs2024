@@ -66,6 +66,8 @@ pub struct Inputs {
     pub pressed: bool,
     /// The screens have a new amber message.
     pub caution: bool,
+    /// The ground proximity warning speaks.
+    pub voice: bool,
     /// LAMPTEST is held.
     pub lamp_test: bool,
     /// What only the take-off needs.
@@ -130,6 +132,7 @@ impl Warnings {
             &[
                 (Sound::Shaker, self.stall.shakes.contains(&true)),
                 (Sound::Bell, bell),
+                (Sound::Voice, inputs.voice),
                 (Sound::Configuration, self.words[Word::Configuration as usize]),
                 (Sound::Overspeed, flight.airspeed > vmo || flight.mach > mmo),
                 (Sound::Gear, self.gear),

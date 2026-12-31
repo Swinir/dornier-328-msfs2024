@@ -5,10 +5,10 @@
 //! of rows U to Z has bus 2 under all of them, the list has X2 and X4 on non essential bus 2. The list leaves out the
 //! auxiliary power unit, row Y, and gives U3 no amperes: both are as drawn.
 //!
-//! Some carry their load and do nothing else, since we do not simulate what they feed. Of rows S to Z these are S5
-//! and U3 (ground proximity warning), S7 (traffic warning), T5, T6 and U5 (recorders and their accelerometer), U2 (the
-//! first officer's audio panel), V8 (a proximity switch whose use is not in our sources), Z4 (water and waste) and Z8
-//! (smoke in the lavatory). T7, for the head-up display, is closed by a cap.
+//! Some carry their load and do nothing else, since we do not simulate what they feed. Of rows S to Z these are S7
+//! (traffic warning), T5, T6 and U5 (recorders and their accelerometer), U2 (the first officer's audio panel), V8 (a
+//! proximity switch whose use is not in our sources), Z4 (water and waste) and Z8 (smoke in the lavatory). T7, for the
+//! head-up display, is closed by a cap.
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 

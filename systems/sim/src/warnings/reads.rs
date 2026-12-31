@@ -155,6 +155,8 @@ impl Reads {
             tones: power.fed("A17") || power.fed("N2"),
             pressed: lit(self.pressed),
             caution: lit(self.caution),
+            // ground.rs asks for it
+            voice: false,
             lamp_test: lit(self.lamp_test),
             configuration: Configuration {
                 trim: trim / 100.0 * TAB[usize::from(trim < 0.0)],

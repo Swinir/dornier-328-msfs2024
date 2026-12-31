@@ -8,6 +8,8 @@ pub enum Sound {
     Shaker,
     /// The fire bell.
     Bell,
+    /// The voice of the ground proximity warning, which itself says which: `ground_proximity/voice.rs`.
+    Voice,
     /// The horn of the take-off configuration.
     Configuration,
     /// Too fast.
@@ -57,10 +59,12 @@ impl Player {
         self.triple || self.heard == Some(Sound::Triple) || self.pause > 0.0
     }
 
-    /// One step. `lasting` has those that are asked for now, the most important first. They cut a chime off.
+    /// One step. `lasting` has those that are asked for now, the most important first. They cut a chime off. The voice
+    /// does not come from the tone generators, `powered`, but from a computer of its own: volume 2, page 899.
     pub fn step(&mut self, lasting: &[(Sound, bool)], powered: bool, seconds: f64) {
         if !powered {
-            *self = Player::default();
+            let speaks = lasting.contains(&(Sound::Voice, true));
+            *self = Player { heard: speaks.then_some(Sound::Voice), ..Default::default() };
             return;
         }
         (self.single, self.pause) = ((self.single - seconds).max(0.0), (self.pause - seconds).max(0.0));

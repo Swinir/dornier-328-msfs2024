@@ -29,6 +29,7 @@ fn cruise() -> Fake {
         ("TOTAL AIR TEMPERATURE", -20.0),
         ("AMBIENT PRESSURE", 376.0),
         ("AIRSPEED INDICATED", 200.0),
+        ("RADIO HEIGHT", 20_000.0),
         ("AMBIENT IN CLOUD", 0.0),
         ("STRUCTURAL ICE PCT", 0.0),
         ("PRESSURIZATION DUMP SWITCH", 0.0),
