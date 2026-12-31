@@ -29,7 +29,6 @@ pub struct Reads {
     ground: Option<Given>,
     outside: Option<Given>,
     lever: Pair<Own>,
-    fire: Pair<Own>,
     electric: Pair<Own>,
     automatic_off: Pair<Own>,
     jet_off: Pair<Own>,
@@ -57,7 +56,6 @@ impl Reads {
             flow,
             burnt,
             burns,
-            fire: sides("FIRE"),
             electric: sides("FUEL_ELPMP"),
             automatic_off: sides("FUEL_ELPMP_AUTO"),
             jet_off: sides("FUEL_JETPMP"),
@@ -98,10 +96,10 @@ impl Reads {
             tanks: self.tanks.map(|side| side.map(|tank| value(tank).max(0.0) * density)),
             speed: self.speed.map(value),
             flow: self.flow.map(value),
-            // the link knows it
+            // the link knows these
             unit: 0.0,
+            fire: [false; 2],
             wanted: [0, 1].map(|i| own(self.lever[i]) > CUT_OFF || self.age <= GRACE && on(self.burns[i])),
-            fire: self.fire.map(lit),
             electric: self.electric.map(lit),
             automatic: self.automatic_off.map(|one| !lit(one)),
             jet: self.jet_off.map(|one| !lit(one)),

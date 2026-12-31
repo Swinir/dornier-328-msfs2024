@@ -88,11 +88,11 @@ fn its_fuel_comes_out_of_the_right_feeder() {
 
 #[test]
 fn a_fire_is_told_and_put_out() {
-    let scene = started().set(&[("FAIL_APU_FIRE", 1.0)]).run(1.0);
+    let scene = started().set(&[("FAIL_APU_FIRE", 1.0)]).run(3.0);
     assert_eq!(all(&scene, ["APU_BURNS", "WARN_OXYGEN_LOWER_APU_FIRE", "SOUND_FIRE_BELL"]), [1.0; 3]);
     let scene = scene.set(&[("FIRE_APU", 1.0)]).run(10.0);
     assert_eq!(all(&scene, ["APU_FAIL", "APU_START_READY", "APU_FUEL_SOV", "APU_BURNS"]), [1.0, 0.0, 0.0, 1.0]);
-    let scene = scene.set(&[("FIRE_BOTTLE_APU", 1.0)]).run(1.0);
+    let scene = scene.set(&[("FIRE_BOTTLE_APU", 1.0)]).run(15.0);
     assert_eq!(all(&scene, ["APU_BURNS", "WARN_OXYGEN_LOWER_APU_FIRE"]), [0.0; 2]);
 }
 

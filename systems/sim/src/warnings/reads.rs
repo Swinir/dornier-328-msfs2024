@@ -31,10 +31,6 @@ struct Outside {
     trim: Option<Given>,
     parked: Option<Given>,
     column: Option<Given>,
-    apu_fire: Option<Given>,
-    /// Ours, from `L:DO328_FAIL_APU_FIRE`.
-    apu_burns: Own,
-    fire: Pair<Option<Given>>,
     power: Pair<Option<Given>>,
     flaps: Pair<Option<Given>>,
     gear: [Option<Given>; 3],
@@ -44,12 +40,10 @@ struct Outside {
 /// All that they read.
 pub struct Reads {
     outside: Outside,
-    /// The fire panel's TEST switches, left, right, APU: 2 is FIRE SQUIB.
-    fire_test: [Own; 3],
     oil: Pair<Own>,
     torque: Pair<Own>,
-    /// BAT1 OVHT, BAT2 OVHT, OXYGEN and CAB ALT, which their systems write.
-    words: [(Word, Own); 4],
+    /// The three fires, BAT1 OVHT, BAT2 OVHT, OXYGEN and CAB ALT, which their systems write.
+    words: [(Word, Own); 7],
     panel: Own,
     pressed: Own,
     caution: Own,
@@ -68,10 +62,8 @@ impl Reads {
     /// Finds them.
     pub fn new(vars: &mut impl Vars) -> Self {
         let both = |vars: &mut _, name: &str, unit: &str| [1, 2].map(|n| Vars::given(vars, name, unit, Some(n)));
-        let fire = both(vars, "ENG ON FIRE", "bool");
         let power = both(vars, "GENERAL ENG THROTTLE LEVER POSITION", "percent");
         let doors = [0, 1, 2].map(|n| vars.given("INTERACTIVE POINT OPEN", "percent", Some(n)));
-        let apu_burns = vars.own("DO328_APU_BURNS");
         let mut one = |name: &str, unit: &str| vars.given(name, unit, None);
         let outside = Outside {
             ground: one("SIM ON GROUND", "bool"),
@@ -84,11 +76,8 @@ impl Reads {
             trim: one("ELEVATOR TRIM PCT EX2", "percent"),
             parked: one("BRAKE PARKING POSITION", "bool"),
             column: one("YOKE Y POSITION", "percent"),
-            apu_fire: one("APU ON FIRE DETECTED", "bool"),
-            apu_burns,
             flaps: ["LEFT", "RIGHT"].map(|side| one(&format!("TRAILING EDGE FLAPS {side} ANGLE"), "degrees")),
             gear: ["CENTER", "LEFT", "RIGHT"].map(|leg| one(&format!("GEAR {leg} POSITION"), "percent over 100")),
-            fire,
             power,
             doors,
         };
@@ -102,8 +91,10 @@ impl Reads {
             torque,
             horns,
             stall_test,
-            fire_test: ["LH", "RH", "APU"].map(|side| own(&format!("FIRE_TEST_{side}"))),
             words: [
+                (Word::FireLeft, own("FIRE_ALARM_LH")),
+                (Word::FireRight, own("FIRE_ALARM_RH")),
+                (Word::FireApu, own("FIRE_ALARM_APU")),
                 (Word::Battery1, own("WARN_L_OIL_PRS_LOWER_BAT1_OVHT")),
                 (Word::Battery2, own("WARN_R_OIL_PRS_LOWER_BAT2_OVHT")),
                 (Word::Oxygen, own("WARN_OXYGEN_OXYGEN")),
@@ -181,16 +172,6 @@ impl Reads {
     fn causes(&self, vars: &impl Vars, power: Power) -> [bool; WORDS] {
         let value = |given: Option<Given>| given.map_or(0.0, |given| vars.given_value(given));
         let mut causes = [false; WORDS];
-        let fires = [
-            (Word::FireLeft, self.outside.fire[0], "C17"),
-            (Word::FireRight, self.outside.fire[1], "C21"),
-            (Word::FireApu, self.outside.apu_fire, "C19"),
-        ];
-        for ((word, burns, breaker), test) in fires.into_iter().zip(self.fire_test) {
-            let found = value(burns) > 0.5 || vars.own_value(test).round() == 2.0;
-            causes[word as usize] = found && power.fed(breaker);
-        }
-        causes[Word::FireApu as usize] |= vars.own_value(self.outside.apu_burns) > 0.5 && power.fed("C19");
         for (word, oil) in [Word::OilLeft, Word::OilRight].into_iter().zip(self.oil) {
             causes[word as usize] = vars.own_value(oil) < OIL;
         }

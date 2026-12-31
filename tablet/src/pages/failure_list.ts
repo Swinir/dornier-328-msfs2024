@@ -57,9 +57,18 @@ export const GROUPS: readonly Group[] = [
     sides("Propeller feathers by itself", "PROP_FEATHERS")] },
   { id: "apu", name: "APU", rows: [
     one("Does not light", "APU_NO_LIGHT"), one("Hot start", "APU_HOT_START"), one("Runs too fast", "APU_OVERSPEED"),
-    one("Loses its oil", "APU_OIL"), one("Fire", "APU_FIRE"), one("Fuel valve stuck", "FUEL_SOV_APU"),
+    one("Loses its oil", "APU_OIL"), one("Fuel valve stuck", "FUEL_SOV_APU"),
     { name: "Generator", parts: [["Dead", "GEN_APU"], ["Hot", "GEN_APU_HOT"]] },
     { name: "Bleed air", parts: [["Stuck", "BLEED_SOV_APU"], ["Leaks", "BLEED_LEAK_APU"]] }] },
+  { id: "fire", name: "Fire", rows: [
+    { name: "Fire", parts: [["Left", "FIRE_ENG_LH"], ["Right", "FIRE_ENG_RH"], ["APU", "APU_FIRE"]] },
+    { name: "Detection, short circuit", parts: [["Left", "FIRE_SHORT_LH"], ["Right", "FIRE_SHORT_RH"],
+      ["APU", "FIRE_SHORT_APU"]] },
+    { name: "Detection, broken loop", parts: [["Left", "FIRE_OPEN_LH"], ["Right", "FIRE_OPEN_RH"],
+      ["APU", "FIRE_OPEN_APU"]] },
+    { name: "Left extinguisher leaked", parts: [["1", "BOTTLE_LH_1"], ["2", "BOTTLE_LH_2"]] },
+    { name: "Right extinguisher leaked", parts: [["1", "BOTTLE_RH_1"], ["2", "BOTTLE_RH_2"]] },
+    one("APU extinguisher leaked", "BOTTLE_APU", "Empty")] },
   { id: "autopilot", name: "Controls", rows: [
     one("Guidance computer dead", "FGC"),
     { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },

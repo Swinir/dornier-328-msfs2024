@@ -8,6 +8,7 @@ pub mod clock;
 pub mod electrics;
 pub mod engines;
 pub mod faults;
+pub mod fire;
 pub mod fuel;
 pub mod guidance;
 pub mod hydraulics;

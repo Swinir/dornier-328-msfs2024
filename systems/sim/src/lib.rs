@@ -11,6 +11,7 @@ mod apu;
 mod cabin;
 mod engines;
 mod failures;
+mod fire;
 mod fuel;
 mod gust_lock;
 mod hydraulics;
@@ -42,6 +43,7 @@ struct Running {
     electrics: Electrics,
     hydraulics: hydraulics::Link,
     engines: engines::Link,
+    fire: fire::Link,
     fuel: fuel::Link,
     air: air::Link,
     apu: apu::Link,
@@ -68,6 +70,7 @@ impl Running {
             electrics: Electrics::default(),
             hydraulics: hydraulics::Link::new(vars),
             engines: engines::Link::new(vars),
+            fire: fire::Link::new(vars),
             fuel: fuel::Link::new(vars),
             air: air::Link::new(vars),
             apu: apu::Link::new(vars),
@@ -98,11 +101,13 @@ impl Running {
         self.resets.step(vars);
         self.failures.step(vars, due);
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
-        self.fuel.unit = self.apu.flow(&self.electrics);
+        self.fire.steps(vars, due, &self.electrics, &inputs.pulled, faults, self.fuel.feeds());
+        (self.fuel.unit, self.fuel.cut) = (self.apu.flow(&self.electrics), self.fire.cut());
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         let (feeds, bled) = (self.fuel.feeds(), self.air.bled());
         self.engines.read(vars, &inputs, [0, 1].map(|side| (feeds[side], bled[side])));
         self.apu.read(vars, &mut inputs, self.fuel.delivers_unit(), self.air.taken_unit());
+        self.apu.agent(self.fire.agent());
         for _ in 0..due {
             self.apu.step(&mut inputs, &self.electrics, faults, STEP);
             self.engines.step(&mut inputs, &self.electrics, faults, STEP);

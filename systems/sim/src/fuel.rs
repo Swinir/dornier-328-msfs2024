@@ -55,6 +55,8 @@ impl Part {
 pub struct Link {
     /// Pounds an hour that the auxiliary power unit burns. The simulator knows nothing of it.
     pub unit: f64,
+    /// The shut-off valves that the fire panel holds shut.
+    pub cut: [bool; 2],
     /// Pounds of it that are still to be taken out of the simulator's feeder tanks, and the steps until then.
     owed: ([f64; 2], u32),
     fuel: Fuel,
@@ -72,6 +74,7 @@ impl Link {
         let names = results(&Fuel::default(), &Inputs::default());
         Link {
             unit: 0.0,
+            cut: [false; 2],
             owed: ([0.0; 2], 0),
             fuel: Fuel::default(),
             reads: Reads::new(vars),
@@ -102,7 +105,7 @@ impl Link {
     /// The steps that are due, and what comes of them.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, now: &Electrics, pulled: &Pulled, faults: Faults) {
         let (mut inputs, supply) = (self.reads.inputs(vars, due), Supply::of(now, pulled));
-        inputs.unit = self.unit;
+        (inputs.unit, inputs.fire) = (self.unit, self.cut);
         let mut moved = false;
         for _ in 0..due {
             self.fuel.step(&inputs, &supply, faults, STEP);
