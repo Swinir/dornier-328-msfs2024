@@ -72,6 +72,7 @@ pub struct Vertical {
     pub mismanaged: bool,
     before: Mode,
     left: Option<f64>,
+    declined: bool,
     stuck: f64,
 }
 
@@ -80,7 +81,8 @@ impl Vertical {
     pub fn choose(&mut self, mode: Mode, inputs: &Inputs) {
         let level = matches!(self.mode, Mode::Capture | Mode::Altitude);
         let left = if level { Some(self.altitude) } else { self.left };
-        *self = Vertical { mode, left, altitude: inputs.altitude, ..Default::default() };
+        let declined = self.declined || self.mode == Mode::Capture;
+        *self = Vertical { mode, left, declined, altitude: inputs.altitude, ..Default::default() };
         self.follow(inputs, limits::PITCH);
     }
 
@@ -128,17 +130,19 @@ impl Vertical {
         (path.max(least) + feel.attack(inputs)).clamp(-limits::PITCH, limits::PITCH)
     }
 
-    /// The pitch wheel and the knobs. The wheel takes ASEL and ALT off: that VS follows is the jet's, notes page 33. FLCH
-    /// does not mind it, as PDF page 166 says; page 168 says otherwise.
-    fn turn(&mut self, news: &News, inputs: &Inputs) {
-        if news.altitude {
-            self.left = None;
-            if self.mode == Mode::Capture {
-                // back to the mode before, with what it held: jet, notes page 36
-                self.mode = self.before;
-                self.pitch = inputs.pitch.clamp(-limits::PITCH, limits::PITCH);
-            }
+    /// The ALT knob was turned: what was left or declined is forgotten. TCS held does not keep this from happening.
+    pub fn reselect(&mut self, inputs: &Inputs) {
+        (self.left, self.declined) = (None, false);
+        if self.mode == Mode::Capture {
+            // back to the mode before, with what it held: jet, notes page 36
+            self.mode = self.before;
+            self.pitch = inputs.pitch.clamp(-limits::PITCH, limits::PITCH);
         }
+    }
+
+    /// The pitch wheel and the speed knob. The wheel takes ASEL and ALT off: that VS follows is the jet's, notes page 33.
+    /// FLCH does not mind it, as PDF page 166 says; page 168 says otherwise.
+    fn turn(&mut self, news: &News, inputs: &Inputs) {
         self.airspeed += news.speed;
         if news.clicks == 0 {
             return;
@@ -178,11 +182,16 @@ impl Vertical {
         self.mismanaged = self.stuck >= STUCK;
         // whoever leaves an altitude that is still selected is not to be caught by it again at once
         let left = self.left.is_some_and(|left| (left - inputs.selected).abs() < 1.0);
-        let coming = nearer > if left { MOVES } else { 0.0 } && nearer >= altitude::climb(above.abs());
+        // a capture that the crew has left comes again as any other once the aircraft has been off its path; while it
+        // stays on it, only at half the height, so that the altitude is not passed. Estimate: no manual says.
+        let due = altitude::climb(above.abs());
+        self.declined &= left && nearer > due - MOVES;
+        let due = if self.declined { altitude::climb(2.0 * above.abs()) } else { due };
+        let coming = nearer > if left { MOVES } else { 0.0 } && nearer >= due;
         let passed = !left && nearer < -MOVES && above.abs() <= LATE;
         if coming || passed || change && above.abs() < THERE.0 {
             self.before = self.mode;
-            (self.mode, self.altitude, self.armed) = (Mode::Capture, inputs.selected, false);
+            (self.mode, self.altitude, self.armed, self.declined) = (Mode::Capture, inputs.selected, false, false);
             return;
         }
         self.armed = nearer > if self.armed { 0.0 } else { MOVES };

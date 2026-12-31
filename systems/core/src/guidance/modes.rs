@@ -57,6 +57,9 @@ impl Modes {
         for button in Button::ALL {
             (0..news.pressed(button)).for_each(|_| self.press(button, inputs));
         }
+        if news.altitude {
+            self.vertical.reselect(inputs);
+        }
         let steering = inputs.tcs[0] || inputs.tcs[1];
         if steering || !used && self.standby() {
             // a pilot flies, or nobody follows: it stays with the aircraft, so that nothing jumps afterwards
