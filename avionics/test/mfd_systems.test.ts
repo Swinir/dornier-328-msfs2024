@@ -1,7 +1,8 @@
 /** The system pages: what they say for given switches and values. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { choices, type Page } from "../src/mfd/choices.ts";
+import type { Page } from "../src/kit/pages.ts";
+import { choices } from "../src/mfd/choices.ts";
 import { left, quantity, split, used } from "../src/mfd/fuel.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";

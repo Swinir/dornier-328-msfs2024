@@ -41,14 +41,15 @@ const DOUBTS: readonly Compared[] = ["tq", "np", "itt", "nh", "oilHeat", "oilPre
 const share = (value: number, { low, high }: { low: number; high: number }) =>
   clamp((value - low) / (high - low), 0, 1);
 
-export function oilHeat({ oilHeat: value }: Side, held: Held, name: string, seconds: number): Flat {
+export function oilHeat({ oilHeat: value }: Pick<Side, "oilHeat">, held: Held, name: string, seconds: number): Flat {
   const { cold, warm, hot } = OIL_HEAT, long = held.time(name + "oil", value > warm, seconds) > 20 * 60;
   const colour = value > hot || long ? "red" : value < cold || value > warm ? "amber" : "white";
   const { low, high } = OIL_HEAT, ranges = [[low, cold], [cold, warm], [warm, hot], [hot, high]] as const;
   const [from, to] = ranges[value < cold ? 0 : value <= warm ? 1 : value <= hot ? 2 : 3];
   return { at: share(value, OIL_HEAT), colour, band: colour === "white" ? undefined : { from, to, colour } };
 }
-export function oilPress({ oilPress: value, nh }: Side, held: Held, name: string, seconds: number): Flat {
+export function oilPress({ oilPress: value, nh }: Pick<Side, "oilPress" | "nh">, held: Held, name: string,
+  seconds: number): Flat {
   const { least, good, much } = OIL_PRESS;
   const { low, high } = OIL_PRESS, fast = nh > 75, bad = value <= least;
   const off = held.time(name + "press", value > much || fast && value < good, seconds) > 20;

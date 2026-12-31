@@ -4,6 +4,7 @@ import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
 import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
+import { NO_REDS } from "../eicas/calls.ts";
 import { WHOLE } from "./sensed.ts";
 import type { Now } from "./sources.ts";
 
@@ -39,12 +40,14 @@ const ENGINES = {
   ...twice("outer", 633), ...twice("feeder", 85), ...twice("fuelInexact", 0), ...twice("fuelLow", 0),
   ...twice("filter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
   ...twice("pumpAcross", 0), ...twice("jetFail", 0), ...twice("jetAcross", 0), ...twice("tankHeat", -10),
-  ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0,
+  ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0, apuState: 0,
+  apuSpeed: 0, apuHeat: 0, apuFlow: 0, apuFail: 0, apuAmps: 0, apuOnline: 0, apuGenFail: 0, apuGenHot: 0, apuAir: 0,
+  apuAirValve: 0, apuLeak: 0, ...twice("transfer", 0), exceedSwitch: 1, time: 59460, day: 31, month: 12, year: 2026,
   rating: 0, torqueAsked: 0,
   ...twice("usedFrom", 0), ...twice("counted", 0), calculated: 0,
 };
 const POWER = {
-  ...twice("genFail", 0), ...twice("amps", 200, 190), ...twice("battery", 1), ...twice("batFail", 0),
+  ...twice("genFail", 0), ...twice("genHot", 0), ...twice("amps", 200, 190), ...twice("battery", 1), ...twice("batFail", 0),
   ...twice("main", 28.3), ...twice("bus", 28.2), ...twice("extra", 28.2), essential: 28.2, hydraulicBus: 28.1, external: 0, dcTie: 0,
   ...twice("alternator", 1), acTie: 0, ...twice("phase", 115), ...twice("inverter", 1), ...twice("high", 115),
   ...twice("low", 26), truSwitch: 1, tru: 0,
@@ -58,11 +61,11 @@ const SYSTEMS = {
   cockpitKnob: 45, high: 0, cabinAltitude: 5200, cabinRate: 0, cabinPressure: 6.2, pressureManual: 0, oxygenOff: 0,
   masks: 0, ice: 0, iceTest: 0, ...twice("intake", 0), ...twice("screenOff", 0), ...twice("propHeat", 1),
   ...twice("bootsOff", 0), ...twice("horns", 0), iceCycle: 1, iceSingle: 0, door0: 0, door1: 0, door2: 0,
-  ...twice("exit", 0),
+  ...twice("exit", 0), doorSwitch: 0,
 };
 const PRESSED = {
   key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, vlKey: 0,
-  fmsKey: 0, cross: 0, directorOff: 0,
+  fmsKey: 0, cross: 0, directorOff: 0, ...NO_REDS, call: 0, second1: 0, second2: 0, second3: 0, uninhibited: 0,
 };
 
 const cruise: Now = { ...FLOWN, ...LEGS, ...TUNED, ...ENGINES, ...POWER, ...SYSTEMS, ...PRESSED };
@@ -94,6 +97,9 @@ export const SAMPLES = {
     ...twice("packOff", 1), cabinAltitude: 1370, cabinPressure: 0, elevator: 0, ...twice("aileron", 0), rudder: 0,
     ...twice("brake", 180, 260), standby: 0, door0: 100, door1: 100, exit2: 1,
   },
+  /** The auxiliary power unit gives power and air. */
+  apu: { ...cruise, apu: 1, apuState: 2, apuSpeed: 100, apuHeat: 560, apuFlow: 118, apuAmps: 210, apuOnline: 1, apuAir: 1,
+    apuAirValve: 1 },
   /** The main hydraulic system has lost its oil, and the hand pump's cover is open. */
   leak: {
     ...cruise, ...HEALTHY, hydPsi: 2880, hydBrakePsi: 1790, hydStandbyRuns: 3, hydRollOnly: 1, hydQtyLow: 1,

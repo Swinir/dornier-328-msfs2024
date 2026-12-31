@@ -29,5 +29,6 @@ export function doors(now: Now): Parts {
     door(on(now.exit1), 578, -1, -10), words("EMERG", X - 100, 578, { align: "left" }),
     door(open[2], 578, 1, -10), words("SERVICE", X + 100, 578, { align: "right" }),
     door(open[1], 692, -1, 10, 106),
+    on(now.doorSwitch) && note("SWITCH FAIL", X, 536, "amber"),
   ];
 }

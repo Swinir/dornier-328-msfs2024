@@ -294,9 +294,10 @@ test("the master caution light: on with a new amber message, off without any", (
   run(1, { oxygenOff: 1 });
   assert.deepEqual(sent.splice(0).filter(one => /MASTER|CAUTION/.test(one)), []);
   run(1, { inverter1: 0 });
-  assert.deepEqual(sent.splice(0), ["MASTER CAUTION ACKNOWLEDGED 0", "L:DO328_NEW_CAUTION 1", "MASTER CAUTION ACTIVE 1"]);
+  assert.deepEqual(sent.splice(0).filter(one => !one.includes("FWC2")), ["MASTER CAUTION ACKNOWLEDGED 0", "L:DO328_NEW_CAUTION 1",
+    "MASTER CAUTION ACTIVE 1"]);
   run(1, { inverter1: 1 });
-  assert.deepEqual(sent, ["MASTER CAUTION ACTIVE 0"]);
+  assert.deepEqual(sent.filter(one => !one.includes("FWC2")), ["MASTER CAUTION ACTIVE 0"]);
 });
 
 test("a long list scrolls with the knob, but only when every amber message is answered", () => {

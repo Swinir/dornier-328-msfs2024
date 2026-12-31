@@ -32,5 +32,7 @@ export const ADVISORIES: readonly Message[] = [
   { words: "CAT 2 ATT/HDG", held: "", page: 671, when: plane => turned(plane, "sourceAtt") !== 1 },
   { words: "CAT 2 ADC", held: "", page: 671, when: plane => turned(plane, "sourceAdc") !== 1 },
   { words: "DAU 1-2 REV", held: "", page: 671, when: plane => turned(plane, "sourceDau") !== 1 },
+  // a new line on the page SYS MAINT that nobody has looked at yet: mfd/sys_maint.ts; when it is held is an estimate
+  { words: "SYSTEM MAINT 1-2", held: "23", page: 672, when: plane => on(plane.maintained) },
   { words: "ELT ACTIV", held: "", page: 673, when: plane => on(plane.beacon) },
 ];
