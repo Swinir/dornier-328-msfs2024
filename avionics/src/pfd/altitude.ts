@@ -2,7 +2,7 @@
  * reading line. */
 import type { Colour } from "../kit/colours.ts";
 import { blink, clamp, marks, nearest } from "../kit/numbers.ts";
-import { Flash, Setting, wheels } from "./flash.ts";
+import { Setting, wheels } from "./flash.ts";
 import { ALTITUDE, TAPE } from "./layout.ts";
 import type { Panel } from "./panel.ts";
 import type { Now } from "./sources.ts";
@@ -10,26 +10,24 @@ import type { Now } from "./sources.ts";
 /** The alert: boxed from this far before the chosen altitude, and a departure from it beyond the second figure.
  * Estimates: the manual gives no figures, these are the usual ones. */
 const NEAR = 1000, HELD = 250;
-/** The altimeters differ by more than this: a caution, PDF page 548. */
-const APART = 200;
 /** The radio altitude at which the brown ground enters the tape at the bottom, PDF page 520. */
 const RISING = 550;
 
 export class Altitude {
   private readonly setting = new Setting();
-  private readonly apart = new Flash();
   private chosen: number | undefined;
   private reached = false;
   private armed = false;                                    // a minimum counts once the aircraft was 50 ft above it
   private clock = 0;
 
-  /** `unit` is the air data computer in use, `other` that of the other pilot. */
-  update(now: Now, seconds: number, panel: Panel, unit: 1 | 2, other: 1 | 2, slope: boolean, declutter: boolean) {
+  /** `unit` is the air data computer in use, `fed` whether a radio altimeter works. */
+  update(now: Now, seconds: number, panel: Panel, unit: 1 | 2, fed: boolean, slope: boolean, declutter: boolean) {
     this.clock += seconds;
     const altitude = clamp(now[`altitude${unit}`], -2000, 60000), size = Math.abs(altitude);
     const fail = now.failAltitude > 0.5;
     const up = (feet: number) => (feet - altitude) * ALTITUDE.foot, seen = TAPE.half / ALTITUDE.foot;
-    const chosen = this.setting.read(now.selAltitude, now.ground > 0.5), alert = this.alert(chosen, altitude);
+    const chosen = this.setting.read(now.selAltitude, now.ground > 0.5, panel.heard);
+    const alert = this.alert(chosen, altitude);
     const minimum = panel.minimum === "MDA" && !fail && !declutter ? panel.set.MDA : undefined;
     if (minimum === undefined || altitude > minimum + 50) this.armed = minimum !== undefined;
     const baro = now[`baro${unit}`], known = !fail && chosen !== undefined;
@@ -40,7 +38,7 @@ export class Altitude {
         up: up(feet), long: feet % 500 === 0, label: feet % (feet < 10000 ? 200 : 500) === 0 ? String(feet) : "",
       })),
       trend: clamp(now.vertical / 10 * ALTITUDE.foot, -TAPE.half, TAPE.half),  // where it is in 6 seconds
-      ground: now.radio < RISING ? TAPE.half * (1 - clamp(now.radio, 0, RISING) / RISING) : 0,
+      ground: fed && now.radio < RISING ? TAPE.half * (1 - clamp(now.radio, 0, RISING) / RISING) : 0,
       chosen: declutter ? undefined : {
         text: known ? String(Math.round(chosen)) : "-----", hatch: known && chosen < 10000,
         colour: (!known || alert === "left" ? "amber" : "cyan") as Colour, boxed: known && alert === "near",
@@ -50,8 +48,6 @@ export class Altitude {
       minimum: minimum === undefined || Math.abs(up(minimum)) > TAPE.half ? undefined
         : { up: up(minimum), colour: (this.armed && altitude <= minimum ? "amber" : "cyan") as Colour },
       below: this.armed && minimum !== undefined && altitude <= minimum,
-      apart: this.apart.lit(!fail && !declutter && unit !== other && Math.abs(now.altitude1 - now.altitude2) > APART,
-        seconds),
       baro: panel.hecto ? String(Math.round(baro)) : (baro / 33.8639).toFixed(2) + "IN",
       metres: panel.hecto && !fail ? Math.round(altitude * 0.3048) + "M" : "",
     };

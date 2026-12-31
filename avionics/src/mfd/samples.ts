@@ -4,6 +4,7 @@ import { HEALTHY, SILENT } from "../kit/hydraulics.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS, SILENT_ONE, SILENT_PAIRS } from "../kit/air.ts";
 import { LIMITING } from "../kit/limiter.ts";
 import { SIGNALLED } from "../kit/trim.ts";
+import { WHOLE } from "./sensed.ts";
 import type { Now } from "./sources.ts";
 
 /** Both of a pair, for the values that are alike. */
@@ -13,7 +14,7 @@ const twice = <K extends string>(key: K, left: number, right = left) =>
 const FLOWN = {
   lat: 47.9, lon: 9.4, heading: 312, trueHeading: 315, track: 318, groundSpeed: 286, ias: 205, tas: 298, windFrom: 235,
   wind: 34, outside: -21, altitude: 21000, vertical: 0, ground: 0, flight: "DO328", tail: "DO328", selHeading: 335,
-  selAltitude: 25000, attSource: 1, failHeading: 0, failNav: 0,
+  selAltitude: 25000, ...WHOLE, failHeading: 0, failNav: 0,
 };
 const LEGS = {
   route: [
@@ -67,6 +68,10 @@ const PRESSED = {
 const cruise: Now = { ...FLOWN, ...LEGS, ...TUNED, ...ENGINES, ...POWER, ...SYSTEMS, ...PRESSED };
 export const SAMPLES = {
   map: cruise,
+  /** Air data and attitude 1 have failed, one symbol generator draws both sides, and no systems' data arrive. */
+  units: { ...cruise, adcFail1: 1, adcFail2: 1, ahrsFail1: 1, ahrsFail2: 1, dauAFail1: 1, dauAFail2: 1, sourceSg: 2 },
+  /** The symbol generators of both sides are gone. */
+  crossed: { ...cruise, sgFail1: 1, iacFed2: 0 },
   approach: {
     ...cruise, heading: 58, trueHeading: 61, track: 61, groundSpeed: 128, ias: 125, tas: 131, wind: 14, windFrom: 110,
     outside: 9, altitude: 3400, vertical: -650, selHeading: 60, selAltitude: 5000, gps: 0, ...twice("loc", 1),

@@ -3,8 +3,8 @@ import type { Colour } from "../kit/colours.ts";
 import type { Pen, Places } from "../kit/pen.ts";
 import type { AltitudeTape, VerticalScale } from "./altitude.ts";
 import { rung } from "./altitude.ts";
-import { crossed, drawBug, drawWheel } from "./draw_speed.ts";
-import { boxed } from "./draw_words.ts";
+import { crossed } from "../kit/cross.ts";
+import { drawBug, drawWheel } from "./draw_speed.ts";
 import { ALTITUDE, TAPE, VERTICAL } from "./layout.ts";
 
 const { left: L, right: R } = ALTITUDE, { top, bottom, middle: Y } = TAPE;
@@ -44,7 +44,7 @@ function figures(pen: Pen, tape: AltitudeTape): void {
   }
 }
 
-export function drawAltitude(pen: Pen, tape: AltitudeTape, radiosApart: boolean): void {
+export function drawAltitude(pen: Pen, tape: AltitudeTape): void {
   pen.box(L, top, R - L, HIGH, { fill: "tape", bare: true });
   if (!tape.fail) pen.window(L - 2, top, R - L + 2, HIGH, () => inside(pen, tape));
   pen.line([[R, top], [L, top], [L, bottom], [R, bottom]], { width: 2.5 });
@@ -60,8 +60,6 @@ export function drawAltitude(pen: Pen, tape: AltitudeTape, radiosApart: boolean)
     pen.line([[L - 16, y - 13], [L - 4, y - 13], [L - 4, y - 7], [L - 12, y], [L - 4, y + 7], [L - 4, y + 13],
       [L - 16, y + 13]], { colour: tape.minimum.colour });
   }
-  if (tape.apart) boxed(pen, "ALT", 652, Y - 94, "amber");
-  if (radiosApart) boxed(pen, "RA", 652, Y + 94, "amber");
   const chosen = tape.chosen;
   if (chosen?.lit) {
     pen.text(chosen.text, R - 6, 78, { colour: chosen.colour, size: 20, align: "right" });

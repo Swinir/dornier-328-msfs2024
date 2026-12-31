@@ -37,9 +37,9 @@ circle(Math.round(angle))||360).padStart(3,"0");var keyOf=icao2=>[icao2==null?vo
 null?void 0:icao2.ident].map(one=>String(one!=null?one:"").trim()).join("|"),Facilities2=class{constructor(made,unit=1e3){this.kept=new Map;this.awaited=new Map;
 this.made=made,this.unit=unit}load(icao2){let key=keyOf(icao2);if(!(icao2!=null&&icao2.ident))return Promise.resolve(void 0);let asked=this.kept.get(key);return asked||
 (asked=this.ask(icao2,key).then(place2=>place2,()=>{}).then(place2=>(this.awaited.delete(key),place2||this.kept.delete(key),place2)),this.kept.set(key,asked)),asked}async ask(icao2,key){
-var _a;let listener2=await((_a=this.ready)!=null?_a:this.ready=this.start());return new Promise((done,failed)=>{this.awaited.set(key,done),setTimeout(()=>done(void 0),
-6*this.unit),(icao2.type==="A"?listener2.call("LOAD_AIRPORT_FROM_STRUCT",icao2,7):listener2.call("LOAD_INTERSECTION_FROM_STRUCT",icao2)).then(there=>{there||done(
-void 0)},failed)})}async start(){try{let listener2=await this.made(),heard=place2=>{var _a;return(_a=this.awaited.get(keyOf(place2==null?void 0:place2.icaoStruct)))==
+var _a;let listener2=await((_a=this.ready)!=null?_a:this.ready=this.start());return new Promise((done,failed2)=>{this.awaited.set(key,done),setTimeout(()=>done(
+void 0),6*this.unit),(icao2.type==="A"?listener2.call("LOAD_AIRPORT_FROM_STRUCT",icao2,7):listener2.call("LOAD_INTERSECTION_FROM_STRUCT",icao2)).then(there=>{there||
+done(void 0)},failed2)})}async start(){try{let listener2=await this.made(),heard=place2=>{var _a;return(_a=this.awaited.get(keyOf(place2==null?void 0:place2.icaoStruct)))==
 null?void 0:_a(place2)};return listener2.on("SendAirport",heard),listener2.on("SendIntersection",heard),await new Promise(done=>setTimeout(done,2*this.unit)),listener2}catch(wrong){
 throw this.ready=void 0,wrong}}};var PARTS=["origin","departure","enroute","arrival","approach","destination","missed"],EMPTY={legs:[],active:1},Refused=class extends Error{constructor(words){super(
 words),this.words=words}};function same(one,other){return one.gap||other.gap||!one.at||!other.at?!1:one.icao&&other.icao&&keyOf(one.icao)===keyOf(other.icao)?!0:
@@ -339,30 +339,43 @@ key,n);return found}var AIR_PAIRS=twice((key,n)=>of(key)(n)),CABIN={systems:own(
 "ICE_DETECTOR_TEST_ICE"),detectorFail:own("ICE_DETECTOR_TEST_FAIL"),oxygen:own("OXY_PERCENT"),oxygenFlows:own("OXY_PAX_FLOW"),oxygenLittle:own("OXY_QTY_LOW"),oxygenBlind:own(
 "OXY_QTY_FAIL"),crewLow:own("OXY_CREW_LOW"),paxLow:own("OXY_PAX_LOW")});var SILENT_EACH=filled(PAIR_KEYS,()=>0),SILENT_ONE=__spreadProps(__spreadValues({},filled(Object.keys(AIR_ONE),()=>0)),{elevation:1500,elevationSet:1}),HEALTHY_EACH=__spreadProps(
 __spreadValues({},SILENT_EACH),{mainValve:1,packOpen:1,frontPane:1,sidePane:1}),SILENT_PAIRS=twice(()=>0),HEALTHY_PAIRS=twice(key=>HEALTHY_EACH[key]),HEALTHY_ONE=__spreadProps(
-__spreadValues({},SILENT_ONE),{systems:100,ownAltitude:5300,ownPressure:6.6,cabinHeat:22,cockpitHeat:21,oxygen:100});var own2=name=>[`L:DO328_${name}`,"number"],LIMITER={rudderFree:own2("RUDDER_LIMIT"),rudderFed:["ESS:B12 BUS_1:B05","supply"],rudderStuck:own2("FAIL_RUDDER_LIMI\
-T_STUCK"),rudderBroken:own2("FAIL_RUDDER_LIMIT")},LIMITING={rudderFree:0,rudderFed:1,rudderStuck:0,rudderBroken:0};var RUNNING="L:DO328_SYSTEMS_STEPS",OTHERWISE="CIRCUIT GENERAL PANEL ON",running=ask2=>ask2(RUNNING,"number")>0;var GUIDES="L:DO328_FGC_RUNS";function fed(supply,ask2){return running(ask2)?supply.split(" ").some(feed=>{let[bus,breaker]=feed.split(":");return ask2(`L:DO328_${bus.startsWith("INV_")?bus:
-"DC_"+bus}_VOLTS`,"number")>=12&&!(breaker&&ask2(`L:DO328_BREAKER_${breaker}`,"number")>.5)})?1:0:ask2(OTHERWISE,"bool")>.5?1:0}var HAND=["LH","RH"];var result=(name,n,...instead)=>[`L:DO328_FUEL_${name.replace("#",HAND[n-1])}`,"number",instead];var burn=(n,unit)=>result(`BURN_#_${unit==="pounds per hour"?"PPH":"KGH"}`,n,[`ENG FUEL FLOW PPH:${n}`,unit]);var number2=name=>[name,"number"];var ONCE=__spreadProps(__spreadValues(__spreadProps(__spreadValues({code:["TRANSPONDER CODE:1","number"],state:["TRANSPONDER STATE:1","enum"],ident:["TRANSPONDE\
-R IDENT:1","bool"],flight:["ATC ID","string"],altitude:["PRESSURE ALTITUDE","feet"],ground:["SIM ON GROUND","bool"],heading:["HEADING INDICATOR","degrees"],marker:[
-"MARKER BEACON STATE","enum"]},CABIN),{cabinManual:number2("L:DO328_PRESS_AUTO_MAN"),cabinFail:number2("L:DO328_CPCS_AUTO_FAIL"),standbyPitot:["PITOT HEAT SWITC\
-H:3","enum"],standbyPitotFail:number2("L:DO328_ICE_PITOT_STBY_FAIL"),failHeading:["PARTIAL PANEL HEADING","enum"],ias:["AIRSPEED INDICATED","knots"]}),LIMITER),
-{eicasFed:["ESS:A13 DISPLAY:A13","supply"],standIn1:number2("L:DO328_SOURCE_MFD1"),standIn2:number2("L:DO328_SOURCE_MFD2"),emergency:["L:DO328_CLEARANCE_EMRG","\
-number"],tcas:["L:DO328_TCAS_MODE","number"],view:["L:DO328_TCAS_VIEW_1","number"],absolute:["L:DO328_TCAS_ABSOLUTE_1","number"]}),KEYS=["L1","L2","L3","L4","L5",
-"L6","R1","R2","R3","R4","R5","R6","SQ","DIM","1_2","STO","PGE","TST","DME"];var of2=(now,key,n)=>now[`${key}${n}`];function sample(changed={}){let both=(key,first,second=first)=>({[`${key}1`]:first,[`${key}2`]:second}),quiet={TUNE_OUTER:0,
-TUNE:0};for(let key of KEYS)quiet[key]=0;return __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(
+__spreadValues({},SILENT_ONE),{systems:100,ownAltitude:5300,ownPressure:6.6,cabinHeat:22,cockpitHeat:21,oxygen:100});var failed=value2=>value2>.5&&value2<2.5;var own2=name=>[`L:DO328_${name}`,"number"],LIMITER={rudderFree:own2("RUDDER_LIMIT"),rudderFed:["ESS:B12 BUS_1:B05","supply"],rudderStuck:own2("FAIL_RUDDER_LIMI\
+T_STUCK"),rudderBroken:own2("FAIL_RUDDER_LIMIT")},LIMITING={rudderFree:0,rudderFed:1,rudderStuck:0,rudderBroken:0};var FEEDS={adc:["ESS:A15","BUS_2:B28"],ahrsMain:["NON_ESS_1:WALL_L_F1","BUS_2:C28"],ahrsAux:["ESS:A25","NON_ESS_1:WALL_L_F2"],iac:["ESS:A14","BUS_2:B27"],dauA:[
+"ESS:A09","ESS:A10"],dauB:["BUS_1:A08","BUS_2:C27"],control:["ESS:A16","NON_ESS_2:WALL_R_N3"],radar:["ESS:B18 NON_ESS_1:WALL_L_G9","NON_ESS_2:WALL_R_P5"],nav:["\
+ESS:B20","NON_ESS_2:WALL_R_P1"],dme:["ESS:B21","NON_ESS_2:WALL_R_P2"],adf:["BUS_1:B02","NON_ESS_2:WALL_R_P3"],atc:["ESS:B22","NON_ESS_2:WALL_R_O2"],com:["ESS:B2\
+3","BUS_1:B01"],tone:["ESS:A17","NON_ESS_2:WALL_R_N2"],rmu:["BUS_1:A07 ESS:A23","BUS_2:REAR_U1 ESS:A24"],vane:["ESS:A19","NON_ESS_2:WALL_R_N5"]},FAULTS={adc:["A\
+DC_1","ADC_2"],ahrs:["AHRS_1","AHRS_2"],iac:["IAC_1","IAC_2"],sg:["SG_1","SG_2"],fwc:["FWC_1","FWC_2"],dauA:["DAU_1A","DAU_2A"],dauB:["DAU_1B","DAU_2B"],control:[
+"DISP_CTRL_1","DISP_CTRL_2"],radar:["RAD_ALT_1","RAD_ALT_2"],adcWrong:["ADC_WRONG_1","ADC_WRONG_2"],ahrsWrong:["AHRS_WRONG_1","AHRS_WRONG_2"],radarWrong:["RAD_A\
+LT_WRONG_1","RAD_ALT_WRONG_2"],navWrong:["NAV_WRONG_1","NAV_WRONG_2"],engineApart:["DAU_DIFF_ENG_LH","DAU_DIFF_ENG_RH"],fuelApart:["DAU_DIFF_FUEL_LH","DAU_DIFF_\
+FUEL_RH"]};function units(...names){let found={};for(let name of names)for(let i of[0,1])name in FEEDS&&(found[`${name}Fed${i+1}`]=[FEEDS[name][i],"supply"]),name in
+FAULTS&&(found[`${name}Fail${i+1}`]=[`L:DO328_FAIL_${FAULTS[name][i]}`,"number"]);return found}function working(...names){let found={};for(let key of Object.keys(
+units(...names)))found[key]=key.includes("Fed")?1:0;return found}var REVERSION={sourceAtt:["L:DO328_SOURCE_ATT_HDG","number"],sourceAdc:["L:DO328_SOURCE_ADC","n\
+umber"],sourceSg:["L:DO328_SOURCE_SG","number"],sourceDau:["L:DO328_SOURCE_DAU","number"],reversionFail:["L:DO328_FAIL_REV_CTRL","number"]},NORMAL={sourceAtt:1,
+sourceAdc:1,sourceSg:1,sourceDau:1,reversionFail:0};var RUNNING="L:DO328_SYSTEMS_STEPS",OTHERWISE="CIRCUIT GENERAL PANEL ON",running=ask2=>ask2(RUNNING,"number")>0;var GUIDES="L:DO328_FGC_RUNS";function fed(supply,ask2){return running(ask2)?supply.split(" ").some(feed=>{let[bus,breaker]=feed.split(":");return ask2(`L:DO328_${bus.startsWith("INV_")?bus:
+"DC_"+bus}_VOLTS`,"number")>=12&&!(breaker&&ask2(`L:DO328_BREAKER_${breaker}`,"number")>.5)})?1:0:ask2(OTHERWISE,"bool")>.5?1:0}var HAND=["LH","RH"];var result=(name,n,...instead)=>[`L:DO328_FUEL_${name.replace("#",HAND[n-1])}`,"number",instead];var burn=(n,unit)=>result(`BURN_#_${unit==="pounds per hour"?"PPH":"KGH"}`,n,[`ENG FUEL FLOW PPH:${n}`,unit]);var number2=name=>[name,"number"];var UNITS=["ahrsMain","ahrsAux","ahrs","ahrsWrong","iac","sg","dauA","dauB","nav","navWrong","dme","adf"],ONCE=__spreadProps(__spreadValues(__spreadProps(__spreadValues(
+__spreadValues(__spreadProps(__spreadValues({code:["TRANSPONDER CODE:1","number"],state:["TRANSPONDER STATE:1","enum"],ident:["TRANSPONDER IDENT:1","bool"],flight:[
+"ATC ID","string"],altitude:["PRESSURE ALTITUDE","feet"],ground:["SIM ON GROUND","bool"],heading:["HEADING INDICATOR","degrees"],marker:["MARKER BEACON STATE","\
+enum"]},CABIN),{cabinManual:number2("L:DO328_PRESS_AUTO_MAN"),cabinFail:number2("L:DO328_CPCS_AUTO_FAIL"),standbyPitot:["PITOT HEAT SWITCH:3","enum"],standbyPitotFail:number2(
+"L:DO328_ICE_PITOT_STBY_FAIL")}),units(...UNITS)),REVERSION),{failHeading:["PARTIAL PANEL HEADING","enum"],ias:["AIRSPEED INDICATED","knots"]}),LIMITER),{eicasFed:[
+"ESS:A13 DISPLAY:A13","supply"],standIn1:number2("L:DO328_SOURCE_MFD1"),standIn2:number2("L:DO328_SOURCE_MFD2"),emergency:["L:DO328_CLEARANCE_EMRG","number"],tcas:[
+"L:DO328_TCAS_MODE","number"],view:["L:DO328_TCAS_VIEW_1","number"],absolute:["L:DO328_TCAS_ABSOLUTE_1","number"]}),KEYS=["L1","L2","L3","L4","L5","L6","R1","R2",
+"R3","R4","R5","R6","SQ","DIM","1_2","STO","PGE","TST","DME"];var of2=(now,key,n)=>now[`${key}${n}`];function sample(changed={}){let both=(key,first,second=first)=>({[`${key}1`]:first,[`${key}2`]:second}),quiet={TUNE_OUTER:0,
+TUNE:0};for(let key of KEYS)quiet[key]=0;return __spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(
 __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(
 __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(
-__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({},quiet),both("com",121.7,
-119.1)),both("comNext",126.35,135.725)),both("comThere",1)),both("spacing",0)),both("squelch",0)),both("nav",110.4,114.3)),both("navNext",109.6,113.5)),both("na\
-vThere",1)),both("hasNav",1)),both("hasDme",1)),both("localizer",0)),both("slope",0)),both("dme",57.2)),both("radial",191)),both("course",5)),both("toFrom",1)),
-both("cdi",25)),both("gsi",0)),both("adf",278,429.5)),both("adfThere",1)),both("adfSignal",60)),both("beacon",330)),both("tq",85.2,84.7)),both("np",99.8)),both(
-"itt",745,740)),both("nh",98,97.8)),both("fuel",1450,1440)),both("fuelShown",0)),both("igniting",0)),both("flow",600,610)),both("oilHeat",85,84)),both("oilPress",
-61)),both("batteryFail",0)),both("vaneFed",1)),{failHeading:0,ias:210}),LIMITING),{eicasFed:1,standIn1:1,standIn2:1,code:1200,state:4,ident:0,flight:"DO 328",altitude:1730,
-ground:0,heading:358,marker:0,systems:0,cabinAltitude:5e3,cabinRate:0,cabinPressure:5.5,ownAltitude:0,ownRate:0,ownPressure:0,cabinManual:0,cabinFail:0,standbyPitot:1,
-standbyPitotFail:0,emergency:0,tcas:2,view:0,absolute:0}),changed)}var SAMPLES={flight:sample(),narrow:sample({spacing1:1,spacing2:1,com1:132.205,comNext1:121.785,
-comNext2:124.055,squelch1:1,ident:1,state:4,tcas:1}),alone:sample({comThere2:0,navThere2:0,adfThere2:0,state:1,tcas:0}),menu:sample({PGE:1}),memory:sample({PGE:1,
-L2:1,R5:1}),traffic:sample({PGE:1,L4:1}),navigation:sample({PGE:1,R2:1}),approach:sample({PGE:1,R2:1,localizer1:1,slope1:1,nav1:110.3,course1:2,gsi1:30,marker:2,
-dme1:5.2}),astray:sample({PGE:1,R2:1,failHeading:1}),engine:sample({PGE:1,R3:1,igniting1:1}),engine2:sample({PGE:1,R4:1,batteryFail1:1,standbyPitot:0,vaneFed2:0,
-tq1:104,oilPress2:38,itt1:810}),setup:sample({PGE:1,R6:1,ground:1})};var every=step=>Array.from({length:1e3/step},(_,i)=>i*step),COM={low:118,high:136,parts:every(25)},COM_NARROW={low:118,high:136,parts:every(5).filter(part=>part%
+__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(
+{},quiet),both("com",121.7,119.1)),both("comNext",126.35,135.725)),both("comThere",1)),both("spacing",0)),both("squelch",0)),both("nav",110.4,114.3)),both("navN\
+ext",109.6,113.5)),both("navThere",1)),both("hasNav",1)),both("hasDme",1)),both("localizer",0)),both("slope",0)),both("dme",57.2)),both("radial",191)),both("cou\
+rse",5)),both("toFrom",1)),both("cdi",25)),both("gsi",0)),both("adf",278,429.5)),both("adfThere",1)),both("adfSignal",60)),both("beacon",330)),both("tq",85.2,84.7)),
+both("np",99.8)),both("itt",745,740)),both("nh",98,97.8)),both("fuel",1450,1440)),both("fuelShown",0)),both("igniting",0)),both("flow",600,610)),both("oilHeat",
+85,84)),both("oilPress",61)),both("batteryFail",0)),both("vaneFed",1)),{failHeading:0,ias:210}),LIMITING),working(...UNITS)),NORMAL),{eicasFed:1,standIn1:1,standIn2:1,
+code:1200,state:4,ident:0,flight:"DO 328",altitude:1730,ground:0,heading:358,marker:0,systems:0,cabinAltitude:5e3,cabinRate:0,cabinPressure:5.5,ownAltitude:0,ownRate:0,
+ownPressure:0,cabinManual:0,cabinFail:0,standbyPitot:1,standbyPitotFail:0,emergency:0,tcas:2,view:0,absolute:0}),changed)}var SAMPLES={flight:sample(),narrow:sample(
+{spacing1:1,spacing2:1,com1:132.205,comNext1:121.785,comNext2:124.055,squelch1:1,ident:1,state:4,tcas:1}),alone:sample({comThere2:0,navThere2:0,adfThere2:0,state:1,
+tcas:0}),menu:sample({PGE:1}),memory:sample({PGE:1,L2:1,R5:1}),traffic:sample({PGE:1,L4:1}),navigation:sample({PGE:1,R2:1}),approach:sample({PGE:1,R2:1,localizer1:1,
+slope1:1,nav1:110.3,course1:2,gsi1:30,marker:2,dme1:5.2}),astray:sample({PGE:1,R2:1,failHeading:1}),units:sample({PGE:1,R2:1,ahrsFail1:1,navFed1:0,adfFed1:0}),silent:sample(
+{PGE:1,R3:1,dauAFail1:1,dauBFed1:0}),engine:sample({PGE:1,R3:1,igniting1:1}),engine2:sample({PGE:1,R4:1,batteryFail1:1,standbyPitot:0,vaneFed2:0,tq1:104,oilPress2:38,
+itt1:810}),setup:sample({PGE:1,R6:1,ground:1})};var every=step=>Array.from({length:1e3/step},(_,i)=>i*step),COM={low:118,high:136,parts:every(25)},COM_NARROW={low:118,high:136,parts:every(5).filter(part=>part%
 25!==20)},NAV={low:108,high:117,parts:every(50)};var round=(place2,count)=>(place2%count+count)%count;function tuned(band,mhz,outer,inner){let khz=Math.round(mhz*1e3),whole=Math.floor(khz/1e3),rest=khz-whole*1e3,
 place2=0;band.parts.forEach((part,i)=>{Math.abs(part-rest)<Math.abs(band.parts[place2]-rest)&&(place2=i)});let count=band.high-band.low+1,start=Math.min(band.high,
 Math.max(band.low,whole));return band.low+round(start-band.low+outer,count)+band.parts[round(place2+inner,band.parts.length)]/1e3}var hertz=mhz=>Math.round(mhz*1e6);function free(now,kind,n){return of2(now,`${kind}There`,n)>.5&&!(kind!=="adf"&&n===1&&now.emergency>.5)}function preset(now,kind,n,mhz){return free(now,kind,n)?
@@ -477,35 +490,35 @@ placesOf2(plan)}keep(plan){this.keeper.write(plan),this.plan=this.keeper.read()}
 after2]=[to(this.plan),to(plan)],other=(before==null?void 0:before.ident)!==(after2==null?void 0:after2.ident)||(before==null?void 0:before.lat)!==(after2==null?
 void 0:after2.lat);if(this.flying&&before&&shown(this.plan).length>1&&other)return this.pending=plan,"asks";this.keep(plan),this.touched=plan.legs.length>0}confirm(yes){
 let{pending}=this;this.pending=void 0,!(!yes||!pending)&&(this.touched=!0,this.keep(pending))}async attempt(work){if(this.busy)return;this.busy=!0;let late;try{
-let plan=await Promise.race([work(),new Promise((_,failed)=>{late=setTimeout(()=>failed(new Refused("NOT IN DATA BASE")),PATIENCE2*1e3)})]);return this.change(plan)}catch(wrong){
-return wrong instanceof Refused||console.error("DO328 FMS:",wrong),wrong instanceof Refused?wrong.words:"NOT IN DATA BASE"}finally{clearTimeout(late),this.busy=
-!1}}get here(){return this.now&&{lat:this.now.lat,lon:this.now.lon}}origin(entry){return this.attempt(async()=>{if(this.flying&&shown(this.plan).length>1)throw new Refused(
-"INVALID ENTRY");let{leg:leg2,runway}=await this.finder.airport(entry,this.here);return setOrigin(this.plan,leg2,runway)})}destination(entry){return this.attempt(
-async()=>{let{leg:leg2,runway}=await this.finder.airport(entry,this.here);return setDestination(this.plan,leg2,runway)})}alternate(entry){return this.attempt(async()=>__spreadProps(
-__spreadValues({},this.plan),{alternate:entry===void 0?void 0:(await this.finder.airport(entry,this.here)).leg.icao}))}toAlternate(){return this.attempt(async()=>{
-let airport=this.plan.alternate&&await this.base.load(this.plan.alternate);if(!airport)throw new Refused("NOT IN DATA BASE");return divert(this.plan,legOf(airport))})}enter(index,entry){
-return this.attempt(async()=>{let{plan}=this,before=plan.legs.slice(0,index).filter(leg2=>leg2.at).pop();if(index<plan.active&&this.flying)throw new Refused("IN\
-VALID ENTRY");return insert(plan,index,await this.finder.legs(entry,before))})}erase(index){return this.attempt(async()=>{if(this.flying&&index<this.plan.active)
-throw new Refused("INVALID DELETE");return remove(this.plan,index)})}limits(index,entry){return this.attempt(async()=>{if(entry===void 0)return limit(this.plan,
-index,{feet:void 0,limit:void 0,speed:void 0});let found=limits(entry);if(!found)throw new Refused("INVALID ENTRY");return limit(this.plan,index,found)})}get openEnd(){
-return closed(this.plan)?void 0:open(this.plan)}get diverts(){if(!this.plan.alternate||!this.found||!this.flying)return!1;let{places,index}=this.found;return index===
-places.length-1&&this.found.distance<NEAR}seen(now){if(!this.plan.legs.length)return now;let{found}=this;if(!found)return __spreadProps(__spreadValues({},now),{
-route:[],plan:0,next:"",previous:""});let{places,index,distance,track,aside}=found,[previous,next]=[places[index-1],places[index]];return this.leads?__spreadProps(
-__spreadValues({},now),{route:places,plan:1,index,next:next.ident,previous:previous.ident,distance,track,aside,height:0}):__spreadProps(__spreadValues({},now),{
-route:places,index})}follow(now,seconds,messages){var _a;if(this.now=now,this.tablet.update(seconds),this.take(now),this.tablet.answer(()=>shown(this.plan).length>
-1?toRoute(this.plan):void 0),this.leads=placesOf2(this.plan)!==this.taken||!(now.plan>.5)||!this.agrees(now),this.found=steer(this.plan,now),this.leads&&((_a=this.
-found)!=null&&_a.passed)&&!this.busy&&!this.pending){let next=this.found.places[this.found.index+1];this.keep(__spreadProps(__spreadValues({},this.plan),{active:next.
-leg})),this.found=steer(this.plan,now)}return this.sender.orders(this.found,this.leads,messages)}agrees(now){let places=shown(this.plan),at=places.map((one,i)=>one.
-ident===now.next?i:-1).filter(i=>i>0).sort((a,b)=>Math.abs(a-now.index)-Math.abs(b-now.index))[0];if(at===void 0)return!1;let{leg:leg2}=places[at];return leg2!==
-this.plan.active&&!this.busy&&!this.pending&&this.keep(__spreadProps(__spreadValues({},this.plan),{active:leg2})),!0}take(now){if(this.loading||this.busy||this.
-pending)return;let sent=this.tablet.sent();if(useful(sent))return this.load(sent,now,!0);if(this.touched)return;let{route}=this.tablet,found=useful(route)?route:
-now.route;if(found===this.last)return this.nearby(now);if(this.last=found,useful(route)){let said=JSON.stringify(route);said!==this.known&&(this.tries=0),(said!==
-this.known||this.tries>0&&this.tries<TRIES)&&this.load(route,now,!1);return}if(route===void 0&&now.route.length<2)return this.nearby(now);let told=JSON.stringify(
-now.route);now.route.length>1&&told!==this.known?(this.known=told,this.adopt(caught(fromFixes(now.route,this.base),now,this.track(now)))):now.route.length<2&&this.
-nearby(now)}track(now){return now.speed>40?now.course+now.magvar:void 0}load(route,now,sent){this.known=JSON.stringify(route),this.loading=!0,fromRoute(route,this.
-base,this.finder).then(({plan,whole})=>{if(this.busy||this.pending||this.touched&&!sent){this.touched||([this.known,this.last]=["",void 0]);return}this.touched=
-!1,this.tries=whole?0:this.tries+1;let{alternate}=this.plan;if(shown(plan).length>1){let mine=__spreadValues(__spreadValues({},plan),alternate&&{alternate});this.
-adopt(now.ground>.5?mine:caught(mine,now,this.track(now)))}}).catch(wrong=>{console.error("DO328 FMS:",wrong)}).then(()=>{this.loading=!1})}nearby(now){let place2=`${now.
+let plan=await Promise.race([work(),new Promise((_,failed2)=>{late=setTimeout(()=>failed2(new Refused("NOT IN DATA BASE")),PATIENCE2*1e3)})]);return this.change(
+plan)}catch(wrong){return wrong instanceof Refused||console.error("DO328 FMS:",wrong),wrong instanceof Refused?wrong.words:"NOT IN DATA BASE"}finally{clearTimeout(
+late),this.busy=!1}}get here(){return this.now&&{lat:this.now.lat,lon:this.now.lon}}origin(entry){return this.attempt(async()=>{if(this.flying&&shown(this.plan).
+length>1)throw new Refused("INVALID ENTRY");let{leg:leg2,runway}=await this.finder.airport(entry,this.here);return setOrigin(this.plan,leg2,runway)})}destination(entry){
+return this.attempt(async()=>{let{leg:leg2,runway}=await this.finder.airport(entry,this.here);return setDestination(this.plan,leg2,runway)})}alternate(entry){return this.
+attempt(async()=>__spreadProps(__spreadValues({},this.plan),{alternate:entry===void 0?void 0:(await this.finder.airport(entry,this.here)).leg.icao}))}toAlternate(){
+return this.attempt(async()=>{let airport=this.plan.alternate&&await this.base.load(this.plan.alternate);if(!airport)throw new Refused("NOT IN DATA BASE");return divert(
+this.plan,legOf(airport))})}enter(index,entry){return this.attempt(async()=>{let{plan}=this,before=plan.legs.slice(0,index).filter(leg2=>leg2.at).pop();if(index<
+plan.active&&this.flying)throw new Refused("INVALID ENTRY");return insert(plan,index,await this.finder.legs(entry,before))})}erase(index){return this.attempt(async()=>{
+if(this.flying&&index<this.plan.active)throw new Refused("INVALID DELETE");return remove(this.plan,index)})}limits(index,entry){return this.attempt(async()=>{if(entry===
+void 0)return limit(this.plan,index,{feet:void 0,limit:void 0,speed:void 0});let found=limits(entry);if(!found)throw new Refused("INVALID ENTRY");return limit(this.
+plan,index,found)})}get openEnd(){return closed(this.plan)?void 0:open(this.plan)}get diverts(){if(!this.plan.alternate||!this.found||!this.flying)return!1;let{
+places,index}=this.found;return index===places.length-1&&this.found.distance<NEAR}seen(now){if(!this.plan.legs.length)return now;let{found}=this;if(!found)return __spreadProps(
+__spreadValues({},now),{route:[],plan:0,next:"",previous:""});let{places,index,distance,track,aside}=found,[previous,next]=[places[index-1],places[index]];return this.
+leads?__spreadProps(__spreadValues({},now),{route:places,plan:1,index,next:next.ident,previous:previous.ident,distance,track,aside,height:0}):__spreadProps(__spreadValues(
+{},now),{route:places,index})}follow(now,seconds,messages){var _a;if(this.now=now,this.tablet.update(seconds),this.take(now),this.tablet.answer(()=>shown(this.plan).
+length>1?toRoute(this.plan):void 0),this.leads=placesOf2(this.plan)!==this.taken||!(now.plan>.5)||!this.agrees(now),this.found=steer(this.plan,now),this.leads&&
+((_a=this.found)!=null&&_a.passed)&&!this.busy&&!this.pending){let next=this.found.places[this.found.index+1];this.keep(__spreadProps(__spreadValues({},this.plan),
+{active:next.leg})),this.found=steer(this.plan,now)}return this.sender.orders(this.found,this.leads,messages)}agrees(now){let places=shown(this.plan),at=places.
+map((one,i)=>one.ident===now.next?i:-1).filter(i=>i>0).sort((a,b)=>Math.abs(a-now.index)-Math.abs(b-now.index))[0];if(at===void 0)return!1;let{leg:leg2}=places[at];
+return leg2!==this.plan.active&&!this.busy&&!this.pending&&this.keep(__spreadProps(__spreadValues({},this.plan),{active:leg2})),!0}take(now){if(this.loading||this.
+busy||this.pending)return;let sent=this.tablet.sent();if(useful(sent))return this.load(sent,now,!0);if(this.touched)return;let{route}=this.tablet,found=useful(route)?
+route:now.route;if(found===this.last)return this.nearby(now);if(this.last=found,useful(route)){let said=JSON.stringify(route);said!==this.known&&(this.tries=0),
+(said!==this.known||this.tries>0&&this.tries<TRIES)&&this.load(route,now,!1);return}if(route===void 0&&now.route.length<2)return this.nearby(now);let told=JSON.
+stringify(now.route);now.route.length>1&&told!==this.known?(this.known=told,this.adopt(caught(fromFixes(now.route,this.base),now,this.track(now)))):now.route.length<
+2&&this.nearby(now)}track(now){return now.speed>40?now.course+now.magvar:void 0}load(route,now,sent){this.known=JSON.stringify(route),this.loading=!0,fromRoute(
+route,this.base,this.finder).then(({plan,whole})=>{if(this.busy||this.pending||this.touched&&!sent){this.touched||([this.known,this.last]=["",void 0]);return}this.
+touched=!1,this.tries=whole?0:this.tries+1;let{alternate}=this.plan;if(shown(plan).length>1){let mine=__spreadValues(__spreadValues({},plan),alternate&&{alternate});
+this.adopt(now.ground>.5?mine:caught(mine,now,this.track(now)))}}).catch(wrong=>{console.error("DO328 FMS:",wrong)}).then(()=>{this.loading=!1})}nearby(now){let place2=`${now.
 lat.toFixed(2)} ${now.lon.toFixed(2)}`;place2===this.looked||!(now.ground>.5)||this.plan.legs.length||now.lat===0&&now.lon===0||(this.looked=place2,this.base.airport(
 {lat:now.lat,lon:now.lon},HERE).then(found=>{if(!found||this.plan.legs.length||this.touched)return;let leg2=__spreadProps(__spreadValues({},legOf(found)),{part:"\
 origin"});this.keep(__spreadProps(__spreadValues({},EMPTY),{origin:leg2.icao,legs:[leg2]}))},()=>{this.looked=""}))}};var SILENT={route:void 0,update:()=>{},sent:()=>{},answer:()=>{}},Planned=class{constructor(made){this.asked=[];this.wait=0;this.busy=!1;this.heard=!1;this.made=
@@ -1782,26 +1795,28 @@ value(icao2)},at))}};function simBrain(routes){let bus=new EventBus((()=>({sendS
 routes))}function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
 ()=>done(one),2e3)}).catch(wrong=>{throw made=void 0,wrong})}var ROUTES=listener("JS_LISTENER_PLANNEDROUTE"),[PLANS,PLACES3]=["FLIGHTPLAN","FACILITY"].map(one=>listener(
 "JS_LISTENER_"+one)),routeOf=unit=>new Route([...unit?[]:[{number:1,name:"GET_EFB_ROUTE",ask:planned(async()=>(await ROUTES()).call("GET_EFB_ROUTE"),new Facilities2(
-PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS()).call("GET_FLIGHTPLAN"))}]),LONGEST2=1;function clean(value2,unit){if(unit===
-"string")return typeof value2=="string"?value2:"";let number3=Number(value2);return Number.isFinite(number3)?number3:0}var figure=(...one)=>Number(ask(one));function ask([
-name,unit,instead],led=!1){if(led&&LED[name]){let value2=clean(SimVar.GetSimVarValue(LED[name],"number"),"number");return unit==="string"?unpack(Number(value2)):
-value2}if(unit==="supply")return fed(name,figure);let guidance=unit==="guidance";return instead!=null&&instead.length&&!(guidance?figure(GUIDES,"number")>0:running(
-figure))?instead.reduce((sum,one)=>sum+figure(...one),0):clean(SimVar.GetSimVarValue(name,guidance?"number":unit),unit)}var brightness=dimmer=>.1+.9*Math.sqrt(Math.
-min(100,Math.max(0,dimmer))/100);function paint(canvas,shown2,picture,light=1){let on=canvas.getContext("2d");if(!on)return;on.setTransform(canvas.width/shown2.
-width,0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);pen.cover(shown2.width,shown2.height),!(light<=0)&&(on.save(),shown2.draw(pen,picture),on.restore(),
-light<1&&pen.cover(shown2.width,shown2.height,"black",1-light))}function show(canvas){canvas.style.opacity=canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){
-class Screen extends BaseInstrument{constructor(){super(...arguments);this.last=0;this.flown=new Flown;this.told=""}get templateID(){return"DO328_"+name.toUpperCase()}Update(){
-var _a,_b,_c;super.Update();let canvas=this.querySelector("canvas"),now=Date.now()/1e3;if(!canvas)return;let own3=(_b=this.own)!=null?_b:this.own=all[name](Number(
-(_a=this.urlConfig)==null?void 0:_a.index)||1),gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(own3),seconds=gone>0&&
-gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),paint(canvas,shown2,
-void 0,0),show(canvas);return}(_c=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=
-null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):100;paint(canvas,
-shown2,picture,brightness(dimmer)),show(canvas)}values(shown2,seconds){let values={},led=!shown2.dark&&leads(figure);for(let key of Object.keys(shown2.sources)){
-let source=shown2.sources[key];values[key]=source[1]==="route"?this.plan(seconds,!!shown2.dark):ask(source,led)}return values}order(send){for(let[order2,unit,value2]of send)
-SimVar.SetSimVarValue(order2,unit,value2)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?_a:this.shown=own3;let place2=Math.
-round(figure(own3.stands.variable,"number"));if(this.shown&&place2===this.place)return this.shown;let[other,side]=(_b=own3.stands.places[place2])!=null?_b:[];return this.
-place=place2,this.memory=void 0,this.shown=other&&side?all[other](side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?void 0:this.flown.read(figure),own3=(_a=
-this.route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"flight management unit",source:3}:own3,fixes=flown2!=null?flown2:own3.update(seconds),said=`${asked.
+PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS()).call("GET_FLIGHTPLAN"))}]),SELDOM=.5,seldom=([name,unit])=>unit==="supply"||
+name.startsWith("L:DO328_FAIL_"),LONGEST2=1;function clean(value2,unit){if(unit==="string")return typeof value2=="string"?value2:"";let number3=Number(value2);return Number.
+isFinite(number3)?number3:0}var figure=(...one)=>Number(ask(one));function ask([name,unit,instead],led=!1){if(led&&LED[name]){let value2=clean(SimVar.GetSimVarValue(
+LED[name],"number"),"number");return unit==="string"?unpack(Number(value2)):value2}if(unit==="supply")return fed(name,figure);let guidance=unit==="guidance";return instead!=
+null&&instead.length&&!(guidance?figure(GUIDES,"number")>0:running(figure))?instead.reduce((sum,one)=>sum+figure(...one),0):clean(SimVar.GetSimVarValue(name,guidance?
+"number":unit),unit)}var brightness=dimmer=>.1+.9*Math.sqrt(Math.min(100,Math.max(0,dimmer))/100);function paint(canvas,shown2,picture,light=1){let on=canvas.getContext(
+"2d");if(!on)return;on.setTransform(canvas.width/shown2.width,0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);pen.cover(shown2.width,shown2.height),!(light<=
+0)&&(on.save(),shown2.draw(pen,picture),on.restore(),light<1&&pen.cover(shown2.width,shown2.height,"black",1-light))}function show(canvas){canvas.style.opacity=
+canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){class Screen extends BaseInstrument{constructor(){super(...arguments);this.last=0;this.flown=
+new Flown;this.told="";this.kept={};this.keptAt=0}get templateID(){return"DO328_"+name.toUpperCase()}Update(){var _a,_b,_c;super.Update();let canvas=this.querySelector(
+"canvas"),now=Date.now()/1e3;if(!canvas)return;let own3=(_b=this.own)!=null?_b:this.own=all[name](Number((_a=this.urlConfig)==null?void 0:_a.index)||1),gone=now-
+this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(own3),seconds=gone>0&&gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.power)){this.
+memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),paint(canvas,shown2,void 0,0),show(canvas);return}(_c=this.memory)!=null||(this.
+memory=shown2.start());let picture=shown2.step(this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&
+!ask(shown2.power))&&this.order(send);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):100;paint(canvas,shown2,picture,brightness(dimmer)),show(canvas)}values(shown2,seconds){
+var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.abs(this.last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(
+shown2.sources)){let source=shown2.sources[key];values[key]=source[1]==="route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=
+null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){for(let[order2,unit,value2]of send)SimVar.SetSimVarValue(order2,unit,value2)}choose(own3){var _a,
+_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?_a:this.shown=own3;let place2=failed(figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(
+own3.stands.variable,"number"));if(this.shown&&place2===this.place)return this.shown;let[other,side]=(_b=own3.stands.places[place2])!=null?_b:[];return this.place=
+place2,this.memory=void 0,this.shown=other&&side?all[other](side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?void 0:this.flown.read(figure),own3=(_a=this.
+route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"flight management unit",source:3}:own3,fixes=flown2!=null?flown2:own3.update(seconds),said=`${asked.
 name}, ${fixes.length} places`;if(said!==this.told){let screen=`${name.toUpperCase()}_${Number((_b=this.urlConfig)==null?void 0:_b.index)||1}`;this.told=said,console.
 info(`DO328 ${screen} flight plan: ${said}`),SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_"+screen,"number",asked.source),SimVar.SetSimVarValue("L:DO328_ROUTE_PL\
 ACES_"+screen,"number",fixes.length)}return fixes}}registerInstrument("do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();

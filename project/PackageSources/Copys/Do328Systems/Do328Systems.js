@@ -1452,7 +1452,11 @@
       sides("Loses its oil", "ENG_OIL"),
       sides("Propeller does not feather", "PROP_FEATHER"),
       sides("Lever does not feather", "PROP_LEVER"),
-      sides("Propeller feathers by itself", "PROP_FEATHERS")
+      sides("Propeller feathers by itself", "PROP_FEATHERS"),
+      sides("Surges with power", "ENG_SURGE"),
+      sides("Propeller loses its oil", "PROP_OIL"),
+      sides("Propeller runs too fast", "PROP_OVERSPEED"),
+      sides("Blades below flight idle", "PROP_LOW_PITCH")
     ] },
     { id: "apu", name: "APU", rows: [
       one("Does not light", "APU_NO_LIGHT"),
@@ -1485,6 +1489,26 @@
       one("Yaw damper servo dead", "YD_SERVO"),
       { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] },
       one("Ground proximity dead", "GPWS")
+    ] },
+    { id: "avionics", name: "Avionics", rows: [
+      numbers("Air data computer dead", "ADC"),
+      numbers("Air data wrong", "ADC_WRONG"),
+      numbers("Attitude unit dead", "AHRS"),
+      numbers("Attitude and heading wrong", "AHRS_WRONG"),
+      numbers("Radio altimeter dead", "RAD_ALT"),
+      numbers("Radio altimeter wrong", "RAD_ALT_WRONG"),
+      numbers("Localizer and slope wrong", "NAV_WRONG"),
+      { name: "Data unit", parts: [["1A", "DAU_1A"], ["1B", "DAU_1B"], ["2A", "DAU_2A"], ["2B", "DAU_2B"]] },
+      sides("Data differ: engine", "DAU_DIFF_ENG"),
+      { name: "Data differ: fuel, trim", parts: [
+        ["Left", "DAU_DIFF_FUEL_LH"],
+        ["Right", "DAU_DIFF_FUEL_RH"],
+        ["Trim", "DAU_DIFF_TRIM"]
+      ] },
+      numbers("Avionics computer dead", "IAC"),
+      numbers("Symbol generator dead", "SG"),
+      numbers("Warning computer dead", "FWC"),
+      { name: "Display panel dead", parts: [["1", "DISP_CTRL_1"], ["2", "DISP_CTRL_2"], ["Knobs", "REV_CTRL"]] }
     ] }
   ];
   var faultsOf = ({ rows }) => rows.reduce((all, { parts: parts4 }) => [...all, ...parts4.map(([, fault]) => fault)], []);

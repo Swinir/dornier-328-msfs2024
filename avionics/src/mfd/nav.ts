@@ -1,5 +1,6 @@
 /** The navigation formats as plain values: arc, compass rose and north-up plan. AOM volume 2, PDF pages 555 to 574. */
 import type { Colour } from "../kit/colours.ts";
+import { turned } from "../kit/health.ts";
 import { between, circle, clamp, heading } from "../kit/numbers.ts";
 import type { Bearing, Nav } from "../pfd/panel.ts";
 import type { Choices, Format } from "./choices.ts";
@@ -14,6 +15,7 @@ export interface NavPicture {
   readonly up: number | undefined;                          // the heading at the top, none when it failed
   readonly heading: Said;
   readonly shared: string;                                  // both sides use one heading reference
+  readonly screens: string;                                 // or one symbol generator
   readonly selected: Said;
   readonly bug: { readonly angle: number; readonly off: -1 | 0 | 1 } | undefined;
   readonly drift: number | undefined;                       // where the track is, from the heading
@@ -81,7 +83,7 @@ function rose(now: Now, panel: Panel, { fms, ok, course, lateral, to, slope }: G
   };
 }
 
-export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean): NavPicture {
+export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean, airless = false): NavPicture {
   const { format } = chosen, plan = format === "plan", failed = on(now.failHeading);
   const exceed = chosen.menu === "MAIN 2/2" && chosen.exceed;
   const guided = guide(now, panel.nav), colour: Colour = guided.fms ? "magenta" : "green";
@@ -90,11 +92,13 @@ export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean
   const { distance, minutes } = guided;
   const course = failed || guided.fms && !guided.ok ? undefined : heading(guided.course);
   // the simulator counts to the right of the leg as positive, estimate
-  const aside = guided.fms && guided.ok ? now.wpCross : 0, shares = Math.round(now.attSource) !== 1;
+  const aside = guided.fms && guided.ok ? now.wpCross : 0, common = (name: string, knob: number) =>
+    knob === 1 || plan ? "" : name + (knob || 1);
+  const aired = (value: number): Said => airless ? gone("---") : { text: String(Math.round(value)), colour: "white" };
   return {
     format, up: failed ? undefined : circle(now.heading),
     heading: failed ? gone("---") : { text: heading(now.heading), colour: "white" },
-    shared: shares && !plan ? now.attSource < 1 ? "HDG1" : "HDG2" : "",
+    shared: common("HDG", turned(now, "sourceAtt")), screens: common("SG", turned(now, "sourceSg")),
     selected: failed ? gone("---") : { text: heading(now.selHeading), colour: "cyan" },
     bug: failed || plan ? undefined
       : { angle: edge ? Math.sign(turn) * ARC.open : turn, off: !edge ? 0 : turn < 0 ? -1 : 1 },
@@ -111,8 +115,7 @@ export function navigation(now: Now, chosen: Choices, panel: Panel, lit: boolean
       : { angle: circle(now.windFrom + 180 - (plan ? 0 : now.trueHeading)), text: String(Math.round(now.wind)) },
     traffic: chosen.tcas && format === "arc" ? chosen.menu === "TEST" && chosen.held === 3 ? "TEST" : "OFF" : "",
     radar: radar(now, chosen),
-    air: [["SAT", { text: String(Math.round(now.outside)), colour: "white" }],
-      ["TAS", { text: String(Math.round(clamp(now.tas, 0, 999))), colour: "white" }],
+    air: [["SAT", aired(now.outside)], ["TAS", aired(clamp(now.tas, 0, 999))],
       ["GS", { text: String(Math.round(clamp(now.groundSpeed, 0, 999))), colour: "magenta" }]],
     map: map(now, chosen, lit),
     profile: format === "rose" || exceed ? undefined : profile(now, chosen),

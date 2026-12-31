@@ -1,9 +1,11 @@
 /** Draws the message window and the menu line. */
+import { crossed } from "../kit/cross.ts";
 import type { Pen } from "../kit/pen.ts";
 import type { Window } from "./alerts.ts";
 import type { Menu } from "./menus.ts";
 
-export function drawMessages(pen: Pen, { rows, above, below }: Window): void {
+export function drawMessages(pen: Pen, { rows, above, below, crossed: empty }: Window): void {
+  if (empty) crossed(pen, 446, 28, 270, 386, "amber");
   rows.forEach(({ text, colour }, i) => {
     if (text === "END") pen.text(text, 581, 34 + i * 26, { size: 18 });
     else if (text) pen.text(text, 451, 34 + i * 26, { size: 18, align: "left", colour });

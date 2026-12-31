@@ -26,13 +26,14 @@ export class Setting {
   private first: number | undefined;
   private known = false;
 
-  read(value: number, ground: boolean): number | undefined {
+  /** `heard`: a display controller works. Without one nothing chosen is known: page 614. */
+  read(value: number, ground: boolean, heard = true): number | undefined {
     if (this.first === undefined) {
       this.first = value;
       this.known = !ground;
     }
     this.known ||= value !== this.first;
-    return this.known ? value : undefined;
+    return this.known && heard ? value : undefined;
   }
 }
 

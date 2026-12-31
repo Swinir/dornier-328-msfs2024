@@ -7,6 +7,7 @@ import { Pen } from "./pen.ts";
 import { Facilities, type Listener } from "./facilities.ts";
 import { Flown, LED, leads, unpack } from "./flown.ts";
 import { planned } from "./planned.ts";
+import { failed } from "./limiter.ts";
 import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
 
@@ -44,6 +45,9 @@ const routeOf = (unit: boolean): Route => new Route([
 ]);
 
 type Any = Display<any, any, any>;
+/** Supplies and failures change seldom and are many: they are read once in so many seconds, estimate. */
+const SELDOM = 0.5;
+const seldom = ([name, unit]: Source): boolean => unit === "supply" || name.startsWith("L:DO328_FAIL_");
 /** More seconds than this between two pictures were a pause or a load, and do not count. */
 const LONGEST = 1;
 
@@ -103,6 +107,8 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private route?: Route;
     private readonly flown = new Flown();
     private told = "";
+    private kept: Record<string, unknown> = {};             // what is read seldom, and when it was
+    private keptAt = 0;
 
     get templateID(): string {
       return "DO328_" + name.toUpperCase();
@@ -136,9 +142,14 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
 
     private values(shown: Any, seconds: number): Values<any> {
       const values: Record<string, unknown> = {}, led = !shown.dark && leads(figure);
+      if (Math.abs(this.last - this.keptAt) >= SELDOM) {
+        this.kept = {};
+        this.keptAt = this.last;
+      }
       for (const key of Object.keys(shown.sources)) {
         const source: Source = shown.sources[key];
-        values[key] = source[1] === "route" ? this.plan(seconds, !!shown.dark) : ask(source, led);
+        values[key] = source[1] === "route" ? this.plan(seconds, !!shown.dark)
+          : seldom(source) ? this.kept[source[0]] ??= ask(source) : ask(source, led);
       }
       return values as Values<any>;
     }
@@ -150,7 +161,9 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     /** The display that the knob asks for. Without our systems the knobs do not stand where they rest. */
     private choose(own: Any): Any {
       if (!own.stands || !running(figure)) return this.shown ??= own;
-      const place = Math.round(figure(own.stands.variable, "number"));
+      // a reversionary panel that has failed leaves each screen its own picture
+      const place = failed(figure("L:DO328_FAIL_REV_CTRL", "number")) ? 1
+        : Math.round(figure(own.stands.variable, "number"));
       if (this.shown && place === this.place) return this.shown;
       const [other, side] = own.stands.places[place] ?? [];
       this.place = place;

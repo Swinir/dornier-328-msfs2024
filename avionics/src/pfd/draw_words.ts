@@ -5,6 +5,7 @@ import type { Ball } from "./attitude.ts";
 import type { Deviations } from "./deviation.ts";
 import { BALL, FLAT } from "./layout.ts";
 import type { Mode } from "./modes.ts";
+import type { Caution } from "./sensed.ts";
 
 const { x: X, y: Y, r: R } = BALL;
 /** From dot to dot of the two scales, and where they stand. */
@@ -58,6 +59,15 @@ export function drawAround(pen: Pen, ball: Ball, mode: Mode, sources: { attitude
   const { text, label, colour } = ball.minimum;
   pen.text(text, 506, 506, { colour, size: 18, align: "right" });
   pen.text(label, 516, 506, { colour: text[0] === "-" ? "cyan" : colour, size: 18, align: "left" });
+}
+
+/** Where the comparison's words stand: PDF page 548, measured in its figure. */
+const APART: Readonly<Record<Caution, readonly [x: number, y: number]>> = {
+  ATT: [X + 104, Y - 100], HDG: [430, 526], IAS: [76, Y - 94], ALT: [652, Y - 94], LOC: [X + 112, BELOW - 16],
+  GS: [BESIDE, Y + 98], RA: [652, Y + 94], ENG: [X - 104, Y + 104],
+};
+export function drawApart(pen: Pen, words: readonly Caution[]): void {
+  for (const one of words) boxed(pen, one, ...APART[one], "amber", one === "ALT" || one === "RA" ? 18 : 16);
 }
 
 /** The pointers have their tip cut off, but for the flight management's, PDF page 519. */

@@ -114,6 +114,9 @@ fn it_fails_with_its_power_its_sensors_and_its_computer() {
         &[("BREAKER_A15", 1.0)],
         &[("ELEC_INV_1", 1.0), ("ELEC_AC_TIE", 0.0), ("BREAKER_A22", 1.0), ("BREAKER_WALL_R_M9", 1.0)],
         &[("FAIL_GPWS", 1.0)],
+        &[("FAIL_ADC_1", 1.0)],
+        &[("FAIL_AHRS_1", 1.0)],
+        &[("FAIL_RAD_ALT_1", 1.0)],
         &radio,
         &attitude,
     ] {

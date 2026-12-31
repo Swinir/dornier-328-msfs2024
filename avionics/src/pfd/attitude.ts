@@ -24,12 +24,12 @@ export class Attitude {
   private armed = false;                                    // the decision height counts once it was left behind
   private clock = 0;
 
-  update(now: Now, seconds: number, panel: Panel, mode: Mode, below: boolean) {
+  update(now: Now, seconds: number, panel: Panel, mode: Mode, below: boolean, fed: boolean) {
     this.clock += seconds;
     // the simulator counts nose down and left wing down as positive
     const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
     const fail = now.failAttitude > 0.5, radio = height(now.radio), set = panel.set.DH;
-    const fed = now.radioFed > 0.5, decision = panel.minimum === "DH" && fed ? set : undefined;
+    const decision = panel.minimum === "DH" && fed ? set : undefined;
     const shown = now.radio <= 2500 && !declutter;
     if (decision === undefined || radio > decision + 50) this.armed = decision !== undefined;
     const low = this.armed && decision !== undefined && radio <= decision;

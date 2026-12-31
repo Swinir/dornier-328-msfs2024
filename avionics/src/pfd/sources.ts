@@ -1,6 +1,7 @@
 /** What the primary flight display reads. Names and units: the 2024 SDK's lists of simulation variables. The variables
  * L:DO328_... are held by the model's knobs and keys, data/cockpit-controls.json. */
 import type { Values } from "../kit/display.ts";
+import { UNITS } from "./sensed.ts";
 import { result, tank } from "../kit/fuel.ts";
 import { GUIDES, guided } from "../kit/supply.ts";
 
@@ -59,8 +60,6 @@ const FLIGHT = {
   alpha: ["INCIDENCE ALPHA", "degrees"], stall: ["STALL ALPHA", "degrees"],
   flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   marker: ["MARKER BEACON STATE", "enum"],
-  // either radio altimeter: AOM volume 2, PDF page 290, and the places of systems/core/src/electrics/breakers.rs
-  radioFed: ["ESS:B18 NON_ESS_1:WALL_L_G9 NON_ESS_2:WALL_R_P5", "supply"],
   feeder1: tank("feeder", 1, "pounds"), feeder2: tank("feeder", 2, "pounds"),
   lowFail1: result("LOW_#_FAIL", 1), lowFail2: result("LOW_#_FAIL", 2),
   failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"], failPitot: ["PARTIAL PANEL PITOT", "enum"],
@@ -89,10 +88,10 @@ export function sources(side: number) {
     ...both("hasDme", "NAV HAS DME", "bool"), ...both("dme", "NAV DME", "nautical miles"),
     ...both("ident", "NAV IDENT", "string"), ...both("frequency", "NAV ACTIVE FREQUENCY", "MHz"),
     ...both("adf", "ADF RADIAL MAG", "degrees"), ...both("adfSignal", "ADF SIGNAL", "number"),
-    // the source knobs of the pedestal: 0 is unit 1, 1 is NORM, 2 is unit 2
-    attSource: ["L:DO328_SOURCE_ATT_HDG", "number"], adcSource: ["L:DO328_SOURCE_ADC", "number"],
-    sgSource: ["L:DO328_SOURCE_SG", "number"],
+    ...UNITS,                                               // with the source knobs of the pedestal
     selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
+    // the other pilot's, for when the own display controller has failed
+    crossHeading: guided(`HDG_BUG_${side === 2 ? "L" : "R"}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
     // this pilot's half of the guidance panel, and the first officer's keys for both screens: see panel.ts
     minimumRing: [`L:DO328_DH_MDA_${place}_OUTER`, "number"], minimumKnob: [`L:DO328_DH_MDA_${place}`, "number"],
     minimumPush: [`L:DO328_DH_MDA_${place}_PUSH`, "number"], baroRing: [`L:DO328_BARO_${place}_OUTER`, "number"],

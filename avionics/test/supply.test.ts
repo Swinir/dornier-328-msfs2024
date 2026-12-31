@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DISPLAYS } from "../src/displays.ts";
 import { fed, guided, ours, running } from "../src/kit/supply.ts";
+import { AVIONICS } from "../src/eicas/messages_avionics.ts";
 import { SIGNALS } from "../src/kit/trim.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -65,9 +66,6 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   const signals: string[] = Object.values(SIGNALS).map(([feed]) => feed);
   const trims = signals.map(feed => labels[feed.split(":")[1]]);
   assert.deepEqual(trims, ["S2 AIL TRIM IND", "T2 RUDDER TRIM IND", "S1 ELV TRIM IND LH", "T1 ELV TRIM IND RH"]);
-  const radioFed: string = DISPLAYS.pfd(1).sources.radioFed[0];
-  assert.deepEqual(radioFed.split(" ").map(feed => labels[feed.split(":")[1]]),
-    ["B18 RAD ALT 1", "G9 RAD ALT1", "P5 RAD ALT2"]);
   const rudderFed: string = DISPLAYS.eicas(1).sources.rudderFed[0];
   assert.deepEqual(rudderFed.split(" ").map(feed => labels[feed.split(":")[1]]),
     ["B12 RUDDER LIMIT(B5)", "B5 STBY RUD LIMIT(B12)"]);
@@ -76,9 +74,29 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   assert.deepEqual([eicasFed[0], DISPLAYS.eicas(1).power![0]], ["ESS:A13 DISPLAY:A13", "ESS:A13 DISPLAY:A13"]);
   assert.deepEqual([vaneFed1, vaneFed2].map(one => labels[one[0].split(":")[1]]),
     ["A19 AOA/STALL WARN LH", "N5 AOA/STALL WARN RH"]);
-  const others = [radioFed, rudderFed, eicasFed[0], vaneFed1[0], vaneFed2[0]];
+  // the units of the avionics: kit/health.ts, all of which the engine screen reads
+  const units: Record<string, RegExp> = { adc: /ADC (\d)/, ahrsMain: /AHRS ?(\d) PRI/, ahrsAux: /AHRS ?(\d) AUX/,
+    iac: /IAC (\d)/, dauA: /DAU CH (\d)A/, dauB: /DAU CH (\d)B/, control: /DISP CTL(\d)/, radar: /RAD ALT ?(\d)/,
+    nav: /NAV ?(\d)/, dme: /DME ?(\d)/, adf: /ADF ?(\d)/, atc: /ATC ?(\d)/, com: /COM (\d)/, tone: /TONE? GEN(\d)/,
+    rmu: /RMU(\d)/, vane: /AOA\/STALL WARN ([LR])H/ };
+  const things: Record<string, RegExp> = { glass1: /PFD 1/, glass2: /MFD 1/, glass3: /EICAS/, glass4: /MFD 2/,
+    glass5: /PFD 2/, managerFed: /FMS CDU/, recorderFed: /FDR/, trafficFed: /TCAS/ };
+  const health = Object.entries(AVIONICS).filter(one => (one[1] as any)[1] === "supply");
+  assert.equal(health.length, Object.keys(units).length * 2 + Object.keys(things).length);
+  for (const [key, [feeds]] of health as [string, readonly [string]][]) {
+    const [, unit, n] = /^(\w+)Fed(\d)$/.exec(key) ?? [], form = things[key] ?? units[unit];
+    for (const feed of feeds.split(" ")) {
+      const found = form.exec(labels[feed.split(":")[1]]);
+      assert.ok(found && (!n || found[1] === n || found[1] === " LR"[Number(n)]), `${key} ${feed}`);
+      const [bus] = feed.split(":");
+      assert.ok(bus.startsWith("INV_BUS_") || written.includes(`"${bus}"`) || written.includes(`DC_${bus}_VOLTS"`),
+        feed);
+    }
+  }
+  const others = [rudderFed, eicasFed[0], vaneFed1[0], vaneFed2[0]];
   for (const { display, side } of read("../screens.json").screens) {
-    const shown = DISPLAYS[display](side), asked: any[] = Object.values(shown.sources);
+    const shown = DISPLAYS[display](side), asked: any[] = Object.entries(shown.sources)
+      .filter(([key]) => !(key in AVIONICS)).map(one => one[1]);
     const supplies = [shown.power as any, ...asked.filter(one => !signals.includes(one[0]) && !others.includes(one[0]))]
       .filter(one => one?.[1] === "supply").map(one => one[0]);
     assert.equal(supplies.length, display === "altimeter" ? 0 : 1, display);           // that one works with air alone

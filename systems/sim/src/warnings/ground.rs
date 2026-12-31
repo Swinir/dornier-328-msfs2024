@@ -69,13 +69,15 @@ impl Ground {
         let lit = |own: Own| vars.own_value(own) > 0.5;
         let any = |places: &[&str]| places.iter().any(|place| power.fed(place));
         // radio altimeter 1 alone; its breaker has two places, and attitude reference 1 has two feeds
-        let height = self.height.filter(|_| any(&["B18", "G9"])).map(|height| vars.given_value(height));
+        let radio = any(&["B18", "G9"]) && !faults.has(Fault::RadioAltimeter1);
+        let height = self.height.filter(|_| radio).map(|height| vars.given_value(height));
         // the page draws one decision height for both sides: the higher one, an estimate
         let decision = self.decision.map(|own| vars.own_value(own)).into_iter().fold(0.0, f64::max);
+        let units = [Fault::AirData1, Fault::Attitude1];
         Inputs {
             powered: power.fed("S5"),
             broken: faults.has(Fault::GroundProximity),
-            sensors: power.fed("A15") && any(&["A25", "F1"]),
+            sensors: power.fed("A15") && any(&["A25", "F1"]) && units.iter().all(|&unit| !faults.has(unit)),
             buttons: power.fed("U3"),
             on_ground: all.flight.on_ground,
             height,

@@ -327,6 +327,71 @@ faults! {
     ApuBleedValve = "BLEED_SOV_APU",
     /// Its bleed air duct leaks.
     ApuBleedLeak = "BLEED_LEAK_APU",
+    // From here on the avionics. The screens alone know their units: avionics/src/kit/health.ts.
+    /// Air data computer 1 gives nothing.
+    AirData1 = "ADC_1",
+    /// Air data computer 2.
+    AirData2 = "ADC_2",
+    /// Air data computer 1 gives a wrong speed and altitude.
+    AirDataWrong1 = "ADC_WRONG_1",
+    /// Air data computer 2.
+    AirDataWrong2 = "ADC_WRONG_2",
+    /// Attitude and heading unit 1 gives nothing.
+    Attitude1 = "AHRS_1",
+    /// Attitude and heading unit 2.
+    Attitude2 = "AHRS_2",
+    /// Attitude and heading unit 1 gives a wrong attitude and heading.
+    AttitudeWrong1 = "AHRS_WRONG_1",
+    /// Attitude and heading unit 2.
+    AttitudeWrong2 = "AHRS_WRONG_2",
+    /// Radio altimeter 1 gives nothing.
+    RadioAltimeter1 = "RAD_ALT_1",
+    /// Radio altimeter 2.
+    RadioAltimeter2 = "RAD_ALT_2",
+    /// Radio altimeter 1 gives a wrong height.
+    RadioAltimeterWrong1 = "RAD_ALT_WRONG_1",
+    /// Radio altimeter 2.
+    RadioAltimeterWrong2 = "RAD_ALT_WRONG_2",
+    /// Navigation receiver 1 gives a wrong localizer and glide slope.
+    ReceiverWrong1 = "NAV_WRONG_1",
+    /// Navigation receiver 2.
+    ReceiverWrong2 = "NAV_WRONG_2",
+    /// Channel A of data acquisition unit 1, which has the left engine.
+    Acquisition1A = "DAU_1A",
+    /// Its channel B.
+    Acquisition1B = "DAU_1B",
+    /// Channel A of data acquisition unit 2, which has the right engine.
+    Acquisition2A = "DAU_2A",
+    /// Its channel B.
+    Acquisition2B = "DAU_2B",
+    /// The two channels disagree on the left engine.
+    EngineApart1 = "DAU_DIFF_ENG_LH",
+    /// On the right one.
+    EngineApart2 = "DAU_DIFF_ENG_RH",
+    /// The two channels disagree on the fuel in the left wing.
+    FuelApart1 = "DAU_DIFF_FUEL_LH",
+    /// In the right one.
+    FuelApart2 = "DAU_DIFF_FUEL_RH",
+    /// The two channels disagree on the elevator trim.
+    TrimApart = "DAU_DIFF_TRIM",
+    /// Avionics computer 1, with its symbol generator, warning computer and bus controller.
+    Computer1 = "IAC_1",
+    /// Avionics computer 2.
+    Computer2 = "IAC_2",
+    /// Symbol generator 1.
+    Symbols1 = "SG_1",
+    /// Symbol generator 2.
+    Symbols2 = "SG_2",
+    /// Fault warning computer 1.
+    Warnings1 = "FWC_1",
+    /// Fault warning computer 2.
+    Warnings2 = "FWC_2",
+    /// Display controller 1, the captain's.
+    DisplayControl1 = "DISP_CTRL_1",
+    /// Display controller 2, the first officer's.
+    DisplayControl2 = "DISP_CTRL_2",
+    /// The reversionary control panel: its knobs do nothing.
+    Reversion = "REV_CTRL",
 }
 
 /// The failures present now.

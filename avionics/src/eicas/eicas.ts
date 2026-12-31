@@ -1,13 +1,16 @@
 /** The engine and crew alerting display, the middle screen. There is one, so the side does not matter. Its manual is
  * chapter 13 of AOM volume 2, from PDF page 621. */
 import { display, type Orders, Press, Turn } from "../kit/display.ts";
-import { Alerts } from "./alerts.ts";
+import { crossed } from "../kit/cross.ts";
+import { works } from "../kit/health.ts";
+import { Alerts, CROSSED } from "./alerts.ts";
 import { drawEngines } from "./draw-engines.ts";
 import { drawFlight } from "./draw-flight.ts";
 import { drawMenu, drawMessages } from "./draw-words.ts";
 import { engines } from "./engine.ts";
 import { Cabin, flight } from "./flight.ts";
 import { Menus } from "./menus.ts";
+import { Marks } from "./monitor.ts";
 import { Held, Past } from "./plane.ts";
 import { SAMPLES } from "./samples.ts";
 import { tested } from "./self_test.ts";
@@ -26,7 +29,8 @@ export function eicas(_side: number) {
     power: ["ESS:A13 DISPLAY:A13", "supply"],
     start: () => ({
       told: {} as Record<string, number>,
-      clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), alerts: new Alerts(), menus: new Menus(),
+      clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), marks: new Marks(), alerts: new Alerts(),
+      menus: new Menus(),
       cabin: new Cabin(), knob: new Turn(CLICK), answer: new Press(), keys: [0, 1, 2, 3, 4, 5].map(() => new Press()),
     }),
     step(now, memory, seconds) {
@@ -37,10 +41,14 @@ export function eicas(_side: number) {
       memory.begun = true;
 
       const down = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
-      const presses = memory.keys.map((key, i) => key.pressed(down[i]) ? i : -1).filter(i => i >= 0);
-      const clicks = menus.step(presses, memory.knob.clicks(now.knob), now.outside, seconds);
+      const pressed = memory.keys.map((key, i) => key.pressed(down[i]) ? i : -1).filter(i => i >= 0);
+      const turned = memory.knob.clicks(now.knob);
+      // without any display controller the last choices stay: page 614
+      const heard = works(now, "control", 1) || works(now, "control", 2);
+      const clicks = menus.step(heard ? pressed : [], heard ? turned : 0, now.outside, seconds);
       const answered = memory.answer.pressed(now.acknowledged);
-      const { fresh, amber: waiting, window: messages } = memory.alerts.step(plane, answered, clicks, seconds);
+      const { fresh, amber: waiting, window: messages } = plane.warned && plane.drawn
+        ? memory.alerts.step(plane, answered, clicks, seconds) : { fresh: false, amber: false, window: CROSSED };
       const { window, caution } = tested(messages, [now.test1, now.test2]), amber = waiting || caution;
 
       const send: Orders[number][] = [];
@@ -54,12 +62,17 @@ export function eicas(_side: number) {
 
       const { rating, target, flapsUp } = menus.refs, takeoff = rating === "T/O" && plane.low;
       return {
-        send, window, rating, menu: menus.look(now.outside),
-        engines: engines(plane, held, seconds, memory.clock, target),
-        flight: flight(plane, memory.cabin.step(plane, seconds), takeoff, flapsUp),
+        send, window, rating, drawn: plane.drawn, menu: menus.look(now.outside),
+        engines: engines(plane, held, memory.marks, seconds, memory.clock, target),
+        flight: flight(plane, memory.cabin.step(plane, seconds), takeoff, flapsUp,
+          memory.marks.lit("trim", plane.trimDiffers, seconds)),
       };
     },
-    draw(pen, { engines, rating, window, flight, menu }) {
+    draw(pen, { drawn, engines, rating, window, flight, menu }) {
+      if (!drawn) {
+        crossed(pen, 0, 0, 730, 895);
+        return;
+      }
       drawEngines(pen, engines, rating);
       drawMessages(pen, window);
       drawFlight(pen, flight);

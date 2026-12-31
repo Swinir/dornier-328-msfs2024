@@ -1,5 +1,6 @@
 /** Made-up flights for tests and pictures. Places and stations are invented. A key or a push that is held down from
  * the start counts as one press. */
+import { WHOLE } from "./sensed.ts";
 import type { Now } from "./sources.ts";
 import { LATERAL, VERTICAL } from "./words.ts";
 
@@ -8,7 +9,7 @@ const number = <T extends string>(words: readonly T[], word: T): number => words
 /** Everything at rest: no signal, nothing set, no failure. */
 const IDLE: Now = {
   pitch: 0, bank: 0, slip: 0, heading: 0, track: 0, groundSpeed: 0, ias: 0, mach: 0, vertical: 0, radio: 0, ground: 1,
-  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, radioFed: 1, feeder1: 187, feeder2: 187, lowFail1: 0, lowFail2: 0,
+  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, feeder1: 187, feeder2: 187, lowFail1: 0, lowFail2: 0,
   failSpeed: 0, failPitot: 0, failAltitude: 0, failVertical: 0,
   failAttitude: 0, failHeading: 0, failNav: 0, failAdf: 0,
   ap: 0, fd: 0, fdPitch: 0, fdBank: 0, hdgMode: 0, navMode: 0, appMode: 0, bcMode: 0, takeoff: 0, flchMode: 0,
@@ -23,7 +24,7 @@ const IDLE: Now = {
   flag1: 0, flag2: 0, cdi1: 0, cdi2: 0, gsi1: 0, gsi2: 0, obs1: 0, obs2: 0, radial1: 0, radial2: 0, to1: 0, to2: 0,
   hasDme1: 0, hasDme2: 0, dme1: 0, dme2: 0, ident1: "", ident2: "", frequency1: 113.2, frequency2: 114.7,
   adf1: 0, adf2: 0, adfSignal1: 0, adfSignal2: 0,
-  attSource: 1, adcSource: 1, sgSource: 1, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
+  ...WHOLE, crossHeading: 0, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
   bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, groundWarning: 0, belowGlide: 0,
 };
 
@@ -88,16 +89,24 @@ const descent: Now = {
   groundSpeed: 160, ias: 150, mach: 0.24, vertical: -900, altitude1: 2680, altitude2: 2950, baro2: 1023.5,
   selAltitude: 2000, selSpeed: 132, selHeading: 154, hdgMode: 1, appMode: 1, vsMode: 1, selVertical: -1000, altArm: 1,
   gsArm: 1, vref: 115, vflo: 140, vsec: 132, has1: 1, loc1: 1, slope1: 1, flag1: 1, frequency1: 109.5, obs1: 194,
-  cdi1: 127, gsi1: -119, hasDme1: 1, dme1: 13.4, ident1: "IAL", adcSource: 1, fmsKey: 1, wpId: "KORAX",
+  cdi1: 127, gsi1: -119, hasDme1: 1, dme1: 13.4, ident1: "IAL", fmsKey: 1, wpId: "KORAX",
   wpDistance: 8.2, wpBearing: 171, wpTrack: 170, wpTime: 220, gpsApproach: 1, gpsGsi: -40, bearing1: 1, adfSignal1: 1,
   adf1: 205, bearing2: 1,
 };
 
 const failed: Now = {
   ...IDLE, ground: 0, radio: 1430, ias: 160, altitude1: 5000, altitude2: 5000, fd: 1, hdgMode: 1, failSpeed: 1,
-  failAltitude: 1, failVertical: 1, failAttitude: 1, failHeading: 1, radioFed: 0,
-  frequency1: 109.5, sgSource: 2, attSource: 2,
+  failAltitude: 1, failVertical: 1, failAttitude: 1, failHeading: 1, radarFed1: 0, radarFed2: 0,
+  frequency1: 109.5, sourceSg: 2, sourceAtt: 2,
 };
+/** Units that have failed, on an approach: air data and attitude 1, the captain's display controller. */
+const units: Now = { ...approach, adcFail1: 1, ahrsFail1: 1, controlFail1: 1, radarFail1: 1, radarFail2: 1 };
+/** Units of the first officer that are wrong: each value differs from the captain's. */
+const wrong: Now = { ...approach, adcWrongFail2: 1, ahrsWrongFail2: 1, radarWrongFail2: 1, navWrongFail2: 1,
+  engineApartFail1: 1, has2: 1, loc2: 1, slope2: 1, flag2: 1, frequency2: 109.5, obs2: 194, cdi2: 14, gsi2: -20,
+  ident2: "IAL" };
+/** The symbol generators of both sides are gone. */
+const crossed: Now = { ...approach, sgFail1: 1, iacFed2: 0 };
 
 /** Nose high and steeply banked: the small print goes. Also the wrong side of three limits. */
 const upset: Now = {
@@ -105,4 +114,5 @@ const upset: Now = {
   ias: 98, mach: 0.15, vertical: 4200, altitude1: 9930, altitude2: 9600, alpha: 14, selAltitude: 9000, vsMode: 1, ap: 1,
 };
 
-export const SAMPLES = { cruise, approach, ground, takeoff, flapless, arc, descent, failed, upset, limited, dual };
+export const SAMPLES = { cruise, approach, ground, takeoff, flapless, arc, descent, failed, upset, limited, dual,
+  units, wrong, crossed };

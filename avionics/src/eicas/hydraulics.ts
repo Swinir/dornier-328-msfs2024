@@ -2,14 +2,12 @@
  * systems work out the conditions with their times (systems/core/src/hydraulics/notes.rs); where they do not run,
  * some are estimated from the switches. */
 import { BURNT, flapsApart, HOT, told } from "../kit/hydraulics.ts";
+import { ALTERNATING } from "./holds.ts";
 import { on, type Message } from "./message.ts";
 import { type Plane, RUNS } from "./plane.ts";
 import type { Side } from "./sources.ts";
 
-/** Volts under which a bus of alternating current has failed, PDF page 240. */
-const ALTERNATING = 98;
 const down = (plane: Plane) => Math.max(plane.gearLeft, plane.gearRight) > 99;
-const standing = (plane: Plane) => on(plane.ground) && plane.stopped;
 const powered = (one: Side) => one.np >= RUNS && !on(one.alternatorOff);
 const apart = (plane: Plane) => flapsApart(plane, plane.flapLeft, plane.flapRight);
 const hottest = (plane: Plane) => Math.max(plane.brake1, plane.brake2);
@@ -44,8 +42,8 @@ export const HYDRAULIC_CAUTIONS: readonly Message[] = [
 
 export const HYDRAULIC_ADVISORIES: readonly Message[] = [
   { words: "ANTI SKID INOP", held: "12", page: 707,
-    when: plane => (told(plane) ? on(plane.skidInop) : on(plane.skidOff)) && down(plane) && !standing(plane) },
-  { words: "NWS INOP", held: "12", page: 707, when: plane => on(plane.steeringOff) && !standing(plane) },
+    when: plane => (told(plane) ? on(plane.skidInop) : on(plane.skidOff)) && down(plane) },
+  { words: "NWS INOP", held: "12", page: 707, when: plane => on(plane.steeringOff) },
   { words: "PROXI HYD SINGLE", held: "123", page: 400, when: plane => Math.round(plane.hydProxi) === 1 },
   { words: "HYD MAIN PMP INOP", held: "123", page: 402,
     when: (plane, one, other) => told(plane) ? on(plane.hydPumpInop)
@@ -56,6 +54,5 @@ export const HYDRAULIC_ADVISORIES: readonly Message[] = [
     when: plane => told(plane) ? Math.round(plane.hydStandbyRuns) === 2
       : plane.hydStandby === 2 || plane.hydValve === 2 },
   { words: "HYD STBY PMP OFF", held: "1", page: 402,
-    when: (plane, one, other) => told(plane) ? on(plane.hydStandbyOff)
-      : plane.hydStandby === 0 && (one.np >= RUNS || other.np >= RUNS) },
+    when: plane => told(plane) ? on(plane.hydStandbyOff) : plane.hydStandby === 0 },
 ];

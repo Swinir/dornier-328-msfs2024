@@ -97,6 +97,31 @@ test("a screen shows another one's picture when its knob says so, on its own sup
   }
   assert.deepEqual(seen, ["map21", "speed11", "speed12", "map21"]);
   assert.deepEqual(sent.map((one: any) => one[0]), ["K:map", "K:speed", "K:map"]);
+  // the panel with the knobs has failed: they do nothing
+  Object.assign(world, { "L:DO328_SOURCE": 0, "L:DO328_DC_BUS_2_VOLTS": 28, "L:DO328_FAIL_REV_CTRL": 1 });
+  wait();
+  screen.Update();
+  assert.equal(seen.pop(), "map22");
+  delete world["L:DO328_FAIL_REV_CTRL"];
+});
+
+test("supplies and failures are read twice in a second, the rest with each picture", async () => {
+  const seen: unknown[] = [];
+  register("slow", { slow: () => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: { fed: 1, fail: 0, speed: 0 } }, start: () => 0, draw: () => {},
+    sources: { fed: ["ESS:A15", "supply"], fail: ["L:DO328_FAIL_ADC_1", "number"], speed: ["SPEED", "knots"] },
+    step: now => { seen.push([now.fed, now.fail, now.speed]); },
+  }) });
+  const screen = new Made(), wait = (time: number) => new Promise(done => setTimeout(done, time));
+  Object.assign(world, { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_DC_ESS_VOLTS": 28, "L:DO328_FAIL_ADC_1": 0, SPEED: 100 });
+  screen.Update();
+  Object.assign(world, { "L:DO328_DC_ESS_VOLTS": 0, "L:DO328_FAIL_ADC_1": 1, SPEED: 101 });
+  await wait(20);
+  screen.Update();
+  await wait(550);
+  screen.Update();
+  assert.deepEqual(seen, [[1, 0, 100], [1, 0, 101], [0, 1, 101]]);
+  world["L:DO328_DC_ESS_VOLTS"] = 28;
 });
 
 test("the plan of the flight management unit goes before the simulator's, and its active leg while it leads", () => {

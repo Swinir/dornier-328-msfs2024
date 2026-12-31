@@ -1,6 +1,9 @@
 /** The aircraft as the messages and gauges ask about it: both sides, the phase of the flight, and what only time
  * tells (an engine that stopped by itself, the air since lift-off). */
+import { acquired, generator, turned, unit, warner } from "../kit/health.ts";
 import { Limiter, type Told } from "../kit/limiter.ts";
+import { tab } from "../kit/trim.ts";
+import { type Differs, trimOf, unitOf } from "./monitor.ts";
 import { type Seen, type Side, side, type Whole } from "./sources.ts";
 
 /** Below this NH an engine counts as not running (AOM volume 2, PDF pages 83 to 86). */
@@ -21,6 +24,13 @@ export interface Plane extends Whole {
   /** Slowed down after a flight: true once. */
   readonly landed: boolean;
   readonly limiter: Told;
+  /** What each data acquisition unit compares, and whether its data arrive. */
+  readonly differs: readonly [Differs, Differs];
+  readonly trimDiffers: boolean;
+  readonly acquired: readonly [boolean, boolean];
+  /** Whether the symbol generator that draws this screen works, and the warning computer that fills its window. */
+  readonly drawn: boolean;
+  readonly warned: boolean;
 }
 
 export class Past {
@@ -33,7 +43,10 @@ export class Past {
   private readonly limiter = new Limiter();
 
   look(seen: Seen, seconds: number): Plane {
-    const sides = [side(seen, 1), side(seen, 2)] as const, [left, right] = sides;
+    const differs = [unitOf(seen, 1), unitOf(seen, 2)] as const;
+    const arrive = [acquired(seen, 1), acquired(seen, 2)] as const;
+    const sides = [{ ...side(seen, 1), ...differs[0].values }, { ...side(seen, 2), ...differs[1].values }] as const;
+    const [left, right] = sides, from = unit(turned(seen, "sourceSg"), 1);
     const ground = seen.ground > 0.5, stopped = left.nh < RUNS && right.nh < RUNS;
     this.air = ground ? 0 : this.air + seconds;
     this.wheels = ground ? this.wheels + seconds : 0;
@@ -56,6 +69,8 @@ export class Past {
     return {
       ...seen, sides, stopped, phases: [ground && stopped, seen.takeoffPhase > 0.5, this.landing], low, landed,
       failed: [failed[0], failed[1]], limiter: this.limiter.step(seen, seen.speed),
+      differs, trimDiffers: trimOf(seen, tab(seen.elevatorTrim)), acquired: arrive, drawn: generator(seen, from),
+      warned: warner(seen, from) && arrive.includes(true),
     };
   }
 }

@@ -1,4 +1,5 @@
 /** Draws the speed tape. */
+import { crossed } from "../kit/cross.ts";
 import type { Pen, Places } from "../kit/pen.ts";
 import type { Wheel } from "./flash.ts";
 import type { Colour } from "../kit/colours.ts";
@@ -17,12 +18,6 @@ export function drawWheel(pen: Pen, { digit, roll }: Wheel, x: number, y: number
   const step = size * 1.4;
   if (!blank) pen.text(digit, x, y + roll * step, { size, colour });
   if (roll > 0) pen.text((digit + 1) % 10, x, y + (roll - 1) * step, { size, colour });
-}
-
-/** A scale without its data: PDF page 549. */
-export function crossed(pen: Pen, x: number, y: number, wide: number, high: number): void {
-  pen.line([[x, y], [x + wide, y + high]], { colour: "red", width: 4 });
-  pen.line([[x + wide, y], [x, y + high]], { colour: "red", width: 4 });
 }
 
 /** The chosen value's triangle. At the end of the tape only the half that is still on it shows. */
