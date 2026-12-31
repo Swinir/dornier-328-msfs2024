@@ -13,8 +13,10 @@ const HOLD = 1;
 const sources = {
   set: ["L:DO328_PRESS_ELV_SET", "number"],
   manual: ["L:DO328_PRESS_AUTO_MAN", "number"],
+  // what was sent last: the window comes back with it after a loss of power, as our systems still use it (estimate)
+  given: ["L:DO328_LAND_ELEV_SET", "number"], elevation: ["L:DO328_LAND_ELEV", "number"],
 } as const;
-const idle: Values<typeof sources> = { set: HOLD, manual: 0 };
+const idle: Values<typeof sources> = { set: HOLD, manual: 0, given: 0, elevation: 0 };
 
 interface Memory { feet: number | undefined; held: number; rest: number; ready: boolean }
 
@@ -41,6 +43,7 @@ export function landing(_side: number) {
     samples: { unset: idle, set: { ...idle, set: 2 }, manual: { ...idle, manual: 1 } },
     start: (): Memory => ({ feet: undefined, held: 0, rest: 0, ready: false }),
     step(now, memory, seconds) {
+      if (memory.feet === undefined && now.given > 0.5) memory.feet = clamp(now.elevation, LOWEST, HIGHEST);
       const way = now.set > 1.5 ? 1 : now.set < 0.5 ? -1 : 0;
       memory.ready ||= way >= 0;                            // the variable is 0 before the model puts it to HOLD
       const moved = memory.ready && !(now.manual > 0.5) ? steps(memory, way, seconds) : 0;

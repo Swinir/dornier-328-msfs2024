@@ -4,6 +4,9 @@
  * JS_LISTENER_FLIGHTPLAN, is named in the 2024 SDK, but the fields of its answer are not described there: the ones read
  * here are those of the 2020 simulator. It gave no plan in 2024 (issue #93) and stays as the second source. */
 
+import { between } from "./numbers.ts";
+import { course, type Spot } from "./geo.ts";
+
 /** How a height limits the aircraft at a place. */
 export type Limit = "at" | "above" | "below";
 export interface Fix {
@@ -14,6 +17,24 @@ export interface Fix {
   readonly feet?: number;
   readonly limit?: Limit;
 }
+/** The leg nearest to a place, for a plan that the simulator's GPS does not fly: it is then on the flight bag only.
+ * `index` is the place that the leg leads to, `aside` the miles from it, to the right positive. `track` is the true
+ * one, undefined for an aircraft that stands. Of legs that lie on each other the one along the track counts. Our own
+ * choice, no source: estimate. */
+export function nearest(route: readonly Fix[], here: Spot, track?: number): { index: number; aside: number } {
+  let found = { index: 1, aside: 0 }, least = Infinity;
+  for (let index = 1; index < route.length; index++) {
+    const leg = course(route[index - 1], route[index]), away = course(route[index - 1], here);
+    const angle = (away.bearing - leg.bearing) * Math.PI / 180, along = away.distance * Math.cos(angle);
+    const aside = away.distance * Math.sin(angle);
+    let far = along < 0 ? away.distance : along > leg.distance ? course(route[index], here).distance : Math.abs(aside);
+    // against the track: as if it were five miles farther
+    if (track !== undefined && Math.abs(between(track, leg.bearing)) > 90) far += 5;
+    if (far < least) [found, least] = [{ index, aside }, far];
+  }
+  return found;
+}
+
 /** Where a plan can come from. The number is what L:DO328_ROUTE_SOURCE_... shows. */
 export interface Asked { readonly number: number; readonly name: string; readonly ask: () => Promise<readonly Fix[]> }
 

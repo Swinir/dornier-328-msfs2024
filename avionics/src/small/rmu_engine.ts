@@ -1,52 +1,52 @@
 /** The two engine pages of a radio management unit, for when the engine screen is dark (AOM volume 2, PDF pages 685 to
- * 688). The limits are those of the engine screen. */
+ * 688). The colours are those of the engine screen: rmu_watch.ts. */
 import { cabinOf } from "../kit/air.ts";
 import type { Colour } from "../kit/colours.ts";
 import { NOTHING } from "../kit/fuel.ts";
-import { clamp } from "../kit/numbers.ts";
+import { blink, clamp } from "../kit/numbers.ts";
 import type { Pen } from "../kit/pen.ts";
 import { type Now, of, type Two } from "./rmu_sources.ts";
+import { type Colours, Watch } from "./rmu_watch.ts";
 
 interface Row { name: string; left: string; right: string; leftColour: Colour; rightColour: Colour }
 const BOTH: readonly Two[] = [1, 2];
 
 type Name = Parameters<typeof of>[1];
 
-function row(name: string, now: Now, key: Name, places: number, limit = Infinity, step = 0.1 ** places): Row {
+function row(name: string, now: Now, key: Name, places: number, step = 0.1 ** places,
+  colours: readonly Colour[] = ["white", "white"]): Row {
   const [left, right] = BOTH.map(n => clamp(of(now, key, n), -999, 9999));
   const write = (value: number) => (Math.round(value / step) * step).toFixed(places);
-  const colour = (value: number): Colour => value > limit ? "red" : "white";
-  return { name, left: write(left), right: write(right), leftColour: colour(left), rightColour: colour(right) };
+  return { name, left: write(left), right: write(right), leftColour: colours[0], rightColour: colours[1] };
 }
 
 /** The fuel, amber when a gauge has failed: with a C when it is worked out, dashes when it is not known. */
 function fuel(now: Now): Row {
-  const known = row("FQ", now, "fuel", 0, Infinity, 10), [one, two] = BOTH.map(n => of(now, "fuelShown", n));
+  const known = row("FQ", now, "fuel", 0, 10), [one, two] = BOTH.map(n => of(now, "fuelShown", n));
   const told = (text: string, shown: number) => shown === NOTHING ? "----" : text + (shown ? "C" : "");
   const colour = (shown: number): Colour => shown ? "amber" : "white";
   return { ...known, left: told(known.left, one), right: told(known.right, two), leftColour: colour(one),
     rightColour: colour(two) };
 }
 
-export function enginesOf(now: Now, sheet: 1 | 2) {
-  // For the other lines of the page there is no value.
-  const cautions = [
-    ...(now.cabinFail > 0.5 ? ["CPCS AUTO FAIL"] : []),
-    ...(now.standbyPitot > 0.5 && !(now.standbyPitotFail > 0.5) ? [] : ["PITOT S HEAT FAIL"]),
-    ...BOTH.filter(n => of(now, "batteryFail", n) > 0.5).map(n => `BATT ${n} FAIL`),
-  ];
+/** `clock` in seconds lets a new message flash. */
+export function enginesOf(now: Now, sheet: 1 | 2, watch = new Watch().step(now, 0), clock = 0) {
+  const { cautions, news } = watch, coloured = (key: keyof Colours) => watch.colours.map(one => one[key]);
   const torque = BOTH.map(n => clamp(of(now, "tq", n), 0, 120));
   // dashes while the pressure is set by hand: PDF pages 121 and 122
   const { altitude, pressure } = cabinOf(now), byHand = now.cabinManual > 0.5;
   const cabin = byHand ? "-----" : String(Math.round(clamp(altitude, -9990, 99990) / 10) * 10);
   const rows = sheet === 1 ? [
-    row("NP", now, "np", 1, 102.5), row("ITT", now, "itt", 0, 800), row("NH", now, "nh", 1, 102.7),
+    row("NP", now, "np", 1, 0.1, coloured("np")), row("ITT", now, "itt", 0, 1, coloured("itt")),
+    row("NH", now, "nh", 1, 0.1, coloured("nh")),
     fuel(now),
     { name: "ALT DP", left: cabin, right: byHand ? "----" : clamp(pressure, -9, 99).toFixed(2),
       leftColour: "white", rightColour: "white" } satisfies Row,
-  ] : [row("FF", now, "flow", 0, Infinity, 10), row("OIL TEMP", now, "oilHeat", 0), row("OIL PRS", now, "oilPress", 0)];
+  ] : [row("FF", now, "flow", 0, 10), row("OIL TEMP", now, "oilHeat", 0, 1, coloured("oilHeat")),
+    row("OIL PRS", now, "oilPress", 0, 1, coloured("oilPress"))];
   return {
-    page: "engine" as const, sheet, rows, torque, cautions, over: torque.map(one => one > 100),
+    page: "engine" as const, sheet, rows, torque, cautions, torqueColours: coloured("tq"),
+    message: cautions.length > 0 && (!news || blink(clock)),
     igniting: BOTH.map(n => of(now, "igniting", n) > 0.5),
   };
 }
@@ -55,7 +55,7 @@ export function enginesOf(now: Now, sheet: 1 | 2) {
 const FOOT = 226, TOP = 66, high = (value: number) => FOOT - (FOOT - TOP) * value / 120;
 
 export function drawEngines(pen: Pen, picture: ReturnType<typeof enginesOf>): void {
-  const { sheet, rows, torque, over, igniting, cautions } = picture, size = 27, narrow = 0.88;
+  const { sheet, rows, torque, torqueColours, message, igniting, cautions } = picture, size = 27, narrow = 0.88;
   const start = sheet === 1 ? 282 : 78;
   rows.forEach(({ name, left, right, leftColour, rightColour }, i) => {
     const y = start + i * 64;
@@ -72,13 +72,13 @@ export function drawEngines(pen: Pen, picture: ReturnType<typeof enginesOf>): vo
       pen.shape([[edge + way * 4, y], [edge + way * 30, y - 11], [edge + way * 30, y + 11]],
         { fill: "white", bare: true });
       pen.text(value.toFixed(1), i ? 396 : 108, 146,
-        { size, narrow, align: i ? "right" : "left", colour: over[i] ? "red" : "white" });
+        { size, narrow, align: i ? "right" : "left", colour: torqueColours[i] });
       if (igniting[i]) pen.text("IGN", i ? 422 : 82, 34, { size: 22, narrow });
     });
     pen.text("TQ", 252, 146, { size, narrow, colour: "cyan" });
-    if (cautions.length) pen.text("MSG", 252, 612, { size, narrow, colour: "amber" });
+    if (message) pen.text("MSG", 252, 612, { size, narrow, colour: "amber" });
   } else {
-    cautions.forEach((words, i) => pen.text(words, 26, 292 + i * 50, { size, narrow, align: "left", colour: "amber" }));
+    cautions.forEach((words, i) => pen.text(words, 26, 284 + i * 44, { size, narrow, align: "left", colour: "amber" }));
   }
   pen.text(`PAGE ${sheet === 1 ? 2 : 1}`, 26, 654, { size: 22, narrow, align: "left" });
 }

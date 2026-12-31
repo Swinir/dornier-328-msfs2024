@@ -129,12 +129,84 @@ test("the memory page: insert, box, use, delete", () => {
 test("altitudes of other aeroplanes go back to relative after 25 seconds", () => {
   const unit = start();
   unit.press("L5");
-  assert.deepEqual(unit.press("L5"), [["L:DO328_TCAS_ABSOLUTE", "number", 1]]);
+  assert.deepEqual(unit.press("L5"), [["L:DO328_TCAS_ABSOLUTE_1", "number", 1]]);
   unit.set({ absolute: 1 });
   assert.deepEqual(unit.step({}, 1).send, []);
   let sent: unknown[] = [];
   for (let i = 0; i < 25; i++) sent = [...sent, ...unit.step({}, 1).send];
-  assert.deepEqual(sent, [["L:DO328_TCAS_ABSOLUTE", "number", 0]]);
+  assert.deepEqual(sent, [["L:DO328_TCAS_ABSOLUTE_1", "number", 0]]);
+});
+
+test("each unit sets the traffic picture of its own side", () => {
+  for (const side of [1, 2]) {
+    assert.deepEqual(rmu(side).sources.view, ["L:DO328_TCAS_VIEW_" + side, "number"]);
+    assert.deepEqual(rmu(side).sources.absolute, ["L:DO328_TCAS_ABSOLUTE_" + side, "number"]);
+  }
+  const unit = start(2);
+  unit.press("L6");
+  assert.deepEqual(unit.press("L6"), [["L:DO328_TCAS_VIEW_2", "number", 1]]);
+});
+
+test("the navigation page of unit 2 has the first radios too", () => {
+  const unit = start(2);
+  unit.press("PGE");
+  unit.press("R2");
+  const { nav, adf } = unit.step();
+  assert.deepEqual([nav, adf], ["110.40", "278.0"]);
+  assert.deepEqual(unit.turn("TUNE", 1), [["K:VOR1_SET", "number", 6]]);
+  unit.press("L1");
+  assert.deepEqual(unit.turn("TUNE", 1), [["K:NAV1_RADIO_SET_HZ", "Hz", 110450000]]);
+  unit.press("R1");
+  assert.deepEqual(unit.turn("TUNE", 1), [["K:ADF_COMPLETE_SET", "Frequency ADF BCD32", 0x02785000]]);
+});
+
+test("the navigation page: a frequency that somebody else has changed is amber", () => {
+  const unit = start(), foreign = () => unit.step().foreign;
+  unit.set({ nav1: 111.1 });
+  unit.step({}, 5);
+  unit.press("PGE");
+  unit.press("R2");
+  assert.deepEqual(foreign(), { nav: false, adf: false });
+  unit.set({ nav1: 112.2 });
+  assert.deepEqual(foreign(), { nav: true, adf: false });
+  unit.press("L1");
+  unit.turn("TUNE", 1);
+  unit.set({ nav1: 112.25 });
+  assert.deepEqual(foreign(), { nav: false, adf: false });
+  unit.step({}, 5);
+  unit.set({ adf1: 300 });
+  assert.deepEqual(foreign(), { nav: false, adf: true });
+});
+
+test("a unit that comes on with the navigation page open has no amber frequency", () => {
+  const shown = rmu(1);
+  assert.deepEqual((shown.step(shown.samples.navigation, shown.start(), 0.1) as any).foreign, { nav: false, adf: false });
+});
+
+test("the navigation page without a heading: HDG FAIL, no course and no bearings", () => {
+  const well = shows(rmu(1), "navigation"), lost = shows(rmu(1), "astray");
+  assert.ok(well.includes("005\u00b0") && !well.includes("HDG"));
+  assert.ok(lost.includes("HDG") && lost.includes("FAIL") && !lost.includes("005\u00b0"));
+  assert.equal(lost.filter(one => one === "---\u00b0").length, 2);
+});
+
+test("unit 2 shows the engines by itself while their screen is dark", () => {
+  const unit = start(2), page = () => unit.step().page;
+  assert.equal(page(), "radios");
+  unit.set({ eicasFed: 0 });
+  assert.equal(page(), "engine");
+  unit.press("PGE");
+  assert.equal(page(), "radios");
+  unit.step({}, 19);
+  assert.equal(page(), "radios");
+  unit.step({}, 2);
+  assert.equal(page(), "engine");
+  unit.set({ eicasFed: 1 });
+  assert.equal(page(), "radios");
+  // the captain's MFD has taken the engines over; unit 1 never does it by itself
+  assert.equal(start(2, { eicasFed: 0, standIn1: 2 }).step().page, "radios");
+  assert.equal(start(2, { eicasFed: 0, standIn2: 0 }).step().page, "radios");
+  assert.equal(start(1, { eicasFed: 0 }).step().page, "radios");
 });
 
 test("the course of the navigation page: tens outside, and the box comes back to it", () => {
@@ -179,6 +251,43 @@ test("limits and cautions of the engine pages", () => {
   const one = shows(rmu(1), "engine", { itt1: 810, batteryFail2: 1 });
   assert.ok(one.includes("99.8") && one.includes("MSG") && one.includes("810"));
   assert.ok(shows(rmu(1), "engine2").includes("BATT 1 FAIL"));
+});
+
+test("the engine pages have the colours of the engine screen", () => {
+  const unit = start(), colour = (name: string) => unit.step().rows.find((one: any) => one.name === name).leftColour;
+  unit.press("PGE");
+  unit.press("R3");
+  for (const [name, key, limits] of [
+    ["NP", "np1", [[26, "white"], [30, "amber"], [47, "white"], [102.4, "white"], [102.6, "red"]]],
+    ["ITT", "itt1", [[799, "white"], [801, "amber"], [851, "red"], [700, "white"]]],
+    ["NH", "nh1", [[63, "amber"], [65, "white"], [102.6, "white"], [102.8, "red"]]],
+  ] as const) {
+    for (const [value, wanted] of limits) {
+      unit.set({ [key]: value });
+      assert.equal(colour(name), wanted, `${name} ${value}`);
+    }
+  }
+  const torque = (tq1: number, seconds = 0.1) => unit.step({ tq1 }, seconds).torqueColours[0];
+  assert.deepEqual([torque(100.3, 9), torque(102, 4), torque(102, 2), torque(99), torque(103.1)],
+    ["white", "white", "red", "white", "red"]);
+  unit.press("L6");
+  unit.set({ oilPress1: 39, oilHeat1: 126 });
+  assert.deepEqual([colour("OIL PRS"), colour("OIL TEMP")], ["red", "red"]);
+});
+
+test("the cautions of the second engine page, and MSG that flashes until it is opened", () => {
+  const unit = start(), page = (more: object = {}, seconds = 0.1) => unit.step(more, seconds);
+  unit.press("PGE");
+  unit.press("R3");
+  const lit = () => new Set(Array.from({ length: 10 }, () => page().message));
+  assert.deepEqual([...lit()], [false]);
+  unit.set({ vaneFed1: 0, vaneFed2: 0, rudderFed: 0, ias: 150 });
+  assert.deepEqual(page().cautions, ["L AOA FAIL", "R AOA FAIL", "RUDDER LIMITED"]);
+  assert.equal(lit().size, 2);
+  unit.press("L6");
+  assert.equal(page().sheet, 2);
+  unit.press("L6");
+  assert.deepEqual([...lit()], [true]);
 });
 
 test("a failed fuel gauge shows on the engine page", () => {

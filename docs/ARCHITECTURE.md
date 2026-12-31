@@ -405,7 +405,7 @@ What other systems get and give:
 | `speed` in the inputs of `systems/core/src/air.rs` and `systems/core/src/ice.rs` | Percent of each gas generator's speed. `bleed::ports` makes pressure and heat of both bleed ports from it, until engine control gives them. |
 | `apu_speed` | The sim's auxiliary power unit, until ours is there. |
 | `L:DO328_CABIN_ALT`, `_CABIN_RATE`, `_CABIN_PSI`, `_CABIN_TEMP`, `_COCKPIT_TEMP` | What the screens show. |
-| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen. |
+| `L:DO328_LAND_ELEV`, `L:DO328_LAND_ELEV_SET` | The window of the pressure panel sends both; the second is 1 once an elevation is chosen, and NO VALID LAND ELEV goes. After a loss of power the window shows them again. |
 
 `systems/sim/src/air/results.rs` lists every variable that they write. The screens read them through
 `avionics/src/kit/air.ts`; while the module does not run, they estimate from the switches as before.
@@ -478,7 +478,8 @@ the map without legs, and nothing else. Two variables a screen say which source 
 
 The page's console has the same in a line, `DO328 MFD_1 flight plan: GET_EFB_ROUTE, 12 places`, when it changes. The
 legs are magenta on the arc, the compass rose and the north-up plan. The manual has none on the rose: that is our wish.
-When the sim's GPS does not fly the route, the map takes the leg nearest to the aircraft as the active one.
+When the sim's GPS does not fly the route, the maps and the flight management unit take the leg nearest to the aircraft
+as the active one (`nearest` in `kit/route.ts`).
 
 **The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
 say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, so they are
@@ -498,6 +499,12 @@ speeds (`L:DO328_V1` and so on). The flight displays colour their speed bugs by 
 | `L:DO328_REF_RATING` | The part of the flight: 0 none, 1 take-off, 2 climb, 3 cruise, 4 landing, 5 single engine. |
 | `L:DO328_REF_FLAPS` | The flaps chosen for the take-off or the landing in degrees, else 0. |
 | `L:DO328_REF_TORQUE` | The torque it asks for in percent, 0 for none. |
+
+**The radio management units** both show NAV 1, ADF 1 and heading 1 on their navigation page, as the manual has it. What
+one of them watches on any page stands in `small/rmu_watch.ts`: the engine colours and cautions, and whether the EICAS
+is dark, for then unit 2 shows the engines by itself. How each shows the traffic is for the map of its own side:
+`L:DO328_TCAS_VIEW_1` and `_2` (0 normal, 1 above, 2 below), `L:DO328_TCAS_ABSOLUTE_1` and `_2` (1 for flight levels).
+No map reads them yet.
 
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the

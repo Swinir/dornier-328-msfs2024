@@ -39,8 +39,10 @@ export const code = (value: number): Order[] => [["K:XPNDR_SET", "Frequency BCD1
 export const spacing = (n: Two): Order[] => [[`K:COM_${n}_SPACING_MODE_SWITCH`, "number", 1]];
 export const course = (n: Two, degrees: number): Order[] => [[`K:VOR${n}_SET`, "number", degrees]];
 export const squelch = (now: Now, n: Two): Order[] => [own(`COM${n}_SQUELCH`, of(now, "squelch", n) > 0.5 ? 0 : 1)];
-export const absolute = (on: boolean): Order[] => [own("TCAS_ABSOLUTE", on ? 1 : 0)];
-export const view = (now: Now, clicks: number): Order[] => [own("TCAS_VIEW", round(Math.round(now.view) + clicks, 3))];
+/** The traffic on the MFD of this unit's side: PDF page 882. */
+export const absolute = (n: Two, on: boolean): Order[] => [own("TCAS_ABSOLUTE_" + n, on ? 1 : 0)];
+export const view = (now: Now, n: Two, clicks: number): Order[] =>
+  [own("TCAS_VIEW_" + n, round(Math.round(now.view) + clicks, 3))];
 
 /** The transponder's modes. The simulator knows no traffic modes: TA ONLY and TA/RA are "altitude" plus a value of
  * ours. */
@@ -82,8 +84,8 @@ export function turn(now: Now, memory: Memory, outer: number, inner: number): Or
       const at = modeOf(now);                               // the knob is dead in standby
       return at ? mode(Math.min(4, Math.max(1, at + outer + inner))) : [];
     }
-    case "altitude": return absolute(!(now.absolute > 0.5));
-    case "view": return view(now, outer + inner);
+    case "altitude": return absolute(memory.side, !(now.absolute > 0.5));
+    case "view": return view(now, memory.side, outer + inner);
     default: return [];
   }
 }

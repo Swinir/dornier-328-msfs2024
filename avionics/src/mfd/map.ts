@@ -1,7 +1,7 @@
 /** The flight plan on the map and beside it as a height profile. AOM volume 2, PDF pages 555 to 567. */
 import type { Colour } from "../kit/colours.ts";
 import { between, clamp } from "../kit/numbers.ts";
-import type { Fix } from "../kit/route.ts";
+import { type Fix, nearest } from "../kit/route.ts";
 import { type Choices, RANGES } from "./choices.ts";
 import { beyond, type Chart, course, project, type Spot } from "../kit/geo.ts";
 import { ARC, FOOT, LINE, PLAN, PROFILE, ROSE, WALLS } from "./layout.ts";
@@ -29,24 +29,6 @@ export interface MapPicture {
 /** Knots from which the track says which way the aircraft goes. Estimate. */
 const MOVES = 40;
 
-/** The place that the leg nearest to the aircraft leads to, for a plan that the simulator's GPS does not fly: it is
- * then on the flight bag only. Of legs that lie on each other the one along the track counts. Our own choice, no
- * source: estimate. */
-function nearest(route: readonly Fix[], now: Now): number {
-  const here = { lat: now.lat, lon: now.lon }, moves = now.groundSpeed > MOVES;
-  let best = 1, least = Infinity;
-  for (let i = 1; i < route.length; i++) {
-    const leg = course(route[i - 1], route[i]), away = course(route[i - 1], here);
-    const angle = (away.bearing - leg.bearing) * Math.PI / 180, along = away.distance * Math.cos(angle);
-    const aside = Math.abs(away.distance * Math.sin(angle));
-    let far = along < 0 ? away.distance : along > leg.distance ? course(route[i], here).distance : aside;
-    // against the track: as if it were five miles farther
-    if (moves && Math.abs(between(now.track - now.heading + now.trueHeading, leg.bearing)) > 90) far += 5;
-    if (far < least) [best, least] = [i, far];
-  }
-  return best;
-}
-
 /** The legs that are still ahead: the waypoint that was left, the active one and those after it. Without a flight plan
  * the active waypoint alone. */
 export function ahead(now: Now): { fixes: readonly Fix[]; active: number } {
@@ -56,7 +38,8 @@ export function ahead(now: Now): { fixes: readonly Fix[]; active: number } {
   route.forEach((fix, i) => {
     if (fix.ident === wpId && (at < 0 || Math.abs(i - now.wpIndex) < Math.abs(at - now.wpIndex))) at = i;
   });
-  if (at < 0 && route.length > 1) at = nearest(route, now);
+  const track = now.groundSpeed > MOVES ? now.track - now.heading + now.trueHeading : undefined;
+  if (at < 0 && route.length > 1) at = nearest(route, now, track).index;
   if (at < 0) {
     const known = wpId !== "" && (now.wpLat !== 0 || now.wpLon !== 0);
     return { fixes: known ? [{ ident: wpId, lat: now.wpLat, lon: now.wpLon }] : [], active: 0 };

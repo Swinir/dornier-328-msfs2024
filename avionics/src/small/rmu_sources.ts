@@ -2,6 +2,7 @@
  * and ADF 1, unit 2 the second ones; the 1/2 key shows those of the other side, so each unit reads both. */
 import { CABIN } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
+import { LIMITER, LIMITING } from "../kit/limiter.ts";
 import { ours } from "../kit/supply.ts";
 import { quantity, result } from "../kit/fuel.ts";
 
@@ -38,6 +39,8 @@ const EACH = {
   oilHeat: (n: number) => engine("OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius", n),
   oilPress: (n: number) => engine("OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi", n),
   batteryFail: (n: number) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],                   // systems/sim/src/writes.rs
+  // the vanes that measure the angle of attack: PDF pages 290 and 295
+  vaneFed: (n: number) => [n === 1 ? "ESS:A19" : "NON_ESS_2:WALL_R_N5", "supply"],
 } satisfies Readonly<Record<string, (n: number) => Source>>;
 
 const ONCE = {
@@ -47,9 +50,14 @@ const ONCE = {
   heading: ["HEADING INDICATOR", "degrees"], marker: ["MARKER BEACON STATE", "enum"],
   ...CABIN, cabinManual: number("L:DO328_PRESS_AUTO_MAN"), cabinFail: number("L:DO328_CPCS_AUTO_FAIL"),
   standbyPitot: ["PITOT HEAT SWITCH:3", "enum"], standbyPitotFail: number("L:DO328_ICE_PITOT_STBY_FAIL"),
+  failHeading: ["PARTIAL PANEL HEADING", "enum"], ias: ["AIRSPEED INDICATED", "knots"], ...LIMITER,
+  // the engine screen, and the knobs that let an MFD stand in for it: eicas/eicas.ts, mfd/mfd.ts
+  eicasFed: ["ESS:A13 DISPLAY:A13", "supply"],
+  standIn1: number("L:DO328_SOURCE_MFD1"), standIn2: number("L:DO328_SOURCE_MFD2"),
   // Ours, shared by both units, the clearance head and whoever shows the traffic.
   emergency: ["L:DO328_CLEARANCE_EMRG", "number"], tcas: ["L:DO328_TCAS_MODE", "number"],
-  view: ["L:DO328_TCAS_VIEW", "number"], absolute: ["L:DO328_TCAS_ABSOLUTE", "number"],
+  // Each unit has its own, for the MFD of its side: PDF page 882.
+  view: ["L:DO328_TCAS_VIEW_1", "number"], absolute: ["L:DO328_TCAS_ABSOLUTE_1", "number"],
 } as const satisfies Readonly<Record<string, Source>>;
 
 export const KEYS = ["L1", "L2", "L3", "L4", "L5", "L6", "R1", "R2", "R3", "R4", "R5", "R6", "SQ", "DIM", "1_2", "STO",
@@ -65,6 +73,9 @@ type Read = { readonly [K in Names]: Source } & { readonly flight: readonly ["AT
 export function sourcesOf(side: number): Read {
   const found: Record<string, Source> = { ...ONCE };
   for (const [key, make] of Object.entries(EACH)) for (const n of [1, 2]) found[key + n] = make(n) as Source;
+  for (const key of ["view", "absolute"] as const) {
+    found[key] = number(`L:DO328_TCAS_${key.toUpperCase()}_${side === 2 ? 2 : 1}`);
+  }
   for (const key of [...KEYS, "TUNE_OUTER", "TUNE"]) found[key] = number(`L:DO328_RMU${side === 2 ? 2 : 1}_${key}`);
   return found as unknown as Read;
 }
@@ -87,6 +98,7 @@ function sample(changed: Partial<Now> = {}): Values<Read> {
     ...both("nh", 98, 97.8), ...both("fuel", 1450, 1440), ...both("fuelShown", 0),
     ...both("igniting", 0), ...both("flow", 600, 610),
     ...both("oilHeat", 85, 84), ...both("oilPress", 61), ...both("batteryFail", 0),
+    ...both("vaneFed", 1), failHeading: 0, ias: 210, ...LIMITING, eicasFed: 1, standIn1: 1, standIn2: 1,
     code: 1200, state: 4, ident: 0, flight: "DO 328", altitude: 1730, ground: 0, heading: 358, marker: 0,
     systems: 0, cabinAltitude: 5000, cabinRate: 0, cabinPressure: 5.5, ownAltitude: 0, ownRate: 0, ownPressure: 0,
     cabinManual: 0, cabinFail: 0, standbyPitot: 1, standbyPitotFail: 0,
@@ -106,6 +118,8 @@ export const SAMPLES = {
   approach: sample({
     PGE: 1, R2: 1, localizer1: 1, slope1: 1, nav1: 110.3, course1: 2, gsi1: 30, marker: 2, dme1: 5.2,
   }),
+  astray: sample({ PGE: 1, R2: 1, failHeading: 1 }),
   engine: sample({ PGE: 1, R3: 1, igniting1: 1 }),
-  engine2: sample({ PGE: 1, R4: 1, batteryFail1: 1, standbyPitot: 0 }), setup: sample({ PGE: 1, R6: 1, ground: 1 }),
+  engine2: sample({ PGE: 1, R4: 1, batteryFail1: 1, standbyPitot: 0, vaneFed2: 0, tq1: 104, oilPress2: 38,
+    itt1: 810 }), setup: sample({ PGE: 1, R6: 1, ground: 1 }),
 };

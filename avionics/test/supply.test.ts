@@ -71,10 +71,16 @@ test("each breaker and bus is there, and the breaker carries the screen's name",
   const rudderFed: string = DISPLAYS.eicas(1).sources.rudderFed[0];
   assert.deepEqual(rudderFed.split(" ").map(feed => labels[feed.split(":")[1]]),
     ["B12 RUDDER LIMIT(B5)", "B5 STBY RUD LIMIT(B12)"]);
+  // what else a screen asks of the supplies, beside its own
+  const { eicasFed, vaneFed1, vaneFed2 } = DISPLAYS.rmu(2).sources;
+  assert.deepEqual([eicasFed[0], DISPLAYS.eicas(1).power![0]], ["ESS:A13 DISPLAY:A13", "ESS:A13 DISPLAY:A13"]);
+  assert.deepEqual([vaneFed1, vaneFed2].map(one => labels[one[0].split(":")[1]]),
+    ["A19 AOA/STALL WARN LH", "N5 AOA/STALL WARN RH"]);
+  const others = [radioFed, rudderFed, eicasFed[0], vaneFed1[0], vaneFed2[0]];
   for (const { display, side } of read("../screens.json").screens) {
-    const shown = DISPLAYS[display](side), supplies = [shown.power, ...Object.values(shown.sources)]
-      .filter(one => (one as any)?.[1] === "supply").map(one => (one as any)[0])
-      .filter(one => !signals.includes(one) && one !== radioFed && one !== rudderFed);
+    const shown = DISPLAYS[display](side), asked: any[] = Object.values(shown.sources);
+    const supplies = [shown.power as any, ...asked.filter(one => !signals.includes(one[0]) && !others.includes(one[0]))]
+      .filter(one => one?.[1] === "supply").map(one => one[0]);
     assert.equal(supplies.length, display === "altimeter" ? 0 : 1, display);           // that one works with air alone
     if (!supplies.length) continue;
     for (const feed of supplies[0].split(" ")) {

@@ -7,6 +7,7 @@ import { type Field, Memory, type Page, SLOTS } from "./rmu_memory.ts";
 import * as send from "./rmu_send.ts";
 import { type Key, type Now, of } from "./rmu_sources.ts";
 import { tuned, tunedAdf } from "./rmu_tuning.ts";
+import { dark } from "./rmu_watch.ts";
 
 type Order = Orders[number];
 /** The boxes that a line key puts the cursor in; pushed again it goes to the next one. */
@@ -21,6 +22,8 @@ const MENU: Partial<Record<Key, Page>> = {
 };
 /** Seconds until the second engine page and the course cursor go back, and that altitudes stay absolute. */
 const BACK = 20, ABSOLUTE = 25;
+/** Seconds in which a frequency that this unit has asked for must arrive: estimate. */
+const ARRIVES = 2;
 
 export function hands(now: Now, memory: Memory, seconds: number): Order[] {
   const { pressed, long, outer, inner } = memory.hands(now, seconds), orders: Order[] = [];
@@ -35,13 +38,36 @@ export function hands(now: Now, memory: Memory, seconds: number): Order[] {
     if (memory.page === "engine2") memory.page = "engine1";
     if (memory.page === "navigation") memory.cursor = "course";
   }
+  automatic(now, memory);
+  listen(now, memory, seconds);
+  memory.watch.step(now, seconds, memory.page);
   memory.absolute = now.absolute > 0.5 ? memory.absolute + seconds : 0;
   if (memory.absolute > ABSOLUTE) {
     memory.absolute = 0;
-    orders.push(...send.absolute(false));
+    orders.push(...send.absolute(memory.side, false));
   }
   if (send.modeOf(now)) memory.mode = send.modeOf(now);
   return orders;
+}
+
+/** Unit 2 shows the engines by itself while the engine screen is dark, again 20 seconds after the last key, and goes
+ * back to the radios when that screen is well: PDF page 685. */
+function automatic(now: Now, memory: Memory): void {
+  const wanted = memory.side === 2 && dark(now), engines = memory.page === "engine1" || memory.page === "engine2";
+  if (wanted && (!memory.automatic || memory.idle > BACK) && !engines) open(memory, "engine1");
+  if (!wanted && memory.automatic && engines) open(memory, "radios");
+  memory.automatic = wanted;
+}
+
+/** Whether somebody else has tuned what the navigation page shows: PDF page 219. */
+function listen(now: Now, memory: Memory, seconds: number): void {
+  for (const kind of ["nav", "adf"] as const) {
+    const one = memory.tuning[kind], value = of(now, kind, 1), { last = value } = one;
+    one.own += seconds;
+    if (memory.page !== "navigation" || one.own <= ARRIVES) one.foreign = false;
+    else if (Math.abs(value - last) > 0.0005) one.foreign = true;
+    one.last = value;
+  }
 }
 
 function open(memory: Memory, page: Page): void {
@@ -75,7 +101,7 @@ function push(key: Key, now: Now, memory: Memory): Order[] {
       return [];
     }
     case "traffic":
-      if (key === "L1") return send.absolute(!(now.absolute > 0.5));
+      if (key === "L1") return send.absolute(memory.side, !(now.absolute > 0.5));
       if (key === "L2") memory.manualTraffic = !memory.manualTraffic;
       break;
     case "setup":
@@ -109,8 +135,8 @@ function radios(key: Key, now: Now, memory: Memory): Order[] {
   memory.cursor = boxes[(at + 1) % boxes.length];
   if (at < 0) return [];
   if (key === "L4") return send.mode(send.modeOf(now) ? 0 : memory.mode);
-  if (key === "L5") return send.absolute(!(now.absolute > 0.5));
-  if (key === "L6") return send.view(now, 1);
+  if (key === "L5") return send.absolute(memory.side, !(now.absolute > 0.5));
+  if (key === "L6") return send.view(now, memory.side, 1);
   if (key === "R4") memory.adfMode = (memory.adfMode + 1) % 4;
   return [];
 }
@@ -134,7 +160,8 @@ function knobs(now: Now, memory: Memory, outer: number, inner: number): Order[] 
     return [];
   }
   if (memory.page !== "navigation") return [];
-  const n = memory.side;
+  const n = 1;                                              // on both units: PDF pages 219 and 614
+  if (memory.cursor === "nav" || memory.cursor === "adf") memory.tuning[memory.cursor].own = 0;
   if (memory.cursor === "nav") {
     return send.active(now, "nav", n, tuned(send.band(now, "nav", n), of(now, "nav", n), outer, inner));
   }
