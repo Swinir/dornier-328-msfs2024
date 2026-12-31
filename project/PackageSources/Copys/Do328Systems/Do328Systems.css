@@ -176,6 +176,9 @@
 .do328 .failure .what { flex: 1 1 0; font-size: 23px; line-height: 28px; padding-right: 10px; }
 .do328 .part[role] { flex-shrink: 0; box-sizing: border-box; width: 116px; height: 62px; margin-left: 8px;
   padding-top: 3px; text-align: center; background: #18243a; border: 3px solid #34456a; }
+/* Seven rows must end above the lying tablet's own row of buttons. */
+.do328.lying .failure { height: 64px; }
+.do328.lying .part[role] { height: 56px; padding-top: 0; }
 .do328 .part strong { display: block; font-size: 22px; line-height: 27px; font-weight: normal; }
 .do328 .part span { display: block; font-size: 18px; line-height: 22px; color: #97a3b8; }
 .do328 .part.fault { border-color: #ffb347; background: #33291f; }
