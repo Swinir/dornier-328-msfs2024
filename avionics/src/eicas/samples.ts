@@ -12,7 +12,7 @@ const RUNNING: Side = {
   fuelInexact: 0, fuelLow: 0, lowFail: 0, valveFail: 0, pumpFail: 0, pumpAcross: 0, jetFail: 0, jetAcross: 0,
   pumpStays: 0, jetStays: 0,
   transfer: 0, filter: 0, tankHeat: -10, feedHeat: 30, feed: 20, blade: 35,
-  sync: 1, igniting: 0, burning: 1, valve: 1, power: 78, pitot: 1, generatorFail: 0,
+  sync: 1, igniting: 0, burning: 1, valve: 1, power: 78, pitot: 1, generatorFail: 0, generatorHot: 0,
   intake: 0, bleed: 1, pump: 0, condition: 76.7, alternatorFail: 0, alternatorOff: 0,
   batteryFail: 0, inverter: 1, busVolts: 28, extraVolts: 28, phaseVolts: 115, inverterVolts: 115,
   ...SILENT_EACH, packOff: 0, iceBleedOff: 0, horns: 0, propHeat: 1, ecuManual: 0, ecuFail: 0, propOilLow: 0,
@@ -20,7 +20,7 @@ const RUNNING: Side = {
 const STOPPED: Partial<Side> = {
   tq: 0, np: 0, itt: 22, nh: 0, oilHeat: 21, oilPress: 0, flow: 0, feed: 0, jetFail: 1, tankHeat: 18,
   feedHeat: 18, blade: 77, sync: 0, burning: 0, valve: 0,
-  power: 0, alternatorFail: 1, busVolts: 24.4, extraVolts: 0, phaseVolts: 0, pitot: 0, condition: 0,
+  power: 0, generatorFail: 1, alternatorFail: 1, busVolts: 24.4, extraVolts: 0, phaseVolts: 0, pitot: 0, condition: 0,
 };
 const CRUISE: Whole = {
   ...SILENT, brake1: 20, brake2: 20,

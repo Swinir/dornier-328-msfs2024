@@ -367,6 +367,9 @@ test("electrics: a dead bus is told, and a standing engine's parts only where th
   for (const words of ["DC BUS 1 FAIL", "ESS BUS FAIL", "INV BUS 1 FAIL", "R DC GEN FAIL"]) {
     assert.ok(seen.includes(words), `${words} is not among ${seen}`);
   }
+  const hot = start("cruise");
+  hot.run(1, { generatorHot1: 1 });
+  assert.ok(hot.lines(4.5).includes("L DC GEN OVHT"));
   // on the ground with only the right engine running, and idle, so that no take-off phase holds anything back
   const taxi = start("cruise", { ground: 1, nh1: 20, np1: 0, power1: 0, power2: 0, speed: 5, height: 0,
     extraVolts1: 0, extraVolts2: 0 });

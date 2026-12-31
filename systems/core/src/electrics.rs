@@ -135,6 +135,8 @@ impl Electrics {
         }
         for (i, generator) in self.generators.iter_mut().enumerate() {
             generator.amps = generators[i].map_or(0.0, |number| now.sources[number]);
+            let blocked = faults.has([Fault::GeneratorHeat1, Fault::GeneratorHeat2][i]);
+            generator.warm(inputs.speed[i], blocked, inputs.outside, seconds);
         }
         self.unit.generator.amps = extra.map_or(0.0, |number| now.sources[number]);
         self.control.fuses(self.flows.fuses.map(f64::abs), seconds);

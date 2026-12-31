@@ -1,5 +1,6 @@
 //! The bus power control unit (BPCU): which relays are closed. Operating manual volume 2, sections 06-04, 06-05-02 and
 //! 06-07; training manual, chapter 24-60.
+use super::generator::ENGINE;
 use super::{BUSES, Bus, DEAD, Inputs, loads};
 use crate::faults::{Fault, Faults};
 
@@ -46,6 +47,7 @@ pub struct Control {
     /// Fuses gone: DC bus 1 and 2, non essential bus 1 and 2, essential bus. Only a mechanic replaces them.
     pub blown: [bool; 5],
     lost: bool,
+    sheds: [bool; 2],
     short: [f64; 2],
     heat: [f64; 5],
 }
@@ -96,8 +98,18 @@ impl Control {
         // the auxiliary power unit alone feeds both sides: estimate
         let alone = !engines[0] && !engines[1] && (any || self.battery[0] || self.battery[1]);
         self.tie = whole && (inputs.tie || self.external || alone);
+        // Both non essential buses are off from the order to start an engine until it is fast enough for its generator:
+        // training manual, page 24-32, and operating manual volume 1, PDF page 234. A start given up ends it too.
+        for i in [0, 1] {
+            let begun = inputs.start[i] || self.sheds[i] && inputs.speed[i] >= ENGINE.started;
+            self.sheds[i] = begun && inputs.speed[i] < ENGINE.joins;
+        }
+        let whole = !self.sheds[0] && !self.sheds[1];
         self.extra = [0, 1].map(|i| {
-            inputs.extra[i] && !self.isolated[i] && (fed[i] || self.external && (i == 0 || self.tie) || self.tie && any)
+            whole
+                && inputs.extra[i]
+                && !self.isolated[i]
+                && (fed[i] || self.external && (i == 0 || self.tie) || self.tie && any)
         });
 
         self.essential = match self.essential {

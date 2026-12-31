@@ -13,6 +13,17 @@ const OHMS: f64 = 0.001;
 /// Amperes it may give for ever; 600 A for two minutes and 800 A for eight seconds are allowed.
 const RATED: f64 = 400.0;
 const MOST: f64 = 800.0;
+/// Degrees Celsius of the winding at which its warning comes, and goes: training manual, page 24-30.
+const HOT: f64 = 165.5;
+const COOL: f64 = 149.5;
+/// Degrees of one that turns without a load, those that 400 A add, those of a blocked cooling, and the seconds in which
+/// it gets there. Estimates, so that it stays below the warning at 400 A for ever and passes it somewhat above.
+const IDLE: f64 = 60.0;
+/// Percent of speed from which it counts as turning.
+const TURNS: f64 = 20.0;
+const LOADED: f64 = 90.0;
+const BLOCKED: f64 = 130.0;
+const WARMS: f64 = 300.0;
 
 /// What differs between those of the engines and that of the auxiliary power unit.
 #[derive(Debug, Clone, Copy)]
@@ -46,6 +57,10 @@ pub struct Generator {
     pub tripped: bool,
     /// Amperes it gives; less than 0 while it starts its engine.
     pub amps: f64,
+    /// Degrees Celsius of its winding.
+    pub heat: f64,
+    /// Too hot: L or R DC GEN OVHT.
+    pub overheat: bool,
     fast: bool,
     strain: f64,
 }
@@ -84,6 +99,15 @@ impl Generator {
         let broken = orders.dead && self.fast || self.online && volts > TOO_HIGH || self.strain >= 1.0;
         self.tripped |= orders.wanted && broken;
         self.online = orders.wanted && orders.allowed && self.fast && !self.starting && !self.tripped && !orders.dead;
+    }
+
+    /// Warms its winding with the load of the last step. `blocked`: no air cools it.
+    pub fn warm(&mut self, speed: f64, blocked: bool, outside: f64, seconds: f64) {
+        let rest = if speed > TURNS { IDLE } else { outside };
+        let stuck = if blocked && self.online { BLOCKED } else { 0.0 };
+        let end = rest + stuck + LOADED * (self.amps / RATED).powi(2);
+        self.heat += (end - self.heat) * (seconds / WARMS).min(1.0);
+        self.overheat = self.heat >= if self.overheat { COOL } else { HOT };
     }
 
     /// Its part in the circuit.

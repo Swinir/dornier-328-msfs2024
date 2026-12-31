@@ -10,7 +10,8 @@ const numbers = (name: string, fault: string): Row => ({ name, parts: [["1", fau
 
 export const GROUPS: readonly Group[] = [
   { id: "electrics", name: "Electrics", rows: [
-    sides("Generator dead", "GEN"), sides("Generator voltage too high", "GCU"), numbers("Battery cut off", "BAT"),
+    sides("Generator dead", "GEN"), sides("Generator voltage too high", "GCU"),
+    sides("Generator hot", "GEN_HOT"), numbers("Battery cut off", "BAT"),
     numbers("Battery hot", "BAT_HOT"), sides("Alternator dead", "ALT"), numbers("Inverter dead", "INV"),
     one("Rectifier (TRU) dead", "TRU"), numbers("Short on DC main bus", "SHORT_MAIN"),
     numbers("Short on DC bus", "SHORT_BUS"), one("Short on essential bus", "SHORT_ESS"),

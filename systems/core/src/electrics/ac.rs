@@ -7,9 +7,10 @@ use crate::faults::{Fault, Faults};
 pub const MAINS: f64 = 115.0;
 /// The low voltage of the inverters.
 pub const LOW: f64 = 26.0;
-/// Percent of propeller speed from which an alternator is connected. The manual gives its range from 65 percent; the
-/// few below it are an estimate.
-const SPINS: f64 = 60.0;
+/// Percent of propeller speed from which an alternator is connected: the lower end of its range, PDF page 251. Ground
+/// idle is one percent above, so it stays until some percent below: estimate.
+const JOINS: f64 = 65.0;
+const LEAVES: f64 = 60.0;
 /// Hertz for each percent of propeller speed: 290 at 65, 445 at 100.
 const HERTZ: f64 = 4.45;
 /// Volts an inverter needs, estimate.
@@ -59,7 +60,7 @@ impl Alternating {
         let broken = [Fault::Alternator1, Fault::Alternator2].map(|fault| faults.has(fault));
         self.external = inputs.external_ac && inputs.plugged_ac && inputs.on_ground && ground;
         for (i, &broken) in broken.iter().enumerate() {
-            let turning = inputs.propeller[i] >= SPINS;
+            let turning = inputs.propeller[i] >= if self.alternators[i] { LEAVES } else { JOINS };
             self.alternators[i] = inputs.alternator[i] && turning && !broken;
             self.hertz[i] = if self.alternators[i] { inputs.propeller[i] * HERTZ } else { 0.0 };
         }

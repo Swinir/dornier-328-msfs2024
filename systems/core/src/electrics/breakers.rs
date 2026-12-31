@@ -130,11 +130,11 @@ pub(super) fn load(net: &mut Network<BUSES>, pulled: &Pulled, unit: bool) {
     let mut sizes = [0.0; BUSES];
     for breaker in ALL.iter().filter(|breaker| !pulled.has(breaker.place) && !passes(breaker.place)) {
         if let Line::Direct(bus) = breaker.line {
-            sizes[bus as usize] += breaker.size;
+            sizes[bus as usize] += breaker.size * loads::used(bus);
         }
     }
     for (bus, size) in sizes.into_iter().enumerate().filter(|&(_, size)| size > 0.0) {
-        net.load(bus, size * loads::USED, loads::AT);
+        net.load(bus, size, loads::AT);
     }
 }
 
@@ -143,7 +143,7 @@ pub(super) fn inverted(pulled: &Pulled) -> [f64; 2] {
     let watts = |one: &Breaker| one.size * if one.place[1..] < *"5" { ac::LOW } else { ac::MAINS };
     [0, 1].map(|i| {
         let mine = ALL.iter().filter(|one| one.line == Line::Inverter(i) && !pulled.has(one.place));
-        mine.map(watts).sum::<f64>() * loads::USED / loads::AT
+        mine.map(watts).sum::<f64>() * loads::INVERTED / loads::AT
     })
 }
 

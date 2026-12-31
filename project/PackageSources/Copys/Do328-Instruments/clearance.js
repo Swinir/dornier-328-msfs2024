@@ -365,6 +365,7 @@
     power: numbered("GENERAL ENG THROTTLE LEVER POSITION", "percent"),
     // the electrics are ours: systems/sim/src/writes.rs
     generatorFail: (n) => [`L:DO328_ELEC_GEN_${HAND2[n - 1]}_FAIL`, "number"],
+    generatorHot: (n) => [`L:DO328_GEN_${HAND2[n - 1]}_OVHT`, "number"],
     alternatorFail: (n) => [`L:DO328_ELEC_ALT_${HAND2[n - 1]}_FAIL`, "number"],
     batteryFail: (n) => [`L:DO328_ELEC_BAT_${n}_FAIL`, "number"],
     inverter: (n) => [`L:DO328_INV_${n}_ONLINE`, "number"],
@@ -1089,6 +1090,7 @@
       page: 240,
       when: (plane, one) => on(one.generatorFail) && news2(plane, one)
     },
+    { words: "# DC GEN OVHT", each: "LR", held: "23", page: 241, when: (_plane, one) => on(one.generatorHot) },
     {
       words: "# ALT FAIL",
       each: "LR",
@@ -1917,6 +1919,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     power: 78,
     pitot: 1,
     generatorFail: 0,
+    generatorHot: 0,
     intake: 0,
     bleed: 1,
     pump: 0,
@@ -1955,6 +1958,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     burning: 0,
     valve: 0,
     power: 0,
+    generatorFail: 1,
     alternatorFail: 1,
     busVolts: 24.4,
     extraVolts: 0,

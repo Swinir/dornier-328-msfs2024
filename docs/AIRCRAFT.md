@@ -498,10 +498,10 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | ac alternator current | 58 A | manufacturer | `training-24` | In each phase; 87 A for 2 min, 116 A for 5 s. |
 | deice alternators | Separate alternators of varying frequency feed the electric de-icing, with the propeller heater mats. | secondary | `flight-1995` |  |
 | batteries | 2 count | secondary | `flight-1995` | Nickel-cadmium, in the front of the main gear fairings. |
-| battery capacity | 40 Ah | manufacturer | `training-24` | Each, at 24 V: the text of page 24-41. The drawing on page 24-65 says 27 Ah. 27 Ah according to `training-24`. |
+| battery capacity | 40 Ah | manufacturer | `aom-2` | Each, at 24 V: PDF page 265. So page 24-41 of the training manual; its drawing on page 24-65 says 27 Ah. 27 Ah according to `training-24`. |
 | battery overheat | 71 degC | manufacturer | `training-24` | The warning comes on. |
 | generator overheat | 165.5 degC | manufacturer | `training-24` | In the winding; the warning goes out again at 149.5 degrees. |
-| battery endurance ifr | 30 min | secondary | `flight-1995` | After the loss of all generators, once about two dozen marked circuit breakers are pulled. |
+| battery endurance ifr | 30 min | secondary | `flight-1995` | After the loss of all generators, once about two dozen marked circuit breakers are pulled. So the QRH, PDF page 84; page 83 has 80 min while the rectifier has the essential bus. |
 | battery endurance vfr | 30 min | secondary | `flight-1995` | A further 30 min after the IFR time. |
 | hydraulics | One main system. An electric AC pump feeds it from AC bus 1, or from AC bus 2 when that one fails; a DC pump with its own reservoir stands by, and can be kept for the roll spoilers alone by the priority valve. A hand pump with a third reservoir makes the auxiliary system. | manufacturer | `aom-2` | PDF pages 399 to 410. Accumulators: main system, normal brakes, emergency and park brake. |
 | hydraulic pressure normal min | 1813 psi | manufacturer | `aom-2` | PDF page 405: below this the readout is amber. |
@@ -524,8 +524,8 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | oxygen capacity | 2180 L (575.9 gal) | manufacturer | `aom-2` | 77 cubic feet of gas at 1,850 psi, PDF page 943; a valve lowers it to 70 psi for the masks. |
 | apu model | AlliedSignal (Garrett) 36-150DD | type certificate | `easa-tcds` |  |
 | apu | An option, in the tail cone; it can supply bleed air and electricity in flight. | secondary | `flight-1995` |  |
-| apu start altitude max | 6096 m (20000 ft) | secondary | `jet-cards` | 20,000 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
-| apu operating altitude max | 9144 m (30000 ft) | secondary | `jet-cards` | 30,000 ft. From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
+| apu start altitude max | 6096 m (20000 ft) | manufacturer | `qrh` | 20,000 ft, PDF page 56. |
+| apu operating altitude max | 9144 m (30000 ft) | manufacturer | `qrh` | 30,000 ft, PDF page 56. |
 | proximity sensors | Two sensor subsystems, A and B, share the door switches, the weight-on-wheels and gear position sensors, the ground spoiler sensors and the hydraulic low-quantity sensors. | secondary | `jet-cards` | From study cards for the 328JET, which shares the airframe: one source only, to be checked for the turboprop. |
 | takeoff configuration warning | A pulsing horn and a red light; the EICAS names the cause, such as autofeather not armed or condition levers not at MAX. | secondary | `flight-1995` |  |
 | noise treatment | Tuned engine mounts, mass dampers on the frames near the propeller plane, damping patches on skin panels and insulation, tuned to the propeller speeds of climb and cruise. | secondary | `flight-1995` |  |
