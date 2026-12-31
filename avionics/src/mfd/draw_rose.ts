@@ -59,8 +59,8 @@ const INSIDE: Places = Array.from({ length: 72 }, (_, i) => polar(ROSE.x, ROSE.y
 export function drawRose(pen: Pen, { rose, map, up, bug, drift }: NavPicture): void {
   const { x, y, radius } = ROSE;
   if (map.line.length) {
-    pen.inside(INSIDE, () => plan(pen, { line: map.line, points: [] }));
-    plan(pen, { line: [], points: map.points.filter(one => Math.hypot(one.x - x, one.y - y) < INNER) });
+    pen.inside(INSIDE, () => plan(pen, { line: map.line, gaps: map.gaps, points: [] }));
+    plan(pen, { line: [], gaps: [], points: map.points.filter(one => Math.hypot(one.x - x, one.y - y) < INNER) });
     // how far the edge of the card is: our own label, as there is no plan on the manual's rose
     pen.text(map.labels + "NM", x + 176, y + 166, { size: 17, align: "left" });
   }

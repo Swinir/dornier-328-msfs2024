@@ -16,6 +16,10 @@ export interface Fix {
   /** A height that the plan gives for this place. */
   readonly feet?: number;
   readonly limit?: Limit;
+  /** A speed limit in knots. */
+  readonly speed?: number;
+  /** No leg leads here: the plan is open before this place. */
+  readonly gap?: boolean;
 }
 /** The leg nearest to a place, for a plan that the simulator's GPS does not fly: it is then on the flight bag only.
  * `index` is the place that the leg leads to, `aside` the miles from it, to the right positive. `track` is the true

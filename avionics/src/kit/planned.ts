@@ -10,9 +10,9 @@ import type { Fix, Limit } from "./route.ts";
 type Load = Pick<Facilities, "load">;
 /** Places of an airway between two of the route, at most: estimate, the longest ones have about a hundred. */
 const AIRWAY = 120;
-const FEET = 3.28084;
+export const FEET = 3.28084;
 /** The simulator's numbers of the kinds of approach, in the order of the SDK's enumeration. */
-const KINDS = ["", "GPS", "VOR", "NDB", "ILS", "LOC", "SDF", "LDA", "VORDME", "NDBDME", "RNAV", "BLOC"];
+export const KINDS = ["", "GPS", "VOR", "NDB", "ILS", "LOC", "SDF", "LDA", "VORDME", "NDBDME", "RNAV", "BLOC"];
 
 const list = (value: any): any[] => Array.isArray(value) ? value : [];
 const text = (value: unknown): string => String(value ?? "").trim();
@@ -23,13 +23,13 @@ const placed = (one: any): boolean => Number.isFinite(one?.lat) && Number.isFini
 
 /** The navigation data count the letter of a runway in this order, the route writes it out. */
 const LETTERS = ["", "L", "R", "C", "W", "A", "B"];
-const letter = (value: unknown): string => LETTERS[Number(text(value) || 0)]
+export const letter = (value: unknown): string => LETTERS[Number(text(value) || 0)]
   ?? text(value).toUpperCase().replace("NONE", "").charAt(0);
 function runs(one: any, runway: any): boolean {
   return Number(one?.runwayNumber) === Number(runway?.number)
     && letter(one?.runwayDesignation ?? one?.runwayDesignator) === letter(runway?.designator);
 }
-const LIMITS: Readonly<Record<number, Limit>> = { 1: "at", 2: "above", 3: "below", 4: "above" };
+export const LIMITS: Readonly<Record<number, Limit>> = { 1: "at", 2: "above", 3: "below", 4: "above" };
 
 /** The places as they are found, and whether one is missing that may come later. */
 class Found {

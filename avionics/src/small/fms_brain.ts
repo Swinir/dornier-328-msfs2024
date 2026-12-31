@@ -1,0 +1,286 @@
+/** The computer behind the flight management unit: it owns the plan, takes the pilot's entries and the route of the
+ * simulator's tablet, and follows the legs. It goes on while the unit's own screen is dark, for the real one is part of
+ * another box (AOM volume 2, PDF page 915).
+ *
+ * Two plans can be there: this one, and the one that the simulator's GPS flies. docs/ARCHITECTURE.md says which counts
+ * when. */
+import type { Orders } from "../kit/display.ts";
+import { type Base, EMPTY, type Keeper, type Leg, type Message, type Plan, Refused } from "./fms_base.ts";
+import { Finder, legOf, limits } from "./fms_entry.ts";
+import { fromFixes, fromRoute, toRoute, useful } from "./fms_load.ts";
+import { caught, closed, divert, insert, limit, open, remove, setDestination, setOrigin, shown } from "./fms_route.ts";
+import { Sender } from "./fms_send.ts";
+import type { Now } from "./fms_sources.ts";
+import { type Steer, steer } from "./fms_steer.ts";
+import type { Tablet } from "./fms_tablet.ts";
+
+/** Within so many miles of an airport the unit takes it as the origin by itself: issue #41, section 4, step 3. */
+const HERE = 3;
+/** How often a route is looked up again when some of its places did not come: estimate. */
+const TRIES = 3;
+/** Seconds until an entry that gets no answer is given up: estimate. */
+const PATIENCE = 20;
+/** Miles from the destination within which the way to the alternate is offered: Honeywell's manual of the same family.
+ */
+export const NEAR = 25;
+
+const placesOf = (plan: Plan): string => shown(plan).map(one => `${one.ident} ${one.gap ?? ""}`).join();
+
+export class Brain {
+  readonly base: Base;
+  readonly finder: Finder;
+  /** What is waiting for a yes: a change of the leg that is being flown. */
+  pending: Plan | undefined;
+  /** An entry is being looked up. */
+  busy = false;
+  /** The pilot has typed something into this plan: the tablet's route does not replace it by itself any more. */
+  touched = false;
+  plan: Plan = EMPTY;
+  found: Steer | undefined;
+  /** The unit follows the legs itself; else the simulator's GPS flies the same plan and says where we are. */
+  leads = false;
+  private readonly keeper: Keeper;
+  private readonly tablet: Tablet;
+  private readonly sender = new Sender();
+  private now: Now | undefined;
+  private known = "";
+  /** The route or list that was looked at last: the same one again says nothing new. */
+  private last: unknown;
+  /** The places of the route that was taken: with others the simulator's GPS does not fly our plan any more. */
+  private taken = "";
+  private tries = 0;
+  private loading = false;
+  /** Where the airport beside the aircraft was looked for. */
+  private looked = "";
+
+  constructor(base: Base, keeper: Keeper, tablet: Tablet) {
+    this.base = base;
+    this.keeper = keeper;
+    this.tablet = tablet;
+    this.finder = new Finder(base);
+  }
+
+  private get flying(): boolean {
+    return !!this.now && !(this.now.ground > 0.5);
+  }
+
+  /** A plan from outside. */
+  private adopt(plan: Plan): void {
+    this.keep(plan);
+    this.taken = placesOf(plan);
+  }
+
+  private keep(plan: Plan): void {
+    this.keeper.write(plan);
+    this.plan = this.keeper.read();
+  }
+
+  /** Makes a plan of the pilot's the one that counts. In the air a change of the active leg waits for a yes. */
+  change(plan: Plan): "asks" | undefined {
+    const to = (one: Plan) => shown(one).find(({ leg }) => leg >= one.active);
+    const [before, after] = [to(this.plan), to(plan)];
+    const other = before?.ident !== after?.ident || before?.lat !== after?.lat;
+    if (this.flying && before && shown(this.plan).length > 1 && other) {
+      this.pending = plan;
+      return "asks";
+    }
+    this.keep(plan);
+    this.touched = plan.legs.length > 0;                    // an empty plan may be filled by the tablet again
+    return undefined;
+  }
+
+  /** The answer to the question. */
+  confirm(yes: boolean): void {
+    const { pending } = this;
+    this.pending = undefined;
+    if (!yes || !pending) return;
+    this.touched = true;
+    this.keep(pending);
+  }
+
+  /** Does something that may have to ask the navigation data. Gives the message for what it cannot do. */
+  async attempt(work: () => Promise<Plan>): Promise<Message | "asks" | undefined> {
+    if (this.busy) return undefined;
+    this.busy = true;
+    let late: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const plan = await Promise.race([work(), new Promise<never>((_, failed) => {
+        late = setTimeout(() => failed(new Refused("NOT IN DATA BASE")), PATIENCE * 1000);
+      })]);
+      return this.change(plan);
+    } catch (wrong) {
+      if (!(wrong instanceof Refused)) console.error("DO328 FMS:", wrong);
+      return wrong instanceof Refused ? wrong.words : "NOT IN DATA BASE";
+    } finally {
+      clearTimeout(late);
+      this.busy = false;
+    }
+  }
+
+  private get here() {
+    return this.now && { lat: this.now.lat, lon: this.now.lon };
+  }
+
+  /** The airport at the start. In the air it is behind us and stays. */
+  origin(entry: string) {
+    return this.attempt(async () => {
+      if (this.flying && shown(this.plan).length > 1) throw new Refused("INVALID ENTRY");
+      const { leg, runway } = await this.finder.airport(entry, this.here);
+      return setOrigin(this.plan, leg, runway);
+    });
+  }
+
+  destination(entry: string) {
+    return this.attempt(async () => {
+      const { leg, runway } = await this.finder.airport(entry, this.here);
+      return setDestination(this.plan, leg, runway);
+    });
+  }
+
+  alternate(entry: string | undefined) {
+    return this.attempt(async () => ({ ...this.plan,
+      alternate: entry === undefined ? undefined : (await this.finder.airport(entry, this.here)).leg.icao }));
+  }
+
+  /** Goes on to the alternate from the destination. */
+  toAlternate() {
+    return this.attempt(async () => {
+      const airport = this.plan.alternate && await this.base.load(this.plan.alternate);
+      if (!airport) throw new Refused("NOT IN DATA BASE");
+      return divert(this.plan, legOf(airport));
+    });
+  }
+
+  /** Places, airways and the rest before the leg at `index`; the open end of the plan is one of these too. */
+  enter(index: number, entry: string) {
+    return this.attempt(async () => {
+      const { plan } = this, before = plan.legs.slice(0, index).filter(leg => leg.at).pop();
+      if (index < plan.active && this.flying) throw new Refused("INVALID ENTRY");
+      return insert(plan, index, await this.finder.legs(entry, before));
+    });
+  }
+
+  erase(index: number) {
+    return this.attempt(async () => {
+      if (this.flying && index < this.plan.active) throw new Refused("INVALID DELETE");
+      return remove(this.plan, index);
+    });
+  }
+
+  /** The limits of a place; none for DEL. */
+  limits(index: number, entry: string | undefined) {
+    return this.attempt(async () => {
+      if (entry === undefined) return limit(this.plan, index, { feet: undefined, limit: undefined, speed: undefined });
+      const found = limits(entry);
+      if (!found) throw new Refused("INVALID ENTRY");
+      return limit(this.plan, index, found);
+    });
+  }
+
+  get openEnd(): number | undefined {
+    return closed(this.plan) ? undefined : open(this.plan);
+  }
+
+  /** The way to the alternate is offered near the destination. */
+  get diverts(): boolean {
+    if (!this.plan.alternate || !this.found || !this.flying) return false;
+    const { places, index } = this.found;
+    return index === places.length - 1 && this.found.distance < NEAR;
+  }
+
+  /** The values as the pages need them: with this plan and where we are on it. */
+  seen(now: Now): Now {
+    if (!this.plan.legs.length) return now;
+    const { found } = this;
+    if (!found) return { ...now, route: [], plan: 0, next: "", previous: "" };
+    const { places, index, distance, track, aside } = found, [previous, next] = [places[index - 1], places[index]];
+    if (!this.leads) return { ...now, route: places, index };
+    return { ...now, route: places, plan: 1, index, next: next.ident, previous: previous.ident, distance, track, aside,
+      height: 0 };
+  }
+
+  /** Called at every picture, and while the screen is dark. `messages` lights the lamp. */
+  follow(now: Now, seconds: number, messages: boolean): Orders {
+    this.now = now;
+    this.tablet.update(seconds);
+    this.take(now);
+    this.tablet.answer(() => shown(this.plan).length > 1 ? toRoute(this.plan) : undefined);
+    this.leads = placesOf(this.plan) !== this.taken || !(now.plan > 0.5) || !this.agrees(now);
+    this.found = steer(this.plan, now);
+    if (this.leads && this.found?.passed && !this.busy && !this.pending) {
+      const next = this.found.places[this.found.index + 1];
+      this.keep({ ...this.plan, active: next.leg });
+      this.found = steer(this.plan, now);
+    }
+    return this.sender.orders(this.found, this.leads, messages);
+  }
+
+  /** While the simulator's GPS flies this plan its next place is ours: it is found by its name. */
+  private agrees(now: Now): boolean {
+    const places = shown(this.plan), at = places.map((one, i) => one.ident === now.next ? i : -1).filter(i => i > 0)
+      .sort((a, b) => Math.abs(a - now.index) - Math.abs(b - now.index))[0];
+    if (at === undefined) return false;
+    const { leg } = places[at];
+    if (leg !== this.plan.active && !this.busy && !this.pending) this.keep({ ...this.plan, active: leg });
+    return true;
+  }
+
+  /** Takes a route from the tablet: one that the pilot sends always, the planned one while nothing was typed here. */
+  private take(now: Now): void {
+    if (this.loading || this.busy || this.pending) return;
+    const sent = this.tablet.sent();
+    if (useful(sent)) return this.load(sent, now, true);
+    if (this.touched) return;
+    const { route } = this.tablet, found = useful(route) ? route : now.route;
+    if (found === this.last) return this.nearby(now);
+    this.last = found;
+    if (useful(route)) {
+      const said = JSON.stringify(route);
+      if (said !== this.known) this.tries = 0;
+      if (said !== this.known || this.tries > 0 && this.tries < TRIES) this.load(route, now, false);
+      return;
+    }
+    if (route === undefined && now.route.length < 2) return this.nearby(now);
+    // the simulator has a plan that the tablet does not know
+    const told = JSON.stringify(now.route);
+    if (now.route.length > 1 && told !== this.known) {
+      this.known = told;
+      this.adopt(caught(fromFixes(now.route, this.base), now, this.track(now)));
+    } else if (now.route.length < 2) this.nearby(now);
+  }
+
+  private track(now: Now): number | undefined {
+    return now.speed > 40 ? now.course + now.magvar : undefined;
+  }
+
+  private load(route: unknown, now: Now, sent: boolean): void {
+    this.known = JSON.stringify(route);
+    this.loading = true;
+    fromRoute(route, this.base, this.finder).then(({ plan, whole }) => {
+      if (this.busy || this.pending || this.touched && !sent) { // the pilot was faster
+        if (!this.touched) [this.known, this.last] = ["", undefined];
+        return;
+      }
+      this.touched = false;
+      this.tries = whole ? 0 : this.tries + 1;
+      const { alternate } = this.plan;
+      if (shown(plan).length > 1) {
+        const mine = { ...plan, ...(alternate && { alternate }) };
+        this.adopt(now.ground > 0.5 ? mine : caught(mine, now, this.track(now)));
+      }
+    }).catch(wrong => { console.error("DO328 FMS:", wrong); }).then(() => { this.loading = false; });
+  }
+
+  /** The airport where the aircraft stands is the origin. It is looked for once at each place, about half a mile wide:
+   * the aircraft may first be somewhere else while the flight loads. */
+  private nearby(now: Now): void {
+    const place = `${now.lat.toFixed(2)} ${now.lon.toFixed(2)}`;
+    if (place === this.looked || !(now.ground > 0.5) || this.plan.legs.length || now.lat === 0 && now.lon === 0) return;
+    this.looked = place;
+    this.base.airport({ lat: now.lat, lon: now.lon }, HERE).then(found => {
+      if (!found || this.plan.legs.length || this.touched) return;
+      const leg: Leg = { ...legOf(found), part: "origin" };
+      this.keep({ ...EMPTY, origin: leg.icao, legs: [leg] });
+    }, () => { this.looked = ""; });
+  }
+}

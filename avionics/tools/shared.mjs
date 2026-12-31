@@ -14,7 +14,8 @@ export function sources() {
   const files = readdirSync(join(HOME, "src"), { recursive: true, withFileTypes: true }).filter(one => one.isFile())
     .map(one => relative(HOME, join(one.parentPath, one.name)).replaceAll("\\", "/"));
   const all = createHash("sha256");
-  for (const name of [...files, "package.json", "screens.json", "tools/build.mjs"].sort()) {
+  for (const name of [...files, "package.json", "screens.json", "tools/build.mjs", "tools/framework.mjs",
+    "tools/framework_licence.txt"].sort()) {
     all.update(name + "\n").update(readFileSync(join(HOME, name), "utf8").replaceAll("\r\n", "\n"));
   }
   return all.digest("hex");

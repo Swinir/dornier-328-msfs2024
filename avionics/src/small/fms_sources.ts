@@ -12,7 +12,7 @@ export const LETTERS: readonly (readonly [key: string, letter: string])[] = [
   ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("").map((one): [string, string] => [one, one]),
   ["POINT", "."], ["SLASH", "/"], ["PLUS_MINUS", "-"],
 ];
-const ALL: readonly string[] = [...LINES, ...MORE, ...LETTERS.map(one => one[0])];
+export const ALL: readonly string[] = [...LINES, ...MORE, ...LETTERS.map(one => one[0])];
 
 const VALUES = {
   route: ["FLIGHT PLAN", "route"],
@@ -37,6 +37,12 @@ const VALUES = {
   ident1: ["NAV IDENT:1", "string"], ident2: ["NAV IDENT:2", "string"],
   emergency: ["L:DO328_CLEARANCE_EMRG", "number"],
 } as const satisfies Readonly<Record<string, Source>>;
+
+const SIGNS: Readonly<Record<string, string>> = { ".": "POINT", "/": "SLASH", "-": "PLUS_MINUS" };
+/** Words as the keys that write them; the names of other keys stay: "LSZB LINE_L1". */
+export const keysOf = (words: string): string[] => words.split(" ").filter(Boolean)
+  .reduce<string[]>((keys, word) => [...keys, ...ALL.includes(word) ? [word] : [...word].map(one => SIGNS[one] ?? one)],
+    []);
 
 type Keys = LineKey | PageKey;
 type Read = typeof VALUES & { readonly [K in Keys]: readonly [string, "number"] };

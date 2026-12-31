@@ -117,6 +117,20 @@ test("the legs ahead are magenta lines with their waypoints' names on the arc, t
   }
 });
 
+test("no leg is drawn over a gap in the plan", () => {
+  const { route } = SAMPLES.map, open = route.map((fix, i) => i === 3 ? { ...fix, gap: true } : fix);
+  for (const format of ["arc", "rose", "plan"] as const) {
+    const long: number[] = [], { pen } = fake(), line = pen.line.bind(pen);
+    pen.line = (places, how) => { if (how?.colour === "magenta") long.push(places.length); line(places, how); };
+    const now = { ...SAMPLES.map, route: open }, shown = mfd(1, format), { fixes } = ahead(now);
+    shown.draw(pen, shown.step(now, shown.start(), 0.1));
+    const at = fixes.findIndex(one => one.gap);
+    assert.ok(at > 0);
+    assert.ok(!long.includes(fixes.length) && [at, fixes.length - at].filter(one => one > 1)
+      .every(one => long.includes(one)), `${format}: ${long}`);
+  }
+});
+
 test("on the rose the edge of the card is the range, and the map's other marks stay on the arc", () => {
   const rose = map({ ...SAMPLES.map, altitude: 21000, vertical: 1000 }, { ...choices(), format: "rose", range: 1,
     cursor: { to: undefined, bearing: 0, distance: 5 } }, true);

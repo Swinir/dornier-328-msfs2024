@@ -494,9 +494,10 @@ The fourteen glasses of the cockpit are pages that the sim's JavaScript engine d
 | Path | What it holds |
 |---|---|
 | `avionics/screens.json` | Which page fills which `SCREEN_` material, for which side, how big and how sharp. |
-| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts`, `planned.ts`, `facilities.ts` and `geo.ts` (the flight plan, see below), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
+| `avionics/src/kit/` | What all share: `display.ts` (what a screen is), `pen.ts`, `letters.ts` and `colours.ts` (drawing), `sim.ts` (the link to the sim; an MFD that a reversion knob makes a PFD or the EICAS screen changes there), `supply.ts` (power from the buses), `trim.ts` (the degrees of the elevator trim), `air.ts` (what air, ice protection and oxygen tell), `fuel.ts` (the fuel system's results), `route.ts`, `planned.ts`, `facilities.ts`, `geo.ts` and `flown.ts` (the flight plan, see below), `hydraulics.ts` (what the hydraulics tell), `numbers.ts`. |
 | `avionics/src/pfd/`, `avionics/src/mfd/`, `avionics/src/eicas/`, `avionics/src/small/` | The screens themselves; `avionics/src/displays.ts` lists them. |
 | `avionics/tools/build.mjs` | Builds one page and one script a screen into `project/PackageSources/Copys/Do328-Instruments/`. |
+| `avionics/tools/framework.mjs` | Cuts out of Microsoft's framework what the flight management unit needs, see below. `avionics/tools/framework_licence.txt` is its licence, which the build writes at the head of `fms.js`. |
 | `avionics/tools/picture.mjs` | Draws a screen with made-up values in a headless browser, to look at it without the sim. |
 | `avionics/test/` | The tests, for Node's test runner. `avionics/test/fake.ts` is a canvas that only writes down what it is told. |
 
@@ -506,7 +507,8 @@ values a screen lists in `sources`, calls `step` and `draw`, sends what `step` a
 cockpit's knob and leaves the glass dark without supply. A variable that our systems write may name others that are read
 while they do not run.
 
-**The flight plan** comes from the sim, for the maps and the flight management unit. `kit/route.ts` asks every five
+**The flight plan** of the maps is that of the flight management unit, when it has one, else the sim's. For the sim's
+`kit/route.ts` asks every five
 seconds, first for the route of the 2024 sim's flight bag (`GET_EFB_ROUTE` of `JS_LISTENER_PLANNEDROUTE`), and when that
 gives nothing the older `GET_FLIGHTPLAN`. The first one has names only, so `kit/planned.ts` works out the places of its
 procedures, airways and approach from the sim's navigation data (`kit/facilities.ts`). Whatever goes wrong there leaves
@@ -514,13 +516,70 @@ the map without legs, and nothing else. Two variables a screen say which source 
 
 | Variable | Meaning |
 |---|---|
-| `L:DO328_ROUTE_SOURCE_MFD_1`, `_MFD_2`, `_FMS_1` | 1 the flight bag's route, 2 the older call, 0 neither. |
+| `L:DO328_ROUTE_SOURCE_MFD_1`, `_MFD_2`, `_FMS_1` | 1 the flight bag's route, 2 the older call, 3 the flight management unit, 0 none. The unit itself shows 2 or 0: it takes the flight bag's route by its own way. |
 | `L:DO328_ROUTE_PLACES_MFD_1`, `_MFD_2`, `_FMS_1` | How many places the plan has. |
 
 The page's console has the same in a line, `DO328 MFD_1 flight plan: GET_EFB_ROUTE, 12 places`, when it changes. The
 legs are magenta on the arc, the compass rose and the north-up plan. The manual has none on the rose: that is our wish.
-When the sim's GPS does not fly the route, the maps and the flight management unit take the leg nearest to the aircraft
-as the active one (`nearest` in `kit/route.ts`).
+When neither the unit nor the sim's GPS flies the route, the maps take the leg nearest to the aircraft as the active one
+(`nearest` in `kit/route.ts`).
+
+**The flight management unit** holds a plan of its own and lets the pilot enter and change it (`avionics/src/small/`):
+
+| File | What it does |
+|---|---|
+| `avionics/src/small/fms.ts`, `avionics/src/small/fms_pad.ts`, `avionics/src/small/fms_page.ts`, `avionics/src/small/fms_draw.ts` | The keys, the scratch pad with its stack of messages, what a page is, and how it is drawn. |
+| `avionics/src/small/fms_plan_page.ts`, `avionics/src/small/fms_choose.ts`, `avionics/src/small/fms_pages.ts`, `avionics/src/small/fms_more.ts` | The pages: the plan; the lists, review and `ACTIVATE` of departure, arrival and approach; progress; all others. |
+| `avionics/src/small/fms_brain.ts` | Owns the plan: takes entries and routes, decides whose plan counts, follows the legs. It goes on while the unit's screen is dark. |
+| `avionics/src/small/fms_base.ts` | What a plan, a leg and the navigation data are, and the words of refusal. |
+| `avionics/src/small/fms_route.ts` | Every change of a plan: insert, delete, gaps, procedures, alternate. Pure functions. |
+| `avionics/src/small/fms_entry.ts` | The forms of an entry (`FRI`, `Z55.SPR`, `FRI/090/10`, `FRI/360/WIL/270`, `N4630.0E00700.0`, `120/7000A`) and what they mean. |
+| `avionics/src/small/fms_procs.ts` | The runways and procedures of an airport and their legs. |
+| `avionics/src/small/fms_tablet.ts`, `avionics/src/small/fms_load.ts` | The route of the sim's tablet: asking for it, and turning it into a plan and back. |
+| `avionics/src/small/fms_steer.ts`, `avionics/src/small/fms_send.ts`, `avionics/src/small/fms_plan.ts` | Where the aircraft is on the plan, what goes to the other screens, and the figures of the pages. |
+| `avionics/src/small/fms_msfs.ts`, `avionics/src/small/fms_paper.ts` | The two worlds behind the brain: Microsoft's framework in the sim, a few made-up places for tests and pictures. |
+
+`avionics/src/small/fms_msfs.ts` alone uses **Microsoft's avionics framework**, the npm package `@microsoft/msfs-sdk` in the exact version
+of `avionics/package.json`; its source is https://github.com/microsoft/msfs-avionics-mirror. Its flight planner holds
+the legs and its facility loader reads the navigation data. The licence (MIT with an addendum) allows its use in
+Microsoft Flight Simulator only. The package is not in git: `npm ci` fetches it for the build. `avionics/tools/framework.mjs`
+keeps the parts that are needed, and they go into `fms.js` alone. Left out is the calculator of flown paths, which the
+guidance of issue 16 may want. For another version: change the number, build, and let `avionics/test/fms_page.test.ts`
+run, which works the built page in a made-up sim.
+
+**Two plans** can be there at once, the unit's and the one that the sim's GPS flies. Which one counts:
+
+| The unit has | The list of places | The active leg, distances and needles |
+|---|---|---|
+| no plan (fewer than two places) | the sim's | the sim's GPS, or else the nearest leg |
+| the sim's route, its places unchanged, and the sim's GPS flies to one of them | the unit's | the sim's GPS; the unit goes along with it |
+| any other plan: entered, changed, or not known to the sim's GPS | the unit's | the unit's own |
+
+A route comes into the unit in three ways. The one planned in the tablet is looked at every five seconds and taken
+while the pilot has entered nothing. One that the pilot sends from the tablet to the avionics always replaces the plan.
+A plan that only the sim's GPS knows is taken place by place. In the air a route from outside starts at the leg nearest
+to the aircraft. In the other direction the tablet gets the unit's plan when its pilot asks for it. An entry that
+changes the active leg in the air waits for a yes.
+
+**In the third case the sim's autopilot does not follow the unit.** In `NAV` on the FMS it goes on along the sim's own
+route, or nowhere, while maps and needles show the unit's plan. That stays so until our guidance flies the plan (issue
+16).
+
+The other screens read the plan as plain numbers, with names packed into them by `pack` in `kit/flown.ts`:
+
+| Variable | Meaning |
+|---|---|
+| `L:DO328_FMS_PLAN` | Counts up with each change of the list, 0 without a plan. |
+| `L:DO328_FMS_LEADS` | 1 in the third case above: the values below stand for those of the sim's GPS. |
+| `L:DO328_FMS_COUNT`, `L:DO328_FMS_ACTIVE` | How many places are told, 16 at most, and which is flown to. The first one is behind the aircraft. |
+| `L:DO328_FMS_NAME_n`, `_LAT_n`, `_LON_n`, `_FEET_n`, `_LIMIT_n`, `_GAP_n` | Place n from 0: name, degrees, height and its kind (1 at, 2 above, 3 below), 1 when no leg leads there. |
+| `L:DO328_FMS_NEXT`, `_PREV`, `_NEXT_LAT`, `_NEXT_LON`, `_NEXT_FEET` | The active place and the one before it. |
+| `L:DO328_FMS_DIST`, `_ETE`, `_DTK`, `_BRG`, `_XTK`, `_CDI` | Miles, seconds, magnetic track and bearing, miles to the right of the leg, needle from -127 to 127. |
+| `L:DO328_LAMP_FMS1_MSG` | The lamp `MSG`: a message waits in the scratch pad. |
+
+The needle's full scale (2, 1 and 0.3 miles), the lead of a turn, the names of the pilot's own places, the page of a
+gap, of the alternate and of the choice of procedures are estimates, marked in the code. Nobody has tried the unit in
+the sim yet.
 
 **The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
 say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, so they are

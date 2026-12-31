@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { display } from "../src/kit/display.ts";
+import { pack } from "../src/kit/flown.ts";
 import { GUIDES, guided } from "../src/kit/supply.ts";
 import { fake } from "./fake.ts";
 
@@ -96,6 +97,32 @@ test("a screen shows another one's picture when its knob says so, on its own sup
   }
   assert.deepEqual(seen, ["map21", "speed11", "speed12", "map21"]);
   assert.deepEqual(sent.map((one: any) => one[0]), ["K:map", "K:speed", "K:map"]);
+});
+
+test("the plan of the flight management unit goes before the simulator's, and its active leg while it leads", () => {
+  const seen: any[] = [], sources = { route: ["", "route"], id: ["GPS WP NEXT ID", "string"],
+    distance: ["GPS WP DISTANCE", "nautical miles"] } as const;
+  const made = (dark: object) => () => display({ width: 100, height: 50, rate: 1e6, start: () => 0, draw: () => {},
+    samples: { one: { route: [], id: "", distance: 0 } }, sources, ...dark,
+    step: ({ route, id, distance }) => { seen.push([route.map(one => one.ident), id, distance]); } });
+  Object.assign(world, { "GPS WP NEXT ID": "SIM", "GPS WP DISTANCE": 9, "L:DO328_FMS_DIST": 4,
+    "L:DO328_FMS_NEXT": pack("FRI") });
+  const run = (dark: object) => {
+    register("led", { led: made(dark) });
+    const until = Date.now() + 2;
+    while (Date.now() < until);
+    new Made().Update();
+    return seen.pop();
+  };
+  assert.deepEqual(run({}), [[], "SIM", 9]);
+  Object.assign(world, { "L:DO328_FMS_PLAN": 1, "L:DO328_FMS_COUNT": 2, "L:DO328_FMS_NAME_0": pack("LSZB"),
+    "L:DO328_FMS_NAME_1": pack("FRI") });
+  assert.deepEqual(run({}), [["LSZB", "FRI"], "SIM", 9], "the simulator's GPS flies the same plan");
+  world["L:DO328_FMS_LEADS"] = 1;
+  assert.deepEqual(run({}), [["LSZB", "FRI"], "FRI", 4]);
+  // the unit itself reads the simulator, or it would follow its own tail
+  assert.deepEqual(run({ dark: () => [] }), [[], "SIM", 9]);
+  Object.assign(world, { "L:DO328_FMS_PLAN": 0, "L:DO328_FMS_LEADS": 0 });
 });
 
 test("a screen says which source gave its flight plan, and missing listeners do not stop it", async () => {

@@ -37,8 +37,11 @@ export function star(pen: Pen, x: number, y: number, colour: Colour, size = 11):
 
 /** The legs in magenta, as all that comes from the flight management, PDF pages 556 and 569; the waypoints white but
  * for the active one, page 558. */
-export function plan(pen: Pen, { line, points }: Pick<MapPicture, "line" | "points">): void {
-  if (line.length > 1) pen.line(line, { width: 2, colour: "magenta" });
+export function plan(pen: Pen, { line, gaps, points }: Pick<MapPicture, "line" | "gaps" | "points">): void {
+  const cuts = [0, ...gaps, line.length];
+  cuts.slice(1).forEach((end, i) => {
+    if (end - cuts[i] > 1) pen.line(line.slice(cuts[i], end), { width: 2, colour: "magenta" });
+  });
   for (const { x, y, ident, colour } of points) {
     star(pen, x, y, colour);
     pen.text(ident, x + 16, y - 3, { size: 17, align: "left", colour, narrow: 0.95 });

@@ -29,6 +29,10 @@ export interface Place {
   wait?: number;
   height?: number;
   limit?: Limit;
+  speed?: number;
+  /** Where its leg stands in the unit's plan, and whether the plan is open before it. */
+  leg?: number;
+  gap?: boolean;
 }
 
 /** What the simulator's GPS says of the active leg, or, for a plan that is on the flight bag only, what follows from
@@ -53,13 +57,14 @@ export function placesOf(now: Now): Place[] {
   // The simulator's number of the active place. If the names do not fit, its own names are right.
   const index = clamp(Math.round(flown.index), 1, Math.max(1, route.length - 1));
   const known = route.length > 1 && (!flown.next || route[index].ident === flown.next);
-  const found: Place[] = [{ ident: (known ? route[index - 1].ident : flown.previous) || "-----" }];
+  const found: Place[] = [{ ...(known && limited(route[index - 1])),
+    ident: (known ? route[index - 1].ident : flown.previous) || "-----" }];
   let far = distance;
   const wait = () => now.speed > MOVES ? far / now.speed * 3600 : undefined;
   found.push({
     ident: (known ? route[index].ident : flown.next) || "-----", course: circle(flown.track), miles: distance, far,
-    wait: wait(), ...(known && route[index].feet ? limited(route[index])
-      : { height: flown.height > 0 && flown.height < 60000 ? flown.height : undefined }),
+    wait: wait(), ...(known && limited(route[index])),
+    ...(!(known && route[index].feet) && flown.height > 0 && flown.height < 60000 && { height: flown.height }),
   });
   for (let i = index + 1; known && i < route.length; i++) {
     const { course, miles } = leg(route[i - 1], route[i]);
@@ -70,7 +75,8 @@ export function placesOf(now: Now): Place[] {
   return found;
 }
 
-const limited = ({ feet, limit }: Fix) => ({ height: feet, limit });
+const limited = ({ feet, limit, speed, gap, leg }: Fix & { leg?: number }) =>
+  ({ height: feet, limit, ...(speed && { speed }), ...(gap && { gap }), ...(leg !== undefined && { leg }) });
 /** The letter behind a height that a place must be passed above or below: the usual ones, an estimate for this unit. */
 export const letterOf = (limit: Limit | undefined): string => limit === "above" ? "A" : limit === "below" ? "B" : "";
 

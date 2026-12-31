@@ -1,56 +1,13 @@
-/** The pages of the flight plan and of the progress of the flight (AOM volume 2, PDF pages 813, 917 and 923; the empty
- * plan and the flight summary from photos). Heights are blue, the rest of the way green, the place behind us yellow
- * and the one ahead magenta: PDF page 918. */
+/** The pages of the progress of the flight (AOM volume 2, PDF pages 813 and 923; the flight summary from photos).
+ * Colours: PDF page 918. */
 import type { Colour } from "../kit/colours.ts";
 import { clamp, heading } from "../kit/numbers.ts";
 import type { Flight } from "./fms_flight.ts";
 import { Page } from "./fms_page.ts";
-import { activeOf, clockOf, letterOf, levelOf, milesOf, type Place, placesOf, spanOf } from "./fms_plan.ts";
-import type { LineKey, Now } from "./fms_sources.ts";
+import { activeOf, clockOf, milesOf, type Place, placesOf, spanOf } from "./fms_plan.ts";
+import type { Now } from "./fms_sources.ts";
 
 export const kilos = (value: number): string => String(Math.round(clamp(value, 0, 99999)));
-const after = (seconds: number | undefined, now: Now) => seconds === undefined ? undefined : now.time + seconds;
-
-/** Three places to a page. `passed` is when we flew over the place behind us. */
-export function planPage(now: Now, asked: number, direct: boolean, passed: number | undefined): Page {
-  const places = placesOf(now), sheets = Math.max(1, Math.ceil(places.length / 3)), sheet = clamp(asked, 1, sheets);
-  const page = new Page(direct ? "ACTIVE FLIGHT PLAN" : "ACTIVE FLT PLAN", sheet, sheets);
-  if (!places.length) return emptyPlan(page);
-  places.slice(sheet * 3 - 3, sheet * 3).forEach((place, i) => {
-    const at = sheet * 3 - 3 + i, row = 3 + i * 2, left = `LINE_L${i + 1}` as LineKey;
-    const colour: Colour = at === 0 ? "yellow" : at === 1 ? "magenta" : "green";
-    const time = at === 0 ? passed : after(place.wait, now);
-    page.put(row, 0, place.ident, { colour }).put(row, 9, clockOf(time) + "Z", { small: true, colour: "green" });
-    page.keys[left] = { copy: place.ident };
-    if (at === 0) return;
-    page.put(row - 1, 1, heading(place.course ?? 0) + "\u00b0", { small: true, colour: "green" });
-    page.put(row - 1, 8, `${milesOf(place.miles)} NM`, { small: true, colour: "green" });
-    page.right(row, `---/${levelOf(place.height)}${letterOf(place.limit)}`, { colour: "blue" });
-  });
-  if (direct) {
-    page.put(2, 8, "DIRECT", { inverse: true }).right(2, "DEST ", { small: true });
-    page.right(3, places[places.length - 1].ident, { colour: "green" });
-    page.keys.LINE_R1 = { copy: places[places.length - 1].ident };
-    return page.prompt(8, "LINE_L4", "PATTERN", {}).prompt(8, "LINE_R4", "INTERCEPT", {});
-  }
-  if (sheet === 1) {
-    page.right(2, "SPD CMD", { small: true });
-    const { wantedSpeed } = now;
-    page.right(3, wantedSpeed > 0 && wantedSpeed < 1000 ? String(Math.round(wantedSpeed)) : "---", { colour: "blue" });
-  }
-  if (sheet === sheets && sheets > 1) page.prompt(8, "LINE_L4", "ARRIVAL", {});
-  else page.prompt(8, "LINE_L4", "DEPARTURE", {});
-  return page.prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
-}
-
-function emptyPlan(page: Page): Page {
-  page.label(2, "ORIGIN/ETD", "DEST").put(3, 0, "\u25a1\u25a1\u25a1\u25a1", { colour: "green" });
-  page.right(3, "\u25a1\u25a1\u25a1\u25a1", { colour: "green" });
-  page.label(4, "RECALL OR CREATE").label(5, "FPL NAMED").put(6, 0, "----------", { colour: "amber" });
-  page.keys.LINE_L1 = page.keys.LINE_R1 = page.keys.LINE_L2 = page.keys.LINE_L3 = {};
-  return page.prompt(8, "LINE_L4", "FPL LIST", {}).prompt(8, "LINE_R4", "PERF INIT", { go: "weights" });
-}
-
 /** The frequencies that this unit has tuned itself, in MHz. */
 export type Tuned = readonly [number?, number?];
 

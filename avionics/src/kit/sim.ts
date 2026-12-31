@@ -5,6 +5,7 @@
 import type { Display, Orders, Source, Values } from "./display.ts";
 import { Pen } from "./pen.ts";
 import { Facilities, type Listener } from "./facilities.ts";
+import { Flown, LED, leads, unpack } from "./flown.ts";
 import { planned } from "./planned.ts";
 import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
@@ -32,11 +33,13 @@ function listener(name: string): () => Promise<Listener> {
     setTimeout(() => done(one), 2000);
   }).catch(wrong => { made = undefined; throw wrong; });
 }
-const [ROUTES, PLANS, PLACES] = ["PLANNEDROUTE", "FLIGHTPLAN", "FACILITY"].map(one => listener("JS_LISTENER_" + one));
-/** Where the flight plan comes from: the route of the 2024 simulator, or else the call before it (route.ts). */
-const route = (): Route => new Route([
-  { number: 1, name: "GET_EFB_ROUTE",
-    ask: planned(async () => (await ROUTES()).call("GET_EFB_ROUTE"), new Facilities(PLACES)) },
+export const ROUTES = listener("JS_LISTENER_PLANNEDROUTE");
+const [PLANS, PLACES] = ["FLIGHTPLAN", "FACILITY"].map(one => listener("JS_LISTENER_" + one));
+/** Where the flight plan comes from: the route of the 2024 simulator, or else the call before it (route.ts). The flight
+ * management unit looks after the first one itself (small/fms_tablet.ts), with a listener of its own for the places. */
+const routeOf = (unit: boolean): Route => new Route([
+  ...(unit ? [] : [{ number: 1, name: "GET_EFB_ROUTE",
+    ask: planned(async () => (await ROUTES()).call("GET_EFB_ROUTE"), new Facilities(PLACES)) }]),
   { number: 2, name: "GET_FLIGHTPLAN", ask: async () => read(await (await PLANS()).call("GET_FLIGHTPLAN")) },
 ]);
 
@@ -51,7 +54,12 @@ export function clean(value: unknown, unit: string): string | number {
   return Number.isFinite(number) ? number : 0;
 }
 const figure = (...one: Source): number => Number(ask(one));
-function ask([name, unit, instead]: Source): string | number {
+/** `led`: our flight management unit follows its own plan, so its values stand for those of the simulator's GPS. */
+function ask([name, unit, instead]: Source, led = false): string | number {
+  if (led && LED[name]) {
+    const value = clean(SimVar.GetSimVarValue(LED[name], "number"), "number");
+    return unit === "string" ? unpack(Number(value)) : value;
+  }
   if (unit === "supply") return fed(name, figure);
   const guidance = unit === "guidance";
   if (instead?.length && !(guidance ? figure(GUIDES, "number") > 0 : running(figure))) {
@@ -92,7 +100,8 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private place?: number;
     private memory: unknown;
     private last = 0;
-    private readonly route = route();
+    private route?: Route;
+    private readonly flown = new Flown();
     private told = "";
 
     get templateID(): string {
@@ -107,28 +116,35 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       if (gone >= 0 && gone < 1 / own.rate) return;
       this.last = now;
       const shown = this.choose(own);
+      const seconds = gone > 0 && gone < LONGEST ? gone : 0;
       if (own.power && !ask(own.power)) {
         this.memory = undefined;                            // a unit that comes back on starts afresh
+        if (own.dark) this.order(own.dark(this.values(own, seconds), seconds));
         paint(canvas, shown, undefined, 0);
         show(canvas);
         return;
       }
       this.memory ??= shown.start();
-      const seconds = gone > 0 && gone < LONGEST ? gone : 0;
-      const values: Record<string, unknown> = {};
-      for (const key of Object.keys(shown.sources)) {
-        const source: Source = shown.sources[key];
-        values[key] = source[1] === "route" ? this.plan(seconds) : ask(source);
-      }
-      const picture = shown.step(values as Values<any>, this.memory, seconds);
+      const picture = shown.step(this.values(shown, seconds), this.memory, seconds);
       const { send = [] } = (picture ?? {}) as { send?: Orders };
       // the screen that this one stands in for gives its orders itself while it has power
-      if (shown === own || (shown.power && !ask(shown.power))) {
-        for (const [order, unit, value] of send) SimVar.SetSimVarValue(order, unit, value);
-      }
+      if (shown === own || (shown.power && !ask(shown.power))) this.order(send);
       const dimmer = own.dimmer ? Number(ask([own.dimmer, "number"])) : 100;
       paint(canvas, shown, picture, brightness(dimmer));
       show(canvas);
+    }
+
+    private values(shown: Any, seconds: number): Values<any> {
+      const values: Record<string, unknown> = {}, led = !shown.dark && leads(figure);
+      for (const key of Object.keys(shown.sources)) {
+        const source: Source = shown.sources[key];
+        values[key] = source[1] === "route" ? this.plan(seconds, !!shown.dark) : ask(source, led);
+      }
+      return values as Values<any>;
+    }
+
+    private order(send: Orders): void {
+      for (const [order, unit, value] of send) SimVar.SetSimVarValue(order, unit, value);
     }
 
     /** The display that the knob asks for. Without our systems the knobs do not stand where they rest. */
@@ -142,10 +158,13 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       return this.shown = other && side ? all[other](side) : own;
     }
 
-    /** The flight plan. Which source gave it, and how many places, is to be seen from outside: two variables for each
-     * screen, and a line on the console when that changes. */
-    private plan(seconds: number): readonly Fix[] {
-      const { route: asked } = this, fixes = asked.update(seconds), said = `${asked.name}, ${fixes.length} places`;
+    /** The flight plan: that of our flight management unit if it has one, but for the unit itself. Which source gave
+     * it, and how many places, is to be seen from outside: two variables for each screen, and a line on the console
+     * when that changes. */
+    private plan(seconds: number, unit: boolean): readonly Fix[] {
+      const flown = unit ? undefined : this.flown.read(figure), own = this.route ??= routeOf(unit);
+      const asked = flown ? { name: "flight management unit", source: 3 } : own;
+      const fixes = flown ?? own.update(seconds), said = `${asked.name}, ${fixes.length} places`;
       if (said !== this.told) {
         const screen = `${name.toUpperCase()}_${Number(this.urlConfig?.index) || 1}`;
         this.told = said;
