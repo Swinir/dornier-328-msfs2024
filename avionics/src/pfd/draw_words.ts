@@ -51,7 +51,8 @@ export function drawAround(pen: Pen, ball: Ball, mode: Mode, sources: { attitude
   pen.text(sources.air, 478, 88, { colour: "amber", size: 17 });
   if (ball.alert) boxed(pen, ball.alert, X - 108, Y - 58, "amber");
   if (ball.marker) boxed(pen, ball.marker.letter, X - 122, Y + 62, ball.marker.colour, 21);
-  if (ball.glide) boxed(pen, "BELOW\nGLIDE", X + 98, Y - 62, "amber", 16);
+  if (ball.ground) boxed(pen, "GPWS", X + 98, Y - 62, "red", 18);
+  else if (ball.glide) boxed(pen, "BELOW\nGLIDE", X + 98, Y - 62, "amber", 16);
   if (ball.radio) pen.text(ball.radio.text, X, Y + 122, { colour: ball.radio.colour, size: 23 });
   if (!ball.minimum) return;
   const { text, label, colour } = ball.minimum;

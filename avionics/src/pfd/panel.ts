@@ -65,7 +65,7 @@ export class Panel {
   private readonly format = new Press();
   private readonly keys = [new Press(), new Press()] as const;
   private course: number | undefined;
-  private told: number | undefined;
+  private readonly told: Partial<Record<Minimum, number>> = {};
 
   constructor(side: number) {
     this.side = side;
@@ -86,12 +86,14 @@ export class Panel {
     this.course = course;
   }
 
-  /** The minimum descent altitude, 0 while none is set, for the altitude knob's steps of 10 ft. Told when new. */
+  /** The minimum descent altitude, for the altitude knob's steps of 10 ft, and the decision height, for the ground
+   * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. Told when new. */
   orders(): Orders {
-    const feet = this.set.MDA ?? 0;
-    if (feet === this.told) return [];
-    this.told = feet;
-    return [[`L:DO328_MDA_SET_${this.side === 2 ? "R" : "L"}`, "number", feet]];
+    const feet = { MDA: this.set.MDA ?? 0, DH: this.minimum === "DH" ? this.set.DH ?? 0 : 0 };
+    return (["MDA", "DH"] as const).filter(one => feet[one] !== this.told[one]).map(one => {
+      this.told[one] = feet[one];
+      return [`L:DO328_${one}_SET_${this.side === 2 ? "R" : "L"}`, "number", feet[one]] as const;
+    });
   }
 
   private setMinimum(clicks: number, preset: boolean, seconds: number): void {

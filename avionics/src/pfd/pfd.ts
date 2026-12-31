@@ -45,10 +45,10 @@ export function pfd(side: number) {
       const rose = memory.compass.update(now, seconds, panel, side,
         { heading: test.screens ? "TEST" : named("HDG", now.attSource), screens: named("SG", now.sgSource) });
       const speed = memory.speed.update(now, seconds, declutter, mode.limiting);
-      const ball = memory.attitude.update(now, seconds, panel, mode, primary, altitude.below);
+      const ball = memory.attitude.update(now, seconds, panel, mode, altitude.below);
       return {
         mode, altitude, rose, test, speed: { ...speed, trend: test.trend ?? speed.trend }, send: panel.orders(),
-        ball: { ...ball, glide: ball.glide || test.glide },
+        ball,
         vertical: vertical(now, mode.vs && !declutter, mode.limiting),
         deviations: declutter ? undefined : deviations(primary, preview, rose.nose, rose.name.colour),
         sources: { attitude: named("ATT", now.attSource), air: named("ADC", now.adcSource) },

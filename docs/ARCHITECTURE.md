@@ -312,7 +312,7 @@ their code.
 | `TCS_L`, `TCS_R` | 1 while the button on that wheel is held. |
 | `TRIM_L`, `TRIM_R` | The pitch trim switch on that wheel: 0 nose up, 1 neutral, 2 nose down. It moves the sim's trim one step, unless breaker B9 is out. |
 | `PITCH_WHEEL` | Clicks of the wheel, counted up for nose up. |
-| `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`. |
+| `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`, as they tell the ground proximity warning the decision height in `DH_SET_L` and `DH_SET_R`. |
 
 While `L:DO328_FGC_RUNS` is 0, which is until the guidance flies the aircraft, the buttons also send the sim's events and
 the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also

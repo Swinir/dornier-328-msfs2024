@@ -125,6 +125,7 @@ export const ONE = {
   oxygenOff: own("OXY_PAX_SUPPLY"),
   test1: own("TEST_MFD1"), test2: own("TEST_MFD2"),               // see self_test.ts
   sourceSg: own("SOURCE_SG"), sourceAtt: own("SOURCE_ATT_HDG"),  // 1 is NORM
+  groundFail: own("GPWS_FAIL"),
   sourceDau: own("SOURCE_DAU"), sourceAdc: own("SOURCE_ADC"),
 } as const satisfies Readonly<Record<string, Source>>;
 

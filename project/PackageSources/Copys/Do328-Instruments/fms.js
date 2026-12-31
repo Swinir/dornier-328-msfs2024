@@ -467,6 +467,7 @@
     sourceSg: own5("SOURCE_SG"),
     sourceAtt: own5("SOURCE_ATT_HDG"),
     // 1 is NORM
+    groundFail: own5("GPWS_FAIL"),
     sourceDau: own5("SOURCE_DAU"),
     sourceAdc: own5("SOURCE_ADC")
   });
@@ -1117,6 +1118,8 @@
       page: 241,
       when: (plane, one) => one.extraVolts < DIRECT && (running3(one) || !on(plane.ground))
     },
+    // its self test shows it too, page 897; when it is held back is an estimate
+    { words: "GPWS FAIL", held: "23", page: 656, when: (plane) => on(plane.groundFail) },
     ...APU_CAUTIONS,
     ...HYDRAULIC_CAUTIONS,
     ...AIR_CAUTIONS,
@@ -2034,6 +2037,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
     cabinManual: 0,
     crossBleed: 0,
     oxygenOff: 0,
+    groundFail: 0,
     test1: 0,
     test2: 0,
     sourceSg: 1,
@@ -2128,19 +2132,13 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
 
   // src/eicas/self_test.ts
   var SCREENS = 4;
-  var GROUND2 = 5;
   var END = { text: "END", colour: "white" };
   function tested(window, keys) {
     if (keys.includes(SCREENS)) {
-      const rows2 = Array.from({ length: ROWS - 1 }, (_, i) => ({ text: "CAS TEST", colour: i < (ROWS - 1) / 2 ? "amber" : "cyan" }));
-      return { window: { rows: [...rows2, END], above: 0, below: 0 }, caution: true };
+      const rows = Array.from({ length: ROWS - 1 }, (_, i) => ({ text: "CAS TEST", colour: i < (ROWS - 1) / 2 ? "amber" : "cyan" }));
+      return { window: { rows: [...rows, END], above: 0, below: 0 }, caution: true };
     }
-    if (!keys.includes(GROUND2)) return { window, caution: false };
-    const rows = [{ text: "GPWS FAIL", colour: "amber" }, ...window.rows];
-    return {
-      window: __spreadProps(__spreadValues({}, window), { rows: rows.slice(0, ROWS), below: window.below + Math.max(0, rows.length - ROWS) }),
-      caution: true
-    };
+    return { window, caution: false };
   }
 
   // src/eicas/eicas.ts
@@ -2258,6 +2256,7 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       this.push = new Press();
       this.format = new Press();
       this.keys = [new Press(), new Press()];
+      this.told = {};
       this.side = side2;
     }
     update(now, seconds) {
@@ -2274,13 +2273,15 @@ R${right3.padStart(6)}`, KEYS2[4], ROW, { size: 16.5, narrow: 0.8 });
       this.sinceCourse = this.course !== void 0 && course6 !== this.course ? 0 : this.sinceCourse + seconds;
       this.course = course6;
     }
-    /** The minimum descent altitude, 0 while none is set, for the altitude knob's steps of 10 ft. Told when new. */
+    /** The minimum descent altitude, for the altitude knob's steps of 10 ft, and the decision height, for the ground
+     * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. Told when new. */
     orders() {
-      var _a;
-      const feet = (_a = this.set.MDA) != null ? _a : 0;
-      if (feet === this.told) return [];
-      this.told = feet;
-      return [[`L:DO328_MDA_SET_${this.side === 2 ? "R" : "L"}`, "number", feet]];
+      var _a, _b;
+      const feet = { MDA: (_a = this.set.MDA) != null ? _a : 0, DH: this.minimum === "DH" ? (_b = this.set.DH) != null ? _b : 0 : 0 };
+      return ["MDA", "DH"].filter((one) => feet[one] !== this.told[one]).map((one) => {
+        this.told[one] = feet[one];
+        return [`L:DO328_${one}_SET_${this.side === 2 ? "R" : "L"}`, "number", feet[one]];
+      });
     }
     setMinimum(clicks, preset2, seconds) {
       var _a;
@@ -5029,11 +5030,12 @@ LBL`, x, y, left3),
   var Attitude = class {
     constructor() {
       this.glide = new Flash();
+      this.ground = new Flash();
       this.armed = false;
       // the decision height counts once it was left behind
       this.clock = 0;
     }
-    update(now, seconds, panel, mode2, primary, below) {
+    update(now, seconds, panel, mode2, below) {
       this.clock += seconds;
       const pitch = clamp(-now.pitch, -90, 90), bank = between(0, -now.bank), declutter = steep(pitch, bank);
       const fail = now.failAttitude > 0.5, radio4 = height(now.radio), set = panel.set.DH;
@@ -5062,7 +5064,10 @@ LBL`, x, y, left3),
         minimum: declutter ? void 0 : minimum(panel, now.radio, low, below),
         alert: low && shown2 ? "DH" : below && !declutter ? "MDA" : "",
         marker: marker && this.clock * marker.rate % 1 < 0.6 ? marker : void 0,
-        glide: this.glide.lit(!declutter && sinking(now, primary), seconds)
+        // the ground proximity warning, systems/core/src/ground_proximity.rs. Both words have the same place: PDF pages
+        // 517 and 550. The red one stays in a steep attitude: estimate
+        glide: this.glide.lit(!declutter && now.belowGlide > 0.5, seconds),
+        ground: this.ground.lit(now.groundWarning > 0.5, seconds)
       };
     }
   };
@@ -5071,9 +5076,6 @@ LBL`, x, y, left3),
     if (value2 === void 0) return { text: label2 === "DH" ? "----" : "-----", label: label2, colour: "amber" };
     if (label2 === "DH" ? radio4 > 2500 && panel.sinceSet > 5 : value2 < 20) return void 0;
     return { text: String(value2), label: label2, colour: low || below ? "amber" : "cyan" };
-  }
-  function sinking(now, primary) {
-    return now.radioFed > 0.5 && now.radio < 1e3 && now.radio > 150 && now.gear > 0.5 && primary.slope !== void 0 && !primary.fms && primary.slope < -1.3 && !(now.cancelLeft > 0.5 || now.cancelRight > 0.5);
   }
 
   // src/pfd/compass.ts
@@ -5285,7 +5287,8 @@ LBL`, x, y, left3),
     pen.text(sources8.air, 478, 88, { colour: "amber", size: 17 });
     if (ball2.alert) boxed(pen, ball2.alert, X2 - 108, Y2 - 58, "amber");
     if (ball2.marker) boxed(pen, ball2.marker.letter, X2 - 122, Y2 + 62, ball2.marker.colour, 21);
-    if (ball2.glide) boxed(pen, "BELOW\nGLIDE", X2 + 98, Y2 - 62, "amber", 16);
+    if (ball2.ground) boxed(pen, "GPWS", X2 + 98, Y2 - 62, "red", 18);
+    else if (ball2.glide) boxed(pen, "BELOW\nGLIDE", X2 + 98, Y2 - 62, "amber", 16);
     if (ball2.radio) pen.text(ball2.radio.text, X2, Y2 + 122, { colour: ball2.radio.colour, size: 23 });
     if (!ball2.minimum) return;
     const { text: text2, label: label2, colour } = ball2.minimum;
@@ -5908,8 +5911,8 @@ LBL`, x, y, left3),
     fmsKey: 0,
     test1: 0,
     test2: 0,
-    cancelLeft: 0,
-    cancelRight: 0
+    groundWarning: 0,
+    belowGlide: 0
   };
   var cruise2 = __spreadProps(__spreadValues({}, IDLE2), {
     ground: 0,
@@ -6233,7 +6236,6 @@ LBL`, x, y, left3),
   var RADIO = 1;
   var UNITS = 2;
   var SCREENS2 = 4;
-  var GROUND3 = 5;
   var FIGURES2 = 4;
   var CLIMB = 50;
   var TREND = 40;
@@ -6246,7 +6248,7 @@ LBL`, x, y, left3),
     }
     update(now, seconds, side2) {
       const own7 = side2 === 2 ? now.test2 : now.test1, other = side2 === 2 ? now.test1 : now.test2;
-      const key = own7 > 0.5 ? own7 : other === SCREENS2 || other === GROUND3 ? other : 0;
+      const key = own7 > 0.5 ? own7 : other === SCREENS2 ? other : 0;
       this.time = key === this.key ? this.time + seconds : 0;
       this.key = key;
       return {
@@ -6254,7 +6256,6 @@ LBL`, x, y, left3),
         trend: key !== UNITS ? void 0 : this.time < FIGURES2 ? -TREND : TREND,
         units: key === UNITS,
         screens: key === SCREENS2,
-        glide: key === GROUND3,
         radio: own7 === RADIO || other === RADIO
       };
     }
@@ -6430,8 +6431,8 @@ LBL`, x, y, left3),
       // see self_test.ts
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
-      cancelLeft: ["L:DO328_GS_CNCL_L", "number"],
-      cancelRight: ["L:DO328_GS_CNCL_R", "number"]
+      groundWarning: ["L:DO328_GPWS_WARNING", "number"],
+      belowGlide: ["L:DO328_GPWS_BELOW_GLIDE", "number"]
     });
   }
 
@@ -6585,7 +6586,7 @@ LBL`, x, y, left3),
           { heading: test2.screens ? "TEST" : named2("HDG", now.attSource), screens: named2("SG", now.sgSource) }
         );
         const speed = memory.speed.update(now, seconds, declutter, mode2.limiting);
-        const ball2 = memory.attitude.update(now, seconds, panel, mode2, primary, altitude.below);
+        const ball2 = memory.attitude.update(now, seconds, panel, mode2, altitude.below);
         return {
           mode: mode2,
           altitude,
@@ -6593,7 +6594,7 @@ LBL`, x, y, left3),
           test: test2,
           speed: __spreadProps(__spreadValues({}, speed), { trend: (_a = test2.trend) != null ? _a : speed.trend }),
           send: panel.orders(),
-          ball: __spreadProps(__spreadValues({}, ball2), { glide: ball2.glide || test2.glide }),
+          ball: ball2,
           vertical: vertical(now, mode2.vs && !declutter, mode2.limiting),
           deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),
           sources: { attitude: named2("ATT", now.attSource), air: named2("ADC", now.adcSource) }
