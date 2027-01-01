@@ -1324,9 +1324,14 @@
     autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
     autofeatherButton: own9("FEATHER_AUTO"),
     // 1 is pressed in
-    autopilot: ["AUTOPILOT MASTER", "bool"],
-    yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
-    director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"]
+    autopilot: guided("FGC_AP", "AUTOPILOT MASTER", "bool"),
+    yawDamper: guided("FGC_YD", "AUTOPILOT YAW DAMPER", "bool"),
+    director: guided("FGC_FD", "AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"),
+    // our flight guidance, 0 while the simulator's autopilot flies
+    guidanceFail: own9("FGC_FAIL"),
+    tooFast: own9("FGC_NOTE_OVSP_PROTECT"),
+    powerMisfit: own9("FGC_NOTE_FLCH_MISMANAGE"),
+    servosOff: own9("FGC_NOTE_SERVO_PWR_OFF")
   }), APU), {
     door0: ["INTERACTIVE POINT OPEN:0", "percent"],
     // entrance, cargo, service
@@ -1887,6 +1892,9 @@
       page: 154,
       when: (plane) => !on(plane.autopilot) && !on(plane.yawDamper) && on(plane.director)
     },
+    { words: "FGC FLCH MISMANAGE", held: "23", page: 154, when: (plane) => on(plane.powerMisfit) },
+    { words: "FGC OVSP PROTECT", held: "2", page: 154, when: (plane) => on(plane.tooFast) },
+    { words: "FGC SERVO PWR OFF", held: "2", page: 154, when: (plane) => on(plane.servosOff) },
     // flight controls
     { words: "RUDDER MAN UNLIMIT", held: "2", page: 330, when: (plane) => on(plane.rudderFree) },
     ...CONTROLS_ADVISORIES,
@@ -2127,6 +2135,7 @@
       page: 980,
       when: (plane) => on(plane.wrongFeather) || plane.height < 1e3 && !on(plane.autofeatherButton)
     },
+    { words: "FGC FAIL", held: "123", page: 153, when: (plane) => on(plane.guidanceFail) },
     // take-off configuration, PDF page 682: judged by the systems (systems/core/src/warnings/configuration.rs)
     { words: "FLAPS", held: "23", page: 328, when: (plane) => on(plane.wrongFlaps) },
     { words: "ELEV TRIM", held: "23", page: 652, when: (plane) => on(plane.wrongTrim) },
@@ -3011,7 +3020,11 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     autofeatherButton: 1,
     autopilot: 1,
     yawDamper: 1,
-    director: 1
+    director: 1,
+    guidanceFail: 0,
+    tooFast: 0,
+    powerMisfit: 0,
+    servosOff: 0
   }), NO_APU), {
     door0: 0,
     door1: 0,
@@ -3336,13 +3349,19 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.bearings.fill("VOR");
     }
     /** The minimum descent altitude, for the altitude knob's steps of 10 ft, and the decision height, for the ground
-     * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. Told when new. */
+     * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. For the flight guidance the
+     * navigation source: 1, 2, or 3 for the FMS. Told when new. */
     orders() {
       var _a, _b;
-      const feet = { MDA: (_a = this.set.MDA) != null ? _a : 0, DH: this.minimum === "DH" ? (_b = this.set.DH) != null ? _b : 0 : 0 };
-      return ["MDA", "DH"].filter((one) => feet[one] !== this.told[one]).map((one) => {
-        this.told[one] = feet[one];
-        return [`L:DO328_${one}_SET_${this.side === 2 ? "R" : "L"}`, "number", feet[one]];
+      const now = {
+        MDA: (_a = this.set.MDA) != null ? _a : 0,
+        DH: this.minimum === "DH" ? (_b = this.set.DH) != null ? _b : 0 : 0,
+        NAV: this.nav === "FMS" ? 3 : this.nav
+      };
+      const names2 = { MDA: "MDA_SET", DH: "DH_SET", NAV: "NAV_SOURCE" };
+      return ["MDA", "DH", "NAV"].filter((one) => now[one] !== this.told[one]).map((one) => {
+        this.told[one] = now[one];
+        return [`L:DO328_${names2[one]}_${this.side === 2 ? "R" : "L"}`, "number", now[one]];
       });
     }
     setMinimum(clicks, preset3, seconds) {

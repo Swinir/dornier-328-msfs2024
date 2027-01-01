@@ -1,4 +1,4 @@
-//! Autopilot and yaw damper, on and off. AOM volume 2, PDF page 158, and page 516 for the red AP.
+//! Autopilot and yaw damper, on and off. AOM volume 2, PDF page 158, page 171 for the go-around, and page 516 for the red AP.
 use super::inputs::{Button, Inputs};
 use super::panel::News;
 
@@ -59,13 +59,16 @@ impl Engage {
         }
         self.yaw_damper &= servos.yaw_damper;
         // no autopilot without the yaw damper: jet, pages 27 to 29
-        if !servos.autopilot || !servos.yaw_damper {
+        if !servos.autopilot || !servos.yaw_damper || inputs.shaker {
             self.off(Warning::Abnormal);
+        }
+        if inputs.trimmed {
+            self.off(Warning::Normal);
         }
         for _ in 0..news.pressed(Button::Autopilot) {
             if self.on {
                 self.off(Warning::Normal);
-            } else if servos.autopilot && servos.yaw_damper && !inputs.on_ground {
+            } else if servos.autopilot && servos.yaw_damper && !inputs.on_ground && !inputs.shaker && !inputs.trimmed {
                 // not on the ground: jet, page 36
                 *self = Engage { on: true, yaw_damper: true, ..Default::default() };
             }
@@ -79,6 +82,10 @@ impl Engage {
         if news.pressed(Button::Disconnect) > 0 {
             self.warning = Warning::None;
             self.off(Warning::Normal);
+        }
+        if news.pressed(Button::GoAround) > 0 {
+            self.off(Warning::Normal);
+            self.yaw_damper = false;
         }
     }
 

@@ -1,0 +1,290 @@
+//! The guidance in a made-up simulator, whose autopilot obeys its events as the real one should.
+use do328_core::guidance::words::{LATERAL, VERTICAL};
+
+use crate::tests::Scene;
+
+/// In cruise, level at 9,000 ft and 200 kt on a heading of 90, with every variable that the guidance looks at.
+struct Flight(Scene);
+
+impl Flight {
+    fn begin(ours: f64) -> Flight {
+        let mut scene = Scene::cruise().give(&[
+            ("PLANE PITCH DEGREES", -2.0),
+            ("PLANE BANK DEGREES", 0.0),
+            ("PLANE HEADING DEGREES MAGNETIC", 90.0),
+            ("AIRSPEED INDICATED", 200.0),
+            ("AIRSPEED TRUE", 230.0),
+            ("AIRSPEED MACH", 0.36),
+            ("VERTICAL SPEED", 0.0),
+            ("INDICATED ALTITUDE:1", 9000.0),
+            ("INDICATED ALTITUDE:2", 9000.0),
+            ("AUTOPILOT YAW DAMPER", 0.0),
+            ("AUTOPILOT PITCH HOLD REF", 0.0),
+            ("AUTOPILOT BANK HOLD REF", 0.0),
+            ("AUTOPILOT PITCH HOLD", 0.0),
+            ("AUTOPILOT BANK HOLD", 0.0),
+            ("AUTOPILOT HEADING LOCK", 0.0),
+            ("AUTOPILOT HEADING LOCK DIR", 120.0),
+            ("AUTOPILOT ALTITUDE LOCK VAR", 12_000.0),
+            ("AUTOPILOT AIRSPEED HOLD VAR", 180.0),
+        ]);
+        for (name, value) in [
+            ("NAV HAS NAV", 1.0),
+            ("NAV HAS LOCALIZER", 1.0),
+            ("NAV HAS GLIDE SLOPE", 1.0),
+            ("NAV GS FLAG", 1.0),
+            ("NAV CDI", 0.0),
+            ("NAV GSI", 0.0),
+            ("NAV OBS", 90.0),
+            ("NAV TOFROM", 1.0),
+            ("NAV HAS DME", 1.0),
+            ("NAV DME", 10.0),
+            ("NAV ACTIVE FREQUENCY", 110.3),
+        ] {
+            scene.sim.given.extend((1..=2).map(|n| (format!("{name}:{n}"), value)));
+        }
+        Flight(scene.set(&[("AP_OURS", ours)]).start()).run(5.0)
+    }
+
+    fn ours() -> Flight {
+        Flight::begin(1.0)
+    }
+
+    /// The simulator does in the next picture what an event asked for.
+    fn run(mut self, seconds: f64) -> Flight {
+        for _ in 0..(seconds * 20.0).round() as u32 {
+            let before = self.0.sim.events.len();
+            self.0 = self.0.run(0.05);
+            let news = self.0.sim.events[before..].to_vec();
+            for (event, values) in news {
+                let (name, value) = match event.as_str() {
+                    "AUTOPILOT_ON" => ("AUTOPILOT MASTER", 1.0),
+                    "AUTOPILOT_OFF" => ("AUTOPILOT MASTER", 0.0),
+                    "YAW_DAMPER_SET" => ("AUTOPILOT YAW DAMPER", f64::from(values[0])),
+                    "AP_HDG_HOLD_OFF" => ("AUTOPILOT HEADING LOCK", 0.0),
+                    "HEADING_BUG_SET" => ("AUTOPILOT HEADING LOCK DIR", f64::from(values[0])),
+                    "AP_ALT_VAR_SET_ENGLISH" => ("AUTOPILOT ALTITUDE LOCK VAR", f64::from(values[0])),
+                    "AP_SPD_VAR_SET" => ("AUTOPILOT AIRSPEED HOLD VAR", f64::from(values[0])),
+                    _ => continue,
+                };
+                self.0 = self.0.give(&[(name, value)]);
+            }
+        }
+        self
+    }
+
+    fn press(self, button: &str) -> Flight {
+        let name = format!("{button}_PRESSED");
+        let count = self.0.own(&name) + 1.0;
+        self.set(&name, count)
+    }
+
+    fn set(self, name: &str, value: f64) -> Flight {
+        Flight(self.0.set(&[(name, value)])).run(0.3)
+    }
+
+    fn give(self, name: &str, value: f64) -> Flight {
+        Flight(self.0.give(&[(name, value)])).run(0.3)
+    }
+
+    fn given(&self, name: &str) -> f64 {
+        self.0.sim.given[name]
+    }
+
+    /// The autopilot, the yaw damper and how the first went off; then the same two of the simulator's.
+    fn engaged(&self) -> [f64; 5] {
+        let own = ["FGC_AP", "FGC_YD", "FGC_AP_WARNING"].map(|name| self.0.own(name));
+        [own[0], own[1], own[2], self.given("AUTOPILOT MASTER"), self.given("AUTOPILOT YAW DAMPER")]
+    }
+
+    /// The four words of the modes: in roll flown and armed, in pitch flown and armed.
+    fn words(&self) -> [&'static str; 4] {
+        let word = |name: &str, words: &[&'static str]| words[self.0.own(&format!("FGC_{name}")) as usize];
+        [
+            word("LATERAL", &LATERAL),
+            word("LATERAL_ARMED", &LATERAL),
+            word("VERTICAL", &VERTICAL),
+            word("VERTICAL_ARMED", &VERTICAL),
+        ]
+    }
+
+    fn sent(&self, event: &str) -> Vec<i32> {
+        self.0.sim.events.iter().filter(|(name, _)| name == event).map(|(_, values)| values[0]).collect()
+    }
+
+    fn lamps(&self) -> Vec<&'static str> {
+        let all = ["HDG", "NAV", "APP", "BC", "FLCH", "VS", "ALT", "VNAV"];
+        all.into_iter().filter(|name| self.0.own(&format!("FGC_LAMP_{name}")) > 0.5).collect()
+    }
+}
+
+#[test]
+fn until_it_is_chosen_the_simulator_s_autopilot_is_left_alone() {
+    let flight = Flight::begin(0.0).give("AUTOPILOT MASTER", 1.0).press("AP_ENGAGE").press("AP_HDG").run(5.0);
+    assert_eq!(flight.engaged(), [0.0, 0.0, 0.0, 1.0, 0.0]);
+    assert_eq!((flight.0.own("FGC_RUNS"), flight.0.own("FGC_STANDBY")), (0.0, 0.0));
+    assert_eq!(flight.given("AUTOPILOT BANK HOLD REF"), 0.0);
+    assert!(!flight.0.sim.events.iter().any(|(name, _)| name.contains("AP_") || name.contains("AUTOPILOT")));
+}
+
+#[test]
+fn each_choice_takes_the_autopilot_off_and_keeps_what_the_knobs_held() {
+    let flight = Flight::begin(0.0).give("AUTOPILOT MASTER", 1.0).give("AUTOPILOT HEADING LOCK", 1.0);
+    let flight = flight.set("AP_OURS", 1.0).run(3.0);
+    assert_eq!((flight.0.own("FGC_RUNS"), flight.engaged()), (1.0, [0.0; 5]), "nobody is blamed for it");
+    assert_eq!(flight.given("AUTOPILOT HEADING LOCK"), 0.0);
+    let knobs = ["HDG_BUG_L", "HDG_BUG_R", "ALT_SELECT", "IAS_SELECT"].map(|name| flight.0.own(name));
+    assert_eq!(knobs, [120.0, 120.0, 12_000.0, 180.0]);
+    assert_eq!(flight.sent("AP_MAX_BANK_SET"), [2], "a localizer may ask for 35 degrees");
+    let flight = flight.press("AP_ENGAGE").press("AP_HDG").run(1.0);
+    assert_eq!((flight.0.own("FGC_AP"), flight.lamps()), (1.0, vec!["HDG"]));
+    let flight = flight.set("AP_OURS", 0.0).run(3.0);
+    assert_eq!((flight.0.own("FGC_RUNS"), flight.engaged(), flight.lamps()), (0.0, [0.0; 5], vec![]));
+    assert_eq!(flight.sent("AP_MAX_BANK_SET"), [2, 0]);
+}
+
+#[test]
+fn the_button_puts_both_on_and_the_simulator_is_given_pitch_and_bank_with_its_signs() {
+    let flight = Flight::ours();
+    assert_eq!((flight.0.own("FGC_STANDBY"), flight.words()), (1.0, [""; 4]));
+    let flight = flight.press("AP_ENGAGE").run(1.0);
+    assert_eq!((flight.engaged(), flight.words()), ([1.0, 1.0, 0.0, 1.0, 1.0], ["ROL", "", "PIT", ""]));
+    assert_eq!(["AUTOPILOT PITCH HOLD", "AUTOPILOT BANK HOLD"].map(|name| flight.given(name)), [1.0; 2]);
+    // two degrees nose up are -2 for the simulator; the bug is 30 degrees to the right, and right is negative
+    assert!((flight.given("AUTOPILOT PITCH HOLD REF") + 2.0).abs() < 0.1);
+    let flight = flight.press("AP_HDG").run(10.0);
+    assert!((flight.given("AUTOPILOT BANK HOLD REF") + 27.0).abs() < 0.1);
+    assert!((flight.0.own("FGC_BANK") - 27.0).abs() < 0.1);
+    assert_eq!((flight.0.own("FGC_BARS"), flight.0.own("FGC_LATERAL_AGE") > 5.0), (2.0, true));
+    let flight = flight.press("AP_BANK").run(10.0);
+    assert!((flight.given("AUTOPILOT BANK HOLD REF") + 17.0).abs() < 0.1);
+    assert_eq!(flight.sent("AUTOPILOT_ON").len(), 1);
+}
+
+#[test]
+fn the_bank_goes_out_again_in_every_picture_also_between_two_steps() {
+    let mut flight = Flight::ours().press("AP_ENGAGE").press("AP_HDG").run(10.0);
+    flight.0.sim.given.insert("AUTOPILOT BANK HOLD REF".into(), 0.0);
+    flight.0 = flight.0.picture(0.01);
+    assert!(flight.given("AUTOPILOT BANK HOLD REF") < -26.0);
+}
+
+#[test]
+fn by_event_the_pitch_is_a_share_of_the_most_and_is_sent_only_when_it_is_new() {
+    let flight = Flight::ours().set("AP_BY_EVENT", 1.0).press("AP_ENGAGE").run(3.0);
+    assert_eq!(flight.sent("AP_PITCH_REF_SET"), [-1638], "2 of 20 degrees");
+    assert_eq!(flight.given("AUTOPILOT PITCH HOLD REF"), 0.0);
+    // two clicks of the wheel, nose down: 1 degree
+    let flight = flight.set("PITCH_WHEEL", -2.0).run(3.0);
+    assert_eq!(flight.sent("AP_PITCH_REF_SET").last(), Some(&-819));
+}
+
+#[test]
+fn with_tcs_held_it_lets_go_and_then_holds_what_the_pilot_has_set() {
+    let flight = Flight::ours().press("AP_ENGAGE").run(1.0).set("TCS_L", 1.0);
+    assert_eq!(flight.engaged(), [2.0, 1.0, 0.0, 0.0, 1.0]);
+    let flight = flight.give("PLANE BANK DEGREES", 20.0).give("PLANE PITCH DEGREES", -5.0).run(3.0);
+    let flight = flight.set("TCS_L", 0.0).run(1.0);
+    assert_eq!(flight.engaged(), [1.0, 1.0, 0.0, 1.0, 1.0]);
+    assert!((flight.given("AUTOPILOT BANK HOLD REF") - 20.0).abs() < 0.1);
+    assert!((flight.given("AUTOPILOT PITCH HOLD REF") + 5.0).abs() < 0.1);
+}
+
+#[test]
+fn what_the_player_s_keys_do_to_the_simulator_s_autopilot_counts_as_a_press() {
+    let flight = Flight::ours().give("AUTOPILOT MASTER", 1.0).run(1.0);
+    assert_eq!(flight.engaged(), [1.0, 1.0, 0.0, 1.0, 1.0]);
+    let flight = flight.give("AUTOPILOT MASTER", 0.0).run(1.0);
+    assert_eq!(flight.engaged(), [0.0, 1.0, 1.0, 0.0, 1.0], "the yaw damper stays");
+    let flight = flight.run(3.0).give("AUTOPILOT YAW DAMPER", 0.0).run(1.0);
+    assert_eq!(flight.engaged(), [0.0; 5]);
+    // the simulator may take the yaw damper off together with the autopilot: that is not the player
+    let both = Flight::ours().press("AP_ENGAGE").run(3.0);
+    let both = Flight(both.0.give(&[("AUTOPILOT MASTER", 0.0), ("AUTOPILOT YAW DAMPER", 0.0)])).run(3.0);
+    assert_eq!(both.engaged(), [0.0, 1.0, 0.0, 0.0, 1.0]);
+}
+
+#[test]
+fn a_simulator_that_does_not_obey_is_not_asked_for_ever() {
+    let mut flight = Flight::ours();
+    flight.0 = flight.0.set(&[("AP_ENGAGE_PRESSED", 1.0)]).run(1.0);
+    assert_eq!(flight.0.own("FGC_AP"), 1.0);
+    flight.0 = flight.0.run(10.0);
+    assert_eq!((flight.0.own("FGC_AP"), flight.sent("AUTOPILOT_ON").len()), (0.0, 1));
+}
+
+#[test]
+fn a_breaker_takes_it_off_as_a_failure_until_the_button_on_the_wheel_is_pressed() {
+    let flight = Flight::ours().press("AP_ENGAGE").run(1.0).set("BREAKER_C05", 1.0).run(5.0);
+    assert_eq!(flight.engaged(), [0.0, 1.0, 2.0, 0.0, 1.0]);
+    assert_eq!(flight.0.own("FGC_NOTE_SERVO_PWR_OFF"), 1.0);
+    assert_eq!(flight.press("AP_DISC").0.own("FGC_AP_WARNING"), 0.0);
+    let dead = Flight::ours().press("AP_ENGAGE").press("AP_HDG").set("FAIL_FGC", 1.0).run(5.0);
+    assert_eq!((dead.engaged(), dead.words(), dead.lamps()), ([0.0, 0.0, 2.0, 0.0, 0.0], [""; 4], vec![]));
+    assert_eq!(["FGC_FAIL", "FGC_FD_FAIL", "FGC_BARS"].map(|name| dead.0.own(name)), [1.0, 1.0, 0.0]);
+}
+
+#[test]
+fn the_trim_switch_and_the_go_around_button_take_it_off() {
+    assert_eq!(Flight::ours().press("AP_ENGAGE").set("TRIM_R", 2.0).run(1.0).engaged()[0], 0.0);
+    assert_eq!(Flight::ours().press("AP_ENGAGE").set("ELEVATOR_TRIM_RESET", 1.0).run(1.0).engaged()[0], 0.0);
+    assert_eq!(Flight::ours().press("AP_ENGAGE").press("GA").run(3.0).engaged(), [0.0; 5]);
+}
+
+#[test]
+fn an_approach_arms_and_captures_with_the_needles_of_the_simulator() {
+    // the localizer is to the left, so the needle is too; the glideslope is above, where the simulator has a minus
+    let flight = Flight::ours().give("NAV CDI:1", -127.0).give("NAV GSI:1", -119.0);
+    let flight = flight.press("AP_ENGAGE").press("AP_APP").run(5.0);
+    assert_eq!((flight.words(), flight.lamps()), (["HDG", "LOC", "PIT", "GS"], vec!["HDG", "APP"]));
+    let flight = flight.give("NAV CDI:1", -5.0);
+    assert_eq!((flight.words()[0], flight.0.own("FGC_LATERAL_AGE") < 1.0), ("LOC", true), "it flashes");
+    let flight = flight.run(6.0).give("NAV GSI:1", -10.0).run(5.0);
+    assert_eq!((flight.words(), flight.lamps()), (["LOC", "", "GS", ""], vec!["APP"]));
+    assert!(flight.0.own("FGC_BANK") < 0.0, "to the left, where the beam is");
+    // another frequency ends it
+    assert_eq!(flight.give("NAV ACTIVE FREQUENCY:1", 109.5).words()[0], "ROL");
+}
+
+/// The simulator's needle is positive below the aircraft, as `avionics/src/pfd/radio.ts` has it.
+#[test]
+fn a_glideslope_above_asks_for_more_pitch_than_one_below() {
+    let pitch = |needle| {
+        let flight = Flight::ours().press("AP_ENGAGE").press("AP_APP").run(5.0).give("NAV GSI:1", needle).run(20.0);
+        assert_eq!(flight.words()[2], "GS");
+        flight.0.own("FGC_PITCH")
+    };
+    assert!(pitch(-15.0) > pitch(15.0) + 0.1, "{} {}", pitch(-15.0), pitch(15.0));
+}
+
+#[test]
+fn the_radio_is_the_one_on_the_pfd_of_the_coupled_side() {
+    let cross = Flight::ours().give("NAV HAS NAV:1", 0.0).give("NAV ACTIVE FREQUENCY:1", 115.0);
+    assert_eq!(cross.press("AP_NAV").words()[1], "VOR");
+    let cross = Flight::ours().give("NAV HAS NAV:1", 0.0).give("NAV ACTIVE FREQUENCY:1", 115.0);
+    assert_eq!(cross.set("NAV_SOURCE_L", 2.0).press("AP_NAV").words()[1], "LOC");
+    let fms = Flight::ours().set("NAV_SOURCE_L", 3.0).press("AP_NAV");
+    assert_eq!(fms.words()[1], "", "the FMS is still to come");
+    let right = Flight::ours().give("NAV HAS NAV:1", 0.0).give("NAV ACTIVE FREQUENCY:1", 115.0).press("CPL");
+    assert_eq!((right.0.own("FGC_COUPLED"), right.press("AP_NAV").words()[1]), (1.0, "LOC"));
+}
+
+#[test]
+fn the_knobs_and_the_simulator_s_selectors_follow_each_other() {
+    let flight = Flight::ours().set("HDG_BUG_L", 200.0).set("ALT_SELECT", 5000.0).run(1.0);
+    assert_eq!(flight.given("AUTOPILOT HEADING LOCK DIR"), 200.0);
+    assert_eq!(flight.given("AUTOPILOT ALTITUDE LOCK VAR"), 5000.0);
+    let flight = flight.give("AUTOPILOT HEADING LOCK DIR", 210.0).give("AUTOPILOT ALTITUDE LOCK VAR", 6000.0);
+    assert_eq!(["HDG_BUG_L", "HDG_BUG_R", "ALT_SELECT"].map(|name| flight.0.own(name)), [210.0, 120.0, 6000.0]);
+    let sent = (flight.sent("HEADING_BUG_SET").len(), flight.sent("AP_ALT_VAR_SET_ENGLISH").len());
+    assert_eq!(sent, (1, 1), "no echo");
+}
+
+#[test]
+fn flch_begins_with_the_speed_of_the_moment_and_the_knob_goes_along() {
+    let flight = Flight::ours().press("AP_ENGAGE").press("AP_FLCH").run(1.0);
+    assert_eq!((flight.words()[2], flight.0.own("FGC_IAS")), ("FLCH", 200.0));
+    assert_eq!(flight.0.own("IAS_SELECT"), 200.0);
+    let flight = flight.set("IAS_SELECT", 190.0).run(1.0);
+    assert_eq!((flight.0.own("FGC_IAS"), flight.given("AUTOPILOT AIRSPEED HOLD VAR")), (190.0, 190.0));
+}

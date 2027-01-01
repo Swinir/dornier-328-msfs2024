@@ -34,7 +34,7 @@ pub trait Vars {
     /// Sets or releases the simulator's own parking brake.
     fn park(&mut self, set: bool);
     /// Sends one of the simulator's key events by its name, with its values in the order of the SDK's page.
-    fn event(&mut self, event: &str, values: &[u32]);
+    fn event(&mut self, event: &str, values: &[i32]);
     /// Where the pilot's own ailerons, elevators and rudder were moved last, -1 to 1, if they were: `stick.rs`.
     fn stick(&self) -> [Option<f64>; 3];
     /// Switches a pump of the simulator's fuel system, by its number in `flight_model.cfg`.
@@ -50,12 +50,12 @@ pub struct Sim;
 /// A key event in the simulator's calculator code. It takes the values from the top of a stack, so the first is written
 /// last; an event without one is given a 1, as in the cockpit's own code.
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-fn calculator_code(event: &str, values: &[u32]) -> String {
+fn calculator_code(event: &str, values: &[i32]) -> String {
     match values {
         [] => format!("1 (>K:{event})"),
         [value] => format!("{value} (>K:{event})"),
         _ => {
-            let stack: Vec<String> = values.iter().rev().map(u32::to_string).collect();
+            let stack: Vec<String> = values.iter().rev().map(i32::to_string).collect();
             format!("{} (>K:{}:{event})", stack.join(" "), values.len())
         }
     }
@@ -168,14 +168,14 @@ mod real {
         }
 
         fn connect(&mut self, line: u32, closed: bool) {
-            self.event("ELECTRICAL_LINE_CONNECTION_SET", &[line, u32::from(closed)]);
+            self.event("ELECTRICAL_LINE_CONNECTION_SET", &[line.cast_signed(), i32::from(closed)]);
         }
 
         fn park(&mut self, set: bool) {
-            self.event("PARKING_BRAKE_SET", &[u32::from(set)]);
+            self.event("PARKING_BRAKE_SET", &[i32::from(set)]);
         }
 
-        fn event(&mut self, event: &str, values: &[u32]) {
+        fn event(&mut self, event: &str, values: &[i32]) {
             use std::ptr::null_mut;
             let code = text(&calculator_code(event, values));
             // SAFETY: `code` lives until the call is over, and no result is asked for.
@@ -187,11 +187,11 @@ mod real {
         }
 
         fn fuel_pump(&mut self, pump: u32, on: bool) {
-            self.event("FUELSYSTEM_PUMP_SET", &[pump, u32::from(on)]);
+            self.event("FUELSYSTEM_PUMP_SET", &[pump.cast_signed(), i32::from(on)]);
         }
 
         fn fuel_valve(&mut self, valve: u32, open: bool) {
-            self.event("FUELSYSTEM_VALVE_SET", &[valve, u32::from(open)]);
+            self.event("FUELSYSTEM_VALVE_SET", &[valve.cast_signed(), i32::from(open)]);
         }
     }
 }
@@ -223,7 +223,7 @@ impl Vars for Sim {
         unreachable!("only the simulator has it")
     }
 
-    fn event(&mut self, _: &str, _: &[u32]) {
+    fn event(&mut self, _: &str, _: &[i32]) {
         unreachable!("only the simulator has it")
     }
     fn stick(&self) -> [Option<f64>; 3] {
@@ -252,7 +252,7 @@ pub struct Fake {
     /// How often one of its variables was set.
     pub set: u32,
     /// The key events that it was sent, with their values.
-    pub events: Vec<(String, Vec<u32>)>,
+    pub events: Vec<(String, Vec<i32>)>,
     /// Where the stick and the pedals are.
     pub stick: [Option<f64>; 3],
     names: Vec<String>,
@@ -306,7 +306,7 @@ impl Vars for Fake {
         self.given.insert("BRAKE PARKING POSITION".into(), f64::from(u8::from(set)));
     }
 
-    fn event(&mut self, event: &str, values: &[u32]) {
+    fn event(&mut self, event: &str, values: &[i32]) {
         self.events.push((event.into(), values.into()));
     }
 
@@ -338,6 +338,7 @@ mod tests {
     fn an_event_is_written_with_its_first_value_last() {
         assert_eq!(calculator_code("TOGGLE_PROP_SYNC", &[]), "1 (>K:TOGGLE_PROP_SYNC)");
         assert_eq!(calculator_code("STARTER1_SET", &[0]), "0 (>K:STARTER1_SET)");
+        assert_eq!(calculator_code("AP_PITCH_REF_SET", &[-1234]), "-1234 (>K:AP_PITCH_REF_SET)");
         assert_eq!(calculator_code("FUELSYSTEM_PUMP_SET", &[3, 1]), "1 3 (>K:2:FUELSYSTEM_PUMP_SET)");
     }
 

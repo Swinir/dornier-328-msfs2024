@@ -16,6 +16,9 @@ export const ADVISORIES: readonly Message[] = [
     when: plane => !on(plane.autopilot) && on(plane.yawDamper) && on(plane.director) },
   { words: "AP/YD OFF-FD AVAIL", held: "2", page: 154,
     when: plane => !on(plane.autopilot) && !on(plane.yawDamper) && on(plane.director) },
+  { words: "FGC FLCH MISMANAGE", held: "23", page: 154, when: plane => on(plane.powerMisfit) },
+  { words: "FGC OVSP PROTECT", held: "2", page: 154, when: plane => on(plane.tooFast) },
+  { words: "FGC SERVO PWR OFF", held: "2", page: 154, when: plane => on(plane.servosOff) },
   // flight controls
   { words: "RUDDER MAN UNLIMIT", held: "2", page: 330, when: plane => on(plane.rudderFree) },
   ...CONTROLS_ADVISORIES,

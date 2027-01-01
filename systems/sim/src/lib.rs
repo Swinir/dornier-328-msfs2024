@@ -19,6 +19,7 @@ mod engines;
 mod failures;
 mod fire;
 mod fuel;
+mod guidance;
 mod gust_lock;
 mod hydraulics;
 mod lines;
@@ -67,6 +68,7 @@ struct Running {
     traffic: traffic::Link,
     cabin: cabin::Link,
     trims: trims::Trims,
+    guidance: guidance::Link,
     gust_lock: gust_lock::GustLock,
     controls: controls::Controls,
 }
@@ -101,6 +103,7 @@ impl Running {
             traffic: traffic::Link::new(vars),
             cabin: cabin::Link::new(vars),
             trims: trims::Trims::new(vars),
+            guidance: guidance::Link::new(vars),
             gust_lock: gust_lock::GustLock::new(vars),
             controls: controls::Controls::new(vars),
         }
@@ -111,6 +114,7 @@ impl Running {
         let due = self.clock.due(seconds);
         if due == 0 {
             self.hydraulics.hold(vars, seconds);
+            self.guidance.hold(vars);
             // not before the first step, which puts the levers where the flight begins
             if self.steps > 0.0 {
                 self.gust_lock.hold(vars);
@@ -164,6 +168,7 @@ impl Running {
         self.warnings.weight = weight;
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.traffic.steps(vars, due, power, faults);
+        self.guidance.steps(vars, due, power, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
         self.trims.step(vars, due, &self.electrics, &inputs.pulled, faults);
         self.steps += f64::from(due);

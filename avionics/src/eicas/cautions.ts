@@ -37,6 +37,7 @@ export const CAUTIONS: readonly Message[] = [
     when: (_plane, one) => on(one.propOilLow) },
   { words: "AUTOFEATHER BUTTON", held: "1", page: 980,
     when: plane => on(plane.wrongFeather) || plane.height < 1000 && !on(plane.autofeatherButton) },
+  { words: "FGC FAIL", held: "123", page: 153, when: plane => on(plane.guidanceFail) },
   // take-off configuration, PDF page 682: judged by the systems (systems/core/src/warnings/configuration.rs)
   { words: "FLAPS", held: "23", page: 328, when: plane => on(plane.wrongFlaps) },
   { words: "ELEV TRIM", held: "23", page: 652, when: plane => on(plane.wrongTrim) },

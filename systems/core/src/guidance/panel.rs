@@ -28,7 +28,8 @@ pub struct Panel {
 
 impl Panel {
     /// The news. What was pressed before the first step does not count, nor does a count that starts again from 0.
-    /// Without power for the panel only the button on the wheels is heard. The knobs stand on other panels.
+    /// Without power for the panel only the buttons on the wheels and on the power levers are heard. The knobs stand on
+    /// other panels.
     pub fn news(&mut self, inputs: &Inputs, powered: bool) -> News {
         let seen = self.seen.replace(inputs.clone()).unwrap_or(inputs.clone());
         let mut news = News {
@@ -36,7 +37,8 @@ impl Panel {
             altitude: (inputs.selected - seen.selected).abs() > 0.5,
             ..Default::default()
         };
-        for button in Button::ALL.into_iter().filter(|&button| powered || button == Button::Disconnect) {
+        let elsewhere = [Button::Disconnect, Button::GoAround];
+        for button in Button::ALL.into_iter().filter(|button| powered || elsewhere.contains(button)) {
             let i = button as usize;
             news.pressed[i] = inputs.pressed[i].saturating_sub(seen.pressed[i]);
         }

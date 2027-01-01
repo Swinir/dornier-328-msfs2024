@@ -4,7 +4,7 @@ import { AIR_EACH, AIR_ONE } from "../kit/air.ts";
 import type { Source, Values } from "../kit/display.ts";
 import { HYDRAULICS } from "../kit/hydraulics.ts";
 import { LIMITER } from "../kit/limiter.ts";
-import { ours } from "../kit/supply.ts";
+import { guided, ours } from "../kit/supply.ts";
 import { SIGNALS } from "../kit/trim.ts";
 import { burn, electric, inlet, quantity, result, shutOff, tank } from "../kit/fuel.ts";
 import { REDS } from "./calls.ts";
@@ -107,9 +107,12 @@ export const ONE = {
   standbyPitot: ["PITOT HEAT SWITCH:3", "enum"],
   autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
   autofeatherButton: own("FEATHER_AUTO"),                        // 1 is pressed in
-  autopilot: ["AUTOPILOT MASTER", "bool"],
-  yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
-  director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"],
+  autopilot: guided("FGC_AP", "AUTOPILOT MASTER", "bool"),
+  yawDamper: guided("FGC_YD", "AUTOPILOT YAW DAMPER", "bool"),
+  director: guided("FGC_FD", "AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"),
+  // our flight guidance, 0 while the simulator's autopilot flies
+  guidanceFail: own("FGC_FAIL"), tooFast: own("FGC_NOTE_OVSP_PROTECT"), powerMisfit: own("FGC_NOTE_FLCH_MISMANAGE"),
+  servosOff: own("FGC_NOTE_SERVO_PWR_OFF"),
   ...APU,
   door0: ["INTERACTIVE POINT OPEN:0", "percent"],                // entrance, cargo, service
   door1: ["INTERACTIVE POINT OPEN:1", "percent"],

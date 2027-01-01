@@ -34,7 +34,7 @@ const CRUISE: Whole = {
   cabinPressure: 6.6, cabinKnob: 50, ...SIGNALLED, aileronTrim: 0, rudderTrim: 8, elevatorTrim: 17, flapLeft: 0,
   flapRight: 0, flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, skidOff: 0, ice: 0, standbyPitot: 1,
   essentialVolts: 28, autofeather: 0, autofeatherButton: 1, autopilot: 1, yawDamper: 1,
-  director: 1, ...NO_APU,
+  director: 1, guidanceFail: 0, tooFast: 0, powerMisfit: 0, servosOff: 0, ...NO_APU,
   door0: 0, door1: 0, door2: 0, beacon: 0, steeringOff: 0, ...CONTROLLED, ...LIMITING, doorSwitch: 0, crossFeed: 0,
   takeoffPhase: 0, wrongFlaps: 0, wrongTrim: 0, wrongProps: 0, wrongBrake: 0, wrongFeather: 0,
   crossFail: 0, connected: 0,

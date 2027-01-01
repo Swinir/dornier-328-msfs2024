@@ -98,8 +98,8 @@ project/
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-The autopilot is the sim's own (`[AUTOPILOT]` in `systems.cfg`) until our flight guidance is linked, which has its own
-issue. The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
+The autopilot is the sim's own (`[AUTOPILOT]` in `systems.cfg`), or it is our flight guidance, for which the sim's only
+moves the surfaces: the pilots choose on the tablet, see "Who flies". The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
 
 Seen in the sim on 2026-12-31: without a circuit of its own type (`CIRCUIT_AUTOPILOT`, `CIRCUIT_COM`, …) the autopilot
 or a radio has no power, and nothing says so: `tools/checks.py` looks for that. The sim's autopilot steers the pitch by
@@ -230,7 +230,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/fire.rs` | Fires in the engines, the loops that find them, the extinguishers and the fire panel, also for the auxiliary power unit. |
 | `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
-| `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance, not linked to the sim yet: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
+| `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
 | `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
 | `systems/core/src/warnings.rs` and `systems/core/src/warnings/` | The crew warnings: the red words and the MASTER buttons (`master.rs`), the take-off configuration (`configuration.rs`) and phase (`phase.rs`), the gear horn (`gear.rs`), the tests of stick shaker and pusher (`stall.rs`), and the one player for all sounds (`sounds.rs`). |
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
@@ -405,7 +405,8 @@ have no black background of their own under the radar. What this cannot do:
 
 ### The autopilot's buttons and knobs
 
-The cockpit leaves what the crew does in variables of ours, for the flight guidance to read once it is linked to the sim.
+The cockpit leaves what the crew does in variables of ours, for the flight guidance to read while it is the one that
+flies.
 The rows are in `data/cockpit-controls.json`; all names begin with `L:DO328_`. `tests/guidance_cockpit_test.py` runs
 their code.
 
@@ -418,11 +419,33 @@ their code.
 | `PITCH_WHEEL` | Clicks of the wheel, counted up for nose up. |
 | `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`, as they tell the ground proximity warning the decision height in `DH_SET_L` and `DH_SET_R`. |
 
-While `L:DO328_FGC_RUNS` is 0, which is until the guidance flies the aircraft, the buttons also send the sim's events and
+While `L:DO328_FGC_RUNS` is 0, which is as long as the sim's own autopilot is chosen, the buttons also send the sim's events and
 the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also
 brings the flight director when it is off, `BANK` changes between the two bank limits of `systems.cfg`, and `STBY` takes
-the modes off. `VNAV`, `TCS` and go-around do nothing yet. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
+the modes off. `VNAV`, `TCS` and go-around do nothing then. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
 of the TCS button (where the jet has it) and the buttons' travel.
+
+### Who flies
+
+`L:DO328_AP_OURS`, set on the tablet's page "Autopilot" and kept for the next flights, chooses: 0 the sim's own
+autopilot, which was flown in the sim and is what a new user gets; 1 our flight guidance, which **nobody has flown in the
+sim yet**. A change takes the autopilot off. `systems/sim/src/guidance.rs` is the link:
+
+| File | What it does |
+|---|---|
+| `systems/sim/src/guidance/reads.rs` | The buttons, the flight and the radios, with the signs turned round: the sim has nose down and left bank positive, the core the opposite. Each PFD tells in `NAV_SOURCE_L` and `_R` which radio it shows (1, 2, or 3 for the FMS), and the guidance flies to the one on the coupled side. |
+| `systems/sim/src/guidance/knobs.rs` | Our knobs and the sim's own selectors follow each other, so the player's hardware can turn them. |
+| `systems/sim/src/guidance/servo.rs` | The muscles, behind four functions so that servos of our own can take their place: the sim's autopilot in plain pitch hold and bank hold. `AUTOPILOT BANK HOLD REF` goes out in every picture. The pitch goes out as `AUTOPILOT PITCH HOLD REF`, which the SDK does not call settable, or by the event `AP_PITCH_REF_SET`: the tablet changes that (`L:DO328_AP_BY_EVENT`), since only a flight can tell which one works. |
+| `systems/sim/src/guidance/results.rs` | `L:DO328_FGC_...` for the screens and the lamps. |
+
+When the sim's autopilot or yaw damper changes without our order, a key or a button of the player's did it, and that
+counts as a press of the cockpit's: on is the button `AP`, off the disconnect button on the wheel. A mode of the sim's
+that comes on meanwhile is taken off again. The go-around buttons, both trim switches of the elevator and the stick
+shaker take the autopilot off (AOM volume 2, PDF pages 158 and 171). What it holds with the elevator for long goes into
+the trim as with the sim's own, `trims.rs`.
+
+Not built yet: the modes for take-off and go-around, those of the FMS (`NAV` and `APP` take a radio only), the dual
+approach, the self-test, the loss of attitude or air data, and most messages. Issue 16 has the list.
 
 ### The hydraulics
 
@@ -859,7 +882,7 @@ No map reads them yet.
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
 variables `L:DO328_FGC_...` and those of the knobs. `L:DO328_FGC_RUNS` is the switch. As long as it is 0, all of them
-show the sim's own autopilot. **Nothing writes it yet:** that comes with the link to the sim, issue 16. `pfd/ours.ts`
+show the sim's own autopilot. `systems/sim/src/guidance/results.rs` writes them. `pfd/ours.ts`
 reads our guidance, `pfd/modes.ts` the sim's, and `pfd/words.ts` has the words by their number; a test compares them with
 `systems/core/src/guidance/words.rs`.
 

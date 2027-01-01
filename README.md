@@ -44,7 +44,9 @@ What does not work yet:
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
   entered on its unit, and the maps draw it. The autopilot does not follow it, and there is no vertical path. Fly by
   headings, VORs and the ILS.
-- **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
+- **The aircraft's own autopilot.** The buttons drive the sim's autopilot; `VNAV`, go-around and `TCS` then do nothing.
+  The Dornier's own can be chosen on the tablet's page Autopilot to try it, but nobody has flown it in the sim yet, and
+  it does not follow a route.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **The voices** of the traffic warning (TCAS) and the ground proximity warning are not recorded yet. Both draw and
   decide. In the sim the traffic showed up on the display and an approach gave no false warning; no real warning has

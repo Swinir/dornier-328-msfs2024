@@ -357,3 +357,19 @@ fn the_short_way_round() {
     let turns = [(350.0, 10.0), (10.0, 350.0), (90.0, 90.0), (0.0, 179.0)].map(|(from, to)| limits::turn(from, to));
     assert_eq!(turns, [20.0, -20.0, 0.0, 179.0]);
 }
+
+/// PDF page 158 lists what takes it off beside its own buttons; page 171 has the go-around take the yaw damper too.
+#[test]
+fn go_around_a_trim_switch_and_the_stick_shaker_take_it_off() {
+    let off = |damper, warning| (Autopilot::Off, damper, warning);
+    assert_eq!(Scene::on().press(Button::GoAround).engaged(), off(false, Warning::Normal));
+    let trims = Scene::on().with(|inputs| inputs.trimmed = true);
+    assert_eq!(trims.engaged(), off(true, Warning::Normal));
+    let shakes = Scene::on().with(|inputs| inputs.shaker = true);
+    assert_eq!(shakes.engaged(), off(true, Warning::Abnormal));
+    // not before the shaker has stopped; then the press counts
+    let shakes = shakes.press(Button::Autopilot);
+    assert_eq!(shakes.engaged(), off(true, Warning::Abnormal));
+    let calm = shakes.with(|inputs| inputs.shaker = false).press(Button::Autopilot);
+    assert_eq!(calm.engaged(), (Autopilot::On, true, Warning::None));
+}

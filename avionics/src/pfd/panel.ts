@@ -77,7 +77,7 @@ export class Panel {
   private readonly format = new Press();
   private readonly keys = [new Press(), new Press()] as const;
   private course: number | undefined;
-  private readonly told: Partial<Record<Minimum, number>> = {};
+  private readonly told: Partial<Record<"MDA" | "DH" | "NAV", number>> = {};
 
   constructor(side: number) {
     this.side = side;
@@ -112,12 +112,15 @@ export class Panel {
   }
 
   /** The minimum descent altitude, for the altitude knob's steps of 10 ft, and the decision height, for the ground
-   * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. Told when new. */
+   * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. For the flight guidance the
+   * navigation source: 1, 2, or 3 for the FMS. Told when new. */
   orders(): Orders {
-    const feet = { MDA: this.set.MDA ?? 0, DH: this.minimum === "DH" ? this.set.DH ?? 0 : 0 };
-    return (["MDA", "DH"] as const).filter(one => feet[one] !== this.told[one]).map(one => {
-      this.told[one] = feet[one];
-      return [`L:DO328_${one}_SET_${this.side === 2 ? "R" : "L"}`, "number", feet[one]] as const;
+    const now = { MDA: this.set.MDA ?? 0, DH: this.minimum === "DH" ? this.set.DH ?? 0 : 0,
+      NAV: this.nav === "FMS" ? 3 : this.nav };
+    const names = { MDA: "MDA_SET", DH: "DH_SET", NAV: "NAV_SOURCE" } as const;
+    return (["MDA", "DH", "NAV"] as const).filter(one => now[one] !== this.told[one]).map(one => {
+      this.told[one] = now[one];
+      return [`L:DO328_${names[one]}_${this.side === 2 ? "R" : "L"}`, "number", now[one]] as const;
     });
   }
 

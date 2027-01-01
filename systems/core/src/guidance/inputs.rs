@@ -19,11 +19,13 @@ pub enum Button {
     Couple,
     /// The autopilot disconnect button of either wheel.
     Disconnect,
+    /// The go-around button of either power lever.
+    GoAround,
 }
 
 impl Button {
     /// All of them.
-    pub const ALL: [Button; 14] = [
+    pub const ALL: [Button; 15] = [
         Button::Heading,
         Button::Navigation,
         Button::Approach,
@@ -38,6 +40,7 @@ impl Button {
         Button::YawDamper,
         Button::Couple,
         Button::Disconnect,
+        Button::GoAround,
     ];
 
     /// The name by which the cockpit's side knows it: `L:DO328_<NAME>_PRESSED` counts its presses.
@@ -57,6 +60,7 @@ impl Button {
             Button::YawDamper => "YD_ENGAGE",
             Button::Couple => "CPL",
             Button::Disconnect => "AP_DISC",
+            Button::GoAround => "GA",
         }
     }
 }
@@ -103,6 +107,10 @@ pub struct Inputs {
     pub wheel: i32,
     /// The touch control steering button of each wheel is held.
     pub tcs: [bool; 2],
+    /// A pilot moves the elevator's trim, or the standby trim has taken it over.
+    pub trimmed: bool,
+    /// A stick shaker shakes.
+    pub shaker: bool,
     /// Degrees, nose up positive.
     pub pitch: f64,
     /// Degrees, right wing down positive.
