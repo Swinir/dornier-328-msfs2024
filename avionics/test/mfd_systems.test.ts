@@ -336,3 +336,13 @@ test("APU: the cause stands under the other messages, clear of the drawing and t
     ? [Math.min(...part.places.map(([, y]) => y))] : []);
   assert.ok(cause !== undefined && middle !== undefined && cause + 12 < middle, `cause ${cause}, line from ${middle}`);
 });
+
+test("ECS: a high pressure valve is white when open, green when shut, and amber when it does not shut", () => {
+  const shows = (state: number, open: boolean, colour: "white" | "green" | "amber") => {
+    const all = parts("ECS", { systems: 100, highValve1: state });
+    return valve(152, 666, open, "level", colour, 20).every(wanted => all.some(it => isDeepStrictEqual(it, wanted)));
+  };
+  assert.ok(shows(0, false, "green"));
+  assert.ok(shows(1, true, "white"));
+  assert.ok(shows(2, true, "amber"));
+});

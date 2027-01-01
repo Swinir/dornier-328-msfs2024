@@ -19,6 +19,10 @@ function degrees(heat: number, manual: boolean, y: number): Parts {
   return value(seen ? heat.toFixed(0) : "---", 354, y, 54, "\u00b0C");
 }
 
+/** A high pressure valve, drawn the other way round than the rest: green is shut, white open, and amber one that does
+ * not shut when it is to: AOM volume 2, PDF page 966. */
+const highPressure = (state: number, open: boolean): Colour => state > 1.5 ? "amber" : open ? "white" : "green";
+
 /** Which valves are open and what they feed. */
 interface Bleed {
   cross: boolean; taps: boolean[]; taken: boolean[]; high: boolean[]; open: boolean[]; packs: boolean[];
@@ -70,7 +74,7 @@ export function ecs(now: Now): Parts {
         valve(x, 422, asked[i], "up", asked[i] ? "green" : "white", 24),
         words(i ? "RH PACK" : "LH PACK", x + way * 34, 422, { align: i ? "right" : "left" }),
         valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
-        valve(x + way * 50, 666, high[i], "level", high[i] ? "green" : "white", 20),
+        valve(x + way * 50, 666, high[i], "level", highPressure(pair(now, "highValve")[i], high[i]), 20),
         words("LP", x, 720), words("HP", x + way * 96, 720), words(i ? "RH" : "LH", x + way * 48, 746),
         failed(pair(now, "mainValve")[i], x - way * 54, 604), failed(pair(now, "highValve")[i], x + way * 108, 640),
         notes(x, 278, 124, [[on(pair(now, "packFan")[i]), "HX FAN FAIL", "amber"],
