@@ -1,0 +1,169 @@
+\section{Warnings and failures}
+
+The aircraft warns you in three ways: red words on the warning panel with the MASTER buttons, amber and cyan messages
+on the engine display, and lights and words of their own for some systems.
+
+\textbf{Sound.} The add-on works out when each chime, bell and horn should sound, but its alarm sounds are not heard
+yet. The voices of the traffic and ground proximity warnings are not recorded. Watch the lights and the screens.
+
+\subsection{MASTER buttons}
+
+There is a \texttt{master warning and master caution} button on each side. The red halves flash for a new red word,
+and the amber caution light comes on for a new amber message. Press either button to acknowledge. A red word or a
+message stays as long as its cause lasts.
+
+\subsection{Red warnings}
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{ENG FIRE}, \texttt{APU FIRE} & Fire detected; see the chapter on fire protection. \\ \hline
+\texttt{LAV FIRE}, \texttt{CARG FIRE} & Fire in the lavatory or the baggage compartment. \\ \hline
+\texttt{OIL PRS} & Engine oil pressure below 40 psi. It is also lit with the engine stopped. \\ \hline
+\texttt{BAT1 OVHT}, \texttt{BAT2 OVHT} & Battery overheating. \\ \hline
+\texttt{OXYGEN} & Crew or passenger oxygen low. \\ \hline
+\texttt{CAB ALT} & Cabin altitude above 9,500 ft. \\ \hline
+\texttt{DOORS} & A door is not shut. \\ \hline
+\texttt{PFD} & Both primary flight displays have their breakers out. \\ \hline
+\texttt{T/O CONF} & Not set for take-off; see below. \\
+\end{longtable}
+
+\texttt{GAL FIRE} on the panel has no cause in this add-on.
+
+\subsection{Messages}
+
+Amber cautions stand above cyan advisories, the newest on top in each colour. New ones flash: amber until you press a
+MASTER button, cyan for 5 seconds. \texttt{END} marks the bottom of the list. The message knob scrolls, and counters
+show how many are out of sight.
+
+Some new messages are held back while you are parked with the engines stopped, during
+take-off and on the landing approach (from about 300 ft with the power back). Messages that only follow from a stopped
+engine or a dead bus are left out too. \texttt{INHIBIT CANCEL} on the MFD menu \texttt{MAIN 2/2} shows them all.
+During take-off the chime of a new red word also waits, except for \texttt{PFD} and fires.
+
+Two warning computers make the messages. \texttt{FWC2 MSG} on the right MFD lists what the second one has. A failed
+computer shows as an amber cross over the message window; the \texttt{SG} knob can bring the messages back.
+
+Only part of the real aircraft's messages is here; many of those missing belong to optional equipment.
+
+\subsection{Take-off configuration}
+
+On the ground, with both power levers above about 60 percent, \texttt{T/O CONF} lights if one of these is wrong, and
+its message appears:
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{FLAPS} & Flaps not at 12. Only 12 is accepted, although the engine display also offers 20 for take-off. \\
+\hline
+\texttt{ELEV TRIM} & Elevator trim outside the green range (4.5 to 10.5). \\ \hline
+\texttt{PROP SPEED} & A condition lever not at \texttt{MAX}. \\ \hline
+\texttt{P-BRK ON} & Parking brake set. \\ \hline
+\texttt{AUTOFEATHER BUTTON} & Autofeather not selected. \\
+\end{longtable}
+
+Hold \texttt{TEST T/O CONFIG} to run the same check on the ground without moving the power levers.
+
+\subsection{Landing gear and overspeed}
+
+The \textbf{gear warning} comes when the gear is not down and locked, both power levers are at or near flight idle,
+and you are below 500 ft radio height or slow (under about 1.5 times the stall speed). The lamp in the gear lever
+flashes. It cannot be silenced; put the gear down or add power. The \texttt{TEST} button of the gear tries it.
+
+The \textbf{overspeed warning} is a sound only: above 270 kt or Mach 0.59, or above 225 kt or Mach 0.49 in the low
+fuel case described with the speed tape. Until the sounds are heard, watch the red band and the speed figure on the
+PFD. Flap overspeed shows as the message \texttt{FLAP OVERSPEED}.
+
+\subsection{Stall warning}
+
+\textbf{The stick shaker and the stick pusher do not act in flight.} Only their ground tests work:
+\texttt{TEST LH STALL} shakes the left column, \texttt{TEST WARN RH} the right one, and both held together move the
+pusher. A pusher switched off with its \texttt{PUSHER} button in flight stays off until you are on the ground. In
+flight, use the red band at the bottom of the speed tape, which is an estimate.
+
+\subsection{Traffic warning (TCAS)}
+
+The traffic warning sees the simulator's traffic, up to 12 aircraft. Switch it on with the transponder mode on a radio
+management unit: \texttt{TA ONLY} for traffic advisories, \texttt{TA/RA} for advisories and climb or descend
+commands. \texttt{OFF}, \texttt{TA ONLY}, \texttt{TEST} or an amber \texttt{FAIL} show its state; in full operation
+nothing is written. It needs a transponder, a radio altimeter and an air data computer.
+
+On the MFD arc, up to 25 NM range:
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Hollow cyan diamond & Other traffic. Hidden while anything alerts. \\ \hline
+Filled cyan diamond & Traffic close by. \\ \hline
+Amber circle & Traffic advisory: look for it. \\ \hline
+Red square & Threat: follow the command. \\ \hline
+Figures and arrow & Height relative to you in hundreds of feet (or flight level); the arrow shows that it climbs or
+descends. \\
+\end{longtable}
+
+The \texttt{TCAS ALERT} lamps light with an advisory; pressing the button brings the arc at 5 NM. A command appears
+on the vertical speed scale of the PFD: keep the vertical speed out of the red band and, where there is a green band,
+put it there. No commands are given below about 900 ft radio height (1,100 ft climbing out), and no command to descend
+below about 1,000 ft (1,200 ft climbing). The voice is silent, so watch the lamps and the bands.
+
+To test it, press \texttt{TCAS} on the MFD menu \texttt{TEST} on the ground: a test picture appears for a few seconds.
+
+\subsection{Ground proximity warning}
+
+It needs radio altimeter 1, air data computer 1 and attitude unit 1. Without them, or with a failure of its own, the
+message \texttt{GPWS FAIL} appears. A red \texttt{GPWS} box on both PFDs means pull away from the ground; an amber
+\texttt{BELOW GLIDE} box means you are under the glide slope.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Sink rate, pull up & Descending too fast near the ground. \\ \hline
+Terrain, pull up & The ground is rising fast under you. \\ \hline
+Don't sink & Losing height after take-off or a go-around. \\ \hline
+Too low, gear & Gear not down below 500 ft; higher if you are fast. \\ \hline
+Too low, flaps & Flaps not set for landing and low; the height grows with speed. \\ \hline
+Too low, terrain & Too little ground clearance while climbing out or fast. \\ \hline
+Glide slope & Below the beam with the gear down: softly from 1.3 dots under below 1,000 ft, loudly from 2 dots under
+below 300 ft. \\
+\end{longtable}
+
+The left column gives what the warning would say; without recordings you see only the boxes. The calls ``one thousand'',
+``five hundred'' and ``minimum'' are voices too, and silent.
+
+\begin{itemize}
+\item \texttt{GS CNCL} (either side) silences the glide slope alert. It arms again after landing, a go-around, a climb
+through 1,000 ft or a second push.
+\item \texttt{FLAPS OVR} makes the computer take the flaps as set, for a landing with less flap. Flaps 20 and 32 count
+as set.
+\item To test, hold \texttt{GPWS} on the MFD menu \texttt{TEST} on the ground: \texttt{GPWS FAIL},
+\texttt{BELOW GLIDE} and \texttt{GPWS} show.
+\end{itemize}
+
+\subsection{Weather radar}
+
+Work it from the \texttt{RADAR} menu of either MFD; each pilot has his own settings. The picture is the simulator's,
+on the MFD arc and on the PFD arc of the same side.
+
+\begin{itemize}
+\item It warms up for 45 seconds (\texttt{STBY}, or a flashing \texttt{WAIT}).
+\item On the ground it stays in forced standby (\texttt{FSTBY}) until both pilots have another mode than standby
+selected at the same time.
+\item \texttt{STBY TEST} and \texttt{WX GMAP} choose the mode: weather, or a map of the terrain height.
+\item The range is that of the MFD knob. \texttt{SECTOR} narrows the scan.
+\item \texttt{GAIN PRE VAR} switches between the preset gain and your own; more gain shows lighter rain. Rain goes
+from green over yellow and red to magenta.
+\item \texttt{TILT} changes only the figure: the picture does not tilt.
+\item \texttt{TGT} can be armed but never finds a target, and \texttt{RCT} changes the words and the test picture
+only.
+\end{itemize}
+
+An amber \texttt{WX} or \texttt{FAIL} means the radar has no power or has failed.
+
+\subsection{Setting failures}
+
+The tablet app \texttt{Do 328 systems} has a page of failures, sorted into electrics, fuel, hydraulics, air, ice,
+engines, APU, fire, controls, radios and avionics.
+
+\begin{itemize}
+\item Choose the moment first: \texttt{Now}, \texttt{In 5 min}, \texttt{Take-off, 90 kt}, \texttt{1,000 ft} or
+\texttt{10,000 ft}. Then tap a part. Tapping it again repairs it.
+\item \texttt{By chance} is off, or 1 in 10 hours, 1 an hour or 5 an hour. It applies in the air only and is kept for
+later flights. It never takes both of a pair, and leaves out the worst ones, such as an engine flameout or fire or a
+hole in the cabin.
+\item \texttt{Repair all} clears everything.
+\end{itemize}
+
+Some failures set there go away with the reset in the quick reference handbook, such as switching a generator off and
+on again. Others stay.

@@ -1,0 +1,215 @@
+\section{Screens and instruments}
+
+The panel has two primary flight displays (PFD), two multi-function displays (MFD), one engine and message display
+between them, two radio management units, the standby instruments, two clocks and a few small windows. This chapter
+covers the screens and what you choose on them. The radio units are in the radio chapter, the messages and alarms in
+the chapter on warnings.
+
+A screen goes dark when its bus is dead or its breaker is pulled, and starts afresh when power returns. A small supply
+from battery 2 keeps the large screens alive through an engine start. The brightness knobs are labelled
+\texttt{EFIS 1} and \texttt{EFIS 2} (the outer knob for the MFD, the inner one for the PFD), \texttt{EICAS} for the
+engine display and \texttt{STBY} for the standby instruments.
+
+\subsection{Primary flight display}
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Top & Flight guidance modes, armed and active, and an arrow to the side that is coupled. Amber \texttt{FD FAIL} if
+the flight director has failed. \\ \hline
+Centre & Attitude sphere with the command bars and the slip indicator. The bars show when a guidance mode asks for
+them; in a vertical mode alone there is only the pitch bar. \\ \hline
+Upper left of the sphere & Green \texttt{AP} with the autopilot engaged, red and flashing after it disconnects, white
+\texttt{TCS}. \\ \hline
+Below the sphere & Radio height, from 2,500 ft down. It flashes in the last 50 ft above the decision height and is
+amber at and below it, with an amber \texttt{DH} box. \\ \hline
+Lower right of the sphere & The minimum you set, labelled \texttt{DH} or \texttt{MDA}: cyan, amber when reached. \\
+\hline
+Lower left of the sphere & Marker beacon letter \texttt{O}, \texttt{M} or \texttt{I}, flashing. \\ \hline
+Boxes beside the sphere & Red \texttt{GPWS} or amber \texttt{BELOW GLIDE}; cyan \texttt{PUSHER}. \\ \hline
+Deviation scales & Localizer under the sphere, glide slope at its right. A red \texttt{GS} means the beam has no
+glide slope. With a GPS approach active, the vertical path of the FMS shows as a magenta pointer. \\ \hline
+Left tape & Airspeed. \\ \hline
+Right tape & Altitude and barometric setting. \\ \hline
+Beside the compass, right & Vertical speed, with the chosen value in vertical speed mode and the traffic warning's
+red and green bands. \\ \hline
+Bottom & Compass and navigation. \\
+\end{longtable}
+
+\textbf{Airspeed.} The tape starts at 30 kt. A trend pointer shows the speed expected in 10 seconds. The red band at
+the top begins at 270 kt or Mach 0.59, at 200 kt with the gear handle down, and at 225 kt or Mach 0.49 when a low
+fuel level sensor has failed and that feeder tank is under 170 lb. The band at the bottom marks the speed at which the
+stick shaker would act, estimated from the angle of attack. The speed figure turns amber when the trend leads past a
+limit and red at the limit. The chosen speed is cyan. The bugs show the reference speeds from the engine display;
+\texttt{V1} and \texttt{VR} disappear once you are 2 kt past them. The reference speed for landing is amber if the
+flaps are not as chosen for the landing. Under the tape are the Mach number at high speed, and on the ground V1, or an
+amber \texttt{VSPD} when there are no take-off speeds.
+
+\textbf{Altitude.} A trend pointer shows the altitude expected in 6 seconds, and brown ground rises into the tape when
+the radio height is small. The selected altitude is cyan above the tape. It is boxed as you come within 1,000 ft of
+it, until you are within 250 ft. If you then leave it by more than 250 ft it flashes amber. The minimum descent
+altitude shows as a line on the tape. With \texttt{hPa} selected, the altitude also shows in metres.
+
+\textbf{Compass.} The \texttt{PFD format} button changes between the full rose and an arc. Shown are the heading bug
+in cyan with its value, a magenta track mark above 20 kt ground speed, the course pointer with its deviation bar and
+TO/FROM arrow, the course (\texttt{CRS}) or desired track (\texttt{DTK}), the name of the source, the distance and the
+identifier. The source name is red without a signal. The course pointer is green for a VOR or localizer, magenta for
+the FMS, and amber when both pilots use the same source or you use the other side's radio. A localizer on the back
+course is recognised, and the needle reverses by itself. For 15 seconds after you turn the course, a localizer preview
+shows a hollow grey pointer. The weather radar picture appears under the arc.
+
+With more than 65$^\circ$ of bank, or a pitch more than 30$^\circ$ up or 20$^\circ$ down, the display removes modes,
+bugs, minimum, deviation scales and other detail.
+
+\subsection{Guidance and display panel}
+
+Each pilot has his own knobs for his own PFD.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{CRS}, push: \texttt{PUSH DIR} & Turns the course of your own NAV receiver. Pushing sets the course straight
+to the station. \\ \hline
+\texttt{HDG}, push: \texttt{PUSH SYNC} & Moves your heading bug. Pushing sets it to the present heading. \\ \hline
+\texttt{DH / MDA} with outer ring & The ring chooses decision height or minimum descent altitude, the knob sets it in
+10 ft steps. \texttt{PUSH PRE} presets 200 ft (DH) or 1,500 ft (MDA). \\ \hline
+\texttt{BARO} with outer ring & Barometric setting. The ring chooses \texttt{IN} (left) or \texttt{hPa} (right).
+\texttt{PUSH STD} sets standard pressure. \\ \hline
+\texttt{PFD format} & Rose or arc. \\ \hline
+\texttt{bearing pointer 1}, \texttt{2} & Each press steps through VOR, ADF, FMS and off. Pointer 1 (single line)
+takes NAV 1 and ADF 1, pointer 2 (double line) takes NAV 2 and ADF 2 if there is one. A localizer gives no
+bearing. \\ \hline
+\texttt{FMS source} & Puts the FMS on your PFD. \\ \hline
+\texttt{VOR/LOC} & Returns to your NAV receiver. \\ \hline
+\texttt{MLS} & Does nothing: there is no microwave landing system. \\
+\end{longtable}
+
+For the first officer, each further press of \texttt{VOR/LOC} switches between his NAV 2 and the captain's NAV 1.
+Coming from the FMS, his first press shows his radio as a preview and the second selects it. The captain cannot select
+NAV 2; with the FMS on his display, a localizer tuned on NAV 1 shows as a preview by itself. The altitude and speed
+knobs in the middle of the panel are in the autopilot chapter.
+
+\subsection{Multi-function displays}
+
+Each MFD has six keys and a knob under the glass. The leftmost key goes back one menu. Unless a menu key has given it
+another job, the knob sets the range (\texttt{RNG}): 5, 10, 25, 50, 100, 200 or 300 NM.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{MAIN 1/2} & \texttt{DISPLAY}, \texttt{RADAR}, \texttt{SYSTEM}, \texttt{FMS} (not with the compass rose),
+\texttt{MFD FORMAT} (arc, rose, plan). The back key leads to \texttt{MAIN 2/2}. \\ \hline
+\texttt{MAIN 2/2} & \texttt{TEST}, \texttt{EXCEED} (ground only), \texttt{GND MAINT} (ground only; does nothing),
+\texttt{FWC2 MSG} (right MFD only), \texttt{INHIBIT CANCEL}. \\ \hline
+\texttt{DISPLAY} & Flight director bars on or off, single cue or cross pointer, radar and traffic on the map or
+not. \\ \hline
+\texttt{RADAR} & See the weather radar in the warnings chapter. \\ \hline
+\texttt{FMS} & Show waypoint identifiers and navaids or airports, scroll through the waypoints, or move a cursor and
+send its position to the FMS. \\ \hline
+\texttt{TEST} & \texttt{RADALT}, and on the ground \texttt{ADC/AHRS}, \texttt{TCAS}, \texttt{EFIS/EICAS} and
+\texttt{GPWS}. A test runs while you hold the key. \\
+\end{longtable}
+
+The navigation picture shows heading, selected heading, drift, flight identifier, source, course, distance,
+identifier, time to go, wind, air temperature, true airspeed and ground speed, and the flight plan with the active
+waypoint in magenta, holds, top of climb and of descent, and an arc where you will reach the selected altitude. The
+plan view is north up and follows the waypoint you scroll to. The arc and plan views also show a vertical profile.
+Traffic shows on the arc only, up to a range of 25 NM. The flight plan comes from the FMS, or from the simulator's
+flight plan if the FMS has none.
+
+The \texttt{TCAS ALERT} button on the glareshield gives you the arc at 5 NM with traffic shown.
+
+\textbf{System pages.} Press \texttt{SYSTEM}; \texttt{NEXT} turns through three menus: \texttt{FLIGHT CONTROL},
+\texttt{HYDR}, \texttt{ENGINE}, \texttt{FUEL}; then \texttt{ELECTR}, \texttt{ECS}, \texttt{ICE PROTECT},
+\texttt{APU}; then \texttt{CPCS/OXYGEN}, \texttt{DOORS}, \texttt{SYS MAINT}, \texttt{SENSOR DATA} (ground only). The
+back key returns to the navigation picture. Without both data units the page is crossed out in amber.
+
+\begin{itemize}
+\item Pressing \texttt{FUEL} a second time opens fuel setting, where you can reset the fuel used, choose the counted
+or the measured quantity and set the counted quantity of each side.
+\item \texttt{SYS MAINT} lists maintenance faults and the highest brake temperatures. A new fault brings a
+\texttt{SYSTEM MAINT} message until you open the page. Hold its key for 3 seconds to reset the brake temperatures.
+\item After you answer a warning with a MASTER button, or when the APU starts or stops, the \texttt{SYSTEM} key of
+both MFDs is framed in red, amber or cyan and leads to the page concerned.
+\end{itemize}
+
+\textbf{Engine exceedances.} The recorder keeps the last event. It starts when an engine gauge turns red, or when you
+set the \texttt{TREND / EXCEED} switch to \texttt{EXCEED}. On the ground, \texttt{EXCEED} shows the time, the highest
+values of both engines and what triggered it.
+
+\subsection{Engine and message display}
+
+The left side has the gauges of both engines (torque, propeller speed, turbine temperature, gas generator speed), oil
+temperature and pressure, fuel flow and fuel quantity, and the ignition, beta range and synchronisation indications.
+Gauges turn amber and red at their limits. A fuel quantity turns amber when the feeder tank is under 170 lb.
+\texttt{C} marks a counted quantity. An amber question mark means the two channels of a data unit disagree.
+
+The upper right is the message window. The lower right has cabin altitude, rate and temperature, the three trims and
+the flaps. The elevator trim shows its take-off range in green. In take-off mode a flap position that is not the
+chosen one is amber.
+
+At the bottom are six keys and a knob. The knob scrolls the messages (\texttt{MSG}) until you choose a value to set
+(\texttt{SET}), and goes back to messages after 15 seconds.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{REF DATA}, \texttt{T/O} & Take-off flaps 12 or 20, \texttt{V1}, \texttt{VR}, \texttt{V2}, and take-off torque,
+computed (\texttt{AUT-TQ}) or by hand (\texttt{MAN}). \\ \hline
+\texttt{CLIMB}, \texttt{CRUISE} & \texttt{VCL}; \texttt{VC}, \texttt{VLRNG}, \texttt{VSTD}. \\ \hline
+\texttt{LANDG} & Landing flaps 20 or 32, \texttt{VFLO}, \texttt{VREF}. \\ \hline
+\texttt{SINGLE ENGINE} & \texttt{VSEC}. \\
+\end{longtable}
+
+The speeds start at fixed default values and are not worked out from your weight, so set them for each flight; the
+tablet has a take-off and landing calculator. The computed torque follows the airfield's pressure altitude and
+temperature. The \texttt{COPY} and \texttt{AHRS} menus only box the word you choose: they have no further effect.
+
+\subsection{Reversion}
+
+The reversion knobs on the pedestal rest at \texttt{NORM}.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{MFD1}: \texttt{PFD1}, \texttt{EICAS} & The left MFD shows the captain's PFD or the engine display. \\ \hline
+\texttt{MFD2}: \texttt{EICAS}, \texttt{PFD2} & The same on the right. \\ \hline
+\texttt{SG}: 1, 2 & Both sides use one symbol generator. \\ \hline
+\texttt{ATT/HDG}: 1, 2 & Both sides use one attitude and heading unit. \\ \hline
+\texttt{ADC}: 1, 2 & Both sides use one air data computer. \\ \hline
+\texttt{DAU}: \texttt{1B}, \texttt{2B} & Moves data unit 1 or 2 to its second channel. \\
+\end{longtable}
+
+When both sides use the same unit, its name shows in amber on the PFDs.
+
+\subsection{Standby instruments}
+
+The \textbf{standby horizon} has its own gyro, which takes about 20 seconds to spin up. \texttt{PULL TO CAGE} levels
+it. Without power the gyro runs down over about three minutes and the sphere falls over; a flag shows when it cannot
+be trusted.
+
+The \textbf{standby altimeter and airspeed indicator} needs no electrical power. It has its own \texttt{BARO} knob and
+shows the setting in millibars and inches.
+
+\subsection{Clocks}
+
+Each pilot has a clock with the buttons \texttt{MODE}, \texttt{START STOP} and \texttt{RESET}. \texttt{MODE} steps
+through UTC, local time (\texttt{LT}), flight time, stopwatch (\texttt{SW}), down counter (\texttt{DC}) and date. The
+time comes from the simulator; only the local hour offset can be set (\texttt{RESET} to start setting,
+\texttt{START STOP} to add hours).
+
+\begin{itemize}
+\item Flight time counts while airborne; \texttt{RESET} clears it on the ground.
+\item Stopwatch: \texttt{START STOP}, and \texttt{RESET} to clear.
+\item Down counter: hold \texttt{RESET} for 1.5 seconds to set it. \texttt{START STOP} adds to the chosen part,
+\texttt{RESET} moves to the next. At zero the clock flashes for a minute and counts up; \texttt{START STOP} ends the
+alarm. Started from zero, it counts up.
+\end{itemize}
+
+\subsection{When a source fails}
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Air data computer & Red crosses over the speed, altitude and vertical speed scales of its side. Use the \texttt{ADC}
+knob. \\ \hline
+Attitude and heading unit & Red \texttt{ATT FAIL} and \texttt{HDG FAIL}. Use the \texttt{ATT/HDG} knob. \\ \hline
+Radio altimeter & Amber \texttt{RA} in place of the radio height. \\ \hline
+Symbol generator or avionics computer & Red cross over the screens it draws. Use the \texttt{SG} knob. \\
+\hline
+Display controller & Your PFD falls back to inches, DH with no minimum, the arc, VOR pointers and your own radio. \\
+\hline
+Data unit & Amber dashes until you select the other channel. With both units lost there are no messages, trims, flaps
+or cabin figures. \\ \hline
+Units that disagree & Amber words on both PFDs, such as \texttt{ATT}, \texttt{HDG}, \texttt{IAS}, \texttt{ALT},
+\texttt{LOC}, \texttt{GS}, \texttt{RA} or \texttt{ENG}, flashing for 5 seconds and then steady. Compare with the
+standby instruments to find the wrong side. \\
+\end{longtable}

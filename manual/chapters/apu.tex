@@ -1,0 +1,94 @@
+\section{Auxiliary power unit}
+
+The auxiliary power unit (APU) is an optional small turbine in the tail, an AlliedSignal (Garrett) 36-150DD. It gives electrical power and compressed air without running an engine.
+
+\subsection{Controls}
+
+On the overhead panel:
+
+\begin{itemize}
+\item \texttt{APU MASTER}: pushed in, \texttt{ON} is lit. \texttt{FAIL} lights when the unit has shut itself down.
+\item \texttt{APU START}: \texttt{START} is lit while it starts, \texttt{READY} when it can be loaded.
+\item \texttt{APU STOP}.
+\item \texttt{GEN-APU}: the APU's generator; \texttt{OFF} is lit when the button is out.
+\item \texttt{BLEED APU}: \texttt{AVAIL} when air is ready, \texttt{ON} when selected.
+\item The \texttt{FIRE APU} button, with one extinguisher bottle (see fire protection).
+\end{itemize}
+
+\subsection{What it needs}
+
+The APU needs the \texttt{APU MASTER} button in, power from DC bus 2 and fuel from the right side of the aircraft; the right electric fuel pump supplies the pressure. Its own fuel shut-off valve must open. The starter is fed by main bus 2 and needs more than 12 volts.
+
+\subsection{Starting}
+
+\begin{enumerate}
+\item Push \texttt{APU MASTER} in.
+\item Push \texttt{APU START} once.
+\item The unit lights at about 10 percent speed. The starter helps it to 50 percent.
+\item At 95 percent \texttt{READY} lights. This takes about half a minute.
+\end{enumerate}
+
+It does not start above 20,000 ft, and it stops running above 30,000 ft.
+
+A start is refused with \texttt{APU MASTER} out, the unit tripped, the fire button out, or while it is still turning above 10 percent after a stop. Switching \texttt{APU MASTER} off and on while it is still turning makes it accept a start, but that start is weak and much hotter and is likely to exceed the limit. Wait for it to stop.
+
+After an automatic shutdown or a hot start, leave \texttt{APU MASTER} off for 2 minutes. Starting sooner gives a hot start.
+
+\subsection{Electrical power}
+
+With \texttt{GEN-APU} in, the generator (400 A) feeds a main bus that no engine generator is feeding, the right one first, or both buses when neither has a source. External power and the engine generators take priority.
+
+\subsection{Air}
+
+With \texttt{BLEED APU} in and the unit ready, it fills the right bleed duct when the right engine is not giving more pressure: about 30 psi at 200$^\circ$C. Open \texttt{X-BLEED} to supply the left side too. If the APU air valve is open while an engine bleed is selected, \texttt{APU BLEED SOV OPEN} shows.
+
+The checklist waits one minute after the start before selecting APU bleed.
+
+\subsection{Fuel}
+
+The APU burns roughly 27 kg/h unloaded and up to about 66 kg/h with full electrical and air load. These figures are estimates.
+
+\subsection{APU page and messages}
+
+The \texttt{APU} page of the multi-function display shows the state (\texttt{OFF}, \texttt{START}, \texttt{RUN}, \texttt{READY}, \texttt{STOP}), speed, exhaust gas temperature (EGT), fuel flow, fuel valve, generator load and bleed valve. EGT is about 760$^\circ$C while starting, about 420 at idle, and higher with electrical and air load.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{APU START/STOP} & Cyan. It is starting or running down. \\
+\hline
+\texttt{APU FAIL} & It has shut itself down. It also shows while the unit runs down after \texttt{APU STOP} with \texttt{APU MASTER} still in, until the speed is under 10 percent; that is normal. \\
+\hline
+\texttt{APU GEN FAIL} & The generator has failed. \\
+\hline
+\texttt{APU GEN OVHT} & The generator is too hot. \\
+\hline
+\texttt{APU BLEED LEAK} & Hot air is leaking from the APU duct. \\
+\hline
+\texttt{APU BLEED SOV OPEN} & APU air valve open while an engine bleed is selected. \\
+\hline
+\texttt{FUEL APU SOV FAIL} & The APU fuel valve is not where it should be. \\
+\hline
+\texttt{APU FIRE} & Red warning. See fire protection. \\
+\end{longtable}
+
+\subsection{Automatic shutdowns}
+
+The APU shuts itself down and lights \texttt{FAIL} for:
+
+\begin{itemize}
+\item speed above 108 percent;
+\item EGT above 974$^\circ$C during a start, or above 720 when running;
+\item loss of oil pressure;
+\item a start that takes more than 60 seconds;
+\item a flame-out;
+\item the fire button.
+\end{itemize}
+
+To clear the trip, switch \texttt{APU MASTER} off and on again.
+
+\subsection{Shutting down}
+
+Switch \texttt{BLEED APU} and \texttt{GEN-APU} off, push \texttt{APU STOP}, wait until it has run down, then switch \texttt{APU MASTER} off. The checklist has the APU off for the climb.
+
+\subsection{Failures}
+
+The tablet can make the APU fail to light, start hot, overspeed, lose its oil, stick its fuel or air valve, leak bleed air, lose or overheat its generator, or catch fire.

@@ -49,7 +49,29 @@ class Books(unittest.TestCase):
             self.assertTrue(taken, book)
             for name in taken:
                 self.assertTrue((ROOT / "manual" / name).exists(), "%s takes in %s" % (book, name))
+            for name in re.findall(r"\\shot\{([^}]+)\}", text):
+                self.assertTrue((ROOT / "docs" / "media" / name).exists(), "%s shows %s" % (book, name))
             self.assertTrue(text.isascii(), book)
+
+    def test_every_page_of_a_book_is_safe_for_latex(self):
+        """LaTeX is only run on GitHub: what most often breaks it there is caught here."""
+        for path in sorted((ROOT / "manual").rglob("*.tex")):
+            with self.subTest(str(path.relative_to(ROOT))):
+                text = path.read_text(encoding="utf-8")
+                self.assertTrue(text.isascii(), "a letter that LaTeX may not know")
+                bare = re.sub(r"\\url\{[^}]*\}", "", re.sub(r"(?m)(?<!\\)%.*$", "", text))
+                bare = bare.replace("\\\\", "").replace("\\{", "").replace("\\}", "")
+                self.assertEqual(bare.count("{"), bare.count("}"), "braces")
+                opened = re.findall(r"\\(begin|end)\{([a-z*]+)\}", bare)
+                stack = []
+                for word, name in opened:
+                    if word == "begin":
+                        stack.append(name)
+                    elif path.name != "common.tex":
+                        self.assertEqual(stack.pop() if stack else None, name, "begin and end")
+                if path.name != "common.tex":
+                    self.assertEqual(stack, [], "left open")
+                    self.assertEqual(re.findall(r"[0-9] ?(?<!\\)%", text), [], "a percent sign needs a backslash")
 
 
 if __name__ == "__main__":

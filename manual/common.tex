@@ -1,6 +1,9 @@
 % What both books share. Only plain LaTeX and packages of texlive-latex-recommended.
 \usepackage[a5paper,margin=16mm,footskip=9mm]{geometry}
 \usepackage{array}
+\usepackage{graphicx}
+% a picture of the aircraft in the simulator, from docs/media/, with a line under it
+\newcommand{\shot}[2]{\begin{center}\includegraphics[width=\linewidth]{../docs/media/#1}\\{\footnotesize #2}\end{center}}
 \usepackage{longtable}
 \usepackage[hidelinks]{hyperref}
 \setlength{\parindent}{0pt}

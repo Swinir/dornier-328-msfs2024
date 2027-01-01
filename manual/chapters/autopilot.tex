@@ -1,0 +1,229 @@
+\section{Autopilot and flight director}
+The aircraft has two autopilots, and you choose which one flies. Both are worked from the guidance panel and from the
+buttons on the control wheels and power levers, and both show on the primary flight display (PFD).
+
+\subsection{Choosing the autopilot}
+Open the page \textbf{Autopilot} of the tablet app and tap \textbf{The simulator's} or \textbf{The Dornier's}. The
+simulator's autopilot is chosen until you change it. A change takes the autopilot off, and the tablet keeps your choice
+for the next flights.
+
+\textbf{The Dornier's} has the modes, limits and messages that the rest of this chapter describes. It is the newer of
+the two. It is also the one that follows a route entered or changed on the flight management unit.
+
+\textbf{The simulator's} works differently in these points:
+\begin{itemize}
+\item \texttt{VNAV}, \texttt{TCS} and \texttt{GA} do nothing for it.
+\item With the FMS as source, \texttt{NAV} follows the simulator's own route. It does not follow a route that you enter
+  or change on the flight management unit.
+\item It does not change sides: \texttt{CPL} moves the arrow on the PFD and its own lamps only.
+\item The simulator has one heading bug. It follows whichever \texttt{HDG} knob was turned last.
+\item A mode button also switches the flight director on. \texttt{STBY} takes the modes off.
+\item \texttt{BANK} changes the bank limit of the simulator's autopilot. The \texttt{BANK} and \texttt{STBY} lamps
+  stay dark.
+\item Each click of the pitch wheel moves its vertical speed target by 100 ft a minute.
+\item Its modes, captures and messages are the simulator's, not those described below.
+\end{itemize}
+
+\subsection{The controls}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{AP} & Autopilot on or off. It brings the yaw damper with it. \\
+\hline
+\texttt{YD} & Yaw damper on or off. Switching it off takes the autopilot off too. \\
+\hline
+\texttt{HDG} & Turns to the heading bug. \\
+\hline
+\texttt{NAV} & Follows what the PFD navigates by: VOR, localizer or FMS route. \\
+\hline
+\texttt{APP} & Approach on an ILS or a VOR. \\
+\hline
+\texttt{BC} & Back course of a localizer. \\
+\hline
+\texttt{BANK} & Lowers the bank limit in \texttt{HDG} from 27 to 17$^\circ$. Push again to go back. \\
+\hline
+\texttt{STBY} & Takes all modes off. It is lit while no mode is chosen. \\
+\hline
+\texttt{FLCH} & Level change to the selected altitude at a held speed. \\
+\hline
+\texttt{VS} & Holds a vertical speed. \\
+\hline
+\texttt{ALT} button & Holds the altitude at which you push it. \\
+\hline
+\texttt{VNAV} & Not available: it does nothing. \\
+\hline
+\texttt{CPL} & Changes the side that is flown, captain or first officer. \\
+\hline
+\texttt{ALT} knob & Selected altitude, in steps of 100 ft. With a minimum descent altitude set, the steps are 10 ft
+up to 1,000 ft above it. \\
+\hline
+\texttt{IAS} knob & Selected speed. It matters in \texttt{FLCH} only. \\
+\hline
+\texttt{NOSE DN / NOSE UP} wheel & Changes the pitch or the vertical speed. \\
+\hline
+\texttt{HDG} knobs, \texttt{PUSH SYNC} & Heading bug of each pilot. Push to set it to the present heading. \\
+\hline
+\texttt{CRS} knobs, \texttt{PUSH DIR} & Course of each NAV radio. Push to set the course straight to the station. \\
+\hline
+\texttt{VOR/LOC}, \texttt{FMS} keys & What the PFD navigates by. \\
+\hline
+\texttt{AP DISC} on the wheels & Autopilot off. The yaw damper stays on. \\
+\hline
+\texttt{TCS} on the wheels & Hold it to fly by hand with the autopilot engaged. \\
+\hline
+\texttt{GA} on the power levers & Go-around. \\
+\end{longtable}
+
+Pushing the button of a mode that is on takes the mode off.
+
+\subsection{Engaging and disengaging}
+The autopilot engages with \texttt{AP}, in the air only. It does not engage while a pitch
+trim switch is held, or when the guidance computer, a servo or both attitude units are lost. Your own hardware key or
+button for the simulator's autopilot or yaw damper counts as a push of the one in the cockpit. Your heading, altitude
+and speed knobs move those of the cockpit.
+
+The autopilot goes off:
+\begin{itemize}
+\item by \texttt{AP}, \texttt{YD} or \texttt{AP DISC};
+\item by either pitch trim switch on a wheel, or the standby elevator trim;
+\item by the \texttt{GA} button, which takes the yaw damper off too;
+\item by itself when a servo, the computer or the attitude information is lost.
+\end{itemize}
+After you take it off, a red \texttt{AP} flashes on the PFD for 2 seconds. After it drops out by itself, the red
+\texttt{AP} flashes until you push \texttt{AP DISC}. Do not count on a warning
+sound, as the add-on's alarms are not heard yet: watch the PFD.
+
+\subsection{What the PFD shows}
+Above the attitude ball, from left to right: the armed roll mode, the active roll mode (green), the active pitch mode
+(green) and the armed pitch mode. A mode that was armed flashes for 5 seconds when it is captured. The arrow below
+points to the side that is flown. A green \texttt{AP} shows the autopilot, a white \texttt{TCS} that you are steering
+with the \texttt{TCS} button held.
+
+The flight director works with or without the autopilot: push a mode button and fly the command bars. With no mode
+there are no bars. A pitch mode alone shows the pitch bar only. The \texttt{FD} key of the \texttt{DISPLAY} menu on the
+multi-function display hides the bars, except in take-off and go-around.
+
+\subsection{Roll modes}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{ROL} & No mode chosen. The wings are levelled; after 10 seconds nearly level, the heading is held. A bank of
+6$^\circ$ or more that you set with \texttt{TCS} is held. \\
+\hline
+\texttt{HDG} & Turns the shorter way to the heading bug of the flown side. \\
+\hline
+\texttt{VOR} & Tracks a VOR radial, chosen with \texttt{NAV}. \\
+\hline
+\texttt{*VOR} & The same for an approach, chosen with \texttt{APP}: it follows more closely. \\
+\hline
+\texttt{OS}, \texttt{*OS} & Over the station. The needle is ignored and the selected course is flown. \\
+\hline
+\texttt{LOC} & Tracks a localizer. \\
+\hline
+\texttt{BC} & Tracks the back course. Set \texttt{CRS} to the runway's front course. \\
+\hline
+\texttt{LNAV} & Follows the route of the flight management unit. \\
+\end{longtable}
+
+\textbf{Arming and capture.} \texttt{NAV}, \texttt{APP} and \texttt{BC} first arm their mode: \texttt{HDG} stays active
+until the beam or route is reached. So set the heading bug to an intercept heading before you push the button. Push the
+button again to disarm, or push \texttt{HDG} to drop the armed mode and stay in \texttt{HDG}.
+
+A button that does not fit the source on the PFD brings \texttt{FGC NAV SOURCE}. If you change the source or the
+frequency under a radio mode, that mode is dropped.
+
+\subsection{Pitch modes}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{PIT} & No mode chosen. The pitch is held. Each wheel click changes it by half a degree. \\
+\hline
+\texttt{VS} & Holds the vertical speed of the moment. The wheel changes it in steps of 100 ft a minute, up to 6,000. \\
+\hline
+\texttt{FLCH} & Climbs or descends to the selected altitude, holding the speed of the moment. Turn the \texttt{IAS} knob
+to change that speed. You set the power. It never pitches away from the selected altitude. \\
+\hline
+\texttt{ASEL} & Levels off at the selected altitude. White while armed, green while capturing. \\
+\hline
+\texttt{ALT} & Holds an altitude. \\
+\hline
+\texttt{GS} & Flies down the glideslope. \\
+\hline
+\texttt{T/O}, \texttt{GA} & 8$^\circ$ nose up with the wings level, for take-off and go-around. \\
+\end{longtable}
+
+\textbf{Selected altitude.} \texttt{ASEL} arms by itself when you are moving towards the selected altitude; you need no
+button. It becomes \texttt{ALT} within 25 ft of the altitude and below 300 ft a minute. Turning the \texttt{ALT} knob
+during the capture goes back to the mode before. Turning the pitch wheel in \texttt{ASEL} or \texttt{ALT} gives
+\texttt{VS}. On the glideslope the selected altitude is ignored, so you can set the missed approach altitude there.
+
+The \texttt{ALT} button holds the altitude of the moment. If you push it in a fast climb or descent, the aircraft goes
+past that altitude and comes back.
+
+If the power in \texttt{FLCH} does not take you towards the selected altitude, \texttt{FGC FLCH MISMANAGE} shows after
+10 seconds.
+
+\subsection{Touch control steering}
+Hold \texttt{TCS}, fly, and let go. The modes take up what you have set: the pitch, the vertical speed, the
+\texttt{FLCH} speed or the held altitude, and in \texttt{ROL} a bank of 6$^\circ$ or more. \texttt{HDG}, the radio
+modes, \texttt{LNAV} and a capture of the selected altitude go back to their target. \texttt{TCS} ends \texttt{GA} in
+pitch.
+
+\subsection{Take-off and go-around}
+For take-off, on the ground, choose \texttt{T/O} under \texttt{REF DATA} on the engine display's menu, and set
+\texttt{V1}, \texttt{VR} and \texttt{V2}. The PFD shows \texttt{T/O} with both bars. You may push \texttt{HDG} before
+the take-off: the roll bar then steers to the heading bug, so set the bug first. In the climb, engage the autopilot and
+choose \texttt{FLCH} or \texttt{VS}.
+
+For a go-around, push \texttt{GA}. The autopilot and yaw damper go off and the bars ask for wings level and 8$^\circ$
+nose up. Fly them, set power and configuration, then engage the autopilot again if you want it. The take-off and
+go-around modes do not capture a selected altitude below the aircraft.
+
+\subsection{An ILS approach}
+\begin{enumerate}
+\item Tune the ILS on the NAV radio of the flown side and set the runway course with \texttt{CRS}.
+\item Check that the PFD navigates by that radio (\texttt{VOR/LOC} key), not by the FMS.
+\item Set the heading bug to intercept the localizer and push \texttt{APP}. You see \texttt{HDG} active, \texttt{LOC}
+  armed and the glideslope armed (\texttt{GS}, or \texttt{AL-GS} while an altitude is armed too).
+\item The localizer is captured first. The glideslope can only be captured after it.
+\item Take the autopilot off by 200 ft. It does not land the aircraft.
+\end{enumerate}
+When you come from \texttt{LNAV}, set the heading bug, push \texttt{HDG}, then change the source to the radio and push
+\texttt{APP}. There is no automatic change from the FMS route to the ILS.
+
+\subsection{Flying both sides}
+\texttt{CPL} gives the guidance to the other pilot's side: navigation source, heading bug, attitude and air data. The
+captain's side is flown at first. All modes drop when you push it, so choose them again. The autopilot stays on.
+
+\subsection{Messages}
+After power is applied, the computer tests itself, for 60 seconds on the ground and 20 in flight
+(\texttt{FGC SYSTEM TEST}). A flight that begins with power already on skips this.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{FGC LAT MODE OFF}, \texttt{FGC VERT MODE OFF}, \texttt{FGC HDG HLD OFF} & A mode was given up because its
+signal or data were lost. Push a \texttt{MASTER} button or choose a mode. \\
+\hline
+\texttt{FGC NAV SOURCE} & Wrong source for the button, or source changed under a mode. \\
+\hline
+\texttt{FGC OVSP PROTECT} & The nose is being raised to keep clear of the speed limit. \\
+\hline
+\texttt{AIL MISTRIM}, \texttt{EL MISTRIM NOSE UP} or \texttt{DN} & The autopilot is holding a steady force: trim before
+or after taking it off. \\
+\hline
+\texttt{EL TRIM FAIL} & The elevator trim does not move. Take the autopilot off; the computer then restarts. \\
+\hline
+\texttt{FGC FAIL}, \texttt{FGC DATA FAIL} & The computer is dead or restarting, or it flies but tells the screens
+nothing. \\
+\hline
+\texttt{YD OFF}, \texttt{AP OFF-YD/FD AVAIL}, \texttt{AP/YD OFF-FD AVAIL} & What has gone off, and what you can still
+use. \\
+\end{longtable}
+
+A lost heading or air data source drops the mode that needs it after 2 seconds, a lost radio beam after 30 seconds, and
+a lost route in \texttt{LNAV} after 2 seconds. The reversion knobs \texttt{ATT/HDG} and \texttt{ADC} can bring the working unit to the flown side.
+
+\subsection{Limits}
+\begin{itemize}
+\item Bank: 35$^\circ$ at most; 27$^\circ$ in \texttt{HDG}, or 17$^\circ$ with \texttt{BANK}.
+\item Pitch: 20$^\circ$ up or down, 30$^\circ$ if you set it with \texttt{TCS}.
+\item Speed protection: 270 kt, Mach 0.59, or 200 kt with the gear down. It acts from 5 kt below the limit, in every
+  pitch mode that follows a path or a speed, but not in \texttt{PIT}.
+\item Circuit breakers: computer \texttt{A14}, panel \texttt{A16}, servos \texttt{C5} and \texttt{C6}.
+\end{itemize}
+
+\subsection{What is missing}
+There is no \texttt{VNAV}, no dual approach, no ILS category 2, no autothrottle and no automatic landing.

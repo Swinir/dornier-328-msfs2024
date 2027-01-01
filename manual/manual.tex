@@ -2,8 +2,10 @@
 \input{common.tex}
 \begin{document}
 \cover{Flight manual}
-This is a first, short version. It covers what a pilot needs for a flight. The checklists, limits and speeds are in the
-quick reference handbook.
+How to install the aircraft, fly it for the first time, and how each of its parts works. The checklists, limits and
+speeds are in the quick reference handbook.
+
+\shot{sim_takeoff.jpg}{}
 
 \tableofcontents
 
@@ -33,28 +35,59 @@ those of the handbook.
 A flight that starts on a runway shows \texttt{FLAP CTRL FAIL}, \texttt{ALT FAIL} and \texttt{AC VOLT FAIL} for about
 a minute, until the propellers are at speed. They go by themselves.
 
-\section{The tablet app}
-The add-on has an app of its own on the simulator's tablet. It shows the state of the electrics, fuel, hydraulics, air
-and engines. It calls the ground services, keeps the load sheet, works out take-off and landing, sets failures, says how
-dirty the aircraft looks and which autopilot flies. A click on the rubber boot at the foot of a control column, or the
-page \texttt{Aircraft}, puts the column out of sight and brings it back.
+\clearpage
+\input{chapters/cockpit.tex}
+\shot{sim_cockpit.jpg}{The flight deck.}
 
-\subsection{Loading from SimBrief}
-The page \texttt{Load} takes passengers, baggage and fuel from your latest SimBrief plan. It asks for your Pilot ID
-once, keeps it on your computer, and sends it to SimBrief only. SimBrief has no Dornier 328 in its list: plan with a
-similar turboprop, and give that aircraft our weights: the project's \texttt{README} has the table.
+\clearpage
+\input{chapters/controls.tex}
 
-\section{The two autopilots}
-The simulator's autopilot flies unless you choose otherwise. With it, \texttt{VNAV}, go-around and \texttt{TCS} do
-nothing, and it does not follow a route that was entered on the aircraft's own flight management unit.
+\clearpage
+\input{chapters/electrics.tex}
+\shot{sim_tablet.jpg}{The tablet's page of the electrics.}
 
-The Dornier's own autopilot is chosen on the tablet's page \texttt{Autopilot}. It is new and has had only a few test
-flights. It follows the route of the flight management unit. It has no \texttt{VNAV} and no dual approach.
+\clearpage
+\input{chapters/hydraulics.tex}
 
-\section{The flight management unit}
-A route with airways, departure, arrival, approach and holds can be entered, and the maps draw it. There is no vertical
-path. This part is half finished.
+\clearpage
+\input{chapters/fuel.tex}
 
+\clearpage
+\input{chapters/engines.tex}
+
+\clearpage
+\input{chapters/apu.tex}
+
+\clearpage
+\input{chapters/air.tex}
+
+\clearpage
+\input{chapters/ice-oxygen.tex}
+
+\clearpage
+\input{chapters/fire.tex}
+
+\clearpage
+\input{chapters/displays.tex}
+\shot{sim_screens.jpg}{The captain's screens and the standby instruments.}
+
+\clearpage
+\input{chapters/radios.tex}
+\shot{sim_radios.jpg}{Audio panels, radio units and the flight management unit.}
+
+\clearpage
+\input{chapters/autopilot.tex}
+
+\clearpage
+\input{chapters/fms.tex}
+
+\clearpage
+\input{chapters/warnings.tex}
+
+\clearpage
+\input{chapters/tablet.tex}
+
+\clearpage
 \section{What is missing}
 \begin{itemize}
 \item The alarms and clicks make no sound, and the voices of the traffic and ground proximity warnings are not recorded.
@@ -67,6 +100,6 @@ The list of open work:\\
 \url{https://github.com/Swinir/dornier-328-msfs2024/issues}
 
 \section{Licence}
-This manual is free software under the GNU General Public License, version 3. The 3D model and its textures are not:
+This manual is free software under the GNU General Public License, version 3. The 3D model, its textures and the pictures are not:
 see the file \texttt{LICENSE} of the download.
 \end{document}
