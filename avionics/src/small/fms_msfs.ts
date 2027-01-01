@@ -8,16 +8,14 @@ import { AirportFacilityDataFlags, AltitudeRestrictionType, EventBus, FacilityLo
   FacilitySearchType, FacilityUtils, FlightPlan, FlightPlanner, FlightPlanSegmentType, ICAO, LegDefinitionFlags, LegType,
   RunwayUtils, SpeedRestrictionType, UserFacilityType } from "@microsoft/msfs-sdk";
 import type { Icao, Listener } from "../kit/facilities.ts";
+import { simShelf } from "../kit/shelf.ts";
 import { FEET } from "../kit/planned.ts";
 import { course, type Spot } from "../kit/geo.ts";
 import { type Base, EMPTY, type Facility, type Keeper, type Leg, type Part, type Plan,
   type Runway } from "./fms_base.ts";
 import { Brain } from "./fms_brain.ts";
-import type { Shelf } from "./fms_stored.ts";
 import { Planned } from "./fms_tablet.ts";
 
-declare function GetStoredData(key: string): string | null;
-declare function SetStoredData(key: string, words: string): unknown;
 /** The framework's types ask for its own names of things that the simulator gives us as they are. */
 type Any = any;
 const METRES = 1852;
@@ -164,13 +162,7 @@ class SimKeeper implements Keeper {
   }
 }
 
-/** The simulator's store for words that outlive a flight. Its calls come with /JS/dataStorage.js, which the page loads:
- * as the framework's own cockpits do. */
-const PLANS = "DO328_FMS_PLANS";
-const SHELF: Shelf = {
-  read: () => typeof GetStoredData === "function" ? GetStoredData(PLANS) || null : null,
-  write: words => { if (typeof SetStoredData === "function") SetStoredData(PLANS, words); },
-};
+const SHELF = simShelf("DO328_FMS_PLANS");
 
 /** The brain for the page of the simulator. The bus of events stays within the page: the other screens read plain
  * variables (fms_send.ts). `routes` is the listener of the planned route, of which a page may have one only. */

@@ -411,8 +411,8 @@
     /** Whether the ? called `name` is lit. */
     lit(name, there2, seconds) {
       var _a;
-      const gone2 = there2 ? ((_a = this.since.get(name)) != null ? _a : 0) + seconds : 0, shown4 = gone2 - WAIT;
-      this.since.set(name, gone2);
+      const gone3 = there2 ? ((_a = this.since.get(name)) != null ? _a : 0) + seconds : 0, shown4 = gone3 - WAIT;
+      this.since.set(name, gone3);
       return shown4 > 0 && (shown4 > BLINKS || shown4 % BEAT < LIT);
     }
   };
@@ -936,8 +936,8 @@
     }
     /** At each picture; `now` in seconds. */
     async update(now, read4, send) {
-      const gone2 = now - this.asked;
-      if (gone2 >= 0 && gone2 < (this.busy ? GIVEN_UP : OFTEN)) return;
+      const gone3 = now - this.asked;
+      if (gone3 >= 0 && gone3 < (this.busy ? GIVEN_UP : OFTEN)) return;
       [this.asked, this.busy] = [now, true];
       try {
         const found2 = await (await this.made()).call("GET_AIR_TRAFFIC");
@@ -1469,9 +1469,9 @@
     /** The seconds that it has held; 0 when it does not. */
     time(name, holds, seconds) {
       var _a;
-      const gone2 = holds ? ((_a = this.times.get(name)) != null ? _a : 0) + seconds : 0;
-      this.times.set(name, gone2);
-      return gone2;
+      const gone3 = holds ? ((_a = this.times.get(name)) != null ? _a : 0) + seconds : 0;
+      this.times.set(name, gone3);
+      return gone3;
     }
   };
 
@@ -9992,6 +9992,14 @@ LBL`, x, y, left3),
   // src/small/fms_steer.ts
   var TURN4 = 11.26 * Math.tan(23 * Math.PI / 180) * 6076;
 
+  // src/kit/shelf.ts
+  var simShelf = (key) => ({
+    read: () => typeof GetStoredData === "function" ? GetStoredData(key) || null : null,
+    write: (words3) => {
+      if (typeof SetStoredData === "function") SetStoredData(key, words3);
+    }
+  });
+
   // src/small/fms_paper.ts
   var icao = (type, ident, airport = "") => ({ type, region: type === "A" ? "" : "LS", airport, ident });
   var spot = (type, ident, lat, lon, more = {}) => __spreadValues({ icaoStruct: icao(type, ident), lat, lon }, more);
@@ -10720,8 +10728,33 @@ LBL`, x, y, left3),
       this.held = {};
       this.outer = new Turn(1);
       this.inner = new Turn(1);
+      /** The words on the shelf as last written, so that they are written once for each change. */
+      this.saved = "";
       this.side = side2;
       for (const key of KEYS5) this.keys[key] = new Press();
+    }
+    /** The memories as words. */
+    kept() {
+      return JSON.stringify({ com: this.stored.com, nav: this.stored.nav, code: this.code, adf: this.adf });
+    }
+    /** Takes the memories from the words; what cannot be read stays empty. */
+    restore(words3) {
+      let all2 = {};
+      try {
+        all2 = Object(JSON.parse(words3 != null ? words3 : "{}"));
+      } catch (e) {
+      }
+      const number4 = (value3, low, high2) => typeof value3 === "number" && value3 >= low && value3 <= high2 ? value3 : void 0;
+      for (const [kind, low, high2] of [["com", 118, 137], ["nav", 108, 118]]) {
+        const list2 = Array.isArray(all2[kind]) ? all2[kind] : [];
+        list2.slice(0, SLOTS2).forEach((one, i) => {
+          const mhz = number4(one, low, high2);
+          if (mhz !== void 0) this.stored[kind][i] = mhz;
+        });
+      }
+      this.code = number4(all2.code, 0, 7777);
+      this.adf = number4(all2.adf, 100, 1750);
+      this.saved = this.kept();
     }
     /** What the hands did since the last picture. The page key counts before the line keys. `long` are the keys that have
      * just been held for two seconds. */
@@ -11079,7 +11112,12 @@ LBL`, x, y, left3),
   }
 
   // src/small/rmu.ts
-  function rmu(side2) {
+  function rmu(side2, shelf = simShelf(`DO328_RMU_MEMORY_${side2 === 2 ? 2 : 1}`)) {
+    const fresh = (of3) => {
+      const memory = new Memory(of3);
+      memory.restore(shelf.read());
+      return memory;
+    };
     return display({
       width: 504,
       height: 688,
@@ -11087,13 +11125,15 @@ LBL`, x, y, left3),
       sources: sourcesOf(side2),
       samples: SAMPLES4,
       power: [side2 === 2 ? "BUS_2:REAR_U1 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
-      start: () => new Memory(side2 === 2 ? 2 : 1),
+      start: () => fresh(side2 === 2 ? 2 : 1),
       step(now, memory, seconds) {
         if (failed(now.broken)) {
-          Object.assign(memory, new Memory(memory.side));
+          Object.assign(memory, fresh(memory.side));
           return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0, send: [] });
         }
         const send = hands(now, memory, seconds);
+        const words3 = memory.kept();
+        if (words3 !== memory.saved) shelf.write(memory.saved = words3);
         return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0.15 + 0.85 * memory.light / 100, send });
       },
       draw: drawRmu
@@ -11251,6 +11291,706 @@ LBL`, x, y, left3),
       if (this.socket.readyState !== 1 || words3 === this.sent) return;
       this.socket.send(words3);
       this.sent = words3;
+    }
+  };
+
+  // src/kit/saved.ts
+  var SAVED = [
+    "AILERON_TRIM_RESET_GUARD",
+    "AIR_AVIONIC_FAN",
+    "AIR_BLEED_APU",
+    "AIR_CABIN",
+    "AIR_COCKPIT",
+    "AIR_EFIS_FAN",
+    "AIR_FLOW_MODE",
+    "AIR_PACK_LH",
+    "AIR_PACK_RH",
+    "AIR_RECIRC",
+    "AIR_TEMP_CABIN",
+    "AIR_TEMP_COCKPIT",
+    "AIR_XBLEED",
+    "ANNUNCIATOR_BRIGHTNESS",
+    "ANTI_SKID",
+    "APU_MASTER",
+    "ARM_REST_L_LEFT",
+    "ARM_REST_L_RIGHT",
+    "ARM_REST_R_LEFT",
+    "ARM_REST_R_RIGHT",
+    "BREAKER_A01",
+    "BREAKER_A02",
+    "BREAKER_A03",
+    "BREAKER_A04",
+    "BREAKER_A05",
+    "BREAKER_A06",
+    "BREAKER_A07",
+    "BREAKER_A08",
+    "BREAKER_A09",
+    "BREAKER_A10",
+    "BREAKER_A11",
+    "BREAKER_A12",
+    "BREAKER_A13",
+    "BREAKER_A14",
+    "BREAKER_A15",
+    "BREAKER_A16",
+    "BREAKER_A17",
+    "BREAKER_A18",
+    "BREAKER_A19",
+    "BREAKER_A20",
+    "BREAKER_A21",
+    "BREAKER_A22",
+    "BREAKER_A23",
+    "BREAKER_A24",
+    "BREAKER_A25",
+    "BREAKER_A27",
+    "BREAKER_A28",
+    "BREAKER_B01",
+    "BREAKER_B02",
+    "BREAKER_B03",
+    "BREAKER_B04",
+    "BREAKER_B05",
+    "BREAKER_B06",
+    "BREAKER_B07",
+    "BREAKER_B09",
+    "BREAKER_B10",
+    "BREAKER_B11",
+    "BREAKER_B12",
+    "BREAKER_B14",
+    "BREAKER_B18",
+    "BREAKER_B19",
+    "BREAKER_B20",
+    "BREAKER_B21",
+    "BREAKER_B22",
+    "BREAKER_B23",
+    "BREAKER_B25",
+    "BREAKER_B26",
+    "BREAKER_B27",
+    "BREAKER_B28",
+    "BREAKER_C01",
+    "BREAKER_C02",
+    "BREAKER_C03",
+    "BREAKER_C04",
+    "BREAKER_C05",
+    "BREAKER_C06",
+    "BREAKER_C07",
+    "BREAKER_C08",
+    "BREAKER_C09",
+    "BREAKER_C10",
+    "BREAKER_C11",
+    "BREAKER_C13",
+    "BREAKER_C14",
+    "BREAKER_C15",
+    "BREAKER_C16",
+    "BREAKER_C17",
+    "BREAKER_C18",
+    "BREAKER_C19",
+    "BREAKER_C20",
+    "BREAKER_C21",
+    "BREAKER_C22",
+    "BREAKER_C23",
+    "BREAKER_C24",
+    "BREAKER_C25",
+    "BREAKER_C26",
+    "BREAKER_C27",
+    "BREAKER_C28",
+    "BREAKER_D01",
+    "BREAKER_D02",
+    "BREAKER_D03",
+    "BREAKER_D05",
+    "BREAKER_D06",
+    "BREAKER_D07",
+    "BREAKER_D08",
+    "BREAKER_D09",
+    "BREAKER_D10",
+    "BREAKER_D11",
+    "BREAKER_D12",
+    "BREAKER_D13",
+    "BREAKER_D14",
+    "BREAKER_D15",
+    "BREAKER_D16",
+    "BREAKER_D17",
+    "BREAKER_D18",
+    "BREAKER_D19",
+    "BREAKER_D20",
+    "BREAKER_D21",
+    "BREAKER_D22",
+    "BREAKER_D23",
+    "BREAKER_D24",
+    "BREAKER_D25",
+    "BREAKER_D26",
+    "BREAKER_D27",
+    "BREAKER_D28",
+    "BREAKER_E01",
+    "BREAKER_E02",
+    "BREAKER_E03",
+    "BREAKER_E04",
+    "BREAKER_E05",
+    "BREAKER_E06",
+    "BREAKER_E07",
+    "BREAKER_E08",
+    "BREAKER_E09",
+    "BREAKER_E10",
+    "BREAKER_E11",
+    "BREAKER_E12",
+    "BREAKER_E13",
+    "BREAKER_E14",
+    "BREAKER_E15",
+    "BREAKER_E16",
+    "BREAKER_E17",
+    "BREAKER_E18",
+    "BREAKER_E19",
+    "BREAKER_E20",
+    "BREAKER_E21",
+    "BREAKER_E22",
+    "BREAKER_E23",
+    "BREAKER_E24",
+    "BREAKER_E25",
+    "BREAKER_E27",
+    "BREAKER_E28",
+    "BREAKER_REAR_S1",
+    "BREAKER_REAR_S2",
+    "BREAKER_REAR_S5",
+    "BREAKER_REAR_S7",
+    "BREAKER_REAR_T1",
+    "BREAKER_REAR_T2",
+    "BREAKER_REAR_T5",
+    "BREAKER_REAR_T6",
+    "BREAKER_REAR_U1",
+    "BREAKER_REAR_U2",
+    "BREAKER_REAR_U3",
+    "BREAKER_REAR_U5",
+    "BREAKER_REAR_V1",
+    "BREAKER_REAR_V2",
+    "BREAKER_REAR_V3",
+    "BREAKER_REAR_V4",
+    "BREAKER_REAR_V5",
+    "BREAKER_REAR_V7",
+    "BREAKER_REAR_V8",
+    "BREAKER_REAR_W1",
+    "BREAKER_REAR_W3",
+    "BREAKER_REAR_W5",
+    "BREAKER_REAR_W6",
+    "BREAKER_REAR_W7",
+    "BREAKER_REAR_W8",
+    "BREAKER_REAR_X1",
+    "BREAKER_REAR_X2",
+    "BREAKER_REAR_X3",
+    "BREAKER_REAR_X4",
+    "BREAKER_REAR_X5",
+    "BREAKER_REAR_X6",
+    "BREAKER_REAR_Y1",
+    "BREAKER_REAR_Y2",
+    "BREAKER_REAR_Y3",
+    "BREAKER_REAR_Y4",
+    "BREAKER_REAR_Y5",
+    "BREAKER_REAR_Y6",
+    "BREAKER_REAR_Z1",
+    "BREAKER_REAR_Z2",
+    "BREAKER_REAR_Z4",
+    "BREAKER_REAR_Z6",
+    "BREAKER_REAR_Z8",
+    "BREAKER_WALL_L_F1",
+    "BREAKER_WALL_L_F2",
+    "BREAKER_WALL_L_F5",
+    "BREAKER_WALL_L_F6",
+    "BREAKER_WALL_L_F7",
+    "BREAKER_WALL_L_G6",
+    "BREAKER_WALL_L_G9",
+    "BREAKER_WALL_L_I1",
+    "BREAKER_WALL_L_I2",
+    "BREAKER_WALL_L_K1",
+    "BREAKER_WALL_L_K2",
+    "BREAKER_WALL_L_K3",
+    "BREAKER_WALL_L_K4",
+    "BREAKER_WALL_L_K5",
+    "BREAKER_WALL_L_K6",
+    "BREAKER_WALL_L_K7",
+    "BREAKER_WALL_L_K8",
+    "BREAKER_WALL_L_K9",
+    "BREAKER_WALL_L_L1",
+    "BREAKER_WALL_L_L2",
+    "BREAKER_WALL_L_L3",
+    "BREAKER_WALL_L_L5",
+    "BREAKER_WALL_R_M7",
+    "BREAKER_WALL_R_M9",
+    "BREAKER_WALL_R_N1",
+    "BREAKER_WALL_R_N2",
+    "BREAKER_WALL_R_N3",
+    "BREAKER_WALL_R_N5",
+    "BREAKER_WALL_R_N8",
+    "BREAKER_WALL_R_N9",
+    "BREAKER_WALL_R_O2",
+    "BREAKER_WALL_R_O4",
+    "BREAKER_WALL_R_P1",
+    "BREAKER_WALL_R_P2",
+    "BREAKER_WALL_R_P3",
+    "BREAKER_WALL_R_P5",
+    "BREAKER_WALL_R_Q1",
+    "BREAKER_WALL_R_Q3",
+    "BREAKER_WALL_R_Q4",
+    "BREAKER_WALL_R_Q5",
+    "BREAKER_WALL_R_Q6",
+    "BREAKER_WALL_R_Q7",
+    "BREAKER_WALL_R_Q9",
+    "BREAKER_WALL_R_R1",
+    "BREAKER_WALL_R_R2",
+    "BREAKER_WALL_R_R3",
+    "BREAKER_WALL_R_R4",
+    "BREAKER_WALL_R_R5",
+    "BREAKER_WALL_R_R6",
+    "BREAKER_WALL_R_R7",
+    "BREAKER_WALL_R_R8",
+    "BREAKER_WALL_R_R9",
+    "COLD_CROSS",
+    "COM1_HOT",
+    "DIM_EFIS1",
+    "DIM_EFIS1_INNER",
+    "DIM_EFIS2",
+    "DIM_EFIS2_INNER",
+    "DIM_EICAS",
+    "DIM_STBY",
+    "ECU_LH",
+    "ECU_RH",
+    "ELEC_AC_TIE",
+    "ELEC_ALT_LH",
+    "ELEC_ALT_RH",
+    "ELEC_DC_TIE",
+    "ELEC_GEN_APU",
+    "ELEC_INV_1",
+    "ELEC_INV_2",
+    "ELEC_NON_ESS_1",
+    "ELEC_NON_ESS_2",
+    "ELEC_TRU",
+    "ELEC_TRU_GUARD",
+    "ELEVATOR_TRIM_RESET_GUARD",
+    "EMERGENCY_LIGHTS",
+    "ENGINE_TRIM_LH",
+    "ENGINE_TRIM_RH",
+    "FEATHER_AUTO",
+    "FEATHER_LH_GUARD",
+    "FEATHER_RH_GUARD",
+    "FIRE_APU_GUARD",
+    "FIRE_LH_GUARD",
+    "FIRE_RH_GUARD",
+    "FLAPS_OVERRIDE",
+    "FMS1_BRT",
+    "FUEL_ELPMP_AUTO_LH",
+    "FUEL_ELPMP_AUTO_RH",
+    "FUEL_ELPMP_LH",
+    "FUEL_ELPMP_RH",
+    "FUEL_JETPMP_LH",
+    "FUEL_JETPMP_RH",
+    "FUEL_XFEED",
+    "GEAR_LOCK_RELEASE",
+    "GS_CNCL_L",
+    "GS_CNCL_R",
+    "HEADPHONE_L",
+    "HEADPHONE_R",
+    "HYD_MAIN",
+    "HYD_STBY_PUMP",
+    "HYD_VALVE",
+    "HYD_VALVE_GUARD",
+    "ICE_BLEED_LH",
+    "ICE_BLEED_RH",
+    "ICE_HORNS_LH",
+    "ICE_HORNS_RH",
+    "ID_VOICE_L",
+    "ID_VOICE_R",
+    "MARKER_L",
+    "MARKER_MUTE_L",
+    "MARKER_MUTE_R",
+    "MARKER_R",
+    "MIC_MASK_L",
+    "MIC_MASK_R",
+    "NWS",
+    "OXY_DROP_OUT",
+    "OXY_DROP_OUT_GUARD",
+    "OXY_PAX_SUPPLY",
+    "OXY_PAX_SUPPLY_GUARD",
+    "PRESS_AUTO_MAN",
+    "PRESS_CAB_DUMP_GUARD",
+    "PROP_OVERSPEED_TEST_GUARD",
+    "RUDDER_LIMIT",
+    "SIDETONE_L",
+    "SIDETONE_R",
+    "SIGN_NO_SMOKING",
+    "SIGN_SEAT_BELT",
+    "SOURCE_ADC",
+    "SOURCE_ATT_HDG",
+    "SOURCE_DAU",
+    "SOURCE_MFD1",
+    "SOURCE_MFD2",
+    "SOURCE_SG",
+    "SPEAKER_L",
+    "SPEAKER_R",
+    "STICK_PUSHER",
+    "TEST_COVER_L",
+    "TEST_COVER_R",
+    "VOL_ADF1_L",
+    "VOL_ADF1_R",
+    "VOL_ADF2_L",
+    "VOL_ADF2_R",
+    "VOL_AUX_L",
+    "VOL_AUX_R",
+    "VOL_DME_L",
+    "VOL_DME_R",
+    "VOL_HF_L",
+    "VOL_HF_R",
+    "VOL_INT_L",
+    "VOL_INT_R",
+    "VOL_MLS_L",
+    "VOL_MLS_R",
+    "VOL_NAV1_L",
+    "VOL_NAV1_R",
+    "VOL_NAV2_L",
+    "VOL_NAV2_R",
+    "VOL_VHF1_L",
+    "VOL_VHF1_R",
+    "VOL_VHF2_L",
+    "VOL_VHF2_R",
+    "WIPER_LH",
+    "WIPER_RH"
+  ];
+  var SWITCHED = [
+    { variable: "A:LIGHT NAV", event: "NAV_LIGHTS_SET" },
+    { variable: "A:LIGHT BEACON", event: "BEACON_LIGHTS_SET" },
+    { variable: "A:LIGHT STROBE", event: "STROBES_SET" },
+    { variable: "A:LIGHT TAXI", event: "TAXI_LIGHTS_SET" },
+    { variable: "A:LIGHT WING", event: "WING_LIGHTS_SET" },
+    { variable: "A:LIGHT LOGO", event: "LOGO_LIGHTS_SET" },
+    { variable: "A:ELECTRICAL MASTER BATTERY:1", event: "TOGGLE_MASTER_BATTERY", index: 1 },
+    { variable: "A:ELECTRICAL MASTER BATTERY:2", event: "TOGGLE_MASTER_BATTERY", index: 2 },
+    { variable: "A:ELECTRICAL GENERATOR SWITCH:1" },
+    { variable: "A:ELECTRICAL GENERATOR SWITCH:2" }
+  ];
+  var FAULTS2 = [
+    "GEN_LH",
+    "GEN_RH",
+    "GCU_LH",
+    "GCU_RH",
+    "GEN_HOT_LH",
+    "GEN_HOT_RH",
+    "BAT_1",
+    "BAT_2",
+    "BAT_HOT_1",
+    "BAT_HOT_2",
+    "ALT_LH",
+    "ALT_RH",
+    "INV_1",
+    "INV_2",
+    "TRU",
+    "SHORT_MAIN_1",
+    "SHORT_MAIN_2",
+    "SHORT_BUS_1",
+    "SHORT_BUS_2",
+    "SHORT_ESS",
+    "ESS_FEED",
+    "DC_TIE",
+    "HYD_MAIN_PUMP",
+    "HYD_STBY_PUMP",
+    "HYD_REGULATOR",
+    "HYD_SENSOR",
+    "HYD_LEAK",
+    "HYD_AUX_LEAK",
+    "HYD_PRIO_VALVE",
+    "HYD_PRIO_CLOSES",
+    "PROXI_A",
+    "PROXI_B",
+    "PROXI_C",
+    "PROXI_LOCK",
+    "PROXI_WOW",
+    "PROXI_BYPASS",
+    "PSEU",
+    "WOW_1",
+    "WOW_2",
+    "GEAR_VALVE",
+    "GEAR_UPLOCK",
+    "FLAP_JAM",
+    "FLAP_CTRL",
+    "ANTI_SKID",
+    "NWS",
+    "NWS_BYPASS",
+    "NWS_PWR_UP",
+    "BRAKE_PROBE_1",
+    "BRAKE_PROBE_2",
+    "BRAKE_PROBE_3",
+    "BRAKE_PROBE_4",
+    "PARK_BRAKE_LEAK",
+    "ENG_FLAMEOUT_LH",
+    "ENG_FLAMEOUT_RH",
+    "ENG_HOT_START_LH",
+    "ENG_HOT_START_RH",
+    "ENG_HUNG_START_LH",
+    "ENG_HUNG_START_RH",
+    "ECU_LH",
+    "ECU_RH",
+    "ENG_OIL_LH",
+    "ENG_OIL_RH",
+    "PROP_FEATHER_LH",
+    "PROP_FEATHER_RH",
+    "PROP_LEVER_LH",
+    "PROP_LEVER_RH",
+    "PROP_FEATHERS_LH",
+    "PROP_FEATHERS_RH",
+    "ENG_SURGE_LH",
+    "ENG_SURGE_RH",
+    "PROP_OIL_LH",
+    "PROP_OIL_RH",
+    "PROP_OVERSPEED_LH",
+    "PROP_OVERSPEED_RH",
+    "PROP_LOW_PITCH_LH",
+    "PROP_LOW_PITCH_RH",
+    "JETPMP_LH",
+    "JETPMP_RH",
+    "ELPMP_LH",
+    "ELPMP_RH",
+    "ELPMP_AUTO_LH",
+    "ELPMP_AUTO_RH",
+    "FUEL_TRANSFER_LH",
+    "FUEL_TRANSFER_RH",
+    "FUEL_QTY_LH",
+    "FUEL_QTY_RH",
+    "FUEL_SENSOR_LH",
+    "FUEL_SENSOR_RH",
+    "FUEL_LOW_LH",
+    "FUEL_LOW_RH",
+    "FUEL_SOV_LH",
+    "FUEL_SOV_RH",
+    "FUEL_XFEED",
+    "ELPMP_ON_LH",
+    "ELPMP_ON_RH",
+    "JETPMP_ON_LH",
+    "JETPMP_ON_RH",
+    "FUEL_LEAK_WING_LH",
+    "FUEL_LEAK_WING_RH",
+    "FUEL_LEAK_ENG_LH",
+    "FUEL_LEAK_ENG_RH",
+    "FUEL_CONTAMIN_LH",
+    "FUEL_CONTAMIN_RH",
+    "FUEL_FILTER_LH",
+    "FUEL_FILTER_RH",
+    "BLEED_HP_LH",
+    "BLEED_HP_RH",
+    "BLEED_SOV_LH",
+    "BLEED_SOV_RH",
+    "BLEED_REG_LH",
+    "BLEED_REG_RH",
+    "BLEED_LEAK_LH",
+    "BLEED_LEAK_RH",
+    "BLEED_CROSS",
+    "PACK_LH",
+    "PACK_RH",
+    "FAN_EFIS",
+    "FAN_AVIONIC",
+    "CPCS_AUTO",
+    "OUTFLOW_REAR",
+    "OUTFLOW_FRONT",
+    "HULL",
+    "BOOT_WING",
+    "BOOT_INTAKE_LH",
+    "BOOT_INTAKE_RH",
+    "HEAT_PROP_LH",
+    "HEAT_PROP_RH",
+    "HEAT_HORN_LH",
+    "HEAT_HORN_RH",
+    "HEAT_WINDSHIELD_LH",
+    "HEAT_WINDSHIELD_RH",
+    "HEAT_PITOT_LH",
+    "HEAT_PITOT_RH",
+    "HEAT_PITOT_STBY",
+    "ICE_DETECTOR",
+    "OXYGEN_LEAK",
+    "MASK_SWITCH",
+    "GPWS",
+    "TCAS",
+    "FGC",
+    "FGC_DATA",
+    "AP_SERVO_AIL",
+    "AP_SERVO_ELEV",
+    "YD_SERVO",
+    "RUDDER_LIMIT",
+    "RUDDER_LIMIT_STUCK",
+    "DOOR_SWITCH",
+    "APU_OIL",
+    "APU_OVERSPEED",
+    "APU_HOT_START",
+    "APU_NO_LIGHT",
+    "APU_FIRE",
+    "FIRE_ENG_LH",
+    "FIRE_ENG_RH",
+    "FIRE_SHORT_LH",
+    "FIRE_SHORT_RH",
+    "FIRE_SHORT_APU",
+    "FIRE_OPEN_LH",
+    "FIRE_OPEN_RH",
+    "FIRE_OPEN_APU",
+    "BOTTLE_LH_1",
+    "BOTTLE_LH_2",
+    "BOTTLE_RH_1",
+    "BOTTLE_RH_2",
+    "BOTTLE_APU",
+    "FUEL_SOV_APU",
+    "GEN_APU",
+    "GEN_APU_HOT",
+    "BLEED_SOV_APU",
+    "BLEED_LEAK_APU",
+    "SMOKE_LAV",
+    "SMOKE_CARGO",
+    "FIRE_LAV",
+    "FIRE_CARGO",
+    "SMOKE_LAV_DET",
+    "SMOKE_CARGO_DET",
+    "ADC_1",
+    "ADC_2",
+    "PITOT_LH",
+    "PITOT_RH",
+    "PITOT_STBY",
+    "STATIC_LH",
+    "STATIC_RH",
+    "STATIC_STBY",
+    "ADC_WRONG_1",
+    "ADC_WRONG_2",
+    "AHRS_1",
+    "AHRS_2",
+    "AHRS_WRONG_1",
+    "AHRS_WRONG_2",
+    "RAD_ALT_1",
+    "RAD_ALT_2",
+    "RAD_ALT_WRONG_1",
+    "RAD_ALT_WRONG_2",
+    "NAV_WRONG_1",
+    "NAV_WRONG_2",
+    "DAU_1A",
+    "DAU_1B",
+    "DAU_2A",
+    "DAU_2B",
+    "DAU_DIFF_ENG_LH",
+    "DAU_DIFF_ENG_RH",
+    "DAU_DIFF_FUEL_LH",
+    "DAU_DIFF_FUEL_RH",
+    "DAU_DIFF_TRIM",
+    "DAU_DIFF_AIR",
+    "TAT_PROBE_1",
+    "TAT_PROBE_2",
+    "WXR",
+    "IAC_1",
+    "IAC_2",
+    "SG_1",
+    "SG_2",
+    "FWC_1",
+    "FWC_2",
+    "FWC_DIFF",
+    "DISP_CTRL_1",
+    "DISP_CTRL_2",
+    "REV_CTRL",
+    "JAM_AILERON",
+    "JAM_ELEVATOR",
+    "JAM_RUDDER",
+    "TRIM_AILERON",
+    "TRIM_ELEVATOR",
+    "TRIM_RUDDER",
+    "TRIM_ELEV_ASYM",
+    "TRIM_SPEED",
+    "SPOILER_RUN_LH",
+    "SPOILER_RUN_RH",
+    "SPOILER_JAM_LH",
+    "SPOILER_JAM_RH",
+    "AOA_LH",
+    "AOA_RH",
+    "SHAKER_LH",
+    "SHAKER_RH",
+    "PUSHER",
+    "COM_1",
+    "COM_2",
+    "NAV_1",
+    "NAV_2",
+    "ADF_1",
+    "ADF_2",
+    "DME_1",
+    "DME_2",
+    "ATC_1",
+    "ATC_2",
+    "RMU_1",
+    "RMU_2",
+    "AUDIO_1",
+    "AUDIO_2"
+  ];
+
+  // src/kit/state.ts
+  var SETTLE = 8;
+  var VERSION = 1;
+  var gone2 = (value3) => value3 === 1 || value3 === 2;
+  var KEPT = [
+    ...SAVED.map((name) => ["L:DO328_" + name, "number"]),
+    ...SWITCHED.map((one) => [one.variable, "bool"])
+  ];
+  var Keeper = class {
+    constructor(sim, shelf = simShelf) {
+      this.restored = false;
+      this.saved = "";
+      this.sim = sim;
+      this.shelf = shelf;
+    }
+    number(name, unit2 = "number") {
+      return Number(this.sim.read(name, unit2)) || 0;
+    }
+    /** Whether the player wants failed parts to stay failed. */
+    failures() {
+      return this.number("L:DO328_STATE_FAILURES") > 0.5;
+    }
+    /** Once a second is often enough. */
+    step() {
+      var _a;
+      const time = this.number("E:SIMULATION TIME", "seconds");
+      (_a = this.began) != null ? _a : this.began = time;
+      const forget = this.number("L:DO328_STATE_FORGET") > 0.5, off = this.number("L:DO328_STATE_OFF") > 0.5;
+      if (!forget && (off || time - this.began < SETTLE)) return;
+      const shelf = this.shelf("DO328_STATE:" + (String(this.sim.read("A:LIVERY NAME", "string") || "") || "default"));
+      if (forget) {
+        if (this.saved !== "forgotten") shelf.write("");
+        this.saved = "forgotten";
+        return;
+      }
+      if (!this.restored) {
+        this.restored = true;
+        const cold = this.number("SIM ON GROUND", "bool") > 0.5 && [1, 2].every((n) => this.number("GENERAL ENG COMBUSTION:" + n, "bool") < 0.5);
+        if (cold) {
+          this.restore(shelf.read());
+          return;
+        }
+      }
+      const values = {};
+      for (const [name, unit2] of KEPT) values[name] = this.number(name, unit2);
+      if (this.failures()) for (const name of FAULTS2) {
+        const value3 = this.number("L:DO328_FAIL_" + name);
+        if (gone2(value3)) values["L:DO328_FAIL_" + name] = value3;
+      }
+      const words3 = JSON.stringify({ version: VERSION, values });
+      if (words3 !== this.saved) shelf.write(this.saved = words3);
+    }
+    /** Puts back what the words hold; what cannot be read stays as it is. */
+    restore(words3) {
+      let all2 = {};
+      try {
+        const record = Object(JSON.parse(words3 || "{}"));
+        if (record.version === VERSION) all2 = Object(record.values);
+      } catch (e) {
+      }
+      const differs = (name, unit2) => {
+        const value3 = all2[name];
+        return typeof value3 === "number" && Number.isFinite(value3) && value3 !== this.number(name, unit2) ? value3 : void 0;
+      };
+      for (const name of SAVED) {
+        const value3 = differs("L:DO328_" + name, "number");
+        if (value3 !== void 0) this.sim.write("L:DO328_" + name, value3);
+      }
+      if (this.failures()) for (const name of FAULTS2) {
+        const value3 = all2["L:DO328_FAIL_" + name];
+        if (gone2(value3)) this.sim.write("L:DO328_FAIL_" + name, value3);
+      }
+      for (const { variable, event, index } of SWITCHED) {
+        const value3 = differs(variable, "bool");
+        if (value3 !== void 0) this.sim.write(event ? "K:" + event : variable, event ? index != null ? index : value3 : value3);
+      }
     }
   };
 
@@ -11787,6 +12527,7 @@ LBL`, x, y, left3),
   var SELDOM = 0.5;
   var seldom = ([name, unit2]) => unit2 === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
   var feels = (name, index) => name === "mfd" && index === 1;
+  var keeps = (name) => name === "volts";
   var LONGEST3 = 1;
   function clean(value3, unit2) {
     if (unit2 === "string") return typeof value3 === "string" ? value3 : "";
@@ -11839,6 +12580,7 @@ LBL`, x, y, left3),
         // what is read seldom, and when it was
         this.keptAt = 0;
         this.hears = false;
+        this.keeperAt = 0;
         this.feeler = new Feeler(TRAFFIC2);
         this.blank = "";
       }
@@ -11846,7 +12588,7 @@ LBL`, x, y, left3),
         return "DO328_" + name.toUpperCase();
       }
       Update() {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f;
         super.Update();
         const canvas = this.querySelector("canvas:not(.radar)"), now = Date.now() / 1e3;
         if (feels(name, Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1)) {
@@ -11856,22 +12598,30 @@ LBL`, x, y, left3),
           }
           void this.feeler.update(now, (...one) => figure2(...one), (...one) => void SimVar.SetSimVarValue(...one));
         }
+        if (keeps(name) && now - this.keeperAt >= 1) {
+          this.keeperAt = now;
+          (_b = this.keeper) != null ? _b : this.keeper = new Keeper({
+            read: (variable, unit2) => clean(SimVar.GetSimVarValue(variable, unit2), unit2),
+            write: (variable, value3) => void SimVar.SetSimVarValue(variable, "number", value3)
+          });
+          this.keeper.step();
+        }
         if (!canvas) return;
-        const own11 = (_c = this.own) != null ? _c : this.own = all2[name](Number((_b = this.urlConfig) == null ? void 0 : _b.index) || 1), gone2 = now - this.last;
-        if (gone2 >= 0 && gone2 < 1 / own11.rate) return;
+        const own11 = (_d = this.own) != null ? _d : this.own = all2[name](Number((_c = this.urlConfig) == null ? void 0 : _c.index) || 1), gone3 = now - this.last;
+        if (gone3 >= 0 && gone3 < 1 / own11.rate) return;
         this.last = now;
         const shown4 = this.choose(own11);
-        const seconds = gone2 > 0 && gone2 < LONGEST3 ? gone2 : 0;
+        const seconds = gone3 > 0 && gone3 < LONGEST3 ? gone3 : 0;
         if (own11.power && !ask(own11.power)) {
           this.memory = void 0;
           if (own11.dark) this.order(own11.dark(this.values(own11, seconds), seconds));
           this.radar(canvas, shown4, void 0, seconds);
           paint2(canvas, shown4, void 0, 0);
           show(canvas);
-          (_d = this.mirror) == null ? void 0 : _d.show(this.blank, now);
+          (_e = this.mirror) == null ? void 0 : _e.show(this.blank, now);
           return;
         }
-        (_e = this.memory) != null ? _e : this.memory = shown4.start();
+        (_f = this.memory) != null ? _f : this.memory = shown4.start();
         const picture2 = shown4.step(this.values(shown4, seconds), this.memory, seconds);
         const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);
