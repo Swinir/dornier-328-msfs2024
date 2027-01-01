@@ -7,13 +7,6 @@ import numpy as np
 from blender import kit, paint
 
 
-def wing_uv(point, zone):
-    """The place on the wings' livery sheet: seen straight from above, across from the middle plane outwards."""
-    x, y, _ = point
-    name = "wing %s %s" % ("left" if x < 0 else "right", zone)
-    return paint.flat(name, abs(x) + 0.15, min(2.5, 10.03 + y))  # only the nose inside the body reaches further
-
-
 class Sheet:
     """Points are welded by their place, so that parts of a skin made one after another become one surface."""
 
@@ -67,7 +60,7 @@ class Sheet:
         for face, normal, (material, zone) in zip(faces, normals, self.kinds):
             if material == "PAINT_WINGS":
                 middle = sum(self.points[i][0] for i in face)
-                uv += [wing_uv(self._beside(i, middle), zone) for i in face]
+                uv += [paint.wing(self._beside(i, middle), zone) for i in face]
             else:
                 axis = max(range(3), key=lambda i: abs(normal[i]))
                 pair = ((1, 2), (0, 2), (0, 1))[axis]

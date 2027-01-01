@@ -36,6 +36,18 @@ def body(place, middle=-0.24, rear=None):
     return (0.2 + along) / BODY, ((8.05 if rear else 0.05) + turn * GIRTH) / BODY
 
 
+def wing(point, zone):
+    """The place on the wings' livery sheet for a point of a wing, nose up in all four boxes. `zone` is "top" or
+    "bottom", and each is drawn as seen from there, so that lettering on the sheet is not mirrored on the aircraft:
+    the left wing's top and the right wing's underside have the tip at the box's left."""
+    x, y, _ = point
+    name = "wing %s %s" % ("left" if x < 0 else "right", zone)
+    across = abs(x) + 0.15
+    if (x < 0) == (zone == "top"):
+        across = ZONES[name][2] - across
+    return flat(name, across, min(2.5, 10.03 + y))  # only the nose inside the body reaches further
+
+
 def flat(zone, across, up):
     """The wings sheet's place for a point (metres from the zone's lower left corner)."""
     left, bottom, width, height = ZONES[zone]

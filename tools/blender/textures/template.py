@@ -3,7 +3,7 @@
   blender -b FILE.blend -P tools/blender/textures/template.py -- FOLDER
 
 writes DO328_PAINT_BODY_TEMPLATE.png and DO328_PAINT_WINGS_TEMPLATE.png of the aircraft in that file into the folder.
-A paint kit: lay a design over them, then hide them.
+A quick look at a sheet. The kit that painters download is drawn by paintkit.py, with these lines among its layers.
 """
 import pathlib
 import sys

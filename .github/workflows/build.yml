@@ -52,8 +52,20 @@ jobs:
             -P tools/blender/build_aircraft.py -- --install
           cp LICENSE LICENSE-GPL-3.0 build/project/
 
+      - name: Draw and pack the paint kit
+        run: |
+          "$RUNNER_TEMP/$BLENDER/blender" -b --factory-startup .local/parts/aircraft.blend --python-exit-code 1 \
+            -P tools/blender/textures/paintkit.py
+          python3 tools/model/pack_paintkit.py .local/paintkit build/paintkit
+
       - uses: actions/upload-artifact@v4
         with:
           name: swinir-aircraft-do328-project-${{ github.sha }}
           path: build/project/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: do328-paintkit-${{ github.sha }}
+          path: build/paintkit/*.zip
           if-no-files-found: error
