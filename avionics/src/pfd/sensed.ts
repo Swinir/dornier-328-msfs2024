@@ -6,14 +6,15 @@ import { apart, type Apart, measured, type Shown, WRONG } from "../kit/apart.ts"
 import { FREE, HOLD, measured as far } from "../kit/dme.ts";
 import { acquired, attitude, generator, NORMAL, REVERSION, turned, type Two, type Unit, unit, units, working, works }
   from "../kit/health.ts";
+import { OPEN, probed, PROBES } from "../kit/probes.ts";
 import { Flash } from "./flash.ts";
 import type { Guide } from "./radio.ts";
 import type { Now } from "./sources.ts";
 
 const NEEDED = ["adc", "adcWrong", "ahrsMain", "ahrsAux", "ahrs", "ahrsWrong", "iac", "sg", "dauA", "dauB", "control",
   "radar", "radarWrong", "nav", "navWrong", "dme", "adf", "engineApart", "probe"] as const satisfies readonly Unit[];
-export const UNITS = { ...units(...NEEDED), ...REVERSION, ...HOLD } as const;
-export const WHOLE: Readonly<Record<keyof typeof UNITS, number>> = { ...working(...NEEDED), ...NORMAL, ...FREE };
+export const UNITS = { ...units(...NEEDED), ...REVERSION, ...HOLD, ...PROBES } as const;
+export const WHOLE: Readonly<Record<keyof typeof UNITS, number>> = { ...working(...NEEDED), ...NORMAL, ...FREE, ...OPEN };
 
 /** The needles that a wrong receiver adds to: 127 is 2.5 dots of a localizer, 119 two of a glide slope (radio.ts). */
 const LATERAL = WRONG.lateral / 2.5 * 127, SLOPE = WRONG.slope / 2 * 119;
@@ -26,6 +27,8 @@ export function sensed(read: Now, side: number) {
   const airGone = !works(read, "adc", air), turnGone = !attitude(read, turn);
   const speed = works(read, "adcWrong", air) ? 0 : WRONG.speed, tilt = !works(read, "ahrsWrong", turn);
   const high = ([1, 2] as const).map(n => works(read, "adcWrong", n) ? 0 : WRONG.altitude);
+  // a blocked probe or static port of an air data computer, and the altimeter that goes by each
+  const probe = probed(read, air), off = ([1, 2] as const).map(n => probed(read, n)?.off ?? 0);
   // a pilot's own radio altimeter, or the other one when that has failed: estimate
   const radar = works(read, "radar", own) ? own : cross, fed = works(read, "radar", radar);
   const radio = ([1, 2] as const).map(n => {
@@ -38,7 +41,9 @@ export function sensed(read: Now, side: number) {
     ...read, failSpeed: either(read.failSpeed, airGone), failAltitude: either(read.failAltitude, airGone),
     failVertical: either(read.failVertical, airGone), failAttitude: either(read.failAttitude, turnGone),
     failHeading: either(read.failHeading, turnGone),
-    ias: read.ias + speed, mach: works(read, "probe", air) ? read.mach : NaN, altitude1: read.altitude1 + high[0], altitude2: read.altitude2 + high[1],
+    ias: (probe?.ias ?? read.ias) + speed, mach: works(read, "probe", air) ? probe?.mach ?? read.mach : NaN,
+    altitude1: read.altitude1 + high[0] + off[0], altitude2: read.altitude2 + high[1] + off[1],
+    vertical: probe?.still ? 0 : read.vertical,
     // the simulator counts nose down and left wing down as positive
     pitch: read.pitch - (tilt ? WRONG.pitch : 0), bank: read.bank - (tilt ? WRONG.bank : 0),
     heading: read.heading + (tilt ? WRONG.heading : 0), radio: measured(read, radar, read.radio),

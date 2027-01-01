@@ -40,6 +40,15 @@ class PackLiveryTest(unittest.TestCase):
             "texture/DO328_PAINT_WINGS_ALBD.PNG", "texture/DO328_PAINT_WINGS_ALBD.PNG.xml",
             *("thumbnail/" + name for name in pack_livery.THUMBNAILS)})
 
+    def test_the_plain_white_is_still_offered_beside_it(self):
+        """The simulator lists liveries only: once one is there, the unpainted aircraft needs its own."""
+        white = self.pack().parent / "white"
+        found = {path.relative_to(white).as_posix() for path in white.rglob("*") if path.is_file()}
+        self.assertEqual(found, {"livery.cfg", "texture/texture.cfg",
+                                 *("thumbnail/" + name for name in pack_livery.THUMBNAILS)})
+        self.assertEqual(cfg.read(white / "livery.cfg").get("GENERAL", "name").strip('"'), "White")
+        self.assertIn("fallback.1 = " + pack_livery.FALLBACK, (white / "texture/texture.cfg").read_text())
+
     def test_the_configs(self):
         home = self.pack()
         config = cfg.read(home / "livery.cfg")

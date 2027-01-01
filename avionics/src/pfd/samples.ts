@@ -27,8 +27,8 @@ const IDLE: Now = {
   ...WHOLE, crossHeading: 0, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
   bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, groundWarning: 0, pushes: 0, belowGlide: 0,
   warningsApart: 0,
-  trafficState: 2, redLow: 0, redHigh: 0, greenLow: 0, greenHigh: 0, lat: 48, lon: 11, trueHeading: 0,
-  wxrState: 3, wxrMode: 0, wxrRange: 50, wxrGain: -1, wxrSector: 0, wxrTarget: 0, wxrReact: 1,
+  trafficState: 2, redLow: 0, redHigh: 0, greenLow: 0, greenHigh: 0, lat: 48, lon: 11, trueHeading: 0, trueAltitude: 21000,
+  wxrState: 3, wxrMode: 0, wxrRange: 50, wxrTilt: 0, wxrGain: -1, wxrSector: 0, wxrTarget: 0, wxrReact: 1,
 };
 
 const cruise: Now = {

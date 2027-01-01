@@ -43,6 +43,7 @@ export class Weather {
     const open = now.wxrSector > 0.5 ? SECTOR : OPEN;
     if (mode === "TEST") return { words, range, tested: { react, target, open } };
     return { words, range, under: { ground: mode === "GMAP", x: ROSE.x, y: ROSE.y, radius: ROSE.r, miles: now.wxrRange,
-      open, gain: now.wxrGain < 0 ? undefined : now.wxrGain, lat: now.lat, lon: now.lon, heading: now.trueHeading } };
+      open, gain: now.wxrGain < 0 ? undefined : now.wxrGain, lat: now.lat, lon: now.lon, heading: now.trueHeading,
+      tilt: now.wxrTilt, altitude: now.trueAltitude } };
   }
 }

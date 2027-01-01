@@ -5,11 +5,12 @@ import { details } from "./kit/details.ts";
 import { mark, picture, size } from "./kit/draw.ts";
 import { type Now, type Scheme, subjects } from "./kit/scheme.ts";
 import { h, type Node } from "./kit/tree.ts";
-import { aircraft, column, DIRT, type Dirt } from "./pages/aircraft.ts";
+import { aircraft, column, DIRT, type Dirt, pedals } from "./pages/aircraft.ts";
 import { autopilot, choose } from "./pages/autopilot.ts";
 import { Brief, type Desk, NOBODY } from "./pages/brief.ts";
 import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
 import { ground, order, type Order } from "./pages/ground.ts";
+import { levers, press as lever } from "./pages/levers.ts";
 import { load, sheet } from "./pages/load.ts";
 import { type Page, PAGES } from "./pages/index.ts";
 import { Runway } from "./pages/runway.ts";
@@ -34,6 +35,8 @@ const icon = (paths: readonly string[]): Node =>
 
 export class Frame {
   dirt: Dirt = 0;
+  /** The page Aircraft shows the calibration of the levers. */
+  private calibrating = false;
   private page: Page = PAGES[0];
   private open?: string;
   private choice: Choice = FIRST;
@@ -53,6 +56,9 @@ export class Frame {
       this.dirt = name === "dirt1" ? 1 : 0;
       return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
     } else if (name.startsWith("column-")) return column(name, now);
+    else if (name === "pedals") return pedals(now);
+    else if (name === "lever-open" || name === "lever-close") this.calibrating = name === "lever-open";
+    else if (name.startsWith("lever-")) return lever(name, now);
     else if (name.startsWith("auto-")) return choose(name);
     else if (name.startsWith("fail-")) {
       const [choice, orders] = pick(name, now, this.choice);
@@ -97,7 +103,8 @@ export class Frame {
     if (this.page.id === "load") {
       return [sheet(room.wide > room.high, now, this.brief.step === "shut" ? undefined : this.brief.view(now))];
     }
-    if (!scheme) return [this.page.id === "ground" ? ground(room, now, this.called) : aircraft(this.dirt, now)];
+    if (this.page.id === "ground") return [ground(room, now, this.called)];
+    if (!scheme) return [this.calibrating ? levers(now) : aircraft(this.dirt, now)];
     return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
   }
 

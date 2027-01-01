@@ -242,6 +242,10 @@
 .do328 .verdict.fault { background: #33291f; border-left-color: #ffb347; }
 .do328 .result p { margin-top: 8px; color: #b3bfd2; }
 .do328 .chip.wide { display: inline-block; margin: 14px 0 0; }
+/* A lever's four places go two by two: half a screen is too narrow for them side by side. */
+.do328 .levers .choice .chips { display: block; height: auto; overflow: hidden; }
+.do328 .levers .choice .chip { float: left; width: 47%; margin: 0 3% 10px 0; padding: 0; text-align: center; }
+.do328.standing .levers .choice { float: none; width: auto; margin: 0 12px 14px; }
 .do328 .brief p { margin: 12px 0; font-size: 22px; line-height: 30px; color: #b3bfd2; }
 .do328 .brief .quick { margin-top: 16px; }
 .do328 .brief .quick .chip:first-child { margin-left: 0; }

@@ -348,11 +348,11 @@
     return into;
   }
   function h(tag, attributes = {}, ...children) {
-    const kept2 = {};
+    const kept3 = {};
     for (const [name, value2] of Object.entries(attributes)) {
-      if (value2 !== void 0 && value2 !== false) kept2[name] = String(value2);
+      if (value2 !== void 0 && value2 !== false) kept3[name] = String(value2);
     }
-    return { tag, attributes: kept2, children: flat(children) };
+    return { tag, attributes: kept3, children: flat(children) };
   }
   var SVG = "http://www.w3.org/2000/svg";
   function make(node, inside) {
@@ -527,7 +527,7 @@
   function picture(scheme, sheet2, now2, blind, open2) {
     const power = (id) => blind ? "dead" : scheme.parts.find((one2) => one2.id === id).read(now2).power;
     const wires7 = scheme.wires.map((one2) => wire(one2, scheme, sheet2, power, now2, blind, open2));
-    const order2 = [...wires7].sort((one2, other) => Number(one2.live) - Number(other.live));
+    const order3 = [...wires7].sort((one2, other) => Number(one2.live) - Number(other.live));
     return h(
       "svg",
       {
@@ -536,7 +536,7 @@
         width: sheet2.wide,
         height: sheet2.high
       },
-      order2.map((one2) => one2.lines),
+      order3.map((one2) => one2.lines),
       wires7.map((one2) => one2.contact),
       scheme.parts.map((one2) => part(one2, box(scheme, sheet2, one2), now2, blind, open2 === one2.id))
     );
@@ -592,6 +592,7 @@
 
   // src/pages/aircraft.ts
   var DIRT = "DO328_DIRT";
+  var PEDALS = "DO328_PEDALS_REAL";
   var CHOICES = [
     { dirt: 0, name: "Clean", about: "Washed not long ago" },
     { dirt: 1, name: "Dirty", about: "Soot, oil and dust from daily work" }
@@ -632,6 +633,7 @@
     if (!one2) return [];
     return [{ variable: "L:DO328_YOKE_HIDDEN_" + one2[0], unit: "number", value: away(one2[0], now2) ? 0 : 1 }];
   }
+  var pedals = (now2) => [{ variable: "L:" + PEDALS, unit: "number", value: now2("PEDALS_REAL") > 0.5 ? 0 : 1 }];
   var aircraft = (chosen, now2) => h(
     "div",
     { class: "choices" },
@@ -672,7 +674,32 @@
         h("h2", {}, name),
         h("span", { class: "tick" }, away(side, now2) ? "Hidden" : "Shown")
       )
-    )))
+    ))),
+    h("p", { class: "columns" }, "On the ground: without an axis for the tiller, leave the pedals working it."),
+    h(
+      "div",
+      { class: "pair" },
+      h(
+        "div",
+        {
+          class: "choice" + (now2("PEDALS_REAL") > 0.5 ? "" : " chosen"),
+          role: "button",
+          "aria-pressed": String(!(now2("PEDALS_REAL") > 0.5)),
+          "data-press": "pedals"
+        },
+        h(
+          "div",
+          { class: "line" },
+          h("h2", {}, "Rudder pedals work the tiller"),
+          h("span", { class: "tick" }, now2("PEDALS_REAL") > 0.5 ? "Off: 10 degrees" : "On: 60 degrees")
+        )
+      ),
+      h(
+        "div",
+        { class: "choice", role: "button", "data-press": "lever-open" },
+        h("div", { class: "line" }, h("h2", {}, "Hardware power levers"), h("span", { class: "tick" }, "Calibrate"))
+      )
+    )
   );
 
   // src/pages/autopilot.ts
@@ -884,8 +911,8 @@
     };
   }
   var AWAY = { power: "dead", word: "Not called" };
-  function vehicle(id, name, about, event, state = () => AWAY, button4 = () => "Call") {
-    return { id, name, about, state, button: button4, order: () => ({ variable: "K:" + event, unit: "number", value: 1 }) };
+  function vehicle(id, name, about, event, state = () => AWAY, button5 = () => "Call") {
+    return { id, name, about, state, button: button5, order: () => ({ variable: "K:" + event, unit: "number", value: 1 }) };
   }
   var DOORS2 = [
     door(0, "Passenger door", "Front left, with its own stairs"),
@@ -1271,7 +1298,7 @@
     }).dry.weight;
   }
   function row3(name, value2, id, may) {
-    const button4 = (sign2, allowed2) => h(
+    const button5 = (sign2, allowed2) => h(
       "div",
       {
         class: "step" + (allowed2 ? "" : " off"),
@@ -1285,9 +1312,9 @@
       "div",
       { class: "loaded" },
       h("div", { class: "what" }, name),
-      button4("-", may[0]),
+      button5("-", may[0]),
       h("div", { class: "value" }, value2),
-      button4("+", may[1])
+      button5("+", may[1])
     );
   }
   var quick = (names, id, free, first) => h(
@@ -1641,6 +1668,9 @@
     { id: "avionics", name: "Avionics", rows: [
       numbers("Air data computer dead", "ADC"),
       numbers("Air data wrong", "ADC_WRONG"),
+      sides("Pitot probe blocked", "PITOT"),
+      sides("Static port blocked", "STATIC"),
+      { name: "Standby blocked", parts: [["Pitot", "PITOT_STBY"], ["Static", "STATIC_STBY"]] },
       numbers("Attitude unit dead", "AHRS"),
       numbers("Attitude and heading wrong", "AHRS_WRONG"),
       numbers("Radio altimeter dead", "RAD_ALT"),
@@ -1690,11 +1720,11 @@
     if (kind === "part") return [choice2, [set(what, value(now2, what) ? 0 : MOMENTS[choice2.moment].value)]];
     return [choice2, []];
   }
-  var chip2 = (name, press, chosen, mark2) => h("div", {
+  var chip2 = (name, press2, chosen, mark2) => h("div", {
     class: "chip" + (chosen ? " chosen" : ""),
     role: "button",
     "aria-pressed": String(chosen),
-    "data-press": press
+    "data-press": press2
   }, name, mark2);
   function part3(word2, fault, now2) {
     const is2 = value(now2, fault), fails = broken(now2, fault), plan2 = MOMENTS.find((one2) => one2.waits && one2.value === is2);
@@ -1749,8 +1779,79 @@
     );
   }
 
+  // src/pages/levers.ts
+  var PLACES = [
+    ["REV", 1, "Full reverse"],
+    ["GI", 2, "Ground idle"],
+    ["FI", 4, "Flight idle"],
+    ["MAX", 8, "Full power"]
+  ];
+  var NEEDED = 2 | 4 | 8;
+  var SIDES = [[1, "Left lever"], [2, "Right lever"]];
+  var LEVERS_GIVEN = {
+    LEVER_1_IS: ["GENERAL ENG THROTTLE LEVER POSITION:1", "percent"],
+    LEVER_2_IS: ["GENERAL ENG THROTTLE LEVER POSITION:2", "percent"]
+  };
+  var KEPT_LEVERS = kept2();
+  function kept2() {
+    const all = { "L:DO328_LEVER_CAL": "do328.lever.on" };
+    for (const [n] of SIDES) {
+      for (const what of ["HAS", "REV", "GI", "FI", "MAX"]) all[`L:DO328_LEVER_${n}_${what}`] = `do328.lever.${n}.${what}`;
+    }
+    return all;
+  }
+  var order2 = (name, value2) => ({ variable: "L:DO328_" + name, unit: "number", value: value2 });
+  function press(name, now2) {
+    var _a;
+    if (name === "lever-on") return [order2("LEVER_CAL", now2("LEVER_CAL") > 0.5 ? 0 : 1)];
+    if (name === "lever-reset") return [order2("LEVER_CAL", 0), order2("LEVER_1_HAS", 0), order2("LEVER_2_HAS", 0)];
+    const [, n, what] = (_a = /^lever-([12])-(\w+)$/.exec(name)) != null ? _a : [];
+    const place = PLACES.find(([id]) => id === what);
+    if (!place || !(now2(`LEVER_${n}_HEARD`) > 0.5)) return [];
+    return [
+      order2(`LEVER_${n}_${what}`, now2(`LEVER_${n}_RAW`)),
+      order2(`LEVER_${n}_HAS`, now2(`LEVER_${n}_HAS`) | place[1])
+    ];
+  }
+  function wrong2(n, now2) {
+    const has = now2(`LEVER_${n}_HAS`);
+    if ((has & NEEDED) !== NEEDED) return "Set ground idle, flight idle and full power.";
+    const at = PLACES.filter(([, bit]) => has & bit).map(([place]) => now2(`LEVER_${n}_${place}`));
+    const way2 = Math.sign(now2(`LEVER_${n}_MAX`) - now2(`LEVER_${n}_GI`));
+    return at.every((one2, i) => i === 0 || (one2 - at[i - 1]) * way2 > 0) ? void 0 : "The places are out of order: set them again.";
+  }
+  var button = (name, words, set2) => h(
+    "div",
+    { class: "chip" + (set2 ? " chosen" : ""), role: "button", "aria-pressed": String(set2), "data-press": name },
+    words
+  );
+  function levers(now2) {
+    const on3 = now2("LEVER_CAL") > 0.5;
+    return h(
+      "div",
+      { class: "choices levers" },
+      h("div", { class: "chips" }, button("lever-close", "Back", false), button(
+        "lever-on",
+        on3 ? "Calibration on" : "Calibration off",
+        on3
+      ), button("lever-reset", "Reset", false)),
+      h("p", {}, "For hardware power levers. Hold your lever at a place and tap it; without reverse leave that one out. While it is on, your levers place the aircraft's."),
+      h("div", { class: "pair" }, SIDES.map(([n, name]) => {
+        var _a;
+        return h(
+          "div",
+          { class: "choice" },
+          h("div", { class: "line first" }, h("h2", {}, name)),
+          h("p", {}, now2(`LEVER_${n}_HEARD`) > 0.5 ? `Your lever: ${Math.round(now2(`LEVER_${n}_RAW`))}` : "Move the lever: nothing heard from it yet."),
+          h("div", { class: "chips" }, PLACES.map(([place, bit, words]) => button(`lever-${n}-${place}`, words, (now2(`LEVER_${n}_HAS`) & bit) > 0))),
+          h("p", {}, (_a = wrong2(n, now2)) != null ? _a : `Aircraft lever: ${Math.round(now2(`LEVER_${n}_IS`))} %`)
+        );
+      }))
+    );
+  }
+
   // src/kit/sides.ts
-  var SIDES = ["LH", "RH"];
+  var SIDES2 = ["LH", "RH"];
   var WORDS = ["left", "right"];
   var mirror = (side) => (column2) => side ? 4 - column2 : column2;
   var mirrored = (side, ...places) => places.map(([column2, row5]) => [mirror(side)(column2), row5]);
@@ -1764,7 +1865,7 @@
   var FAILED = 2;
   var is = (value2) => Math.round(value2);
   var minute = (value2) => (value2 * 60).toFixed(1) + " kg/min";
-  var button = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
+  var button2 = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
   var valve2 = (id, name, about, variable, rows = [], leg = 0) => ({
     id,
     name,
@@ -1779,7 +1880,7 @@
     }], ...rows]
   });
   function supply(side) {
-    const name = SIDES[side], at = mirror(side), bleed = "BLEED_" + name, pack2 = "PACK_" + name;
+    const name = SIDES2[side], at = mirror(side), bleed = "BLEED_" + name, pack2 = "PACK_" + name;
     return [
       {
         id: "engine" + side,
@@ -1832,7 +1933,7 @@
         rows: [
           ["Flow", (now2) => minute(now2(pack2 + "_FLOW"))],
           ["Compressor", (now2) => degrees(now2(pack2 + "_HEAT"))],
-          ["Its button", button("AIR_" + pack2)],
+          ["Its button", button2("AIR_" + pack2)],
           ...plugs(...side ? ["X1", "R2"] : ["E2", "L2"])
         ]
       }
@@ -1864,7 +1965,7 @@
           values: [on(now2(`FAN_${fan}_RUNS`)) ? "Runs" : powered(place)(now2) ? "Off" : "No power"],
           fault: !on(now2(`FAN_${fan}_RUNS`)) && on(now2("REC_FAN_FAIL")) && powered(place)(now2) ? "Stands" : void 0
         }),
-        rows: [["Runs", (now2) => yes(now2(`FAN_${fan}_RUNS`))], ["RECIRC button", button("AIR_RECIRC")], ...plugs(place)]
+        rows: [["Runs", (now2) => yes(now2(`FAN_${fan}_RUNS`))], ["RECIRC button", button2("AIR_RECIRC")], ...plugs(place)]
       },
       {
         id: "outflow" + side,
@@ -1934,7 +2035,7 @@
     }
   ];
   var wires = (side) => {
-    const name = SIDES[side], places = (...way2) => mirrored(side, ...way2);
+    const name = SIDES2[side], places = (...way2) => mirrored(side, ...way2);
     return [
       { from: "engine" + side, to: "duct" + side, way: places([0, 0], [0, 1]), contact: valve2(
         "main" + side,
@@ -1989,7 +2090,7 @@
   var flow = (one2) => amps(Math.abs(one2)) + (one2 > 0.5 ? " out" : one2 < -0.5 ? " in" : "");
   var short = (one2) => one2 < -0.5 ? flow(one2) : amps(one2);
   function generator(side) {
-    const name = SIDES[side], main2 = side + 1;
+    const name = SIDES2[side], main2 = side + 1;
     return {
       id: "gen" + main2,
       name: "GEN " + name,
@@ -2355,7 +2456,7 @@
   // src/pages/electrics/alternating.ts
   var SWITCH = ["LH", "NORM", "RH"];
   function alternator(side) {
-    const name = SIDES[side];
+    const name = SIDES2[side];
     return {
       id: "alt" + (side + 1),
       name: "ALT " + name,
@@ -2530,9 +2631,9 @@
   var TURNS = 1;
   var AWAKE = 25;
   var SELECTOR = [["START", "OFF", "VENT"], ["VENT", "OFF", "START"]];
-  var button2 = (name, pushed, out) => (now2) => on(now2(name)) ? pushed : out;
+  var button3 = (name, pushed, out) => (now2) => on(now2(name)) ? pushed : out;
   function engine(side) {
-    const name = SIDES[side], at = mirror(side), of = (key) => (now2) => now2(`ENG_${key}_${name}`);
+    const name = SIDES2[side], at = mirror(side), of = (key) => (now2) => now2(`ENG_${key}_${name}`);
     const feeds = side ? ["R4", "D21"] : ["I1", "D15"];
     const [nh, np, torque, itt, blade] = [of("NH"), of("NP"), of("TORQUE"), of("ITT"), of("BLADE")];
     const [oil, heat, level, governor] = [of("OIL_PRESS"), of("OIL_HEAT"), of("OIL_LEVEL"), of("PROP_PRESS")];
@@ -2587,7 +2688,7 @@
           values: [on(now2(ecu)) ? "Works" : on(now2("ECU_" + name)) ? "MAN" : "Off"],
           fault: on(now2(`ECU_${name}_FAIL`)) && !on(now2("ECU_" + name)) && powered(...feeds)(now2) && nh(now2) > AWAKE ? "Failed" : void 0
         }),
-        rows: [["Its button", button2("ECU_" + name, "MAN", "AUTO")], ...plugs(...feeds)]
+        rows: [["Its button", button3("ECU_" + name, "MAN", "AUTO")], ...plugs(...feeds)]
       },
       {
         id: "flow" + side,
@@ -2626,7 +2727,7 @@
           ["Blades at", (now2) => angle(blade(now2))],
           ["Feathered", (now2) => yes(of("FEATHERED")(now2))],
           ["Governor's oil", (now2) => psi(governor(now2))],
-          ["MAN FEATHER", button2("FEATHER_" + name, "In", "Out")],
+          ["MAN FEATHER", button3("FEATHER_" + name, "In", "Out")],
           ...plugs(side ? "D22" : "D14")
         ]
       },
@@ -2674,7 +2775,7 @@
       at: [2, 4],
       about: "For take-off: when one engine loses its power, it feathers that propeller by itself, and never both.",
       read: (now2) => on(now2("FEATHER_AUTO_ARM")) ? { power: "live", values: ["Armed"] } : { power: "dead", values: [on(now2("FEATHER_AUTO")) ? "On" : "Off"] },
-      rows: [["Armed", (now2) => yes(now2("FEATHER_AUTO_ARM"))], ["Its button", button2("FEATHER_AUTO", "In", "OFF")]]
+      rows: [["Armed", (now2) => yes(now2("FEATHER_AUTO_ARM"))], ["Its button", button3("FEATHER_AUTO", "In", "OFF")]]
     }
   ];
   var wires4 = (side) => {
@@ -2709,7 +2810,7 @@
   var SELECTOR2 = ["LH", "OFF", "RH"];
   var pushes = (side) => (now2) => now2(`FUEL_JETPMP_${side}_PRSS`) > PUSH2 || now2(`FUEL_ELPMP_${side}_PRSS`) > PUSH2;
   function tanks(side) {
-    const name = SIDES[side], at = mirror(side), full = (kind) => `FUEL_TANK_${name}_${kind}_KG`;
+    const name = SIDES2[side], at = mirror(side), full = (kind) => `FUEL_TANK_${name}_${kind}_KG`;
     const tank = (id, kind, place, about, low) => ({
       id: id + side,
       name: `${kind[0]}${kind.slice(1).toLowerCase()} ${name}`,
@@ -2743,7 +2844,7 @@
     ];
   }
   function pumps(side) {
-    const name = SIDES[side], at = mirror(side), jet = "FUEL_JETPMP_" + name, electric = "FUEL_ELPMP_" + name;
+    const name = SIDES2[side], at = mirror(side), jet = "FUEL_JETPMP_" + name, electric = "FUEL_ELPMP_" + name;
     const fed = powered(side ? "C25" : "C14");
     const pump2 = (id, words, place, about, variable, off, rows, failed) => ({
       id: id + side,
@@ -2783,7 +2884,7 @@
     ];
   }
   function line2(side) {
-    const name = SIDES[side], at = mirror(side), pipe = `FUEL_PIPE_${name}_PSI`, burn = `FUEL_BURN_${name}_KGH`;
+    const name = SIDES2[side], at = mirror(side), pipe = `FUEL_PIPE_${name}_PSI`, burn = `FUEL_BURN_${name}_KGH`;
     return [
       {
         id: "pipe" + side,
@@ -2837,9 +2938,9 @@
       read: (now2) => ({
         power: "ready",
         values: [now2("FUEL_QTY_LH_KG").toFixed(0), kilos(now2("FUEL_QTY_RH_KG"))],
-        fault: SIDES.some((side) => on(now2(`FUEL_QTY_${side}_FAIL`))) ? "Gauge failed" : void 0
+        fault: SIDES2.some((side) => on(now2(`FUEL_QTY_${side}_FAIL`))) ? "Gauge failed" : void 0
       }),
-      rows: both2((side) => gauge(SIDES[side]))
+      rows: both2((side) => gauge(SIDES2[side]))
     },
     {
       id: "refuel",
@@ -2847,7 +2948,7 @@
       kind: "source",
       at: [2, 1],
       about: "The truck's hose at the right wing. Each valve shuts by itself at half of the chosen amount.",
-      read: (now2) => SIDES.some((side) => on(now2(`FUEL_REFUEL_${side}_OPEN`))) ? { power: "live", values: ["To " + kilos(now2("FUEL_PRESEL_KG"))] } : { power: "dead", values: ["Off"] },
+      read: (now2) => SIDES2.some((side) => on(now2(`FUEL_REFUEL_${side}_OPEN`))) ? { power: "live", values: ["To " + kilos(now2("FUEL_PRESEL_KG"))] } : { power: "dead", values: ["Off"] },
       rows: [
         ["Chosen amount", (now2) => kilos(now2("FUEL_PRESEL_KG"))],
         ["LH takes no more", (now2) => yes(now2("FUEL_REFUEL_LH_HIGH"))],
@@ -2865,7 +2966,7 @@
     rows: [["Position", (now2) => on(now2(passes)) ? "Open" : "Shut"], ...rows]
   });
   var wires5 = (side) => {
-    const name = SIDES[side], places = (...way2) => mirrored(side, ...way2);
+    const name = SIDES2[side], places = (...way2) => mirrored(side, ...way2);
     return [
       { from: "inner" + side, to: "outer" + side, way: places([1, 0], [0, 0]) },
       { from: "outer" + side, to: "feeder" + side, way: places([0.25, 0], [0.25, 1]) },
@@ -2929,7 +3030,7 @@
   var line3 = pressed2("HYD_LINE_PSI");
   var gear = pressed2("HYD_GEAR_PSI");
   var open = (now2) => !on(now2("HYD_ROLL_ONLY"));
-  var button3 = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
+  var button4 = (name) => (now2) => on(now2(name)) ? "OFF" : "In";
   function reservoir(id, name, at, level, about, used, fault, more = []) {
     return {
       id,
@@ -2986,7 +3087,7 @@
         values: [on(now2("HYD_MAIN_RUNS")) ? "Runs" : "Off"],
         fault: on(now2("HYD_MAIN_PMP_FAIL")) ? "Failed" : void 0
       }),
-      rows: [["Runs", (now2) => yes(now2("HYD_MAIN_RUNS"))], ["Its button", button3("HYD_MAIN")]]
+      rows: [["Runs", (now2) => yes(now2("HYD_MAIN_RUNS"))], ["Its button", button4("HYD_MAIN")]]
     },
     {
       id: "standbyPump",
@@ -3099,7 +3200,7 @@
       "Turns the nose wheel. It comes in after the nose wheel has touched down.",
       (now2) => gear(now2) && now2("HYD_STEERING") > SOME2,
       (now2) => [now2("HYD_STEERING") > SOME2 ? percent(now2("HYD_STEERING")) : powered("C4")(now2) ? "Free" : "No power"],
-      [["Authority", (now2) => percent(now2("HYD_STEERING"))], ["Its button", button3("NWS")], ...plugs("C4")],
+      [["Authority", (now2) => percent(now2("HYD_STEERING"))], ["Its button", button4("NWS")], ...plugs("C4")],
       (now2) => on(now2("NWS_FAIL")) && powered("C4")(now2) ? "Failed" : void 0
     ),
     reservoir(
@@ -3463,7 +3564,7 @@
     }
     row(what, now2) {
       const [, least, most] = STEPS[what], is2 = this.value(what, now2);
-      const button4 = (sign2, may) => h("div", {
+      const button5 = (sign2, may) => h("div", {
         class: "step" + (may ? "" : " off"),
         role: "button",
         "aria-disabled": String(!may),
@@ -3473,9 +3574,9 @@
         "div",
         { class: "loaded wide" },
         h("div", { class: "what" }, NAMES[what]),
-        button4("-", is2 > least),
+        button5("-", is2 > least),
         h("div", { class: "value" }, this.word(what, now2)),
-        button4("+", is2 < most)
+        button5("+", is2 < most)
       );
     }
     view(now2) {
@@ -3611,6 +3712,8 @@
   var Frame = class {
     constructor(desk2 = NOBODY) {
       this.dirt = 0;
+      /** The page Aircraft shows the calibration of the levers. */
+      this.calibrating = false;
       this.page = PAGES[0];
       this.choice = FIRST;
       this.called = {};
@@ -3625,6 +3728,9 @@
         this.dirt = name === "dirt1" ? 1 : 0;
         return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
       } else if (name.startsWith("column-")) return column(name, now2);
+      else if (name === "pedals") return pedals(now2);
+      else if (name === "lever-open" || name === "lever-close") this.calibrating = name === "lever-open";
+      else if (name.startsWith("lever-")) return press(name, now2);
       else if (name.startsWith("auto-")) return choose(name);
       else if (name.startsWith("fail-")) {
         const [choice2, orders] = pick(name, now2, this.choice);
@@ -3692,7 +3798,8 @@
       if (this.page.id === "load") {
         return [sheet(room2.wide > room2.high, now2, this.brief.step === "shut" ? void 0 : this.brief.view(now2))];
       }
-      if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt, now2)];
+      if (this.page.id === "ground") return [ground(room2, now2, this.called)];
+      if (!scheme) return [this.calibrating ? levers(now2) : aircraft(this.dirt, now2)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
@@ -3751,15 +3858,16 @@
   };
 
   // src/sim.ts
-  var KEPT = {
+  var KEPT = __spreadValues({
     ["L:" + DIRT]: "do328.dirt",
     ["L:" + RATE]: "do328.failures",
     ["L:" + OURS]: "do328.autopilot",
-    ["L:" + BY_EVENT]: "do328.pitch"
-  };
+    ["L:" + BY_EVENT]: "do328.pitch",
+    ["L:" + PEDALS]: "do328.pedals"
+  }, KEPT_LEVERS);
   var now = (name) => {
-    var _a, _b, _c, _d;
-    const [variable, unit] = (_d = (_c = (_b = (_a = GIVEN[name]) != null ? _a : LOADED[name]) != null ? _b : AROUND[name]) != null ? _c : FLOWN[name]) != null ? _d : ["L:DO328_" + name, "number"];
+    var _a, _b, _c, _d, _e;
+    const [variable, unit] = (_e = (_d = (_c = (_b = (_a = GIVEN[name]) != null ? _a : LOADED[name]) != null ? _b : AROUND[name]) != null ? _c : FLOWN[name]) != null ? _d : LEVERS_GIVEN[name]) != null ? _e : ["L:DO328_" + name, "number"];
     return SimVar.GetSimVarValue(variable, unit) || 0;
   };
   var storedDirt = () => GetStoredData(KEPT["L:" + DIRT]) === "1" ? 1 : 0;
@@ -3768,8 +3876,8 @@
   }
   function setKept() {
     setDirt(storedDirt());
-    for (const one2 of [RATE, OURS, BY_EVENT]) {
-      void SimVar.SetSimVarValue("L:" + one2, "number", Number(GetStoredData(KEPT["L:" + one2])) || 0);
+    for (const one2 of ["L:" + RATE, "L:" + OURS, "L:" + BY_EVENT, "L:" + PEDALS, ...Object.keys(KEPT_LEVERS)]) {
+      void SimVar.SetSimVarValue(one2, "number", Number(GetStoredData(KEPT[one2])) || 0);
     }
   }
   function give({ variable, unit, value: value2 }) {

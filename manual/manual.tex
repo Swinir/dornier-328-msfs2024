@@ -1,0 +1,106 @@
+\documentclass[11pt]{article}
+\input{common.tex}
+\begin{document}
+\cover{Flight manual}
+How to install the aircraft, fly it for the first time, and how each of its parts works. The checklists, limits and
+speeds are in the quick reference handbook.
+
+\shot{sim_takeoff.jpg}{}
+
+\tableofcontents
+
+\section{Installing}
+\begin{enumerate}
+\item Download the ZIP of the latest release from GitHub or from flightsim.to.
+\item Unpack it into the simulator's \texttt{Community2024} folder, so that the file
+  \texttt{Community2024/swinir-aircraft-do328/manifest.json} is there.
+\item Start the simulator again. The aircraft is under \textbf{Dornier 328-110}.
+\end{enumerate}
+The engine sounds are borrowed from the simulator's King Air 350i, so that aircraft has to be installed. To remove
+the Dornier, delete its folder.
+
+\section{A first flight}
+Without the flight management system, and with either autopilot. Follow the checklists in the simulator's tablet, or
+those of the handbook.
+\begin{enumerate}
+\item Tune the VOR or the ILS on a radio unit, and set the course on the guidance and display panel.
+\item Take off with flaps 12, and rotate at about 110 kt.
+\item Above 500 ft push \texttt{YD} and \texttt{AP}, turn the heading and altitude knobs, then push \texttt{HDG} and
+  \texttt{FLCH}.
+\item \texttt{NAV} follows the VOR and \texttt{APP} the ILS. \texttt{ALT} holds the height, \texttt{VS} a rate of climb
+  or descent.
+\item Land with flaps 32 at about 100 to 110 kt, by weight. Take the autopilot off by 200 ft: it does not land the
+  aircraft.
+\end{enumerate}
+A flight that starts on a runway shows \texttt{FLAP CTRL FAIL}, \texttt{ALT FAIL} and \texttt{AC VOLT FAIL} for about
+a minute, until the propellers are at speed. They go by themselves.
+
+\clearpage
+\input{chapters/cockpit.tex}
+\shot{sim_cockpit.jpg}{The flight deck.}
+
+\clearpage
+\input{chapters/controls.tex}
+
+\clearpage
+\input{chapters/electrics.tex}
+\shot{sim_tablet.jpg}{The tablet's page of the electrics.}
+
+\clearpage
+\input{chapters/hydraulics.tex}
+
+\clearpage
+\input{chapters/fuel.tex}
+
+\clearpage
+\input{chapters/engines.tex}
+
+\clearpage
+\input{chapters/apu.tex}
+
+\clearpage
+\input{chapters/air.tex}
+
+\clearpage
+\input{chapters/ice-oxygen.tex}
+
+\clearpage
+\input{chapters/fire.tex}
+
+\clearpage
+\input{chapters/displays.tex}
+\shot{sim_screens.jpg}{The captain's screens and the standby instruments.}
+
+\clearpage
+\input{chapters/radios.tex}
+\shot{sim_radios.jpg}{Audio panels, radio units and the flight management unit.}
+
+\clearpage
+\input{chapters/autopilot.tex}
+
+\clearpage
+\input{chapters/fms.tex}
+
+\clearpage
+\input{chapters/warnings.tex}
+
+\clearpage
+\input{chapters/tablet.tex}
+
+\clearpage
+\section{What is missing}
+\begin{itemize}
+\item The alarms and clicks make no sound, and the voices of the traffic and ground proximity warnings are not recorded.
+\item The weather radar finds no targets, and its tilt moves only the ground returns: the weather in the picture is the
+  simulator's, which does not tilt.
+\item Some of the real aircraft's caution and advisory messages, many of them of optional equipment, and some audio
+  panel buttons.
+\item The performance follows the published figures, but not all of it was measured in the simulator.
+\end{itemize}
+The list of open work:\\
+\url{https://github.com/Swinir/dornier-328-msfs2024/issues}
+
+\section{Licence}
+This manual is free software under the GNU General Public License, version 3. The 3D model, its textures and the pictures are not:
+see the file \texttt{LICENSE} of the download.
+\end{document}

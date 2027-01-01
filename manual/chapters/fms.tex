@@ -1,0 +1,214 @@
+\section{Flight management unit}
+The flight management unit (FMS) in the pedestal holds the flight plan. The maps draw it, the PFD can navigate by it,
+and the Dornier's autopilot can follow it sideways. It has no vertical guidance: heights and speeds in the plan are
+figures for you to fly. Its navigation data are the simulator's.
+
+\subsection{Keys}
+The unit has a screen with four line keys on each side, the page keys \texttt{PERF}, \texttt{NAV}, \texttt{FPL},
+\texttt{PROG} and \texttt{DIR}, the keys \texttt{PREV} and \texttt{NEXT} to turn pages, letters, digits, \texttt{.},
+\texttt{+/-}, \texttt{/}, \texttt{DEL}, \texttt{CLR} and a brightness knob. The number at the top right of a page,
+such as 1/3, tells you that there are more.
+
+\textbf{The scratch pad} is the bottom line. What you type appears there.
+\begin{itemize}
+\item With words in the scratch pad, a line key enters them on that line.
+\item With the scratch pad empty, a line key copies the words of its line into it, or opens the page it points to.
+\item \texttt{CLR} clears a message, or else the last letter. Hold it to clear more.
+\item \texttt{DEL}, then a line key, deletes that line or sets it back to its first value.
+\item A second push of \texttt{+/-} changes the sign.
+\end{itemize}
+Messages show in amber in the scratch pad. Clear a message before you use a line key again.
+
+\subsection{Pages}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{FPL} & The active flight plan, three legs to a page. \\
+\hline
+\texttt{DIR} & The same plan with the destination on top, and the way to holding patterns. \\
+\hline
+\texttt{PROG} & Progress: next place and destination, climb and descent, distance beside the track. \\
+\hline
+\texttt{PERF} & Index of the performance pages: \texttt{PERF INIT}, \texttt{PERF DATA}, \texttt{FUEL MGT}. \\
+\hline
+\texttt{NAV} & Index of the other pages: stored plans, \texttt{DEPARTURE}, \texttt{ARRIVAL},
+\texttt{POS SENSORS}, \texttt{TUNE}, \texttt{PATTERNS}, \texttt{IDENT}, \texttt{FLT SUM}. \\
+\end{longtable}
+Prompts on the index pages that are not in this table answer \texttt{NOT AVAILABLE}.
+
+\subsection{Entering a route}
+A plan has an origin, a departure, the way in between, an arrival, an approach and a destination. Enter them in that
+order. Press \texttt{FPL} first.
+
+\textbf{1. Origin.}
+On the ground, with an empty plan, the unit takes an airport within 3 miles as the origin by itself, unless the plan of
+the simulator fills it first. To enter one yourself, type its ICAO code and press the top left line key. A code with a
+runway works too: \texttt{LSZB.14} or \texttt{LSZB.RW14}.
+
+\textbf{2. Destination.}
+Type the ICAO code and press the line key beside \texttt{DEST} on the right. On an empty plan it is the top right key;
+once the origin is in, it is the second right key.
+
+\textbf{3. Departure.}
+Press the bottom left key, \texttt{DEPARTURE}.
+\begin{enumerate}
+\item If no runway is set, the list of runways opens. Pick one with its line key; use \texttt{NEXT} for more.
+\item Pick the SID from the list that follows, and then a transition if one is offered. \texttt{NONE} leaves it out.
+\item The summary shows \texttt{RUNWAY}, \texttt{SID} and \texttt{TRANSITION}. The line key of a line opens its list
+  again.
+\item \texttt{REVIEW} shows the legs. \texttt{ACTIVATE} puts them into the plan.
+\end{enumerate}
+
+\textbf{4. The way in between.}
+On the plan page, the line \texttt{VIA.TO} is the open end of the plan. Type one of these and press its left line key:
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{KPT} & A waypoint, VOR, NDB or airport. \\
+\hline
+\texttt{Z55.SPR} & Along airway Z55 to the waypoint SPR. The place before it must be a waypoint or beacon on that
+airway, so enter the entry point first. \\
+\hline
+\texttt{FRI/090/10} & A point 10 miles from FRI on the magnetic bearing 090. \\
+\hline
+\texttt{FRI/360/WIL/270} & The crossing of two magnetic bearings. \\
+\hline
+\texttt{N4630.0E00700.0} & A latitude and longitude, in degrees and minutes. \\
+\end{longtable}
+Points that you make get a name that starts with \texttt{*}. If several places have the name that you typed, the page
+\texttt{WAYPOINT SELECT} shows the three nearest: press the line key of the one you want, or \texttt{RETURN}. An airway
+shows on the plan as its waypoints.
+
+If you fly without an arrival or approach, finish the plan by entering the destination's code on the \texttt{VIA.TO}
+line.
+
+\textbf{5. Arrival and approach.}
+Press \texttt{NAV}, then \texttt{ARRIVAL}. (On the last page of a plan that has more than one page, the bottom left key
+of the plan page says \texttt{ARRIVAL} too.) The summary has \texttt{RUNWAY}, \texttt{STAR}, \texttt{TRANSITION},
+\texttt{APPROACH} and \texttt{APPR TRANS}. Pick each with its line key. Choosing an approach sets its runway. Then
+\texttt{REVIEW} or \texttt{ACTIVATE}.
+
+The missed approach is neither drawn nor flown. Parts of a procedure that do not end at a fixed point, such as a climb
+to a height or radar vectors, are left out.
+
+\textbf{6. Check.}
+Read the plan with \texttt{NEXT}. Where two parts do not meet, it shows \texttt{DISCONTINUITY}. Close it with
+\texttt{DEL} and the left line key of that line, or type a place and press that key.
+
+\subsection{Reading the plan}
+Each leg shows its magnetic course and distance in small green figures, the place with its estimated time, and on the
+right its speed and height. The place behind you is yellow, the one you fly to magenta. \texttt{H} marks a holding
+pattern.
+
+\subsection{Changing the plan}
+\begin{itemize}
+\item \textbf{Insert:} type a place and press the left key of the place that it shall come before.
+\item \textbf{Delete:} \texttt{DEL}, then the left key of the place. Deleting the origin clears the whole plan.
+\item \textbf{Speed and height:} type \texttt{120/}, \texttt{5000}, \texttt{FL180} or \texttt{120/5000} and press the
+  right key of the place. Put \texttt{A} behind the height for at or above, \texttt{B} for at or below. \texttt{DEL}
+  removes them.
+\item \textbf{Confirm:} in flight, a change of the leg you are flying asks \texttt{CHANGE ACTIVE LEG?}. Answer
+  \texttt{YES} or \texttt{NO} with the bottom keys.
+\end{itemize}
+\textbf{Direct to:} press \texttt{DIR}, then the line key beside a place that is still ahead. The plan gets
+\texttt{PPOS} where the aircraft is, the places between are left out, and the unit flies straight there.
+
+You can also cut places out: copy a later place into the scratch pad and enter it on the line of the place you are flying
+to. The unit then flies the straight leg from the last place passed to the chosen one.
+
+\subsection{Holding patterns}
+\begin{enumerate}
+\item Press \texttt{DIR}, then \texttt{PATTERN}. Press the \texttt{HOLD} line key.
+\item Press \texttt{FPL} and the left key of the place to hold at.
+\item The page \texttt{HOLDING PATTERN} offers right turns on the inbound course of the plan. Change what you need:
+  the quadrant (\texttt{N}, \texttt{NE} and so on), the inbound course and turn side (\texttt{270/L}), the leg time in
+  minutes or the leg distance in miles.
+\item Press \texttt{ACTIVATE}.
+\end{enumerate}
+At the holding place the unit stops moving on through the plan. \textbf{You fly the pattern yourself}, with
+\texttt{HDG}: the unit shows the inbound course and distance and the map shows the racetrack, but it gives the autopilot
+no steering and works out no entry. \texttt{LNAV} drops out there. To leave, press \texttt{EXIT}, the bottom right key of
+the plan page: at the next crossing of the place the plan goes on. \texttt{RESUME HOLD} takes that back. There is no
+hold at the present position.
+
+\subsection{Alternate, offset and stored plans}
+\textbf{Alternate:} once the plan ends at the destination, enter an airport on the \texttt{ALTERNATE} line. Within 25
+miles of the destination, on the last leg, the prompt \texttt{ALTERNATE} takes you on to it.
+
+\textbf{Offset:} on \texttt{PROGRESS} page 3, enter \texttt{R5} or \texttt{L2.5} on the top right key to fly beside the
+plan, by 30 miles at most. It needs an enroute leg at least 10 miles from the origin and 25 from the end, and is
+cancelled when these no longer hold. \texttt{DEL} ends it.
+
+\textbf{Stored plans:} on the ground, a finished plan offers \texttt{SAVE FPL AS} on the right of the alternate line.
+Give it 6 to 10 letters or digits. Procedures, speed and height limits and your own points are not saved. To recall it,
+type the name on the \texttt{RECALL OR CREATE} line of the empty plan, or open \texttt{FPL SEL}, which can also fly it
+the other way round (\texttt{INVERT/ACTIVATE}). \texttt{FPL LIST} shows the names; \texttt{DEL} deletes one.
+
+\subsection{Performance}
+Press \texttt{PERF}, then \texttt{PERF INIT}. All weights are in kg, and what you type changes only the unit's figures,
+not the aircraft.
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Page 1 & Aircraft, registration, and the way of working: by your speeds and fuel flow, or by the present ground speed
+and fuel flow. \\
+\hline
+Page 2 & Climb, cruise and descent speeds (\texttt{200}, \texttt{.40} or \texttt{200/.40}), the descent angle, the cruise
+fuel flow. All have values to start with. \\
+\hline
+Page 3 & Transition altitude, speed limit, \textbf{cruise altitude} (\texttt{FL250} or \texttt{25000}, which you must
+enter), temperature deviation, cruise wind (\texttt{270/30}). \\
+\hline
+Page 4 & Empty weight, passengers (\texttt{30/84} is 30 of 84 kg), cargo and fuel. Left alone, the aircraft's real
+weight is used. \\
+\end{longtable}
+Press \texttt{CONFIRM INIT} on page 4. \texttt{PERF DATA} then shows cruise altitude, distance to go, time, fuel needed
+with a reserve of 45 minutes, fuel and weight at the destination. Fuel at the destination below the reserve turns amber.
+
+Page 1 of the flight plan shows \texttt{SPD CMD}, the speed the unit asks for in this part of the flight. Type over it
+for your own speed (\texttt{SPD INTV}); \texttt{DEL} removes it. Nothing flies these speeds: set the power yourself.
+The unit has no approach speeds with flaps and no step climbs.
+
+\subsection{Progress and radios}
+\texttt{PROG} page 1 gives distance, time and fuel to the next place and the destination. Page 2 has the top of climb,
+the top of descent, fuel and weight; the descent ends at the landing elevation set on the pressurisation panel. Page 3
+has the distance beside the track and the offset.
+
+On \texttt{TUNE}, type a frequency and press the left key of \texttt{NAV 1} or \texttt{NAV 2} to make it active, the
+right key to preset it. \texttt{FUEL MGT} gives endurance and range at the present fuel flow. \texttt{FLT SUM} sums up
+the flight.
+
+\subsection{Routes from the simulator's tablet}
+A route planned in the simulator's own tablet comes into the unit by itself as long as you have typed nothing into the
+plan. Sending it to the avionics from that tablet always replaces the plan. When the tablet asks the avionics for their
+route, the unit gives it. A route that arrives in flight starts at the leg nearest to you.
+
+\subsection{The maps and the autopilot}
+The multi-function displays draw the route, its holding patterns and, in flight, the marks \texttt{TOC} and
+\texttt{TOD}. With the arc or the plan format, the \texttt{FMS} menu there can show names and stations, step along the
+plan, and place a cursor; \texttt{XFER} puts the cursor's position into the scratch pad, ready to enter.
+
+To navigate by the plan, press the \texttt{FMS} source key: the PFD then shows the course and distance of the unit's
+leg. With the Dornier's autopilot, push \texttt{NAV} for \texttt{LNAV}. It flies the heading bug until the leg is close
+enough to turn onto, so set an intercept heading first. With the simulator's autopilot, \texttt{NAV} follows the
+simulator's route only, not one that you enter or change here. Neither autopilot flies heights from the plan, and there
+is no automatic change to the ILS.
+
+\subsection{Messages}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{INVALID ENTRY} & The words cannot be used on this line. \\
+\hline
+\texttt{INVALID DELETE} & This line cannot be deleted. \\
+\hline
+\texttt{NOT IN DATA BASE} & The name is not known, or the data did not answer. \\
+\hline
+\texttt{WAYPOINT NOT FOUND} & The airway does not start at the place before. \\
+\hline
+\texttt{ENDING WPT NOT FOUND} & The airway has no such end point. \\
+\hline
+\texttt{RUNWAY NOT FOUND} & The airport has no such runway. \\
+\hline
+\texttt{FLIGHT PLAN FULL} & A plan holds 100 places. \\
+\hline
+\texttt{RESET ALT SEL?} & The selected altitude is higher than the cruise altitude you typed. \\
+\hline
+\texttt{DUPLICATE FLT PLN NAME} & That name is already stored. \\
+\hline
+\texttt{UNABLE OFFSET}, \texttt{OFFSET CANCEL} & No offset is allowed here, or it has ended. \\
+\hline
+\texttt{NOT AVAILABLE} & The function is missing, or cannot be used now. \\
+\end{longtable}

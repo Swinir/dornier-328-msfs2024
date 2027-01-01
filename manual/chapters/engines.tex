@@ -1,0 +1,178 @@
+\section{Engines and propellers}
+
+Two Pratt \& Whitney Canada PW119B turboprops, 2,180 shp each at take-off, each turn a six-blade Hartzell propeller of 3.6 m. 100 percent NP is 1,300 rpm. NH is the speed of the gas generator, ITT the temperature between the turbines. Exceeding an engine limit causes no damage or wear in this add-on.
+
+\subsection{Power levers}
+
+The marks are \texttt{REV}, \texttt{GI} (ground idle), \texttt{FI} (flight idle), \texttt{NORM T/O} and \texttt{MAX}.
+
+\begin{itemize}
+\item Below flight idle the lever sets the blade angle directly: about 15 degrees at \texttt{FI}, $-5$ at \texttt{GI}, $-15$ in full reverse.
+\item From flight idle up, the propeller governor holds the speed and the lever sets the power.
+\item The take-off range begins a little below \texttt{NORM T/O}. The autofeather and the take-off warning go by it.
+\item In the air the levers stop at \texttt{FI}. On the ground you only pull back: there is no latch to lift.
+\item If your hardware throttle is already closed at touchdown, the cockpit levers go on to ground idle by themselves. For reverse, move the throttle again once on the ground.
+\end{itemize}
+
+\subsection{Condition levers}
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{FUEL OFF} & No fuel. The propeller feathers. \\
+\hline
+\texttt{FEA} & The engine has fuel and the propeller is feathered. Used for starting and before shutdown. \\
+\hline
+\texttt{MIN} & Lowest governed propeller speed, about 80.8 percent NP. The cruise setting. \\
+\hline
+\texttt{HIGH TAXI} & From here towards \texttt{MAX}, the lowest propeller speed on the ground rises. \\
+\hline
+\texttt{MAX} & 100 percent NP, for take-off and landing. \\
+\end{longtable}
+
+Between \texttt{MIN} and \texttt{MAX} the lever chooses any speed in between; the climb setting is 84.6 percent. If you move a condition lever with a key or joystick, or the simulator starts the engines for you, the cockpit lever follows.
+
+On the ground, with the power lever below flight idle and the electronic control working, the propeller speed is held with fuel: about 66 percent with the condition lever between \texttt{MIN} and \texttt{HIGH TAXI}, up to about 74 percent at \texttt{MAX}. In full reverse at \texttt{MAX} it can reach about 95 percent.
+
+\subsection{Starting}
+
+Each engine has a start selector (\texttt{START}, \texttt{OFF}, \texttt{VENT}) and a start button that lights \texttt{START}, \texttt{IG1} and \texttt{IG2}. A start needs the selector out of \texttt{OFF}, electrical power for the start control and the engine's fire button in its normal position. The checklist starts the right engine first.
+
+\begin{enumerate}
+\item Condition lever at \texttt{FUEL OFF}, selector at \texttt{START}.
+\item Push the start button. The starter turns the engine and the igniters spark. The starter alone takes it to about 25 percent NH.
+\item At about 10 percent NH, move the condition lever to \texttt{FEA}. Light-up follows after about 2 seconds and ITT rises.
+\item The engine accelerates. The \texttt{ECU} lamp \texttt{FAIL} goes out at 25 percent NH and the red \texttt{OIL PRS} light by about 35 percent. At 45 percent the starter and igniters switch off and their lights go out.
+\item The engine settles at ground idle, about 75 percent NH and 465 degrees ITT. The propeller is still feathered and turns slowly.
+\item Move the condition lever to \texttt{MIN}. The blades come out of feather and the propeller speeds up to about 66 percent.
+\end{enumerate}
+
+ITT usually peaks near 640 degrees. The starting limit is 950; from 850 to 950 is allowed for 5 seconds at most. To stop a start, push the start button again and close the fuel with the condition lever.
+
+\subsection{Venting the engine}
+
+With the selector at \texttt{VENT}, the starter turns the engine only while you hold the start button, without ignition. This blows out fuel that has flowed without lighting. Motor at least as long as the fuel was flowing. If you skip this, the next light-up runs hot, in bad cases over the limit.
+
+\subsection{Cold weather and enrichment}
+
+Below $-20^\circ$C outside, light-up takes about 6 seconds. \texttt{ENRICH SOLENOID} set to \texttt{LH} or \texttt{RH} halves the time to light-up on that engine and makes the start about 10 percent hotter. The switch stays where you put it, so return it to \texttt{OFF}.
+
+\subsection{COLD/CROSS}
+
+With the \texttt{COLD/CROSS} button in (\texttt{ON} lit), the two main buses are joined and both non-essential buses are off while a start runs. It serves one start: push it out and in again for the other engine.
+
+\subsection{Automatic relight}
+
+If a running engine falls below 60 percent NH with fuel still on, the igniters come on by themselves. They stay on until it runs again or NH falls below 20 percent. An engine feathered by the autofeather is not relit.
+
+\subsection{Electronic and manual control}
+
+The \texttt{ECU LH} and \texttt{ECU RH} buttons select the control of each engine. Pushed in, \texttt{MAN} is lit and the engine runs on its hydro-mechanical fuel control. The lamp \texttt{FAIL} and the message \texttt{ENG ECU FAIL} show whenever the electronic control is not working, which includes \texttt{MAN} and a stopped engine.
+
+The electronic control needs power and more than 25 percent NH. It:
+
+\begin{itemize}
+\item sets NH to match the power lever;
+\item holds propeller speed on the ground, as above;
+\item takes the setting of the \texttt{ENG-TRIM} knob, \texttt{0} to \texttt{7}, each step adding a quarter percent NH;
+\item takes fuel away if NP goes above 100 percent, holding it to 105 at most;
+\item switches itself off at 103 percent NH. It stays off until you push its button to \texttt{MAN} and back.
+\end{itemize}
+
+The \texttt{NH OVSP TEST} switch lowers that cut-off to 60 percent, so the control of the chosen engine trips. Reset it with the \texttt{ECU} button.
+
+In manual control there is about 4 percent less NH at full lever, the engine gains at most about 3 percent NH a second (reducing power is not slowed), propeller speed is not held on the ground and the trim does nothing.
+
+If the electronic control fails with the power lever in the take-off range and the condition lever at \texttt{MAX}, the engine stays at its present power. Move the power lever or condition lever back, or select \texttt{MAN}, to release it.
+
+\subsection{Propellers}
+
+\subsection{Governing and protection}
+
+In normal flight the governor holds the speed set by the condition lever. Above it sit:
+
+\begin{itemize}
+\item an overspeed governor that holds 104 percent NP and brings the propeller back to about 100. The guarded \texttt{PROP OVSPD} switch (\texttt{LH}, \texttt{OFF}, \texttt{RH}) tests it by making it hold 75 percent;
+\item above 109 percent NP, a fuel reduction that works with either engine control;
+\item a low pitch guard. In flight, with the power lever above the ground range, blades that go finer than flight idle are driven back out. \texttt{FI TEST} set to \texttt{PLA>FI} works the guard on the ground; the position \texttt{PLA<FI} does nothing in this add-on.
+\end{itemize}
+
+\texttt{PROP LOW PITCH} appears in flight if a blade is well below the flight idle angle. \texttt{BETA} on the engine display shows blades in the ground range.
+
+\subsection{Synchrophaser}
+
+There is no switch. It works in the air with both condition levers between \texttt{MIN} and \texttt{MAX} (not at \texttt{MAX}), neither propeller feathered, and both near 81 or near 84 percent NP and close together for some seconds. \texttt{SYNC} then shows when the blades are in step.
+
+\subsection{Propeller oil}
+
+Oil pressure moves the blades. A pump on the gearbox supplies it while the propeller turns; an electric feathering pump has its own supply and runs for 20 seconds when asked. \texttt{PROP OIL PRSS} warns of low pressure with the propeller turning at speed. With very low pressure the blades stay where they are. The \texttt{AUX PUMP} test switch runs the feathering pump.
+
+\subsection{Feathering}
+
+A propeller feathers:
+
+\begin{itemize}
+\item with the condition lever at \texttt{FEA} or \texttt{FUEL OFF};
+\item with its guarded \texttt{FEATHER} button (\texttt{MAN} lit);
+\item by the autofeather;
+\item with the engine's fire button.
+\end{itemize}
+
+The buttons and the autofeather can hold only one propeller in feather at a time. The condition levers can feather both.
+
+\subsection{Autofeather}
+
+Leave the \texttt{FEATHER AUTO} button in (dark); \texttt{OFF} is lit when it is out. It arms when both power levers are in the take-off range and both torques are above about 50 percent. \texttt{ARM} lights and \texttt{AUTOFEATHER ARM} shows.
+
+When armed, if one torque falls below about 19 percent for half a second while the other stays above 50, it feathers the failed side only. It never feathers both.
+
+Pushing the button out releases the propeller that the autofeather has feathered. To keep it feathered, first set its condition lever to \texttt{FEA} or \texttt{FUEL OFF}.
+
+The message \texttt{AUTOFEATHER BUTTON} shows if the button is out for take-off or below 1,000 ft. The checklist has it out after take-off and in again for the approach.
+
+\subsection{Test}
+
+On the ground, engines at idle and \texttt{FEATHER AUTO} in, hold both \texttt{TEST} buttons. Both torques read 100 percent and the system arms. Release one while holding the other: that engine now shows its true, low torque and its propeller feathers. Release the second to end the test; the propeller comes out of feather.
+
+\subsection{Reverse}
+
+After touchdown, pull the power levers below \texttt{GI} towards \texttt{REV}. With condition levers at \texttt{MAX} the propellers turn faster in reverse.
+
+\subsection{Engine displays and messages}
+
+The engine display shows torque, NP, ITT and NH for each engine, with oil temperature and pressure, fuel flow in kg/h and fuel. \texttt{IGN} shows while the igniters spark. An amber \texttt{?} beside a value means the two data channels disagree. The \texttt{ENGINE} page of the multi-function display adds the low pressure spool speed (\texttt{NL}, an estimate worked out from NH) and the maximum torque allowed. The left engine's gauges read a little lower than the right's, by design.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Torque & Red above 103 percent, or above 100.4 for 5 seconds. Take-off 100 percent for 5 minutes (10 on one engine). Continuous 85 percent at 100 percent NP, 100 percent at 85 NP or less. \\
+\hline
+NP & Amber from 26.9 to 46.2: do not stay there on the ground. Red above 102.5. \\
+\hline
+ITT & Amber above 800. Red above 800 for 20 seconds, above 950 at once, above 850 for 5 seconds during a start, and at once with the engine running. \\
+\hline
+NH & Amber below 64, red above 102.7. \\
+\hline
+Oil temperature & Amber below 45 or above 115. Red above 125, or above 115 for 20 minutes. \\
+\hline
+Oil pressure & Red at 40 psi or less; amber if too high, or low at high NH, for 20 seconds. \\
+\end{longtable}
+
+With a wind from behind above 25 kt, also avoid staying between about 58 and 71 percent NP on the ground.
+
+\subsection{Failures}
+
+The tablet's failures page can fail each engine. What you see:
+
+\begin{itemize}
+\item Flame-out: NH and ITT fall, \texttt{ENGINE FAIL} shows and the autofeather acts if armed.
+\item Hot start: ITT climbs far above normal. Stop the start.
+\item Hung start: NH stays near 48 percent, hot.
+\item Electronic control failure: \texttt{ENG ECU FAIL}; fly it in manual.
+\item Oil loss: pressure falls, \texttt{OIL PRS} lights.
+\item Surge: bangs, NH dips and ITT rises while the power lever is above flight idle. Bring it back to flight idle.
+\item Propeller faults: it does not feather, feathers by itself, or only the \texttt{FEATHER} button works and not the lever; its oil pump fails; it overspeeds without a governor; or its blades slip below flight idle and speed and torque swing.
+\item Engine fire: see the fire protection chapter.
+\end{itemize}
+
+\texttt{ENGINE FAIL} shows for an engine that had been running and is now below 40 percent NH with its condition lever not at \texttt{FUEL OFF}. The red \texttt{L OIL PRS} or \texttt{R OIL PRS} light shows below 40 psi, so also with the engine stopped.
+
+\subsection{Shutdown}
+
+After 3 minutes of cooling, set the condition levers to \texttt{FEA} for 20 seconds, switch the bleeds off, then go to \texttt{FUEL OFF}.

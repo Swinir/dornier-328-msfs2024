@@ -17,14 +17,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The flight manual and the quick reference handbook, manual/, as PDFs.
+  manual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get LaTeX
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq texlive-latex-recommended
+
+      - name: Make the PDFs
+        working-directory: manual
+        # twice, for the table of contents
+        run: |
+          mkdir -p ../build/manual
+          for book in manual qrh; do
+            for pass in 1 2; do
+              pdflatex -halt-on-error -interaction=nonstopmode -output-directory=../build/manual "$book.tex"
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swinir-do328-manual-${{ github.sha }}
+          path: build/manual/*.pdf
+          if-no-files-found: error
+
   project:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     env:
       BLENDER: blender-5.3.1-linux-x64
       SHA256: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
     steps:
       - uses: actions/checkout@v4
+
+      # The radar's terrain: made from 1.6 GB of public data, so the tiles are kept until the tool changes
+      - uses: actions/cache@v4
+        id: terrain
+        with:
+          path: .local/terrain/tiles
+          key: terrain-${{ hashFiles('tools/terrain/*.py') }}
+
+      - name: Make the terrain
+        if: steps.terrain.outputs.cache-hit != 'true'
+        run: python3 tools/terrain/build.py
 
       - name: Get Blender
         run: |
@@ -41,8 +81,20 @@ jobs:
             -P tools/blender/build_aircraft.py -- --install
           cp LICENSE LICENSE-GPL-3.0 build/project/
 
+      - name: Draw and pack the paint kit
+        run: |
+          "$RUNNER_TEMP/$BLENDER/blender" -b --factory-startup .local/parts/aircraft.blend --python-exit-code 1 \
+            -P tools/blender/textures/paintkit.py
+          python3 tools/model/pack_paintkit.py .local/paintkit build/paintkit
+
       - uses: actions/upload-artifact@v4
         with:
           name: swinir-aircraft-do328-project-${{ github.sha }}
           path: build/project/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: do328-paintkit-${{ github.sha }}
+          path: build/paintkit/*.zip
           if-no-files-found: error

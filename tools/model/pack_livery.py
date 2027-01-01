@@ -7,7 +7,7 @@ of the folder, TITLE what the user reads in the simulator, AIRCRAFT the aircraft
 build/project/ without one). Of the pictures only the paint's colour goes in: relief, gloss and the dirt that lies over
 every livery stay the aircraft's own, and texture.cfg leads there. Page modular-simobject-project-structure of the 2024
 documentation: liveries/<company>/<livery>/ with livery.cfg, texture/ and thumbnails.
-CHECK: the simulator lists it, and takes the pictures of the same names from its folder. Not yet seen in it.
+The simulator lists liveries only, so beside a painted one the plain white aircraft gets a livery of its own.
 """
 import pathlib
 import re
@@ -30,6 +30,23 @@ def config(title):
                       'name = "%s"' % title, "", "[SPECIALIZATION]", 'dressing_codes = ""']) + "\n"
 
 
+def empty(aircraft, name, title, thumbnails=None):
+    """A livery's folder with its configs and thumbnails (the aircraft's where `thumbnails` has none of its own) and
+    no picture of its own. Gives the folder."""
+    home = aircraft / "liveries" / modular.COMPANY / name
+    shutil.rmtree(home, ignore_errors=True)
+    (home / "texture").mkdir(parents=True)
+    (home / "thumbnail").mkdir()
+    for one in THUMBNAILS:
+        own = thumbnails / one if thumbnails else None
+        found = own if own and own.is_file() else aircraft / modular.PRESET / "thumbnail" / one
+        shutil.copyfile(found, home / "thumbnail" / one)
+    written = {"livery.cfg": config(title), "texture/texture.cfg": "[fltsim]\nfallback.1 = %s\n" % FALLBACK}
+    for path, text in written.items():
+        (home / path).write_text(text, encoding="utf-8", newline="\n")
+    return home
+
+
 def pack(pictures, name, title, aircraft):
     """Writes the livery's folder afresh and gives its path. Until it has pictures of its own, a livery shows the
     thumbnails of the aircraft."""
@@ -39,20 +56,11 @@ def pack(pictures, name, title, aircraft):
     missing = [file for file in files if not (pictures / file).is_file()]
     if missing:
         raise ValueError("%s has no %s" % (pictures, ", ".join(missing)))
-    home = aircraft / "liveries" / modular.COMPANY / name
-    shutil.rmtree(home, ignore_errors=True)
-    (home / "texture").mkdir(parents=True)
-    (home / "thumbnail").mkdir()
+    home = empty(aircraft, name, title, pictures)
     for file in files:
         for one in (file, file + ".xml"):
             shutil.copyfile(pictures / one, home / "texture" / one)
-    for one in THUMBNAILS:
-        own = pictures / one
-        found = own if own.is_file() else aircraft / modular.PRESET / "thumbnail" / one
-        shutil.copyfile(found, home / "thumbnail" / one)
-    written = {"livery.cfg": config(title), "texture/texture.cfg": "[fltsim]\nfallback.1 = %s\n" % FALLBACK}
-    for path, text in written.items():
-        (home / path).write_text(text, encoding="utf-8", newline="\n")
+    empty(aircraft, "white", "White")
     return home
 
 

@@ -1,6 +1,6 @@
 /** Which leg is flown, and where the aircraft is on it. */
 import { between, circle, clamp } from "../kit/numbers.ts";
-import { beyond, course } from "../kit/geo.ts";
+import { beyond, course, type Spot } from "../kit/geo.ts";
 import type { Plan } from "./fms_base.ts";
 import { shown, type Shown } from "./fms_route.ts";
 import type { Now } from "./fms_sources.ts";
@@ -34,6 +34,12 @@ export interface Steer {
  * general: estimate for this unit. */
 export const fullScale = (left: number, start: number): number => left <= 10 ? 0.3 : left <= 30 || start <= 30 ? 1 : 2;
 
+/** Miles from the great circle that leaves `from` on `bearing`, to the right of it positive. */
+function beside(from: Spot, bearing: number, here: Spot): number {
+  const out = course(from, here), far = Math.sin(out.distance / 60 * Math.PI / 180);
+  return Math.asin(far * Math.sin(between(bearing, out.bearing) * Math.PI / 180)) * 180 / Math.PI * 60;
+}
+
 /** Undefined without two places. `offset`: miles to the right of the plan where the pilot wants to fly.
  * `holds`: we go round the active place. */
 export function steer(plan: Plan, now: Now, offset = 0, holds = false): Steer | undefined {
@@ -46,7 +52,10 @@ export function steer(plan: Plan, now: Now, offset = 0, holds = false): Steer | 
   // seen from the end of the leg, for there its course is the one that we arrive with
   const inbound = holds && to.hold ? to.hold.course : circle(course(to, from).bearing + 180);
   const off = between(inbound, left.bearing) * Math.PI / 180;
-  const along = left.distance * Math.cos(off), aside = left.distance * Math.sin(off) * -1;
+  const along = left.distance * Math.cos(off);
+  // off the great circle of the leg, not off the course that it ends with: the two differ on a long leg. Round a
+  // pattern it is off its inbound course
+  const aside = holds && to.hold ? left.distance * Math.sin(off) * -1 : beside(from, leg.bearing, here);
   const turn = next && !next.gap && !to.hold ? Math.min(WIDEST, Math.abs(between(inbound,
     course(to, next).bearing))) : 0;
   const lead = Math.min(now.speed ** 2 / TURN * Math.tan(turn / 2 * Math.PI / 180), leg.distance / 2);

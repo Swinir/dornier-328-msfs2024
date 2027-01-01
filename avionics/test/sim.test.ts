@@ -5,6 +5,7 @@ import { display } from "../src/kit/display.ts";
 import { pack } from "../src/kit/flown.ts";
 import { GUIDES, guided } from "../src/kit/supply.ts";
 import { fake } from "./fake.ts";
+import { come, world as made } from "./terrain_world.ts";
 
 const world: Record<string, unknown> = { "L:DO328_SYSTEMS_STEPS": 9, "L:DO328_DC_ESS_VOLTS": 28, SPEED: 100,
   "L:DO328_FUEL": 70, "TANK:1": 20, "TANK:2": 30 };
@@ -207,4 +208,51 @@ test("a screen says which source gave its flight plan, and missing listeners do 
   } finally {
     console.info = info;
   }
+});
+
+test("a radar picture is our own canvas where the terrain is there, beside the screen's canvas", async () => {
+  const files = made([[0, 0]], () => [0, 1]), asked: string[] = [], added: any[] = [];
+  class Request {
+    responseType = "";
+    response?: ArrayBuffer;
+    onload = () => {};
+    onerror = () => {};
+    private url = "";
+    open(_how: string, url: string) { this.url = url; }
+    send() {
+      asked.push(this.url);
+      void files.load(this.url.split("/").pop()!).then(data => {
+        this.response = new Uint8Array(data).buffer;
+        this.onload();
+      }, () => this.onerror());
+    }
+  }
+  let filled = 0;
+  const sheet = { width: 0, height: 0, className: "", style: {} as Record<string, string>,
+    getContext: () => ({ clearRect() {}, beginPath() {}, closePath() {}, arc() {}, fill() { filled++; } }) };
+  Object.assign(globalThis, { XMLHttpRequest: Request, document: { createElement: () => sheet },
+    Coherent: { call: () => assert.fail("the simulator's map is not needed") } });
+  const beam = { ground: true, x: 50, y: 40, radius: 20, miles: 10, open: 60, gain: undefined, lat: 1.5, lon: 1.5,
+    heading: 0, tilt: -5, altitude: 10000 };
+  register("scope", { scope: () => display({
+    width: 100, height: 50, rate: 1e6, samples: { one: {} }, sources: {}, start: () => 0, draw: () => {},
+    step: () => ({ under: beam }),
+  }) });
+  const screen = new Made(), find = screen.querySelector.bind(screen), wanted: string[] = [];
+  screen.querySelector = (what: string) => {
+    wanted.push(what);
+    return Object.assign(find(), { parentNode: { insertBefore: (one: unknown) => { added.push(one); return one; } } });
+  };
+  for (let i = 0; i < 12; i++) {
+    const until = Date.now() + 60;                          // long enough for the antenna to pass a line
+    while (Date.now() < until);
+    screen.Update();
+    await come();
+  }
+  assert.deepEqual([added, sheet.className, sheet.style.left], [[sheet], "radar", "30%"]);
+  assert.equal(asked[0], "/Pages/VCockpit/Instruments/Do328/terrain/index.json");
+  assert.equal(wanted[0], "canvas:not(.radar)");
+  assert.ok(asked.includes("/Pages/VCockpit/Instruments/Do328/terrain/N00E000.bin"), asked.join());
+  assert.ok(filled > 0, "lines are painted");
+  for (const name of ["XMLHttpRequest", "document", "Coherent"]) delete (globalThis as Record<string, unknown>)[name];
 });

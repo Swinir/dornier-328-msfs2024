@@ -17,12 +17,15 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/fit_airframe.py` | Says how well that shape agrees with the photos; `--write` fits it again. |
 | `tools/airframe/` | The measured shape at work: `body.py` (the curves and the body's surface), `photo.py` (where a point shows in a photo), `least.py` (least squares). |
 | `tools/make_aircraft_doc.py` | Writes `docs/AIRCRAFT.md` from the data sheet; `--check` says whether it is up to date. |
+| `manual/` | The flight manual (`manual.tex`) and the quick reference handbook (`qrh.tex`), written by hand in LaTeX with our own words; `build.yml` makes the PDFs. |
+| `tools/make_manual.py` | Writes their tables, `manual/generated/`, from the checklists and the data sheet; `--check` says whether they are up to date. |
 | `tools/cfg.py` | Reads the simulator's `.cfg` files: sections, keys, lists, tables and numbered entries, with their lines. |
 | `tools/checks.py` | Checks the aircraft project's files without the simulator: `python tools/checks.py` lists what is wrong. |
 | `tools/check_performance.py` | Works out from the config files what the aircraft can do and compares it with the published figures. See [Checking the performance](#checking-the-performance). |
 | `tools/performance/` | The sums behind it: `air.py` (the standard atmosphere), `aircraft.py` (lift, drag, power and thrust as the files give them), `flight.py` (stall, level flight, climb, take-off), `figures.py` (one function for each figure), `seen.py` (what was read in the sim). |
 | `data/performance-targets.json` | The figures of that check, their tolerances, the ones known to be off, the assumptions, and what was read in the sim. |
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
+| `tools/terrain/` | Makes the radar's terrain tiles from public data: `build.py` (downloads and runs), `tiff.py` and `shapes.py` (reading them), `tiles.py` (the format). See [The weather radar](#the-weather-radar). |
 | `tools/pack_release.py` | Packs the built package into the zip of a release. See [Packing a release](#packing-a-release). |
 | `tools/make_sounds.py` | Writes the alarm sounds, WAV files of the preset's `sound/` folder. See [The sounds](#the-sounds). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
@@ -52,6 +55,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`, and the one that has the sim write the registration on the body. |
 | `tools/model/pack_livery.py` | Packs the pictures of a painted scheme as a livery beside the aircraft. See [A livery](#a-livery). |
+| `tools/model/pack_paintkit.py`, `tools/model/psd.py` | Pack the ZIP for painters and write its layered pictures. See [The paint kit](#the-paint-kit). |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
 | `tablet/` | The app for the sim's tablet, in TypeScript. See [The tablet](#the-tablet). |
 | `tools/make_tablet_loading.py` | Writes the figures of the app's load sheet, `tablet/src/pages/loading.json`, from `flight_model.cfg` and the data sheet. |
@@ -169,7 +173,8 @@ The version stands in one place, `Version` in `project/PackageDefinitions/swinir
 `Cargo.toml` has to say the same, which a test checks. After a build in the sim, `python tools/pack_release.py` compares
 every built file with the package's `layout.json` and writes `build/release/swinir-aircraft-do328-<version>.zip`. The
 sim refuses a package whose files do not match that list, so nothing is added to the package's folder or changed in it:
-the two licence files go beside it in the zip.
+the two licence files go beside it in the zip. The radar's terrain has to be in the package: run
+`python tools/terrain/build.py` before the model's build (`--install`), or the packing is refused.
 
 ### The checklists
 
@@ -265,6 +270,12 @@ into 2 in five minutes, at 90 kt on the take-off run, at 1,000 ft above the grou
 out or burns, no propeller that runs away and no jammed control, by itself. The tablet's page of the failures sets all of these. `systems/sim/src/drills/` flies the
 handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
 cure it or make it safe.
+
+Blocked pitot probes and static ports (`PITOT_LH`, `_RH`, `_STBY`, and `STATIC_` the same) leave the sim's air as it
+is. `systems/core/src/probes.rs` works out what each instrument shows with the pressure that it kept, and
+`systems/sim/src/probes.rs` writes it to `L:DO328_ADS_<side>_BLOCKED`, `_IAS`, `_MACH` and `_OFF`. The main displays,
+the multifunction display and the standby instrument take these. The engine display, the flight management and radio
+units and both autopilots still see the true air.
 
 The sim keeps a small electrical system of its own in `systems.cfg`, with one bus, for what it must know itself: its
 lights, its starters, its electric fuel pumps and its radios.
@@ -391,17 +402,42 @@ menu, `L:DO328_TEST_MFD1` or `2` at 3.
 `systems/core/src/radar.rs` is the box in the nose: its breaker F5, 45 seconds of warm-up, the forced standby on the
 ground, and its failure. It tells `L:DO328_WXR_STATE`. The pilots choose on their multifunction displays
 (`avionics/src/mfd/radar.ts`), which draw the words and the test picture (`avionics/src/kit/test_pattern.ts`) and tell
-`L:DO328_WXR_MODE_1`, `RANGE`, `GAIN`, `SECTOR`, `TARGET` and `REACT`. The arc of the primary display of the same side
-shows what these say (`avionics/src/pfd/radar.ts`).
+`L:DO328_WXR_MODE_1`, `RANGE`, `TILT`, `GAIN`, `SECTOR`, `TARGET` and `REACT`. The arc of the primary display of the
+same side shows what these say (`avionics/src/pfd/radar.ts`).
 
-The picture is the simulator's own (`avionics/src/kit/weather.ts`). It draws a map with rain, or with colours for the
-height of the ground, into an image; the image lies under the canvas, and the canvas is cut open there. So the screens
-have no black background of their own under the radar. What this cannot do:
+The picture lies under the screen's canvas, which is cut open there, so the screens have no black background of their
+own under the radar. It has two parts:
 
-- The tilt changes the figure and not the picture: the simulator's calls for a screen know no antenna. Those for a WASM
-  module do (`fsMapViewSetWeatherRadarTiltInRadians`), so a radar with a tilt would have to be drawn there.
-- It does not tell how strong an echo is. So TGT can be armed but never finds a target.
-- GMAP shows the height of the ground, not what sends much back.
+- **The weather is the simulator's** (`avionics/src/kit/weather.ts`): it draws a map with rain into an image.
+- **The ground is ours** (`avionics/src/kit/terrain/`), on a canvas between the two. In `GMAP` it takes the place of the
+  simulator's map; in `WX` it lies over the rain, as ground clutter does.
+
+| File | What it does |
+|---|---|
+| `avionics/src/kit/terrain/ground.ts` | Reads the height and the kind (water, land, town) of any place out of the tiles, loading them as the beam reaches them. |
+| `avionics/src/kit/terrain/inflate.ts` | Unpacks them: the screens have nothing that does. |
+| `avionics/src/kit/terrain/echo.ts` | What comes back along one direction: the beam's pattern, the tilt, hills that hide what is behind them, how much each surface gives back, the range. |
+| `avionics/src/kit/terrain/sweep.ts` | The antenna: 120 degrees twelve times a minute, 60 twenty-four times with `SECT`. |
+| `avionics/src/kit/terrain/paint.ts` | Paints one line of the picture. |
+| `avionics/src/kit/terrain/scope.ts` | Brings the three together on a screen. |
+
+The tiles are made by `python tools/terrain/build.py` from NOAA's ETOPO 2022 (30 arc-seconds, about 900 m) and the
+land, lakes and urban areas of Natural Earth 1:10m: 3 by 3 degrees each, heights in 8 m steps and the kind of each
+sample, deflated (`tools/terrain/tiles.py` has the format), with `index.json` to say which there are. Tiles of open sea
+are left out. They are not in git. `tools/model/install.py` copies them into `build/project/`, beside the screens'
+pages, and `tools/pack_release.py` refuses a package without them. A screen that cannot read them shows the
+simulator's ground map instead, coloured by height.
+
+From the Primus 660 pilot's manual: the colours of `GMAP` (cyan, yellow, magenta), the sweep and the tilt of 15 degrees
+up and down. Estimates, marked in `echo.ts`: the antenna (12 in, a beam of 7.9 degrees), the decibels of each surface
+and colour, the gain's range and how far the receiver makes up for the range.
+
+What this cannot do:
+
+- The weather itself is still the simulator's: the tilt does not change it, and the calls for a screen know no antenna.
+- The simulator does not tell how strong an echo is, so TGT can be armed but never finds a target.
+- Single buildings, trees and other aircraft give nothing back; the antenna's side lobes and the limits of its
+  stabilisation are left out. The data is not the simulator's scenery, so a coast can be some hundred metres off.
 
 ### The autopilot's buttons and knobs
 
@@ -487,7 +523,7 @@ the flaps still move. It treats these variables of the sim so:
 | `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
 | `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
 | `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, the BRAKE selector is at MAX, or a wheel slides because the anti-skid is off or has failed |
-| `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
+| `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0. The simulator takes the number as degrees, though the SDK says radians: written as "radians", which passes it as it is, and read as "degrees" |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
 Two failures last longer than their cause, as in the handbook: a tripped flap control unit and flaps locked apart are
@@ -529,7 +565,12 @@ The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (
 stroke). The cover closes only over a stowed lever and a selector that is pushed down. The sim's event
 `GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps too.
 
-`L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. The gust lock, `L:DO328_GUST_LOCK`, is in
+With `L:DO328_LEVER_CAL` at 1, `systems/sim/src/levers.rs` puts the power levers where the player's throttle axes say,
+by the raw values that the tablet kept at each place (`L:DO328_LEVER_<n>_REV`, `_GI`, `_FI`, `_MAX`, and `_HAS`).
+`stick.rs` hears the axes, `systems/core/src/engines/calibration.rs` has the mapping.
+
+`L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. With `L:DO328_PEDALS_REAL` at 1, the tablet's
+option, the pedals have their 10 degrees until the tiller is turned; else they work the tiller too. The gust lock, `L:DO328_GUST_LOCK`, is in
 `systems/sim/src/gust_lock.rs`: it holds the sim's ailerons in the middle and its elevators down once the crew has
 brought them there, and the throttles at flight idle or below.
 
@@ -1220,7 +1261,27 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
 
 The livery stands in `liveries/swinir/<name>/` of the aircraft with its `livery.cfg`, its two colour pictures and three
 thumbnails, which are the aircraft's own until `FOLDER` has some of these names. All other pictures come from
-`common/texture/`. The simulator has not shown one yet.
+`common/texture/`. The simulator lists liveries only, so the packer also writes `liveries/swinir/white/`, without
+pictures: the plain white aircraft stays a choice beside the painted one.
+
+### The paint kit
+
+What painters download: `Do328-paintkit-<version>.zip`, which every build of the project keeps beside it
+(`.github/workflows/build.yml`).
+
+1. Draw the sheets from the built aircraft (about 10 minutes on four cores):
+   `blender -b .local/parts/aircraft.blend -P tools/blender/textures/paintkit.py`
+2. Pack them: `python tools/model/pack_paintkit.py`
+
+In the ZIP: for each sheet a PSD of 8192 by 8192 pixels with the paint area, an empty layer to draw in, shade, metre
+grid, faces, seams, windows, part edges, the places of the registration and the parts' names, and the same layers as
+PNG files; `LICENSE`; a guide; and a livery project for the SDK's project editor. An agent built that project with test
+pictures in the simulator, which then offered the livery; no painter has used the kit yet. The guide's words are in
+`pack_paintkit.py`.
+
+**The sheets' layout is a promise to painters.** A change to `tools/blender/paint.py` or to the texture coordinates of
+a painted part moves their work: say so in the release notes. Every box of the wings' sheet is drawn as seen from its
+side with the nose up, so that lettering reads as drawn; on the body's sheet the right side stands upside down.
 
 ## How the real shape is measured
 

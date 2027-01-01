@@ -4,7 +4,7 @@
 
 BUILT is what tools/blender/build_aircraft.py wrote, AIRCRAFT the aircraft's folder of a project. Without one, a fresh
 copy of project/ is made in build/project/, which git ignores, and the model goes there: its pictures are too big for
-the repository. Copied are the glTF files, the pictures that they name, the parts' XML and tag files, the base model and
+the repository. So do the radar's terrain tiles, which tools/terrain/build.py made before. Copied are the glTF files, the pictures that they name, the parts' XML and tag files, the base model and
 attached_objects.cfg. Of the old model only its own files go: those called Do328_* in the folders of models and
 textures, and the XML and tags of parts that are no more. Of the configs only engines.cfg changes: it gets the lines
 that name the propellers' nodes. A build with faults is not installed.
@@ -18,6 +18,7 @@ if __package__ in (None, ""):
 from model import behaviours, model_files, modular  # noqa: E402
 
 PROJECT, COPY = modular.ROOT / "project", modular.ROOT / "build" / "project"
+TILES = modular.ROOT / ".local" / "terrain" / "tiles"                                   # tools/terrain/build.py
 LEFT = ("Packages", "PackagesMetadata", "PackageInt", "_PackageInt", "_PublishingGroupInt")  # what the sim's tool wrote
 PARTS = "attachments/%s/" % modular.COMPANY
 OLD = ("common/model/Do328_*", "common/texture/Do328_*", PARTS + "*/model/*.gltf", PARTS + "*/model/*.bin",
@@ -40,6 +41,10 @@ def fresh_copy():
     """Copies project/ to build/project/ and gives the aircraft's folder there. What an earlier run left goes."""
     shutil.rmtree(COPY, ignore_errors=True)
     shutil.copytree(PROJECT, COPY, ignore=shutil.ignore_patterns(*LEFT))
+    if (TILES / "index.json").is_file():
+        shutil.copytree(TILES, COPY / "PackageSources" / "Copys" / "Do328-Instruments" / "terrain")
+    else:
+        print("without the radar's terrain: python tools/terrain/build.py makes it")
     return COPY / modular.AIRCRAFT.relative_to(PROJECT)
 
 

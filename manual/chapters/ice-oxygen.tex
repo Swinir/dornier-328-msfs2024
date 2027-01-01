@@ -1,0 +1,103 @@
+\section{Ice protection and oxygen}
+
+The aircraft has air-inflated boots on wings, tail and engine intakes, and electric heating for propellers, horns, windshield and probes. The simulator grows the ice and decides what it does to the flying. The controls are on the overhead panel.
+
+\subsection{De-ice air}
+
+The boots take air from the engines' high pressure bleed ports through the de-ice \texttt{BLEED LH} and \texttt{BLEED RH} buttons. In (level bar) is on, which is normal; \texttt{OFF} is lit when out. Either side can feed all boots. \texttt{DEICE PRSS LOW} warns of weak supply, which can happen at low power.
+
+\subsection{Wing and tail boots}
+
+\texttt{AIRFOIL CYCLE} selects \texttt{S} (a turn every 3 minutes), \texttt{OFF} or \texttt{F} (a turn every minute). A new choice starts at once. With the cycle \texttt{OFF}, the \texttt{AIRFOIL SINGLE} button runs one turn; \texttt{ON} is lit while it runs.
+
+A turn inflates five groups of boots one after another, 10 seconds apart, each for 6 seconds: outer wing, two groups on the tail, middle wing and inner wing. It takes 46 seconds. The airframe sheds ice only while a turn is running with air behind it.
+
+\subsection{Engine intakes}
+
+With \texttt{ENGINE INTAKE LH} or \texttt{RH} in (\texttt{ON} lit), that intake's boots inflate once a minute. If you switch a button off and on again within 10 seconds, \texttt{ENG DEICE FAIL} shows; leave it off for a minute to clear it.
+
+\subsection{Propellers}
+
+Each \texttt{PROP} de-ice knob has \texttt{BELOW -10}$^\circ$C, \texttt{OFF} and \texttt{ABOVE -10}$^\circ$C. Choose by outside temperature: the \texttt{BELOW} setting heats the blades for longer. Heating needs the propeller at 46 percent NP or more and alternator power. The \texttt{BELOW} setting does not heat above $+10^\circ$C. \texttt{PROP HEAT} shows when a selected propeller is not being heated properly. In this add-on one working propeller heater keeps both propellers free of ice.
+
+\subsection{Horns, windshield and probes}
+
+\begin{itemize}
+\item \texttt{HORNS LH} warms the left elevator horn and the rudder horn, \texttt{HORNS RH} the right elevator horn. \texttt{SHAKER-PUSHER ICE} shows while either is on. The stall warning in flight does not change.
+\item \texttt{WSHLD LH} and \texttt{WSHLD RH} (\texttt{OFF} lit when out) each warm the front pane on that side and the side window on the other. On the ground in very hot weather, above 35$^\circ$C, the heat may show a failure after about 2 minutes until switched off.
+\item \texttt{PROBES LH} and \texttt{RH} heat the pitot probes and angle of attack vanes; \texttt{PROBES STBY} heats the standby pitot and the air temperature probe. A pitot probe left cold can ice up and give wrong airspeed.
+\end{itemize}
+
+Horns, windshield and propeller heat draw alternator power. Ice on the windshield and engine intakes goes by their buttons alone: a failed heater or intake boot shows its message, but the simulator does not make that ice come back.
+
+\subsection{Ice detector}
+
+The detector probe signals ice after a short time in icing cloud, sooner at higher speed. \texttt{ICE DETECTED} then shows and stays for 5 minutes after the last ice, and \texttt{ICE} lights in the \texttt{DETECTOR TEST} button. It needs alternator power. It switches nothing on by itself. Pressing \texttt{DETECTOR TEST} lights \texttt{ICE} and \texttt{FAIL}.
+
+\subsection{Use}
+
+The checklist starts with all ice protection off except the de-ice bleed. It has windshield and probe heat on for taxi, intakes, propellers and horns on in icing conditions, and everything off after landing. The wing and tail boot cycle is yours to select when ice is forming.
+
+\subsection{Messages and failures}
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{AIRFOIL DEICE FAIL} & A boot group did not fill, or the boot timer has failed. \\
+\hline
+\texttt{DEICE PRSS LOW} & Weak de-ice air on that side. \\
+\hline
+\texttt{DEICE SENS FAIL} & A de-ice pressure sensor has no power. \\
+\hline
+\texttt{ENG DEICE FAIL} & Intake boots. \\
+\hline
+\texttt{PROP HEAT} & Propeller heat. \\
+\hline
+\texttt{ELEV HEAT FAIL} & Horn heat. \\
+\hline
+\texttt{WSHLD HEAT FAIL} & Windshield heat. \\
+\hline
+\texttt{PITOT 1 HEAT FAIL}, \texttt{PITOT 2 HEAT FAIL}, \texttt{PITOT S HEAT FAIL} & That pitot heat is off or has failed. \\
+\hline
+\texttt{PITOT HEAT OFF} & At least one pitot heat is off. \\
+\hline
+\texttt{TAT HEAT FAIL} & Air temperature probe heat. \\
+\hline
+\texttt{ICE DETECTOR FAIL} & The detector has failed. \\
+\end{longtable}
+
+The \texttt{ICE PROTECT} page of the multi-function display shows what is on, the boots as they inflate and the faults. The tablet can fail the middle wing boots, the intake boots, each heater and the detector.
+
+\subsection{Oxygen}
+
+One bottle of 2,180 litres at 1,850 psi supplies both pilots and passengers. The effect of a lack of oxygen is not simulated.
+
+\subsection{Crew oxygen}
+
+A pilot uses oxygen while the \texttt{MIC / MASK} button on that audio panel is at \texttt{MASK} (out). There is no mask to take in the cockpit.
+
+\subsection{Passenger oxygen}
+
+\begin{itemize}
+\item \texttt{DROP-OUT} at \texttt{AUTO}: the masks drop when the cabin goes above 13,800 ft, and oxygen flows until the cabin is back below 10,000.
+\item \texttt{DROP-OUT} at \texttt{MAN} (guarded): drops the masks whatever the altitude.
+\item \texttt{PAX SUPPLY} (guarded): normally in and dark. Out, \texttt{OFF} is lit, the passenger supply is shut and \texttt{OXY-PAX OFF} shows.
+\end{itemize}
+
+Masks that have dropped stay down. The higher the cabin, the faster the bottle empties.
+
+\subsection{Oxygen quantity and warnings}
+
+The \texttt{CPCS/OXYGEN} page shows the quantity in percent. The checklist wants 85 percent or more before flight.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{OXY QTY LOW} & Below 80 percent. \\
+\hline
+\texttt{OXY QTY FAIL} & The quantity cannot be shown. \\
+\hline
+\texttt{OXYGEN} & Red warning: bottle below 20 percent, crew supply pressure low, or passenger supply pressure low while needed. \\
+\hline
+\texttt{CREW PRSS LOW}, \texttt{PAX PRSS LOW} & On the page: which supply is low. \\
+\hline
+\texttt{OXY DROP OUT AUTO} & Cyan, for a landing field above 13,000 ft: the masks are still set to drop by themselves. \\
+\end{longtable}
+
+The tablet can make the bottle leak, or stop the masks from dropping by themselves; then use \texttt{DROP-OUT MAN}.

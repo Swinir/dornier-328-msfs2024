@@ -1,0 +1,163 @@
+\section{Flight controls, gear and brakes}
+
+\subsection{Primary controls}
+The ailerons, elevators and rudder follow the columns and pedals, and the simulator's flight model says how the aircraft
+answers. The \texttt{FLIGHT CONTROL} page of the multi-function display shows where the surfaces stand.
+
+\subsection{Roll spoilers}
+Each wing has hydraulic roll spoilers that help the ailerons. A spoiler starts to rise when the aileron on its side is
+more than 4$^\circ$ up, and is fully up with full aileron. Without hydraulic pressure they stay down. In normal flight
+they add no roll of their own in this add-on, so losing them does not slow the roll. A failure that makes a spoiler run
+out or stick does roll the aircraft.
+
+The ground spoilers, an option on the real aircraft, are not simulated.
+
+\subsection{Pitch, aileron and rudder trim}
+Trim the elevator with the \texttt{PITCH TRIM} switch on either column (\texttt{UP} is nose up). The range is
+5$^\circ$ nose down to 15$^\circ$ nose up, with a green band on the middle screen for take-off, 4.5$^\circ$ to
+10.5$^\circ$ nose up.
+
+The aileron trim is the pair of rocker switches on the pedestal. The rudder trim is the knob beside them. \texttt{RUD OFF}
+switches the rudder trim off.
+
+In flight with the autopilot engaged, the elevator trim runs slowly to take the load off the autopilot.
+
+\subsection{Standby trim}
+Elevator and aileron have a second, standby motor: the switches \texttt{STBY TRIM ELEV} and \texttt{STBY TRIM AIL},
+behind small upright shields. It moves in small steps. As soon as you use one, the guarded button \texttt{STBY ELEV} or
+\texttt{STBY AIL}, \texttt{PRESS TO RESET}, lights, and the normal trim of that axis is locked out. Open the guard and
+press the button to go back to normal trim. The rudder has no standby trim.
+
+On the real aircraft both switches of a pair must be moved together. Here either one works.
+
+\subsection{Trim test}
+\texttt{TRIM TEST}, on the left test panel under its cover, works only on the ground. Move a trim, then hold the button
+within ten seconds: the trim runs back.
+
+\subsection{Trim failures}
+If a normal trim motor fails, the switches no longer move it: use the standby switches. The elevator trim of the real
+aircraft runs fast below 200 kt and slowly above. The difference shows here only when that change fails:
+\texttt{TRIM SPEED FAST} or \texttt{TRIM SPEED SLOW}. If one elevator tab sticks, \texttt{PITCH TRIM ASYM} comes once
+the two are more than 2$^\circ$ apart, and the trim has about half its effect.
+
+\subsection{Flaps}
+The lever has four places: 0, 12, 20 and 32. Take-off is with 12, landing with 20 or 32. The flaps are moved by
+hydraulics under an electric control unit.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Flaps 12 & Up to 200 kt \\
+\hline
+Flaps 20 & Up to 180 kt \\
+\hline
+Flaps 32 & Up to 160 kt \\
+\hline
+Highest altitude with flaps or gear out & FL 180 \\
+\end{longtable}
+
+Faster than that, \texttt{FLAP OVERSPEED} comes up.
+
+The flaps need more hydraulic pressure to go out than to come in, so with a weak system they may stop while extending.
+\texttt{FLAP CTRL FAIL} means that they do not follow the lever: no power, low pressure or a failed control unit. If the
+two sides differ by more than 3$^\circ$, both are locked and \texttt{FLAP ASYM} comes up. A locked or tripped system
+resets only on the ground with the aircraft standing, once the cause is gone. On a parked aircraft without hydraulic
+pressure the flaps sink slowly.
+
+\subsection{Gust lock}
+The lever between the power levers locks the ailerons and elevators on the ground. It does not lock the rudder.
+\begin{itemize}
+\item It goes \texttt{ON} only with both power levers at flight idle or below, and holds them there.
+\item The elevators lock when the column is nearly fully forward, the ailerons when the wheel is level. After moving the
+  lever to \texttt{ON}, bring the controls to those places.
+\item \texttt{OFF} frees everything. Have it off for the control check and for take-off.
+\end{itemize}
+
+\subsection{A jammed control}
+A jam happens only as a failure, chosen on the tablet. The surface stays where it was, and the simulator's autopilot
+disconnects for an aileron or elevator jam.
+
+Ailerons and elevators have disconnect units. Push the control firmly away from where it is stuck, by more than about a
+third of its full travel, and hold it for more than a second. The unit opens, and \texttt{AIL DISCONNECT} or
+\texttt{ELEV DISCONNECT} appears. The captain's side is then free, with about half the usual control. The first
+officer's surface stays jammed. The unit closes again only on the ground, with the aircraft standing and the jam gone.
+
+The rudder has no disconnect unit: a jammed rudder stays jammed.
+
+\subsection{Stall warning and stick pusher}
+Only the ground tests are simulated. The stick shaker and the stick pusher of this add-on do not act in flight, so fly
+by the speeds in the quick reference handbook.
+
+On the ground, holding \texttt{TEST LH STALL} and \texttt{TEST WARN RH} together pushes the columns forward and shows
+\texttt{PUSHER} on the flight displays. Start with the column neutral or pulled back, so release the gust lock. One button alone tests that side's shaker, whose sound is not heard yet. The
+\texttt{PUSHER} button at \texttt{OFF} disarms the pusher, and \texttt{PUSH DISARM} appears.
+
+\subsection{Rudder limiter}
+Above 160 kt the real aircraft limits the rudder, and releases it again below 155 kt. Here only its messages are
+simulated: \texttt{RUDDER LIMITED} and \texttt{RUDDER NOT LIMITED}. The rudder itself moves as far as ever.
+\texttt{RUD LIMIT} releases the limiter by hand (\texttt{RUDDER MAN UNLIMIT}).
+
+\subsection{Take-off configuration}
+On the ground, with both power levers advanced beyond 60 per cent, or with \texttt{T/O CONFIG} held, the
+\texttt{T/O CONF} warning comes on if the flaps are not at 12, the elevator trim is outside the green band, the condition
+levers are not at \texttt{MAX}, the parking brake is set or the autofeather is not selected. Rudder and aileron trim are
+not checked.
+
+\subsection{Landing gear}
+The gear is hydraulic. Move the \texttt{LDG GEAR} lever up or down: the legs take about six seconds with good pressure.
+Each of the three legs has a red \texttt{UNLK} light while it is not where the lever asks, and a green light when it is
+down. The highest speed for moving the gear, and with it down, is 200 kt.
+
+With too little hydraulic pressure, or without electrical power to the gear valves, the legs do not move. The gear is
+also cut off when the priority valve keeps the pressure for the roll spoilers alone (see Hydraulics).
+
+On the ground the lever cannot be raised. In flight, if a failed sensor makes the aircraft believe that it is still on
+the ground, the lever stays locked at \texttt{DN}. Press \texttt{DN LCK REL}, and move it within ten seconds.
+
+\subsection{Gear by hand}
+\begin{enumerate}
+\item Open the cover at the rear end of the pedestal. The normal gear lever now does nothing.
+\item Set the pump's selector to the gear, not to \texttt{ACCU CHARGE}.
+\item Work the pump lever from side to side. The first strokes release the uplocks, and the legs fall by their weight.
+\item Keep pumping until there are three green lights. The main legs stop just short of locked and need the last
+  strokes.
+\end{enumerate}
+The simulator's emergency gear key does the same. The pump uses the auxiliary hydraulic reservoir.
+
+\subsection{Gear warning}
+The gear warning comes when the gear is not down and locked, both power levers are retarded, and the aircraft is either
+below 500 ft radio height or slower than about 1.5 times the stall speed (at 13,990 kg about 170 kt clean and 135 kt
+with flaps 32). The red lamp in the lever flashes. The horn is not heard yet. Only removing the cause stops the
+warning. \texttt{TEST} on the gear panel tries it out.
+
+\subsection{Brakes}
+The pedals work the normal brakes, which have their own accumulator fed by the main hydraulic system. As its pressure
+falls, braking gets weaker (\texttt{NORM BRK PRSS LOW}).
+
+The lever on the pedestal is the emergency and parking brake, with \texttt{OFF}, \texttt{MAX} and \texttt{PARK}. It has a
+second accumulator and brakes all wheels without anti-skid. \texttt{PARK} holds the parking brake. An empty accumulator
+cannot hold it: charge it with the hand pump, selector at \texttt{ACCU CHARGE}. \texttt{E/P-BRK ACCU PRSS} warns of low
+pressure.
+
+\subsection{Anti-skid}
+With \texttt{ANTI SKID} on, the pedals give no braking in flight, and none until both main wheels are on the ground.
+
+With it off (\texttt{A-SKID OFF}) or failed, hard braking locks the wheels: above about half pedal above 80 kt, above
+about three quarters below. Locked wheels slide and brake only half as well until you ease off the pedals.
+
+\subsection{Brake temperature}
+Each of the four brakes has its own temperature on the screens. \texttt{BRK TEMP HIGH} appears at 135$^\circ$C, or when
+that is less than a minute away, and \texttt{BRK MAINT} above 400$^\circ$C. Brakes cool in the airflow with the gear
+down and only very slowly on the ground.
+
+\subsection{Nose wheel steering}
+Switch it with \texttt{NWS} (\texttt{NWS OFF} when off). It needs hydraulic pressure, the nose gear down and weight on
+the wheels, and comes in over the first two seconds after touchdown.
+\begin{itemize}
+\item With both condition levers at \texttt{HIGH TAXI} or below, the tiller and the pedals steer, up to 60$^\circ$.
+  On the tablet's page \texttt{Aircraft} you can keep the pedals to their own 10$^\circ$, as on the real aircraft; they
+  then steer by up to 60$^\circ$ only once the tiller is turned. Choose this only with an axis bound to the tiller.
+\item With a condition lever at \texttt{MAX}, steering is limited to 10$^\circ$, enough for take-off and landing.
+\item The button on the tiller, held, takes the pedals off the steering.
+\end{itemize}
+Without steering the nose wheel stays straight: a free castering wheel is not simulated.
+
+Some failures of the steering and the anti-skid clear if you switch the system off and on again.

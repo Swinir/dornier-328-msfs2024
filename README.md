@@ -18,7 +18,7 @@ All pictures are from the simulator.
 
 ## Where it stands
 
-**An early test version, 0.3.0.** The aim is study level, and this is not there yet. The version is meant for a flight
+**An early test version, 0.4.0.** The aim is study level, and this is not there yet. The version is meant for a flight
 from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
 
 It was flown that way in the simulator, with version 0.2.0: Oberpfaffenhofen to Friedrichshafen, with the sim's
@@ -34,11 +34,13 @@ What is in it:
   the foot of a control column, or on the tablet's page Aircraft, puts the column out of sight and brings it back.
 - **Screens:** both flight displays, both multi-function displays with twelve system pages, the engine page with its
   messages, the radio units, clocks and standby instruments.
+- **Weather radar:** its own picture of the ground from real elevation data, with tilt and shadows; the rain is the sim's.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
   control, the APU, crew, ground proximity and traffic warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
   (by hand or from your SimBrief plan), a calculator for take-off and landing, more than 230 failures to choose (now,
-  at a moment of the flight or by chance), how dirty the aircraft looks, and which autopilot flies.
+  at a moment of the flight or by chance), how dirty the aircraft looks, which autopilot flies, and whether the
+  rudder pedals work the nose wheel's tiller.
 - **Two autopilots:** the sim's, which flies unless you choose otherwise, and the Dornier's own, on the tablet's page
   Autopilot.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
@@ -46,7 +48,7 @@ What is in it:
 What does not work yet:
 
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
-  entered on its unit, and the maps draw it. There is no vertical path, and `DIR` cannot yet fly direct to a waypoint.
+  entered on its unit, and the maps draw it. There is no vertical path. Direct to a place of the plan is on the page of `DIR`.
   The sim's autopilot does not follow a route that was entered there; the Dornier's own does.
 - **With the sim's autopilot,** which is the one that flies at first, `VNAV`, go-around and `TCS` do nothing.
 - **The Dornier's own autopilot** is new and has had only a few test flights. There is no `VNAV` and no dual approach.
@@ -56,8 +58,10 @@ What does not work yet:
 - **The voices** of the traffic warning (TCAS) and the ground proximity warning are not recorded yet. Both draw and
   decide. In the sim the traffic showed up on the display and an approach gave no false warning; no real warning has
   been flown there yet.
-- **The weather radar** has no tilt and finds no targets, for the sim does not give that.
-- About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
+- **The weather radar** draws its own ground picture with tilt and shadows; the weather in it is the sim's, which the
+  tilt does not change, and it finds no targets.
+- Some of the real aircraft's caution and advisory messages, many of them of optional equipment, and some audio
+  panel buttons.
 - A flight that starts on a runway shows `FLAP CTRL FAIL`, `ALT FAIL` and `AC VOLT FAIL` for about a minute, until
   the propellers are at speed. They go by themselves.
 - The performance follows the published figures, but not all of it was measured in the sim.
@@ -106,6 +110,34 @@ figures in SimBrief first:
 
 Seats: 32, and 189 lb (86 kg) for a passenger. Fuel burn and times then still are those of the other type.
 
+## Hardware power levers
+
+The sim's own control settings set your levers, as on any aircraft. If your throttle quadrant does not match the
+aircraft's places, calibrate it: on the tablet's page Aircraft, **Calibrate**, hold each lever at full reverse, ground
+idle, flight idle and full power and tap the place, then turn the calibration on. Keep the axes bound in the sim. It is
+off unless you turn it on, and not yet tried with real hardware.
+
+## A CDU on your desk
+
+The flight management unit shows its page on a WinCtrl (WinWing) CDU through [MobiFlight](https://www.mobiflight.com):
+have MobiFlight running before you start the flight. Nothing to install in the sim. Not yet tried with a real device.
+
+The keys are set up in MobiFlight: a key sets `L:DO328_FMS1_<KEY>` to 1 while it is pressed and to 0 when it is
+released (for example `1 (>L:DO328_FMS1_A)`). `<KEY>` is:
+
+| CDU key | `<KEY>` |
+|---|---|
+| Line keys 1 to 4 | `LINE_L1` to `LINE_L4`, `LINE_R1` to `LINE_R4` |
+| Letters and digits | `A` to `Z`, `0` to `9` |
+| Point, slash, plus/minus | `POINT`, `SLASH`, `PLUS_MINUS` |
+| Pages | `PERF`, `NAV`, `FPL` (F-PLN), `PROG`, `DIR`, `PREV`, `NEXT` |
+| Delete, clear | `DEL`, `CLR` |
+
+## Manual and handbook
+
+A first flight manual and a quick reference handbook (checklists, limits, speeds) are made from [manual/](manual/).
+The `build` workflow keeps both as PDFs under a run's Artifacts.
+
 ## Working on it
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [how it is built](docs/ARCHITECTURE.md). The tests need Python; those of the
@@ -116,9 +148,11 @@ bash tests/ci.sh
 ```
 
 The aircraft itself is made by scripts too: shapes, pictures, animations and the sim's files. A fresh clone and
-[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about half an hour and fills `build/project/`:
+[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about an hour, and 2 GB of downloads for the
+radar's terrain the first time, and fills `build/project/`:
 
 ```bash
+python tools/terrain/build.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraft.py -- --install
 ```
 
@@ -131,7 +165,8 @@ Two licences, by folder; [LICENSE](LICENSE) has the exact list and terms.
 
 - **The 3D model, its textures and the scripts that make them: all rights reserved.** You may fly the released
   aircraft, share pictures and videos of it, and make repaints and share them free of charge. Otherwise copying,
-  changing or reusing the model needs written permission.
+  changing or reusing the model needs written permission. For repaints there is a
+  [paint kit](docs/ARCHITECTURE.md#the-paint-kit).
 - **Everything else: [GPL-3.0](LICENSE-GPL-3.0).**
 
 ## Good to know

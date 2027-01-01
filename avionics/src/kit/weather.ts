@@ -18,6 +18,8 @@ export interface Beam {
   readonly lat: number;
   readonly lon: number;
   readonly heading: number;                                 // true
+  readonly tilt: number;                                    // degrees, up positive
+  readonly altitude: number;                                // feet above the sea
 }
 
 /** What the box in the nose does: L:DO328_WXR_STATE. */
@@ -28,11 +30,11 @@ export type Mode = typeof MODES[number];
 
 /** What each pilot has chosen on the multifunction display, for the box and for the primary display of the same side:
  * L:DO328_WXR_<name>_<side>, told by mfd/radar.ts. */
-export type Told = "MODE" | "RANGE" | "GAIN" | "SECTOR" | "TARGET" | "REACT";
+export type Told = "MODE" | "RANGE" | "TILT" | "GAIN" | "SECTOR" | "TARGET" | "REACT";
 /** That as sources. */
 export const told = (side: number) => {
   const one = (name: Told) => [`L:DO328_WXR_${name}_${side === 2 ? 2 : 1}`, "number"] as const;
-  return { wxrState: ["L:DO328_WXR_STATE", "number"], wxrMode: one("MODE"), wxrRange: one("RANGE"),
+  return { wxrState: ["L:DO328_WXR_STATE", "number"], wxrMode: one("MODE"), wxrRange: one("RANGE"), wxrTilt: one("TILT"),
     wxrGain: one("GAIN"), wxrSector: one("SECTOR"), wxrTarget: one("TARGET"),
     wxrReact: one("REACT") } as const satisfies Readonly<Record<string, Source>>;
 };
