@@ -62,13 +62,14 @@ export class Runway {
     const given = this.set[what], [, least, most] = STEPS[what];
     if (given !== undefined) return given;
     const inside = (value: number) => Math.min(Math.max(value, least), most);
+    // what the aircraft has is never made to look better than it is: too heavy and too much wind from behind are said
     // in flight the air around the aircraft says nothing about the runway
     const here = parked(now), height = here ? now("AIR_HEIGHT") : 0;
-    if (what === "weight") return inside(balance(now).full.weight);
+    if (what === "weight") return Math.max(balance(now).full.weight, least);
     if (what === "height") return inside(whole(height, 100));
     if (what === "celsius") return inside(here ? Math.round(now("AIR_CELSIUS")) : 15);
     const ahead = now("AIR_WIND") * Math.cos((now("AIR_WIND_FROM") - now("AIR_HEADING")) * Math.PI / 180);
-    return what === "wind" && here ? inside(whole(ahead, 1)) : 0;
+    return what === "wind" && here ? Math.min(whole(ahead, 1), most) : 0;
   }
 
   private field(now: Now): Field {
@@ -113,7 +114,8 @@ export class Runway {
 
   private leaving(weight: number, field: Field): readonly Node[] {
     const { v1, vr, v2, vsec } = speeds(weight), needs = takeOff(weight, field, this.packs);
-    const most = heaviest(field, this.packs), climb = climbs(field, this.packs), bad: string[] = [];
+    const most = heaviest(field, this.packs), climb = climbs(field, this.packs), bad: string[] = [...blown(field)];
+    if (weight > MOST.takeoff + 0.5) bad.push(`${said(weight - MOST.takeoff)} over the take-off weight.`);
     if (needs > field.length) bad.push(`The runway is ${metres(needs - field.length)} too short.`);
     if (weight > climb + 0.5) bad.push(`${said(weight - climb)} too heavy to climb on one engine.`);
     return [big([["V1", v1], ["VR", vr], ["V2", v2]]),
@@ -127,7 +129,8 @@ export class Runway {
   }
 
   private coming(weight: number, field: Field): readonly (Node | false)[] {
-    const trouble = TROUBLES[this.value("trouble", () => 0)], times = trouble.times[this.flaps], bad: string[] = [];
+    const trouble = TROUBLES[this.value("trouble", () => 0)], times = trouble.times[this.flaps];
+    const bad: string[] = [...blown(field)];
     if (!times) {
       return [verdict([`With "${trouble.name.toLowerCase()}" the handbook lands with flaps 20.`], "")];
     }
@@ -146,6 +149,10 @@ export class Runway {
   }
 }
 
+/** Knots from behind that the aircraft may take off and land with: operating manual volume 1, PDF page 66. */
+const TAILWIND = 10;
+const blown = ({ wind }: Field): string[] =>
+  wind < -TAILWIND ? [`${TAILWIND} kt behind is the most to take off or land with.`] : [];
 const ABOUT = h("p", {}, "For the simulator only. Take-off figures are estimates.");
 const CHART = h("p", {}, "For the simulator only. Both engines in full reverse, no ground spoilers.");
 const chip = (name: string, id: string, chosen = false): Node => h("div", { class: "chip" + (chosen ? " chosen" : ""),
