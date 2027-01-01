@@ -103,7 +103,8 @@ impl Trims {
                 vars.set_given(given, low + place * (high - low));
             }
             let follows = n == PITCH && works && pull.abs() > ENOUGH;
-            let follows = follows.then(|| (place + (pull * FOLLOWS).clamp(-MOTOR, MOTOR) * seconds).clamp(0.0, 1.0));
+            let motor = MOTOR * self.pitch.speed();
+            let follows = follows.then(|| (place + (pull * FOLLOWS).clamp(-motor, motor) * seconds).clamp(0.0, 1.0));
             if let Some(to) = trim.step(place, held && works, seconds).or(follows) {
                 vars.set_given(given, low + to * (high - low));
                 place = to;
@@ -201,7 +202,8 @@ mod tests {
     /// Where the elevator's trim stands a second after 6 degrees.
     fn flown(given: &[(&str, f64)], own: &[(&str, f64)]) -> f64 {
         let name = "ELEVATOR TRIM POSITION";
-        let air = [("AUTOPILOT MASTER", 1.0), ("SIM ON GROUND", 0.0), ("ELEVATOR POSITION", 0.1), (name, 6.0)];
+        let mut air = vec![("AUTOPILOT MASTER", 1.0), ("SIM ON GROUND", 0.0), ("ELEVATOR POSITION", 0.1), (name, 6.0)];
+        air.push(("AIRSPEED INDICATED", 160.0));
         let scene = Scene::cruise().give(&air).start().run(0.1).give(&[(name, 6.0)]).give(given).set(own).run(1.0);
         scene.sim.given[name]
     }
@@ -211,6 +213,20 @@ mod tests {
         assert!((flown(&[], &[]) - 6.3).abs() < 0.05, "0.1 x 0.15 of 20 degrees: {}", flown(&[], &[]));
         assert!(flown(&[("ELEVATOR POSITION", -0.1)], &[]) < 5.75);
         assert!(flown(&[("ELEVATOR POSITION", 1.0)], &[]) < 6.7, "no faster than its motor");
+    }
+
+    #[test]
+    fn above_200_kt_the_elevator_s_trim_has_its_slow_motor() {
+        let moved = |airspeed| {
+            let air = [("AUTOPILOT MASTER", 0.0), ("AIRSPEED INDICATED", airspeed)];
+            let scene = Scene::cruise().give(&air).start().run(0.1);
+            scene.give(&[("ELEVATOR TRIM POSITION", 6.0)]).run(0.1).sim.given["ELEVATOR TRIM POSITION"]
+        };
+        assert!((moved(160.0) - 6.0).abs() < 1e-6 && (moved(230.0) - 5.5).abs() < 1e-6, "{}", moved(230.0));
+        // and what it does for the autopilot is no faster than that
+        let fast = flown(&[("ELEVATOR POSITION", 1.0), ("AIRSPEED INDICATED", 160.0)], &[]);
+        let slow = flown(&[("ELEVATOR POSITION", 1.0), ("AIRSPEED INDICATED", 230.0)], &[]);
+        assert!(slow - 6.0 < (fast - 6.0) * 0.75, "{slow} {fast}");
     }
 
     #[test]

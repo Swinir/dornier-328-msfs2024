@@ -587,8 +587,8 @@ place too; the FLIGHT CONTROL page reads each one, percent of the way up, in `L:
 (`SPOILER_RUN_LH`, `SPOILER_JAM_LH`, `_RH`) moves the ailerons' place by an estimated part of its roll.
 
 The cockpit's trim switches move the sim's trims themselves. `trims.rs` puts one back whose normal motor has failed,
-unless its standby switches have taken over. It halves or doubles a movement of the elevator's trim for `TRIM_SPEED`, and
-halves it for `TRIM_ELEV_ASYM`, whose tabs are `L:DO328_TRIM_TAB_LH` and `_RH`. The messages read `L:DO328_TRIM_ASYM`,
+unless its standby switches have taken over. It halves a movement of the elevator's trim above 200 knots, where its
+slow motor runs; `TRIM_SPEED` keeps the motor that ran when it came. It halves a movement again for `TRIM_ELEV_ASYM`, whose tabs are `L:DO328_TRIM_TAB_LH` and `_RH`. The messages read `L:DO328_TRIM_ASYM`,
 `TRIM_FAST`, `TRIM_SLOW` and `PUSHER_DISARMED`.
 
 ### The engines and propellers
