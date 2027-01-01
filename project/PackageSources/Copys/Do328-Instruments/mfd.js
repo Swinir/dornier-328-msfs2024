@@ -9648,6 +9648,50 @@ LBL`, x, y, left3),
   var LEFT4 = 34;
   var WIDE = (800 - 2 * LEFT4) / COLUMNS2;
 
+  // src/small/fms_cdu.ts
+  var ROWS3 = 14;
+  var PAGE = [1, 2, 3, 4, 5, 6, 7, 9];
+  var INDEX = [1, 3, 4, 5, 6, 7, 8, 9];
+  var INKS = {
+    white: "w",
+    green: "g",
+    amber: "a",
+    orange: "a",
+    cyan: "c",
+    magenta: "m",
+    red: "r",
+    yellow: "y",
+    blue: "o",
+    grey: "e"
+  };
+  var GLYPHS = { "\u25C0": "\u2190", "\u25B6": "\u2192", "\u25A1": "\u2610" };
+  function screen(page, pad, alert) {
+    const cells = Array.from({ length: ROWS3 * COLUMNS2 }, () => []);
+    const write = (row2, { at, words: words3, colour: colour2, small, inverse }) => {
+      [...words3].forEach((letter2, i) => {
+        var _a, _b;
+        const column = at + i;
+        if (column < 0 || column >= COLUMNS2 || letter2 === " " && !inverse) return;
+        cells[(row2 - 1) * COLUMNS2 + column] = [
+          (_a = GLYPHS[letter2]) != null ? _a : letter2,
+          (_b = INKS[colour2]) != null ? _b : "w",
+          small ? 1 : 0,
+          inverse ? 1 : 0
+        ];
+      });
+    };
+    if (page) {
+      const down3 = page.index ? INDEX : PAGE;
+      for (const piece of page.pieces) write(down3[piece.row - 1], piece);
+      const plain2 = { small: false, inverse: false };
+      write(ROWS3, __spreadProps(__spreadValues({}, plain2), { at: 0, words: "[", colour: "white" }));
+      write(ROWS3, __spreadProps(__spreadValues({}, plain2), { at: COLUMNS2 - 1, words: "]", colour: "white" }));
+      write(ROWS3, __spreadProps(__spreadValues({}, plain2), { at: 1, words: pad, colour: alert ? "amber" : "white" }));
+    }
+    return JSON.stringify({ Target: "Display", Data: cells });
+  }
+  var DARK = screen(void 0, "", false);
+
   // src/small/rmu_sources.ts
   var number3 = (name) => [name, "number"];
   var engine5 = (name, otherwise, unit2, n) => ours(`ENG_${name}_${n === 1 ? "LH" : "RH"}`, `${otherwise}:${n}`, unit2);
@@ -11173,6 +11217,33 @@ LBL`, x, y, left3),
   // src/displays.ts
   var TOGETHER = { altimeter, clearance, clock, eicas, landing, mfd, pfd, rmu, standby, volts: volts2 };
 
+  // src/kit/mirror.ts
+  var WAIT2 = 5;
+  var Mirror = class {
+    constructor(url, open4) {
+      this.tried = -Infinity;
+      this.sent = "";
+      this.url = url;
+      this.open = open4;
+    }
+    /** `now` in seconds. */
+    show(words3, now) {
+      if (!this.socket || this.socket.readyState > 1) {
+        if (now - this.tried < WAIT2) return;
+        [this.tried, this.sent] = [now, ""];
+        try {
+          this.socket = this.open(this.url);
+        } catch (e) {
+          this.socket = void 0;
+          return;
+        }
+      }
+      if (this.socket.readyState !== 1 || words3 === this.sent) return;
+      this.socket.send(words3);
+      this.sent = words3;
+    }
+  };
+
   // src/kit/sim.ts
   function listener(name) {
     let made2;
@@ -11227,10 +11298,10 @@ LBL`, x, y, left3),
     return clean(SimVar.GetSimVarValue(name, guidance ? "number" : unit2), unit2);
   }
   var SENSOR = ["GLASSCOCKPIT AUTOMATIC BRIGHTNESS", "number"];
-  var DARK = 0.1;
+  var DARK2 = 0.1;
   var HALF2 = 50;
   var within = (part) => Math.min(1, Math.max(0, part));
-  var brightness = (dimmer, sensor = 1) => (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK + (1 - DARK) * within(sensor) ** 2);
+  var brightness = (dimmer, sensor = 1) => (0.1 + 0.9 * Math.sqrt(within(dimmer / 100))) * (DARK2 + (1 - DARK2) * within(sensor) ** 2);
   function paint2(canvas, shown4, picture2, light = 1) {
     const on6 = canvas.getContext("2d");
     if (!on6) return;
@@ -11260,12 +11331,13 @@ LBL`, x, y, left3),
         this.keptAt = 0;
         this.hears = false;
         this.feeler = new Feeler(TRAFFIC2);
+        this.blank = "";
       }
       get templateID() {
         return "DO328_" + name.toUpperCase();
       }
       Update() {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
         super.Update();
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (feels(name, Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1)) {
@@ -11287,16 +11359,26 @@ LBL`, x, y, left3),
           this.radar(canvas, shown4, void 0);
           paint2(canvas, shown4, void 0, 0);
           show(canvas);
+          (_d = this.mirror) == null ? void 0 : _d.show(this.blank, now);
           return;
         }
-        (_d = this.memory) != null ? _d : this.memory = shown4.start();
+        (_e = this.memory) != null ? _e : this.memory = shown4.start();
         const picture2 = shown4.step(this.values(shown4, seconds), this.memory, seconds);
         const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);
         this.radar(canvas, shown4, picture2 == null ? void 0 : picture2.under);
+        this.outside(picture2 == null ? void 0 : picture2.mirror, now);
         const dimmer = own11.dimmer ? Number(ask([own11.dimmer, "number"])) : HALF2;
         paint2(canvas, shown4, picture2, brightness(dimmer, figure2(...SENSOR)));
         show(canvas);
+      }
+      /** The same screen on a device of the player's desk. */
+      outside(shown4, now) {
+        var _a;
+        if (!shown4) return;
+        (_a = this.mirror) != null ? _a : this.mirror = new Mirror(shown4.url, (url) => new WebSocket(url));
+        this.blank = shown4.dark;
+        this.mirror.show(shown4.words, now);
       }
       /** The simulator's radar picture, in an image beneath the canvas. */
       radar(canvas, { width, height: height2 }, beam) {
@@ -11351,11 +11433,11 @@ LBL`, x, y, left3),
         const asked = flown ? { name: "flight management unit", source: 3 } : own11;
         const fixes = flown != null ? flown : own11.update(seconds), said = `${asked.name}, ${fixes.length} places`;
         if (said !== this.told) {
-          const screen = `${name.toUpperCase()}_${Number((_b = this.urlConfig) == null ? void 0 : _b.index) || 1}`;
+          const screen2 = `${name.toUpperCase()}_${Number((_b = this.urlConfig) == null ? void 0 : _b.index) || 1}`;
           this.told = said;
-          console.info(`DO328 ${screen} flight plan: ${said}`);
-          SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_" + screen, "number", asked.source);
-          SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_" + screen, "number", fixes.length);
+          console.info(`DO328 ${screen2} flight plan: ${said}`);
+          SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_" + screen2, "number", asked.source);
+          SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_" + screen2, "number", fixes.length);
         }
         return fixes;
       }

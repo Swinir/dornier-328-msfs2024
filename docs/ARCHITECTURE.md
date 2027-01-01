@@ -535,7 +535,12 @@ The hand pump is under the cover behind the pedestal: `L:DO328_HANDPUMP_COVER` (
 stroke). The cover closes only over a stowed lever and a selector that is pushed down. The sim's event
 `GEAR_EMERGENCY_HANDLE_TOGGLE` opens the cover and pumps too.
 
-`L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. The gust lock, `L:DO328_GUST_LOCK`, is in
+With `L:DO328_LEVER_CAL` at 1, `systems/sim/src/levers.rs` puts the power levers where the player's throttle axes say,
+by the raw values that the tablet kept at each place (`L:DO328_LEVER_<n>_REV`, `_GI`, `_FI`, `_MAX`, and `_HAS`).
+`stick.rs` hears the axes, `systems/core/src/engines/calibration.rs` has the mapping.
+
+`L:DO328_TILLER_BUTTON` is held to part the pedals from the nose wheel. With `L:DO328_PEDALS_REAL` at 1, the tablet's
+option, the pedals have their 10 degrees until the tiller is turned; else they work the tiller too. The gust lock, `L:DO328_GUST_LOCK`, is in
 `systems/sim/src/gust_lock.rs`: it holds the sim's ailerons in the middle and its elevators down once the crew has
 brought them there, and the throttles at flight idle or below.
 

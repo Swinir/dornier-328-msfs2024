@@ -8,6 +8,7 @@ import { Facilities, type Listener } from "./facilities.ts";
 import { Flown, LED, leads, unpack } from "./flown.ts";
 import { planned } from "./planned.ts";
 import { failed } from "./limiter.ts";
+import { Mirror } from "./mirror.ts";
 import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
 import { Feeler } from "./traffic.ts";
@@ -64,6 +65,8 @@ export async function hearToga(): Promise<void> {
 }
 
 type Any = Display<any, any, any>;
+/** What a picture has for a screen outside the simulator (mirror.ts). */
+type Outside = { url: string; words: string; dark: string };
 /** Supplies, failures and the places of the traffic change seldom and are many: they are read once in so many seconds,
  * estimate. */
 const SELDOM = 0.5;
@@ -146,6 +149,8 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private hears = false;
     private readonly feeler = new Feeler(TRAFFIC);
     private scope?: Scope;
+    private mirror?: Mirror;
+    private blank = "";
 
     get templateID(): string {
       return "DO328_" + name.toUpperCase();
@@ -173,6 +178,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
         this.radar(canvas, shown, undefined);
         paint(canvas, shown, undefined, 0);
         show(canvas);
+        this.mirror?.show(this.blank, now);
         return;
       }
       this.memory ??= shown.start();
@@ -181,9 +187,18 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       // the screen that this one stands in for gives its orders itself while it has power
       if (shown === own || (shown.power && !ask(shown.power))) this.order(send);
       this.radar(canvas, shown, (picture as { under?: Beam } | undefined)?.under);
+      this.outside((picture as { mirror?: Outside } | undefined)?.mirror, now);
       const dimmer = own.dimmer ? Number(ask([own.dimmer, "number"])) : HALF;
       paint(canvas, shown, picture, brightness(dimmer, figure(...SENSOR)));
       show(canvas);
+    }
+
+    /** The same screen on a device of the player's desk. */
+    private outside(shown: Outside | undefined, now: number): void {
+      if (!shown) return;
+      this.mirror ??= new Mirror(shown.url, url => new WebSocket(url));
+      this.blank = shown.dark;
+      this.mirror.show(shown.words, now);
     }
 
     /** The simulator's radar picture, in an image beneath the canvas. */

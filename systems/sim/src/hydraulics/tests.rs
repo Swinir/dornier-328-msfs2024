@@ -232,6 +232,20 @@ fn the_tillers_button_parts_the_pedals_from_the_wheel() {
     assert!((angle(&flight) - 10.0).abs() < 1.0);
 }
 
+/// The option of the tablet, for those who have a tiller axis: the pedals as on the real aircraft.
+#[test]
+fn with_the_option_the_pedals_have_ten_degrees() {
+    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"].to_degrees();
+    let flight = Flight::new(true, &[]).own("CONDITION_L", 39.5).own("CONDITION_R", 39.5).run(20.0);
+    assert!((angle(&flight) - 60.0).abs() < 1.0, "without it they work the tiller too");
+    let flight = flight.own("PEDALS_REAL", 1.0).run(1.0);
+    assert!((angle(&flight) - 10.0).abs() < 1.0);
+    let flight = flight.given("STEER INPUT CONTROL", -0.5).run(1.0);
+    assert!((angle(&flight) - 60.0).abs() < 1.0, "the tiller has its own");
+    let flight = flight.own("CONDITION_L", 100.0).run(1.0);
+    assert!((angle(&flight) - 10.0).abs() < 1.0);
+}
+
 /// Our button is the only one that counts: the SDK names no key that gives an aircraft its anti-skid.
 #[test]
 fn the_anti_skid_button_switches_it_off() {

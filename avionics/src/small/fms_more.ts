@@ -27,6 +27,7 @@ const INDEX: typeof PERF = [
 
 export function indexPage(kind: "perf" | "index", asked: number, chooser: Chooser): Page {
   const sheet = clamp(asked, 1, 2), page = new Page(kind === "perf" ? "PERF INDEX" : "NAV INDEX", sheet, 2);
+  page.index = true;
   (kind === "perf" ? PERF : INDEX)[sheet - 1].forEach(([left, right], i) => {
     const row = 2 + i * 2, n = (i + 1) as 1 | 2 | 3 | 4;
     const action = ([words, go]: Entry) => words === "DEPARTURE" ? chooser.prompt("departure")

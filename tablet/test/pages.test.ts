@@ -167,6 +167,19 @@ test("clean or dirty: the present one is marked, and a tap changes it", () => {
   assert.deepEqual(new Frame().press("gen1", () => 0), []);
 });
 
+test("rudder pedals: on the tiller unless the player wants them as on the real aircraft", () => {
+  const real = (name: string) => name === "PEDALS_REAL" ? 1 : 0;
+  const shown = (now: (name: string) => number) => {
+    const frame = new Frame();
+    frame.press("page-aircraft", now);
+    return pressable(frame.view(1400, 900, now, "live"), "pedals").attributes["aria-pressed"];
+  };
+  assert.deepEqual([shown(() => 0), shown(real)], ["true", "false"]);
+  assert.deepEqual([new Frame().press("pedals", () => 0)[0], new Frame().press("pedals", real)[0]], [
+    { variable: "L:DO328_PEDALS_REAL", unit: "number", value: 1 },
+    { variable: "L:DO328_PEDALS_REAL", unit: "number", value: 0 }]);
+});
+
 test("control columns: each is marked by what the cockpit shows, and a tap turns that over", () => {
   const hidden = (name: string) => name === "YOKE_HIDDEN_L" ? 1 : 0;
   const frame = new Frame();
