@@ -52,6 +52,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `avionics/` | The cockpit's screens, in TypeScript. See [The screens](#the-screens). |
 | `tools/model/panel_cfg.py` | Writes the `panel.cfg` that puts the screens' pages on their glass, from `avionics/screens.json`, and the one that has the sim write the registration on the body. |
 | `tools/model/pack_livery.py` | Packs the pictures of a painted scheme as a livery beside the aircraft. See [A livery](#a-livery). |
+| `tools/model/pack_paintkit.py`, `tools/model/psd.py` | Pack the ZIP for painters and write its layered pictures. See [The paint kit](#the-paint-kit). |
 | `project/PackageSources/Copys/Do328-Instruments/` | The screens' pages. Written by `npm run build` in `avionics/`; never edited by hand. |
 | `tablet/` | The app for the sim's tablet, in TypeScript. See [The tablet](#the-tablet). |
 | `tools/make_tablet_loading.py` | Writes the figures of the app's load sheet, `tablet/src/pages/loading.json`, from `flight_model.cfg` and the data sheet. |
@@ -1221,6 +1222,24 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
 The livery stands in `liveries/swinir/<name>/` of the aircraft with its `livery.cfg`, its two colour pictures and three
 thumbnails, which are the aircraft's own until `FOLDER` has some of these names. All other pictures come from
 `common/texture/`. The simulator has not shown one yet.
+
+### The paint kit
+
+What painters download: `Do328-paintkit-<version>.zip`, which every build of the project keeps beside it
+(`.github/workflows/build.yml`).
+
+1. Draw the sheets from the built aircraft (about 10 minutes on four cores):
+   `blender -b .local/parts/aircraft.blend -P tools/blender/textures/paintkit.py`
+2. Pack them: `python tools/model/pack_paintkit.py`
+
+In the ZIP: for each sheet a PSD of 8192 by 8192 pixels with the paint area, an empty layer to draw in, shade, metre
+grid, faces, seams, windows, part edges, the places of the registration and the parts' names, and the same layers as
+PNG files; `LICENSE`; a guide; and a livery project for the SDK's project editor (CHECK: not yet built or shown by the
+simulator). The guide's words are in `pack_paintkit.py`.
+
+**The sheets' layout is a promise to painters.** A change to `tools/blender/paint.py` or to the texture coordinates of
+a painted part moves their work: say so in the release notes. Every box of the wings' sheet is drawn as seen from its
+side with the nose up, so that lettering reads as drawn; on the body's sheet the right side stands upside down.
 
 ## How the real shape is measured
 
