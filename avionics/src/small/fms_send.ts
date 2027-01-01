@@ -1,6 +1,6 @@
 /** What the unit tells the other screens: kit/flown.ts has the names. A variable is sent when its value changes. */
 import type { Orders } from "../kit/display.ts";
-import { ACTIVE, COUNT, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName, START, TOP } from "../kit/flown.ts";
+import { ACTIVE, ASIDE, COUNT, COURSE, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName, START, STEER, TOP } from "../kit/flown.ts";
 import { packHold } from "../kit/holds.ts";
 import type { Steer } from "./fms_steer.ts";
 
@@ -12,8 +12,16 @@ export class Sender {
   private told = "";
 
   /** `leads`: the unit follows the legs itself. `messages`: the lamp MSG, AOM volume 2, PDF page 925. */
-  orders(found: Steer | undefined, leads: boolean, messages: boolean, offset = 0, [top, start] = [0, 0] as readonly [number, number]): Orders {
+  orders(found: Steer | undefined, leads: boolean, messages: boolean, offset = 0, [top, start] = [0, 0] as readonly [number, number],
+    holds = false): Orders {
     const values: [string, number][] = [[LAMP, messages ? 1 : 0], [BESIDE, offset ? 1 : 0], [TOP, top], [START, start]];
+    // round a holding pattern the pilot flies (fms_hold.ts): then there is no line to follow
+    const steers = !!found && !holds;
+    values.push([STEER, steers ? 1 : 0]);
+    if (steers) {
+      values.push([COURSE, Math.round(found.track * 10) / 10],
+        [ASIDE, Math.round((found.aside - offset) * 10000) / 10000]);
+    }
     if (!found) values.push([PLAN, 0], [LEADS, 0]);
     else this.plan(found, leads, values);
     const fresh = values.filter(([name, value]) => this.sent.get(name) !== value);

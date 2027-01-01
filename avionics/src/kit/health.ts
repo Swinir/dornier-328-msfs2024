@@ -2,9 +2,10 @@
  * the lists in AOM volume 2, PDF pages 288 to 296, and the quick reference handbook, PDF pages 95 to 105. What a screen
  * shows when one of them is gone is in the quick reference handbook, PDF pages 250 to 286.
  *
- * The screens alone know these failures, `L:DO328_FAIL_<NAME>` of systems/core/src/faults.rs, but for the vanes and the
- * stick shakers, which the stall warning reads too, and the radios: a dead one is dead in the simulator too, by the same
- * buses and breakers (systems/core/src/radios.rs). No other system of ours reads them, so the autopilot misses nothing.
+ * The failures are `L:DO328_FAIL_<NAME>` of systems/core/src/faults.rs. The stall warning reads those of the vanes and
+ * the stick shakers too, our flight guidance those of its sensors (systems/core/src/guidance/sensors.rs, which has the
+ * same supplies), and a dead radio is dead in the simulator too, by the same buses and breakers
+ * (systems/core/src/radios.rs). The simulator's autopilot misses nothing.
  * A screen takes the units that it needs with
  * `units("adc", ...)` into its `sources`, and asks with `works(now, "adc", 1)`. */
 import type { Source } from "./display.ts";

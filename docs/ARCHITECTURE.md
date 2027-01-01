@@ -98,8 +98,8 @@ project/
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-The autopilot is the sim's own (`[AUTOPILOT]` in `systems.cfg`) until our flight guidance is linked, which has its own
-issue. The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
+The autopilot is the sim's own (`[AUTOPILOT]` in `systems.cfg`), or it is our flight guidance, for which the sim's only
+moves the surfaces: the pilots choose on the tablet, see "Who flies". The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
 
 Seen in the sim on 2026-12-31: without a circuit of its own type (`CIRCUIT_AUTOPILOT`, `CIRCUIT_COM`, …) the autopilot
 or a radio has no power, and nothing says so: `tools/checks.py` looks for that. The sim's autopilot steers the pitch by
@@ -230,7 +230,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/fire.rs` | Fires in the engines, the loops that find them, the extinguishers and the fire panel, also for the auxiliary power unit. |
 | `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
-| `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance, not linked to the sim yet: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
+| `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), which units give them and to which side (`sensors.rs`), its test and restart (`computer.rs`), what it gives up and notices by itself (`watch.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
 | `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
 | `systems/core/src/warnings.rs` and `systems/core/src/warnings/` | The crew warnings: the red words and the MASTER buttons (`master.rs`), the take-off configuration (`configuration.rs`) and phase (`phase.rs`), the gear horn (`gear.rs`), the tests of stick shaker and pusher (`stall.rs`), and the one player for all sounds (`sounds.rs`). |
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
@@ -405,7 +405,8 @@ have no black background of their own under the radar. What this cannot do:
 
 ### The autopilot's buttons and knobs
 
-The cockpit leaves what the crew does in variables of ours, for the flight guidance to read once it is linked to the sim.
+The cockpit leaves what the crew does in variables of ours, for the flight guidance to read while it is the one that
+flies.
 The rows are in `data/cockpit-controls.json`; all names begin with `L:DO328_`. `tests/guidance_cockpit_test.py` runs
 their code.
 
@@ -418,11 +419,57 @@ their code.
 | `PITCH_WHEEL` | Clicks of the wheel, counted up for nose up. |
 | `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`, as they tell the ground proximity warning the decision height in `DH_SET_L` and `DH_SET_R`. |
 
-While `L:DO328_FGC_RUNS` is 0, which is until the guidance flies the aircraft, the buttons also send the sim's events and
+While `L:DO328_FGC_RUNS` is 0, which is as long as the sim's own autopilot is chosen, the buttons also send the sim's events and
 the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also
 brings the flight director when it is off, `BANK` changes between the two bank limits of `systems.cfg`, and `STBY` takes
-the modes off. `VNAV`, `TCS` and go-around do nothing yet. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
+the modes off. `VNAV`, `TCS` and go-around do nothing then. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
 of the TCS button (where the jet has it) and the buttons' travel.
+
+### Who flies
+
+`L:DO328_AP_OURS`, set on the tablet's page "Autopilot" and kept for the next flights, chooses: 0 the sim's own
+autopilot, which is what a new user gets; 1 our flight guidance, which is new: it had its first test flights in the sim on
+2027-01-01. A change takes the autopilot off. `systems/sim/src/guidance.rs` is the link:
+
+| File | What it does |
+|---|---|
+| `systems/sim/src/guidance/reads.rs` | The buttons, the flight and the radios, with the signs turned round: the sim has nose down and left bank positive, the core the opposite. Each PFD tells in `NAV_SOURCE_L` and `_R` which radio it shows (1, 2, or 3 for the FMS), and the guidance flies to the one on the coupled side. |
+| `systems/sim/src/guidance/knobs.rs` | Our knobs and the sim's own selectors follow each other, so the player's hardware can turn them. The altitude's is the sim's slot 1. |
+| `systems/sim/src/guidance/servo.rs` | The muscles, behind four functions so that servos of our own can take their place: the sim's autopilot in plain pitch hold and bank hold. `AUTOPILOT BANK HOLD REF` goes out in every picture. The pitch goes out as `AUTOPILOT PITCH HOLD REF`, which the SDK does not call settable, or by the event `AP_PITCH_REF_SET`: the tablet changes that (`L:DO328_AP_BY_EVENT`). The variable worked in the sim. The sim's autopilot catches the selected altitude of the slot it tracks and holds it against every order, so it tracks slot 2, parked far from the aircraft. |
+| `systems/sim/src/guidance/results.rs` | `L:DO328_FGC_...` for the screens and the lamps. |
+
+When the sim's autopilot or yaw damper changes without our order, a key or a button of the player's did it, and that
+counts as a press of the cockpit's: on is the button `AP`, off the disconnect button on the wheel. A mode of the sim's
+that comes on meanwhile is taken off again. The go-around buttons, both trim switches of the elevator and the stick
+shaker take the autopilot off (AOM volume 2, PDF pages 158 and 171). What it holds with the elevator for long goes into
+the trim as with the sim's own, `trims.rs`.
+
+**Take-off and go-around.** `T/O` comes on the ground with the take-off data of the EICAS menu, once V1, VR and V2 are
+set (PDF pages 539 and 540), `GA` with the button on either power lever (page 171): wings level and 8 degrees nose up,
+with the bars on both PFDs at once. `HDG` can be flown with either. Our own rules, which no manual gives: neither
+captures a selected altitude below the aircraft, and an altitude knob turned during a capture out of them goes back to
+pitch hold. A go-around also empties the EICAS menu, but for VREF, and moves the torque bug to that of the landing (page
+694). The player's own key for take-off power counts as the button too: the sim does nothing with it on an aircraft
+without an autothrottle, so one screen intercepts it (`hearToga` in `avionics/src/kit/sim.ts`).
+
+**What it notices.** When it gets power it tests itself, 60 s on the ground and 20 s in flight (`FGC SYSTEM TEST`; a
+flight that begins with power on does not). It gives a mode up by itself and tells which kind: 2 s after the heading or
+the air data of the coupled side are gone, 30 s after the beam (`FGC LAT MODE OFF`, `FGC VERT MODE OFF`,
+`FGC HDG HLD OFF`, until a mode is chosen again or a MASTER button is pushed). With one attitude unit it goes on, and
+without both autopilot and yaw damper go off. With the autopilot on it watches the surfaces for `AIL MISTRIM` with its
+green arrow, `EL MISTRIM NOSE UP` and `DN`, `EL TRIM FAIL` and `ELEV DISC LOAD HI`; after a trim failure it begins
+again for 20 s, with `FGC FAIL`, once the autopilot is off. The tablet can make it tell nothing (`FGC DATA FAIL`).
+Estimates, which no manual gives: a third of the elevator's way held for 5 s is a mistrim, or a fifth of the ailerons'
+(the sim's autopilot cannot hold much more), 5 s without the trim moving is its failure, and the waiting times but for the heading's and the beam's, which are the jet's.
+
+**LNAV.** With the FMS as the source of the coupled side, `NAV` arms the route and flies the heading bug until the leg
+is within a mile or the turn onto it is due (PDF page 162). The unit tells the line to fly, whoever follows its legs:
+`L:DO328_FMS_STEER`, `_TRK` and `_XTK` (`avionics/src/small/fms_send.ts`). The unit begins the turn to the next leg
+early. Round a holding pattern, and without two places in the plan, it tells no line: after 2 s `FGC LAT MODE OFF`.
+Estimates: the mile, the gains and the 27 degrees of bank at most.
+
+Not built yet: `VNAV`, the hand-over from the FMS to the ILS (PDF page 166), the dual approach and the categories of the
+ILS. Issue 16 has the list.
 
 ### The hydraulics
 
@@ -470,7 +517,7 @@ both systems say so and no switch has failed. While `L:DO328_WOW_WRONG` is 1, th
 | Brakes, steering | with the anti-skid on the pedals do nothing, and the nose wheel does not steer |
 | Cabin | the controller holds the schedule of the flight, so on a high field some pressure stays until CAB DUMP |
 | Take-off configuration, stall tests, messages and menus for the ground | not there |
-| Ground proximity and traffic warning, guidance | they keep the truth, as no manual shows what they would do |
+| Ground proximity and traffic warning | they keep the truth, as no manual shows what they would do |
 
 While either system tells the ground in flight, the module puts the gear lever back to DN, until ten seconds after
 DN LCK REL (`L:DO328_GEAR_LOCK_RELEASE`). A dead unit also takes the gear's normal way, its lamps and horn, the priority
@@ -690,8 +737,8 @@ while they do not run. Supplies and failures are many and seldom change, so `sim
 failure of each: air data computers, attitude units, radio altimeters, the channels of the data acquisition units, the
 symbol generators and warning computers in the two avionics computers, display controllers, radios. The sim has one set
 of values, so `pfd/sensed.ts` and `mfd/sensed.ts` give each side those of the units that its reversion knobs choose,
-with what is gone taken away. Only the screens know these failures, but for those of the radios; the autopilot and the
-stick shaker do not.
+with what is gone taken away. The screens and our flight guidance know these failures, `pfd/sensed.ts` and
+`systems/core/src/guidance/sensors.rs`; the sim's autopilot and the stick shaker do not, but for those of the radios.
 
 | What is gone | What shows it |
 |---|---|
@@ -791,7 +838,7 @@ to the aircraft. In the other direction the tablet gets the unit's plan when its
 changes the active leg in the air waits for a yes.
 
 **In the third case the sim's autopilot does not follow the unit.** In `NAV` on the FMS it goes on along the sim's own
-route, or nowhere, while maps and needles show the unit's plan. That stays so until our guidance flies the plan (issue
+route, or nowhere, while maps and needles show the unit's plan. Our own guidance flies the unit's plan (issue
 16).
 
 **Performance** works by the pilot's speeds and fuel flow, the second of the real unit's three ways. After `PERF INIT`,
@@ -859,7 +906,7 @@ No map reads them yet.
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
 variables `L:DO328_FGC_...` and those of the knobs. `L:DO328_FGC_RUNS` is the switch. As long as it is 0, all of them
-show the sim's own autopilot. **Nothing writes it yet:** that comes with the link to the sim, issue 16. `pfd/ours.ts`
+show the sim's own autopilot. `systems/sim/src/guidance/results.rs` writes them. `pfd/ours.ts`
 reads our guidance, `pfd/modes.ts` the sim's, and `pfd/words.ts` has the words by their number; a test compares them with
 `systems/core/src/guidance/words.rs`.
 

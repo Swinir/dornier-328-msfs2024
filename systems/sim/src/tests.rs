@@ -96,6 +96,12 @@ impl Scene {
         self
     }
 
+    /// One picture, which may be too short for a step.
+    pub fn picture(mut self, seconds: f64) -> Self {
+        self.running.as_mut().expect("it was started").update(&mut self.sim, seconds);
+        self
+    }
+
     pub fn own(&self, name: &str) -> f64 {
         self.sim.own[&format!("DO328_{name}")]
     }

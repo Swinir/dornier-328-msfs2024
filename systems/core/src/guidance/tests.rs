@@ -11,8 +11,14 @@ mod aircraft;
 mod beacons;
 #[path = "tests/flights.rs"]
 mod flights;
+#[path = "tests/launches.rs"]
+mod launches;
+#[path = "tests/losses.rs"]
+mod losses;
 #[path = "tests/radio.rs"]
 mod radio;
+#[path = "tests/route.rs"]
+mod route;
 
 /// An aircraft that takes the attitude it is told, as fast as `FOLLOWS` degrees a second, and turns with its bank.
 struct Scene {
@@ -248,7 +254,8 @@ fn a_mode_s_button_takes_it_off_and_another_one_replaces_it() {
 #[test]
 fn the_bars_show_what_is_chosen() {
     let bars = |buttons: &[Button]| {
-        buttons.iter().fold(Scene::flying(2.0, 0.0), |scene, &button| scene.press(button)).now.bars()
+        let scene = buttons.iter().fold(Scene::flying(2.0, 0.0), |scene, &button| scene.press(button));
+        scene.now.bars(&scene.inputs)
     };
     assert_eq!(bars(&[]), Bars::Hidden);
     assert_eq!(bars(&[Button::Autopilot]), Bars::Hidden);
@@ -263,7 +270,7 @@ fn the_bars_show_what_is_chosen() {
 #[test]
 fn a_breaker_takes_off_what_hangs_on_it() {
     let scene = || Scene::on().press(Button::Heading);
-    let after = |scene: Scene| (scene.engaged(), scene.now.bars());
+    let after = |scene: Scene| (scene.engaged(), scene.now.bars(&scene.inputs));
     // the autopilot's servos: yaw damper and flight director stay
     assert_eq!(after(scene().pull("C5")), ((Autopilot::Off, true, Warning::Abnormal), Bars::Both));
     // the yaw damper's: the autopilot does not fly without it
@@ -309,7 +316,7 @@ fn without_power_the_computer_forgets() {
     assert!(scene.now.modes.low_bank && scene.now.modes.right);
     scene = scene.pull("A14").press(Button::Altitude).run(1.0);
     scene.pulled = Pulled::default();
-    let scene = scene.run(1.0);
+    let scene = scene.run(21.0);
     assert!(scene.now.alive && scene.now.modes.standby() && !scene.now.modes.low_bank && !scene.now.modes.right);
     assert_eq!(scene.engaged().0, Autopilot::Off);
 }
@@ -343,6 +350,8 @@ fn every_mode_has_its_number_and_every_button_its_place() {
         vertical::Mode::LevelChange,
         vertical::Mode::Capture,
         vertical::Mode::Altitude,
+        vertical::Mode::TakeOff,
+        vertical::Mode::GoAround,
     ] {
         assert!(words::number(&words::VERTICAL, mode.word()).is_some());
     }
@@ -356,4 +365,20 @@ fn every_mode_has_its_number_and_every_button_its_place() {
 fn the_short_way_round() {
     let turns = [(350.0, 10.0), (10.0, 350.0), (90.0, 90.0), (0.0, 179.0)].map(|(from, to)| limits::turn(from, to));
     assert_eq!(turns, [20.0, -20.0, 0.0, 179.0]);
+}
+
+/// PDF page 158 lists what takes it off beside its own buttons; page 171 has the go-around take the yaw damper too.
+#[test]
+fn go_around_a_trim_switch_and_the_stick_shaker_take_it_off() {
+    let off = |damper, warning| (Autopilot::Off, damper, warning);
+    assert_eq!(Scene::on().press(Button::GoAround).engaged(), off(false, Warning::Normal));
+    let trims = Scene::on().with(|inputs| inputs.trimmed = true);
+    assert_eq!(trims.engaged(), off(true, Warning::Normal));
+    let shakes = Scene::on().with(|inputs| inputs.shaker = true);
+    assert_eq!(shakes.engaged(), off(true, Warning::Abnormal));
+    // not before the shaker has stopped; then the press counts
+    let shakes = shakes.press(Button::Autopilot);
+    assert_eq!(shakes.engaged(), off(true, Warning::Abnormal));
+    let calm = shakes.with(|inputs| inputs.shaker = false).press(Button::Autopilot);
+    assert_eq!(calm.engaged(), (Autopilot::On, true, Warning::None));
 }

@@ -15,7 +15,7 @@ const SIGNS: [(&str, &str, &str); 2] = [
 /// Steps to wait for the simulator to do what it was told, before it is told again.
 const PATIENCE: u32 = 20;
 /// The simulator's number for the cockpit's lamp, as in `LIGHT_COCKPIT` of `data/cockpit-controls.json`.
-const LAMP: u32 = 2;
+const LAMP: i32 = 2;
 
 /// The link.
 pub struct Link {

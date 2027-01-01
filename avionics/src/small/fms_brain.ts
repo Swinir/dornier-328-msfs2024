@@ -322,7 +322,8 @@ export class Brain {
       this.found = this.steered(now);
     }
     this.perf.follow(now, this.found?.rest);
-    return this.sender.orders(this.found, this.leads, messages, this.offset.miles, this.marks(now, seconds));
+    return this.sender.orders(this.found, this.leads, messages, this.offset.miles, this.marks(now, seconds),
+      this.holds.on);
   }
 
   private steered(now: Now): Steer | undefined {

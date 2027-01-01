@@ -299,6 +299,8 @@ faults! {
     TrafficWarning = "TCAS",
     /// The flight guidance computer.
     Guidance = "FGC",
+    /// The flight guidance computer flies, but tells the screens nothing.
+    GuidanceData = "FGC_DATA",
     /// The autopilot's servo at the ailerons.
     ServoAileron = "AP_SERVO_AIL",
     /// The one at the elevator.

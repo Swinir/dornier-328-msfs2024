@@ -26,7 +26,7 @@ export function load(given = {}) {
     fsVarsAVarSet(name, _unit, extra, value) { given[names[name - 1] + index(extra)] = value; return 0; },
     // "1 3 (>K:2:NAME)": the event's first value stands last
     execute_calculator_code(at) {
-      const [, stack, event] = text(at).match(/^([\d ]+) \(>K:(?:\d:)?(\w+)\)$/);
+      const [, stack, event] = text(at).match(/^([-\d ]+) \(>K:(?:\d:)?(\w+)\)$/);
       events.push([event, ...stack.split(" ").map(Number).reverse()]);
       return 1;
     },

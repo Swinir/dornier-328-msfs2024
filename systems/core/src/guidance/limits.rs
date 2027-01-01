@@ -10,6 +10,9 @@ pub const BANKS_HEADING: [f64; 2] = [27.0, 17.0];
 pub const PITCH: f64 = 20.0;
 /// See [`PITCH`].
 pub const PITCH_TCS: f64 = 30.0;
+/// Degrees of pitch for the take-off, PDF pages 539 and 540, and for a go-around: PDF page 171 has 10 for that, while
+/// volume 1, pages 438 and 440, and the quick reference handbook, page 27, have 8.
+pub const LAUNCH: f64 = 8.0;
 /// Degrees a second in pitch hold, and in the other modes. Jet, page 25.
 const PITCH_RATES: [f64; 2] = [3.0, 0.644];
 /// Times gravity that the pitch wheel may add or take. Jet, page 25.

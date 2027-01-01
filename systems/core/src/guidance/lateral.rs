@@ -26,6 +26,8 @@ pub enum Mode {
     Ils,
     /// The back course of a localizer.
     BackCourse,
+    /// Along the route of the FMS, chosen with NAV. PDF page 162.
+    Lnav,
 }
 
 impl Mode {
@@ -38,14 +40,16 @@ impl Mode {
             Mode::VorApproach => "*VOR",
             Mode::Localizer | Mode::Ils => "LOC",
             Mode::BackCourse => "BC",
+            Mode::Lnav => "LNAV",
         }
     }
 
-    /// The source that a radio mode flies to; None for the other modes.
+    /// The source that a navigation mode flies to; None for the other modes.
     pub fn source(self) -> Option<Source> {
         match self {
             Mode::Vor | Mode::VorApproach => Some(Source::Vor),
             Mode::Localizer | Mode::Ils | Mode::BackCourse => Some(Source::Localizer),
+            Mode::Lnav => Some(Source::Fms),
             Mode::Basic | Mode::Heading => None,
         }
     }
@@ -111,6 +115,15 @@ impl Lateral {
     pub fn follow(&mut self, bank: f64) {
         let roll = bank.abs() >= HOLDS;
         self.basic = if roll { Basic::Roll(bank.clamp(-limits::BANK, limits::BANK)) } else { Basic::Level(0.0) };
+    }
+
+    /// The heading is gone: wings that are level stay so, and a heading that was held is given up, which is the answer.
+    pub fn lose(&mut self) -> bool {
+        let held = self.mode == Mode::Basic && matches!(self.basic, Basic::Heading(_));
+        if !matches!(self.basic, Basic::Roll(_)) {
+            self.basic = Basic::Level(0.0);
+        }
+        held
     }
 
     /// Degrees of bank to fly in HDG and in the basic mode. `bug` is the heading bug of the coupled side, `low` the BANK

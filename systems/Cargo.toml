@@ -16,3 +16,7 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = "debuginfo"
+
+# The flights of the tests run ten times as fast so. Debug assertions and overflow checks stay on.
+[profile.test]
+opt-level = 1

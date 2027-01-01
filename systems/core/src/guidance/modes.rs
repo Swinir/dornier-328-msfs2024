@@ -6,6 +6,7 @@ use super::inputs::{Button, Inputs, Source};
 use super::lateral::{self, Lateral};
 use super::panel::News;
 use super::vertical::{self, Vertical};
+use super::watch::{Missing, Notes, WAITS, WAITS_BEAM, count};
 use super::{Attitude, limits};
 
 /// The modes; those of a computer that has just got power until something is chosen.
@@ -25,7 +26,13 @@ pub struct Modes {
     pub beam: Beam,
     /// The glideslope, armed or flown.
     pub glide: Option<Glide>,
+    /// What it has given up by itself.
+    pub notes: Notes,
+    missing: Missing,
     feel: Feel,
+    /// The take-off was chosen in the step before, and the autopilot was on.
+    takeoff: bool,
+    used: bool,
 }
 
 impl Modes {
@@ -53,7 +60,11 @@ impl Modes {
             (Button::Approach, Source::Vor) => Mode::VorApproach,
             (Button::Approach, Source::Localizer) => Mode::Ils,
             (Button::BackCourse, Source::Localizer) => Mode::BackCourse,
-            _ => return,
+            (Button::Navigation, Source::Fms) => Mode::Lnav,
+            _ => {
+                self.notes.source = true;
+                return;
+            }
         };
         if self.lateral.arm(mode) {
             self.beam = Beam::new(&radio);
@@ -61,11 +72,59 @@ impl Modes {
         }
     }
 
-    /// Ends what has lost its ground: a radio mode after another source or frequency, a glideslope without its approach.
-    fn check(&mut self, inputs: &Inputs) {
-        let radio = inputs.radios[usize::from(self.right)];
-        if !self.beam.same(&radio) && self.lateral.armed.take().is_none() && self.lateral.mode.source().is_some() {
+    /// A chosen mode has no sensor: CPL DATA INVALID.
+    pub fn invalid(&self) -> bool {
+        let Missing { heading, air, beam, glide } = self.missing;
+        heading > 0.0 && self.lateral.mode != lateral::Mode::Basic
+            || air > 0.0 && self.vertical.mode.measures()
+            || beam > 0.0
+            || glide > 0.0
+    }
+
+    /// Gives up what has been without its sensor for too long. True: a mode in roll.
+    fn miss(&mut self, inputs: &Inputs, seconds: f64) -> bool {
+        let side = usize::from(self.right);
+        let radio = inputs.radios[side];
+        let listens = self.lateral.armed.is_some() || self.lateral.mode.source().is_some() && !self.beam.station;
+        let slides = self.glide.as_ref().is_some_and(|glide| glide.flown);
+        let missing = &mut self.missing;
+        count(&mut missing.heading, inputs.sensors.attitude_lost(side), seconds);
+        count(&mut missing.air, inputs.sensors.air_lost(side), seconds);
+        count(&mut missing.beam, listens && !radio.received, seconds);
+        count(&mut missing.glide, slides && radio.glide.is_none(), seconds);
+        let Missing { heading, air, beam, glide } = self.missing;
+        self.vertical.blind = air > 0.0;
+        if heading >= WAITS {
+            self.notes.heading_hold |= self.lateral.lose();
+        }
+        if air >= WAITS && self.vertical.mode.measures() || glide >= WAITS_BEAM {
+            self.glide = None;
+            self.vertical.choose(vertical::Mode::Pitch, inputs);
+            self.notes.vertical = true;
+        }
+        let flown = self.lateral.mode != lateral::Mode::Basic;
+        // the FMS says itself that it does not steer, as in a holding pattern: no signal that may come back
+        let waits = if self.lateral.mode == lateral::Mode::Lnav { WAITS } else { WAITS_BEAM };
+        let lost = heading >= WAITS && flown || beam >= waits && self.lateral.armed.is_none();
+        if lost {
             self.lateral.choose(lateral::Mode::Basic);
+            self.notes.lateral = true;
+        }
+        lost
+    }
+
+    /// Ends what has lost its ground: a radio mode after another source or frequency, a glideslope without its approach.
+    /// `lost`: the mode in roll was given up just now.
+    fn check(&mut self, inputs: &Inputs, mut lost: bool) {
+        let radio = inputs.radios[usize::from(self.right)];
+        let (armed, flown) = (self.lateral.armed.is_some(), self.lateral.mode.source().is_some());
+        if (armed || flown) && !self.beam.same(&radio) {
+            self.notes.source = true;
+            self.lateral.armed = None;
+            if !armed {
+                self.lateral.choose(lateral::Mode::Basic);
+                (self.notes.lateral, lost) = (true, true);
+            }
         }
         let approach = lateral::Mode::Ils;
         if self.lateral.mode != approach && self.lateral.armed != Some(approach) {
@@ -77,6 +136,7 @@ impl Modes {
         }
         if self.glide.is_none() && self.vertical.mode == vertical::Mode::Glide {
             self.vertical.choose(vertical::Mode::Pitch, inputs);
+            self.notes.vertical |= lost;
         }
     }
 
@@ -104,8 +164,43 @@ impl Modes {
         self.vertical.choose(vertical::Mode::Pitch, inputs);
     }
 
+    /// Take-off or go-around: everything else goes. The bars stand there at once, as no servo follows them yet.
+    fn launch(&mut self, mode: vertical::Mode, inputs: &Inputs) {
+        self.drop(inputs);
+        self.vertical.choose(mode, inputs);
+        self.wanted = Attitude { pitch: limits::LAUNCH, bank: 0.0 };
+    }
+
+    /// The take-off mode comes with the reference data for it, on the ground alone (PDF page 539). That it goes when
+    /// they are taken back there is an estimate.
+    fn prepare(&mut self, inputs: &Inputs) {
+        let chosen = inputs.takeoff && inputs.on_ground;
+        if chosen && !self.takeoff {
+            self.launch(vertical::Mode::TakeOff, inputs);
+        } else if inputs.on_ground && !chosen && self.vertical.mode == vertical::Mode::TakeOff {
+            self.vertical.choose(vertical::Mode::Pitch, inputs);
+        }
+        self.takeoff = chosen;
+    }
+
+    /// Whoever chooses again has read the messages, and a sensor that is gone gets its time again.
+    fn answer(&mut self, button: Button) {
+        use Button::*;
+        let pitch = matches!(button, LevelChange | VerticalSpeed | Altitude | VerticalNavigation);
+        let roll = matches!(button, Heading | Navigation | Approach | BackCourse);
+        let all = matches!(button, Standby | Couple | GoAround);
+        if pitch || all {
+            (self.notes.vertical, self.missing.air) = (false, 0.0);
+        }
+        if roll || all {
+            self.notes = Notes { vertical: self.notes.vertical, ..Default::default() };
+            self.missing.heading = 0.0;
+        }
+    }
+
     /// One press of a button that chooses a mode or a side.
     fn press(&mut self, button: Button, inputs: &Inputs) {
+        self.answer(button);
         match button {
             Button::Heading => self.lateral.toggle(lateral::Mode::Heading),
             Button::Navigation | Button::Approach | Button::BackCourse => self.radio(button, inputs),
@@ -118,7 +213,10 @@ impl Modes {
                 self.right = !self.right;
                 self.drop(inputs);
             }
-            // the modes of the FMS are still to come; the rest is not about modes
+            // a runway's take-off is not a missed approach: our own rule
+            Button::GoAround if inputs.on_ground && self.vertical.mode == vertical::Mode::TakeOff => {}
+            Button::GoAround => self.launch(vertical::Mode::GoAround, inputs),
+            // VNAV is still to come; the rest is not about modes
             _ => {}
         }
     }
@@ -126,15 +224,28 @@ impl Modes {
     /// One step. `used` is whether the autopilot is on.
     pub(super) fn step(&mut self, inputs: &Inputs, news: &News, used: bool, seconds: f64) {
         self.feel.step(inputs, seconds);
+        if used && !std::mem::replace(&mut self.used, used) {
+            // the bars may have asked for more than was flown: the servos begin where the aircraft is
+            self.wanted = Attitude { pitch: inputs.pitch, bank: inputs.bank };
+        }
+        self.used = used;
+        self.prepare(inputs);
         for button in Button::ALL {
             (0..news.pressed(button)).for_each(|_| self.press(button, inputs));
         }
         if news.altitude {
             self.vertical.reselect(inputs);
         }
-        self.check(inputs);
+        if inputs.acknowledged {
+            self.notes = Notes::default();
+        }
+        let lost = self.miss(inputs, seconds);
+        self.check(inputs, lost);
         self.listen(inputs, seconds);
         let steering = inputs.tcs[0] || inputs.tcs[1];
+        if steering && self.vertical.mode == vertical::Mode::GoAround {
+            self.vertical.choose(vertical::Mode::Pitch, inputs); // PDF page 171
+        }
         if steering || !used && self.standby() {
             // a pilot flies, or nobody follows: it stays with the aircraft, so that nothing jumps afterwards
             self.lateral.follow(if steering { inputs.bank } else { 0.0 });
@@ -143,6 +254,9 @@ impl Modes {
             return;
         }
         let radio = inputs.radios[usize::from(self.right)];
+        if self.vertical.mode.launches() {
+            self.lateral.follow(0.0); // wings level, whatever the heading
+        }
         let (bank, rate) = if self.lateral.mode.source().is_some() {
             self.beam.bank(inputs, &radio, self.lateral.mode)
         } else {

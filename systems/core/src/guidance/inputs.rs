@@ -1,4 +1,5 @@
 //! What the guidance is told: the panel, the buttons on the wheels and how the aircraft flies.
+use super::sensors::Sensors;
 
 /// The buttons whose presses are counted. A count cannot get lost between two steps, as a short pulse can.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,11 +20,13 @@ pub enum Button {
     Couple,
     /// The autopilot disconnect button of either wheel.
     Disconnect,
+    /// The go-around button of either power lever.
+    GoAround,
 }
 
 impl Button {
     /// All of them.
-    pub const ALL: [Button; 14] = [
+    pub const ALL: [Button; 15] = [
         Button::Heading,
         Button::Navigation,
         Button::Approach,
@@ -38,6 +41,7 @@ impl Button {
         Button::YawDamper,
         Button::Couple,
         Button::Disconnect,
+        Button::GoAround,
     ];
 
     /// The name by which the cockpit's side knows it: `L:DO328_<NAME>_PRESSED` counts its presses.
@@ -57,23 +61,26 @@ impl Button {
             Button::YawDamper => "YD_ENGAGE",
             Button::Couple => "CPL",
             Button::Disconnect => "AP_DISC",
+            Button::GoAround => "GA",
         }
     }
 }
 
-/// What a navigation radio is tuned to.
+/// What the PFD navigates by.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// Nothing that a radio mode can fly. The FMS comes later.
+    /// Nothing that a mode can fly.
     #[default]
     Other,
     /// A VOR.
     Vor,
     /// A localizer, with or without a glideslope.
     Localizer,
+    /// The route of the FMS.
+    Fms,
 }
 
-/// What the PFD of one side shows of its navigation radio. 75 mV are one dot (general knowledge).
+/// What the PFD of one side shows of its navigation source. 75 mV are one dot (general knowledge).
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Radio {
     /// The kind of station.
@@ -92,6 +99,8 @@ pub struct Radio {
     pub from: bool,
     /// Miles of the DME.
     pub distance: Option<f64>,
+    /// FMS only: miles to the right of the line to fly. Its course is `course`, and `received` says that it steers.
+    pub aside: f64,
 }
 
 /// Switches, and what the guidance feels of the aircraft.
@@ -103,6 +112,12 @@ pub struct Inputs {
     pub wheel: i32,
     /// The touch control steering button of each wheel is held.
     pub tcs: [bool; 2],
+    /// A pilot moves the elevator's trim, or the standby trim has taken it over.
+    pub trimmed: bool,
+    /// The take-off is chosen in the EICAS menu and its three speeds are set.
+    pub takeoff: bool,
+    /// A stick shaker shakes.
+    pub shaker: bool,
     /// Degrees, nose up positive.
     pub pitch: f64,
     /// Degrees, right wing down positive.
@@ -133,4 +148,14 @@ pub struct Inputs {
     pub radios: [Radio; 2],
     /// Feet of the radio altimeter. None: too high for it, or it does not work.
     pub radio_altitude: Option<f64>,
+    /// Which units tell all this.
+    pub sensors: Sensors,
+    /// The crew has acknowledged the messages.
+    pub acknowledged: bool,
+    /// How far aileron and elevator are out, -1 to 1: right and nose up are positive.
+    pub efforts: [f64; 2],
+    /// Where the elevator's trim stands on its way, 0 to 1.
+    pub trim: f64,
+    /// Aileron and elevator are jammed, and their disconnect unit has not opened.
+    pub jammed: [bool; 2],
 }

@@ -24,7 +24,25 @@ Object.assign(globalThis, {
   BaseInstrument, registerInstrument: (_tag: string, made: unknown) => { Made = made; },
   SimVar: { GetSimVarValue: (name: string) => world[name], SetSimVarValue: (...all: unknown[]) => { sent.push(all); } },
 });
-const { brightness, clean, register } = await import("../src/kit/sim.ts");
+const { brightness, clean, hearToga, register } = await import("../src/kit/sim.ts");
+
+test("the player's key for take-off power counts as a press of the go-around button", async () => {
+  const heard: ((key: string) => void)[] = [], called: unknown[] = [];
+  Object.assign(globalThis, {
+    RegisterViewListener: (_name: string, ready: () => void) => { ready(); return {}; },
+    Coherent: {
+      on: (_name: string, one: (key: string) => void) => { heard.push(one); },
+      call: async (...all: unknown[]) => { called.push(all); },
+    },
+  });
+  await hearToga();
+  assert.deepEqual(called, [["INTERCEPT_KEY_EVENT", "AUTO_THROTTLE_TO_GA", 0]]);
+  world["L:DO328_GA_PRESSED"] = 4;
+  heard[0]("AUTO_THROTTLE_TO_GA");
+  heard[0]("GEAR_TOGGLE");
+  assert.deepEqual(sent.splice(0), [["L:DO328_GA_PRESSED", "number", 5]]);
+  for (const name of ["RegisterViewListener", "Coherent"]) delete (globalThis as Record<string, unknown>)[name];
+});
 
 test("values that are not there count as nothing", () => {
   assert.deepEqual([clean(undefined, "feet"), clean(null, "string"), clean(true, "bool"), clean(NaN, "feet")],

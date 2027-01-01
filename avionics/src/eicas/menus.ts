@@ -65,6 +65,13 @@ export class Menus {
     this.open("REF DATA");
   }
 
+  /** The go-around button: PDF page 694. */
+  goAround(): void {
+    this.refs.goAround();
+    this.boxed.clear();
+    this.open("REF DATA");
+  }
+
   private open(page: Page): void {
     this.page = page;
     this.set = undefined;
@@ -78,6 +85,7 @@ export class Menus {
       if (next) this.open(next);
     } else if (page === "REF DATA") {
       refs.rating = RATED[key - 1].rating;
+      refs.missed = false;
       this.open(RATED[key - 1].page);
     } else if (page === "AHRS") {                                 // NORM or DG on 1 and 2, on 4 and 5
       if (key !== 3) this.free[key > 3 ? 1 : 0] = key === 2 || key === 5;
@@ -128,7 +136,7 @@ export class Menus {
     }
     if (page === "REF DATA") {
       return { title: page, knob, words: RATED.map(({ words, rating }, i) =>
-        ({ key: i + 1, words, mark: rating === refs.rating ? "full" : undefined })) };
+        ({ key: i + 1, words, mark: rating === refs.rating && !refs.missed ? "full" : undefined })) };
     }
     if (page === "COPY") {
       const { copied } = this;

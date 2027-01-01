@@ -30,7 +30,7 @@ export function eicas(_side: number) {
     power: ["ESS:A13 DISPLAY:A13", "supply"],
     start: () => ({
       told: {} as Record<string, number>,
-      clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), marks: new Marks(), alerts: new Alerts(),
+      around: undefined as number | undefined, clock: 0, begun: false, lit: false, past: new Past(), held: new Held(), marks: new Marks(), alerts: new Alerts(),
       calls: new Calls(),
       menus: new Menus(),
       cabin: new Cabin(), knob: new Turn(CLICK), answer: new Press(), keys: [0, 1, 2, 3, 4, 5].map(() => new Press()),
@@ -40,6 +40,8 @@ export function eicas(_side: number) {
       memory.clock += seconds;
       if (!memory.begun && !plane.ground) menus.clear("CRZ");     // a flight that begins in the air
       if (plane.landed) menus.clear();
+      if (memory.around !== undefined && now.around > memory.around && !plane.ground) menus.goAround();
+      memory.around = now.around;
       memory.begun = true;
 
       const down = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
@@ -47,6 +49,7 @@ export function eicas(_side: number) {
       const turned = memory.knob.clicks(now.knob);
       // without any display controller the last choices stay: page 614
       const heard = works(now, "control", 1) || works(now, "control", 2);
+      menus.refs.flapsNow = Math.round(now.flapLeft);
       menus.refs.blind = !tempered(now);
       menus.refs.sensed = [now.altitude, now.outside];
       const clicks = menus.step(heard ? pressed : [], heard ? turned : 0, now.outside, seconds);

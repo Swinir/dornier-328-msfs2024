@@ -25,6 +25,8 @@ pub struct Controls {
     places: [Option<Given>; 3],
     axes: [Axis; 3],
     lock: Own,
+    /// Our guidance flies, not the simulator's autopilot.
+    ours: Own,
     autopilot: Option<Given>,
     ground: Option<Given>,
     rolling: Option<Given>,
@@ -41,6 +43,7 @@ impl Controls {
             places: AXES.map(|(name, _, _)| vars.given(name, "percent over 100", None)),
             axes: Default::default(),
             lock: vars.own("DO328_GUST_LOCK"),
+            ours: vars.own("DO328_FGC_RUNS"),
             autopilot: vars.given("AUTOPILOT MASTER", "bool", None),
             ground: vars.given("SIM ON GROUND", "bool", None),
             rolling: vars.given("GROUND VELOCITY", "knots", None),
@@ -67,9 +70,10 @@ impl Controls {
             let push = if i == ROLL && rolls { (more[1] - more[0]) * SPOILER } else { 0.0 };
             *felt = Felt { jams: faults.has(fault), parts, stands, push, stick: sticks[i] };
         }
-        // its servos cannot move what is jammed: the handbook, PDF page 112, only has the crew confirm that it is off
+        // its servos cannot move what is jammed: the handbook, PDF page 112, only has the crew confirm that it is off.
+        // Our own guidance sees the jam itself and tells the crew
         let jammed = self.axes[..2].iter().any(|axis| axis.stuck.is_some() && !axis.open);
-        if jammed && value(self.autopilot) > 0.5 {
+        if jammed && value(self.autopilot) > 0.5 && vars.own_value(self.ours) < 0.5 {
             vars.event("AUTOPILOT_OFF", &[]);
         }
         for (&told, axis) in self.told.iter().zip(&self.axes) {
