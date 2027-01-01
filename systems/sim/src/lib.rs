@@ -24,6 +24,7 @@ mod gust_lock;
 mod hydraulics;
 mod lines;
 mod places;
+mod probes;
 mod radar;
 mod radios;
 mod reads;
@@ -68,6 +69,7 @@ struct Running {
     traffic: traffic::Link,
     cabin: cabin::Link,
     trims: trims::Trims,
+    probes: probes::Probes,
     guidance: guidance::Link,
     gust_lock: gust_lock::GustLock,
     controls: controls::Controls,
@@ -103,6 +105,7 @@ impl Running {
             traffic: traffic::Link::new(vars),
             cabin: cabin::Link::new(vars),
             trims: trims::Trims::new(vars),
+            probes: probes::Probes::new(vars),
             guidance: guidance::Link::new(vars),
             gust_lock: gust_lock::GustLock::new(vars),
             controls: controls::Controls::new(vars),
@@ -172,6 +175,7 @@ impl Running {
         self.guidance.steps(vars, due, power, faults);
         self.cabin.steps(vars, due, &self.electrics, &inputs.pulled);
         self.trims.step(vars, due, &self.electrics, &inputs.pulled, faults);
+        self.probes.send(vars, faults);
         self.steps += f64::from(due);
         vars.set_own(self.alive, self.steps);
     }

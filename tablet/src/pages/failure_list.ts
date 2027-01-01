@@ -98,6 +98,8 @@ export const GROUPS: readonly Group[] = [
     { name: "Audio panel dead", parts: [["Left", "AUDIO_1"], ["Right", "AUDIO_2"]] }] },
   { id: "avionics", name: "Avionics", rows: [
     numbers("Air data computer dead", "ADC"), numbers("Air data wrong", "ADC_WRONG"),
+    sides("Pitot probe blocked", "PITOT"), sides("Static port blocked", "STATIC"),
+    { name: "Standby blocked", parts: [["Pitot", "PITOT_STBY"], ["Static", "STATIC_STBY"]] },
     numbers("Attitude unit dead", "AHRS"), numbers("Attitude and heading wrong", "AHRS_WRONG"),
     numbers("Radio altimeter dead", "RAD_ALT"), numbers("Radio altimeter wrong", "RAD_ALT_WRONG"),
     numbers("Localizer and slope wrong", "NAV_WRONG"),

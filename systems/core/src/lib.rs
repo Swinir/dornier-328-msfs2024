@@ -20,6 +20,7 @@ pub mod ice;
 pub mod network;
 pub mod oxygen;
 pub mod power;
+pub mod probes;
 pub mod radar;
 pub mod radios;
 pub mod smoke;

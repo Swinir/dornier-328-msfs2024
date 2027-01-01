@@ -376,6 +376,18 @@ faults! {
     AirData1 = "ADC_1",
     /// Air data computer 2.
     AirData2 = "ADC_2",
+    /// The left pitot probe is blocked.
+    PitotBlocked1 = "PITOT_LH",
+    /// The right one.
+    PitotBlocked2 = "PITOT_RH",
+    /// That of the standby instrument.
+    PitotBlockedStandby = "PITOT_STBY",
+    /// The static port of the left air data computer is blocked.
+    StaticBlocked1 = "STATIC_LH",
+    /// That of the right one.
+    StaticBlocked2 = "STATIC_RH",
+    /// That of the standby instrument.
+    StaticBlockedStandby = "STATIC_STBY",
     /// Air data computer 1 gives a wrong speed and altitude.
     AirDataWrong1 = "ADC_WRONG_1",
     /// Air data computer 2.

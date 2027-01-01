@@ -266,6 +266,12 @@ out or burns, no propeller that runs away and no jammed control, by itself. The 
 handbook's drills through the whole module, a file for each chapter: a part fails, the lamp tells it, the crew's switches
 cure it or make it safe.
 
+Blocked pitot probes and static ports (`PITOT_LH`, `_RH`, `_STBY`, and `STATIC_` the same) leave the sim's air as it
+is. `systems/core/src/probes.rs` works out what each instrument shows with the pressure that it kept, and
+`systems/sim/src/probes.rs` writes it to `L:DO328_ADS_<side>_BLOCKED`, `_IAS`, `_MACH` and `_OFF`. The main displays,
+the multifunction display and the standby instrument take these. The engine display, the flight management and radio
+units and both autopilots still see the true air.
+
 The sim keeps a small electrical system of its own in `systems.cfg`, with one bus, for what it must know itself: its
 lights, its starters, its electric fuel pumps and its radios.
 

@@ -859,11 +859,11 @@
       this.on.restore();
     }
     /** Cuts a sector out of the picture, `open` degrees to each side of the top, so that what is under it shows. */
-    cut(x, y, radius2, open3) {
+    cut(x, y, radius2, open4) {
       this.on.save();
       this.on.beginPath();
       this.on.moveTo(x, y);
-      this.on.arc(x, y, radius2, (-open3 - 90) * TURN, (open3 - 90) * TURN);
+      this.on.arc(x, y, radius2, (-open4 - 90) * TURN, (open4 - 90) * TURN);
       this.on.closePath();
       this.on.clip();
       this.on.clearRect(x - radius2, y - radius2, radius2 * 2, radius2 * 2);
@@ -3485,8 +3485,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   function notes(x, y, wide, told4) {
     return told4.filter(([holds]) => holds).map(([, text2, colour2], i) => note(text2, x, y + i * 26, colour2, wide));
   }
-  function valve(x, y, open3, pipe, colour2, radius2 = 20) {
-    const upright = open3 === (pipe === "up"), end = radius2 - 1;
+  function valve(x, y, open4, pipe, colour2, radius2 = 20) {
+    const upright = open4 === (pipe === "up"), end = radius2 - 1;
     return [
       ring(x, y, radius2, { colour: colour2, fill: "black" }),
       line(upright ? [[x, y - end], [x, y + end]] : [[x - end, y], [x + end, y]], { colour: colour2, width: 3 })
@@ -3838,15 +3838,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       });
     }
     /** What is to be seen, told when it changes. */
-    choose({ ground: ground4, gain, open: open3, miles }) {
-      const wanted = [ground4, gain, open3, miles].join();
+    choose({ ground: ground4, gain, open: open4, miles }) {
+      const wanted = [ground4, gain, open4, miles].join();
       if (wanted === this.told) return;
       this.told = wanted;
       this.at = -AGAIN;
       this.tell("SET_MAP_HEIGHT_COLORS", ground4 ? GROUND2.map(colour) : [0, 0]);
       this.tell("SET_MAP_ALTITUDE_RANGE", -STEP4, STEP4 * (GROUND2.length - 1));
       this.tell("SET_MAP_WEATHER_RADAR_COLORS", RAIN.map(([hex]) => colour(hex)), rates(gain));
-      this.tell("SHOW_MAP_WEATHER", ground4 ? LOOKS.off : LOOKS.ahead, open3 * Math.PI / 90);
+      this.tell("SHOW_MAP_WEATHER", ground4 ? LOOKS.off : LOOKS.ahead, open4 * Math.PI / 90);
     }
   };
   var LOOKS = { off: "Off", ahead: "Horizontal" };
@@ -3874,6 +3874,36 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     ...mhz > 0 ? [[`K:NAV${n + 2}_RADIO_SET_HZ`, "Hz", Math.round(mhz * 1e6)]] : []
   ];
 
+  // src/kit/probes.ts
+  var SIDES = ["LH", "RH", "STBY"];
+  var WHAT = [
+    ["Blocked", "BLOCKED"],
+    ["Ias", "IAS"],
+    ["Mach", "MACH"],
+    ["Off", "OFF"]
+  ];
+  var sources = {};
+  var open = {};
+  for (let i = 0; i < SIDES.length; i++) {
+    for (const [key, name] of WHAT) {
+      const at = `probe${key}${i + 1}`;
+      sources[at] = [`L:DO328_ADS_${SIDES[i]}_${name}`, "number"];
+      open[at] = 0;
+    }
+  }
+  var PROBES = sources;
+  var OPEN = open;
+  function probed(now, which) {
+    const blocked = now[`probeBlocked${which}`];
+    if (!(blocked > 0.5)) return void 0;
+    return {
+      ias: now[`probeIas${which}`],
+      mach: now[`probeMach${which}`],
+      off: now[`probeOff${which}`],
+      still: blocked > 1.5
+    };
+  }
+
   // src/mfd/sensed.ts
   var NEEDED2 = [
     "adc",
@@ -3892,10 +3922,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     "adf",
     "probe"
   ];
-  var UNITS = __spreadValues(__spreadValues(__spreadValues({}, units(...NEEDED2)), REVERSION), HOLD);
-  var WHOLE2 = __spreadValues(__spreadValues(__spreadValues({}, working(...NEEDED2)), NORMAL), FREE);
+  var UNITS = __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, units(...NEEDED2)), REVERSION), HOLD), PROBES);
+  var WHOLE2 = __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, working(...NEEDED2)), NORMAL), FREE), OPEN);
   function sensed(read4, side2) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const air2 = unit(turned(read4, "sourceAdc"), side2), turn2 = unit(turned(read4, "sourceAtt"), side2);
     const tilt = works(read4, "ahrsWrong", turn2) ? 0 : WRONG.heading;
     const radio4 = [1, 2].map((n) => {
@@ -3906,17 +3936,22 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         adfSignal: works(read4, "adf", n) ? read4[`adfSignal${n}`] : 0
       };
     });
+    const probe = probed(read4, air2);
+    const slowed = probe && read4.ias > 0 ? probe.ias / read4.ias : 1;
     const now = __spreadProps(__spreadValues({}, read4), {
       failHeading: attitude(read4, turn2) ? read4.failHeading : 1,
       heading: read4.heading + tilt,
       trueHeading: read4.trueHeading + tilt,
-      tas: read4.tas + (works(read4, "adcWrong", air2) ? 0 : WRONG.speed),
+      tas: read4.tas * slowed + (works(read4, "adcWrong", air2) ? 0 : WRONG.speed),
+      ias: (_a = probe == null ? void 0 : probe.ias) != null ? _a : read4.ias,
+      altitude: read4.altitude + ((_b = probe == null ? void 0 : probe.off) != null ? _b : 0),
+      vertical: (probe == null ? void 0 : probe.still) ? 0 : read4.vertical,
       has1: radio4[0].has,
       has2: radio4[1].has,
       hasDme1: radio4[0].dme === void 0 ? 0 : 1,
       hasDme2: radio4[1].dme === void 0 ? 0 : 1,
-      dme1: (_a = radio4[0].dme) != null ? _a : 0,
-      dme2: (_b = radio4[1].dme) != null ? _b : 0,
+      dme1: (_c = radio4[0].dme) != null ? _c : 0,
+      dme2: (_d = radio4[1].dme) != null ? _d : 0,
       adfSignal1: radio4[0].adfSignal,
       adfSignal2: radio4[1].adfSignal
     });
@@ -4095,7 +4130,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     exit1: ["L:DO328_DOOR_EXIT_LEFT", "number"],
     exit2: ["L:DO328_DOOR_EXIT_RIGHT", "number"]
   });
-  function sources(side2) {
+  function sources2(side2) {
     const mfd2 = side2 === 2 ? "MFD2" : "MFD1", place2 = side2 === 2 ? "R" : "L";
     return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, REDS), {
       call: [CALL, "number"],
@@ -4182,14 +4217,14 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var EVERY = 5;
   var PATIENCE = 60;
   var Route = class {
-    constructor(sources8, patience = PATIENCE) {
+    constructor(sources9, patience = PATIENCE) {
       this.fixes = [];
       /** The source that answered, 0 for none. */
       this.source = 0;
       this.name = "none";
       this.wait = 0;
       this.busy = false;
-      this.sources = sources8;
+      this.sources = sources9;
       this.patience = patience;
     }
     update(seconds) {
@@ -4945,15 +4980,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     if (right3) pen.line([[X + 12, 64], [X + 21, 72], [X + 12, 80]], how);
   }
   var AUTOPILOT = { on: ["AP", "green"], off: ["AP", "red"], tcs: ["TCS", "white"] };
-  function drawAround(pen, ball2, mode3, sources8, tested4) {
+  function drawAround(pen, ball2, mode3, sources9, tested4) {
     if (mode3.autopilot) {
       const [text3, colour3] = AUTOPILOT[mode3.autopilot];
       pen.text(text3, 184, 128, { colour: colour3, size: 21 });
     }
     if (mode3.categoryTwo && !ball2.declutter) pen.text("CAT 2", 524, 128, { colour: "green", size: 19 });
     if (ball2.fail) boxed(pen, tested4 ? "ATT\nTEST" : "ATT\nFAIL", X, Y - 84, tested4 ? "amber" : "red", 21);
-    pen.text(sources8.attitude, 222, 88, { colour: "amber", size: 17 });
-    pen.text(sources8.air, 478, 88, { colour: "amber", size: 17 });
+    pen.text(sources9.attitude, 222, 88, { colour: "amber", size: 17 });
+    pen.text(sources9.air, 478, 88, { colour: "amber", size: 17 });
     if (ball2.alert) boxed(pen, ball2.alert, X - 108, Y - 58, "amber");
     if (ball2.pushes) boxed(pen, "PUSHER", X - 98, Y - 100, "cyan", 16);
     if (ball2.marker) boxed(pen, ball2.marker.letter, X - 122, Y + 62, ball2.marker.colour, 21);
@@ -5012,8 +5047,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   ];
   var FIELD = [0.6, 0.85, 0.955, 1];
   var AIM = 9;
-  function testPattern(pen, x, y, radius2, { react, target, open: open3 }) {
-    const band3 = (colour2, from, to, wide = open3) => {
+  function testPattern(pen, x, y, radius2, { react, target, open: open4 }) {
+    const band3 = (colour2, from, to, wide = open4) => {
       const many = Math.ceil(wide / 5), at = (i, far2) => polar(x, y, i * wide / many, far2 * radius2);
       const steps2 = Array.from({ length: 2 * many + 1 }, (_, i) => i - many);
       pen.shape([...steps2.map((i) => at(i, to)), ...steps2.reverse().map((i) => at(i, from))], { fill: colour2, bare: true });
@@ -5029,8 +5064,8 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         x,
         y,
         (noise + (high2 - noise) * (i + 0.5) / 4) * radius2,
-        -open3,
-        open3,
+        -open4,
+        open4,
         { colour: react ? "magenta" : "blue", width: 2, dash: [2 + i % 2 * 3, 7] }
       );
     }
@@ -5043,10 +5078,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     var _a;
     return (_a = NAMES2[circle(angle2)]) != null ? _a : String(circle(angle2) / 10);
   };
-  function card(pen, x, y, radius2, up, open3) {
-    for (const mark2 of marks(up - open3, up + open3, 5)) {
+  function card(pen, x, y, radius2, up, open4) {
+    for (const mark2 of marks(up - open4, up + open4, 5)) {
       const angle2 = mark2 - up, long2 = mark2 % 10 ? 12 : 22;
-      if (open3 === 180 && angle2 === -180) continue;
+      if (open4 === 180 && angle2 === -180) continue;
       pen.line([polar(x, y, angle2, radius2), polar(x, y, angle2, radius2 - long2)]);
       if (mark2 % 30) continue;
       pen.at(...polar(x, y, angle2, radius2 - 40), angle2, () => pen.text(named(mark2), 0, 0, { size: 20 }));
@@ -5114,10 +5149,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var HOLE = [...RIM, ...BELOW2];
   var FIELD2 = [[96, 92], [640, 92], ...BELOW2.slice(0, -2), [120, 510], [96, 510]];
   function drawArc(pen, { map: map2, up, bug: bug2, drift, tested: tested4 }) {
-    const { x, y, half: half2, full, open: open3 } = ARC2;
+    const { x, y, half: half2, full, open: open4 } = ARC2;
     if (tested4) testPattern(pen, x, y, full, tested4);
-    pen.arc(x, y, full, -open3, open3);
-    card(pen, x, y, full, up != null ? up : 0, open3);
+    pen.arc(x, y, full, -open4, open4);
+    card(pen, x, y, full, up != null ? up : 0, open4);
     pen.arc(x, y, half2, -84, 84, { width: 2 });
     for (const side2 of [-1, 1]) pen.text(map2.labels, x + side2 * half2, y + 6, { size: 18 });
     if (map2.traffic) {
@@ -5149,7 +5184,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         }
       });
     }
-    if (drift !== void 0 && Math.abs(drift) < open3) {
+    if (drift !== void 0 && Math.abs(drift) < open4) {
       pen.at(x, y, drift, () => pen.text("T", 0, -full - 10, { size: 16, colour: "magenta", width: 3 }));
     }
     if (up === void 0) pen.text("HDG\nFAIL", x, 190, { colour: "red", size: 22 });
@@ -5491,15 +5526,15 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   function picture(now, chosen2) {
     const { radar: radar2, format, mode: mode3, sector, react, target, fixed, gain } = chosen2;
     if (!radar2 || format !== "arc" || now.wxrState !== RADAR.ready || mode3 === "STBY") return {};
-    const open3 = sector ? SECTOR.narrow : SECTOR.wide;
-    if (mode3 === "TEST") return { tested: { react, target, open: open3 } };
+    const open4 = sector ? SECTOR.narrow : SECTOR.wide;
+    if (mode3 === "TEST") return { tested: { react, target, open: open4 } };
     return { under: {
       ground: mode3 === "GMAP",
       x: ARC2.x,
       y: ARC2.y,
       radius: ARC2.full,
       miles: RANGES[chosen2.range],
-      open: open3,
+      open: open4,
       gain: fixed ? void 0 : gain,
       lat: now.lat,
       lon: now.lon,
@@ -6007,14 +6042,14 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
         ];
       }),
       XS.map((x, i) => {
-        const side2 = i + 1, open3 = on2(now[`valve${side2}`]), feed3 = now[`feed${side2}`];
+        const side2 = i + 1, open4 = on2(now[`valve${side2}`]), feed3 = now[`feed${side2}`];
         const stuck = on2(now[`valveFail${side2}`]);
         return [
-          line([[x, 470], [x, 706]], { colour: open3 ? "green" : "white" }),
+          line([[x, 470], [x, 706]], { colour: open4 ? "green" : "white" }),
           on2(now[`igniting${side2}`]) && note("IGN", x, 466, "cyan"),
           value2((now[`flow${side2}`] * KILOGRAMS).toFixed(0), x, 526, 74),
           runs2[i] > 0.5 && feed3 < LOW && note("PRSS LOW", x, 580, "amber"),
-          valve(x, 648, open3, "up", stuck ? "amber" : "green", 25),
+          valve(x, 648, open4, "up", stuck ? "amber" : "green", 25),
           stuck && note("FAIL", x, 686, "amber"),
           words("FUEL", x, 726)
         ];
@@ -6170,16 +6205,16 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   // src/mfd/sys_doors.ts
   var AJAR = 1;
   var X3 = 356;
-  function door(open3, y, way2, lean, far2 = 126) {
-    const skin = X3 + way2 * far2, colour2 = open3 ? "red" : "green";
+  function door(open4, y, way2, lean, far2 = 126) {
+    const skin = X3 + way2 * far2, colour2 = open4 ? "red" : "green";
     const leaf = [[-lean, -18], [8 - lean, -18], [8 + lean, 18], [lean, 18]];
     return [
       shape(leaf.map(([out, down3]) => [skin + way2 * out, y + down3]), { colour: colour2, fill: colour2, width: 1 }),
-      open3 && note("OPEN", skin + way2 * 74, y, "red")
+      open4 && note("OPEN", skin + way2 * 74, y, "red")
     ];
   }
   function doors(now) {
-    const open3 = [now.door0, now.door1, now.door2].map((way2) => way2 > AJAR);
+    const open4 = [now.door0, now.door1, now.door2].map((way2) => way2 > AJAR);
     return [
       shape([
         [X3, 70],
@@ -6200,15 +6235,15 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       box(X3 - 22, 164, 44, 44, { colour: "green", fill: "green" }),
       words("C\nA\nB\nI\nN", X3, 384),
       words("BAGGAGE", X3, 698),
-      door(open3[0], 284, -1, -10),
+      door(open4[0], 284, -1, -10),
       words("PAX", X3 - 100, 284, { align: "left" }),
       door(on2(now.exit2), 284, 1, -10),
       words("EMERG", X3 + 100, 284, { align: "right" }),
       door(on2(now.exit1), 578, -1, -10),
       words("EMERG", X3 - 100, 578, { align: "left" }),
-      door(open3[2], 578, 1, -10),
+      door(open4[2], 578, 1, -10),
       words("SERVICE", X3 + 100, 578, { align: "right" }),
-      door(open3[1], 692, -1, 10, 106),
+      door(open4[1], 692, -1, 10, 106),
       on2(now.doorSwitch) && note("SWITCH FAIL", X3, 536, "amber")
     ];
   }
@@ -6222,31 +6257,31 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     return value2(seen2 ? heat3.toFixed(0) : "---", 354, y, 54, "\xB0C");
   }
   function estimated(now) {
-    const runs2 = pair2(now, "burning"), taps = pair2(now, "bleed").map(on2), cross = on2(now.crossBleed), open3 = pair2(now, "packOff").map((off) => !on2(off));
+    const runs2 = pair2(now, "burning"), taps = pair2(now, "bleed").map(on2), cross = on2(now.crossBleed), open4 = pair2(now, "packOff").map((off) => !on2(off));
     const taken = taps.map((tap, i) => tap && on2(runs2[i]));
     return {
       cross,
       taps,
       taken,
-      open: open3,
+      open: open4,
       high: taken.map((flows, i) => flows && pair2(now, "nh")[i] < IDLE),
-      packs: open3.map((it, i) => it && (taken[i] || cross && taken[1 - i]))
+      packs: open4.map((it, i) => it && (taken[i] || cross && taken[1 - i]))
     };
   }
   function found(now) {
     const taps = pair2(now, "mainValve").map((valve2, i) => valve2 === 1 || valve2 > 1.5 && !on2(pair2(now, "bleed")[i]));
-    const open3 = pair2(now, "packOpen").map(on2);
+    const open4 = pair2(now, "packOpen").map(on2);
     return {
       cross: now.crossValve === 1 || now.crossValve > 1.5 && !on2(now.crossBleed),
       taps,
       taken: taps.map((tap, i) => tap && on2(pair2(now, "burning")[i])),
       high: pair2(now, "highValve").map(on2),
-      open: open3,
-      packs: open3
+      open: open4,
+      packs: open4
     };
   }
   function ecs(now) {
-    const { cross, taps, taken, high: high2, open: open3, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
+    const { cross, taps, taken, high: high2, open: open4, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
     const heat3 = told2(now) ? [now.cockpitHeat, now.cabinHeat] : [now.cockpitKnob, now.cabinKnob].map((knob) => inside2(now, knob, any));
     const colour2 = (flows) => flows ? "green" : "white";
     const failed3 = (valve2, x, y) => valve2 > 1.5 ? note("FAIL", x, y, "amber") : [];
@@ -6275,7 +6310,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
           line([[x, 474], [x, 670]], { colour: colour2(taken[i]) }),
           line([[x, 670], [x, 704]], { colour: colour2(taken[i] && !high2[i]) }),
           line([[x, 666], [x + way2 * 96, 666], [x + way2 * 96, 704]], { colour: colour2(high2[i]) }),
-          valve(x, 422, open3[i], "up", open3[i] ? "green" : "white", 24),
+          valve(x, 422, open4[i], "up", open4[i] ? "green" : "white", 24),
           words(i ? "RH PACK" : "LH PACK", x + way2 * 34, 422, { align: i ? "right" : "left" }),
           valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
           valve(x + way2 * 50, 666, high2[i], "level", high2[i] ? "green" : "white", 20),
@@ -6520,7 +6555,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var XS2 = [97, 627];
   var CROSS = 432;
   var FLOOR = 640;
-  var SIDES = [1, 2];
+  var SIDES2 = [1, 2];
   var FEEDER_LOW = 77;
   var SHAPES = [["feeder", 44, 124, 578, 568], ["outer", 124, 226, 568, 555], ["inner", 226, 354, 555, 555]];
   function tanks2(now, which) {
@@ -6552,8 +6587,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   }
   var pump = (name, x, y, runs2, fails, across) => note(`${name} ${fails ? "FAIL" : runs2 ? "ON" : "OFF"}`, x, y, fails || across ? "amber" : "cyan", 128);
   function feed2(now, which) {
-    const x = XS2[which - 1], open3 = on2(now[`valve${which}`]), runs2 = on2(now[`burning${which}`]);
-    const heat3 = now[`feedHeat${which}`], colour2 = runs2 && open3 ? "green" : "white", press = now[`feed${which}`];
+    const x = XS2[which - 1], open4 = on2(now[`valve${which}`]), runs2 = on2(now[`burning${which}`]);
+    const heat3 = now[`feedHeat${which}`], colour2 = runs2 && open4 ? "green" : "white", press = now[`feed${which}`];
     const inside5 = which === 1 ? 1 : -1, stuck = on2(now[`valveFail${which}`]);
     const jetOff = on2(now[`jetOff${which}`]) || now.crossFeed === (which === 1 ? 0 : 2);
     return [
@@ -6563,7 +6598,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       value2(heat3.toFixed(0), x + inside5 * 74, 144, 54, "\xB0C", band(heat3, [[3, "amber"], [58, "white"]], "amber")),
       on2(now[`filter${which}`]) && note("HP FILTER", x, 204, "amber", 116),
       runs2 && press < LOW && note("PRSS LOW", x, 252, "amber", 116),
-      valve(x, 334, open3, "up", stuck ? "amber" : "green", 27),
+      valve(x, 334, open4, "up", stuck ? "amber" : "green", 27),
       stuck && note("FAIL", x + inside5 * 66, 334, "amber"),
       pump("ELPMP", x, 482, on2(now[`pump${which}`]), on2(now[`pumpFail${which}`]), on2(now[`pumpAcross${which}`])),
       pump("JETPMP", x, 508, !jetOff, on2(now[`jetFail${which}`]), on2(now[`jetAcross${which}`]))
@@ -6571,13 +6606,13 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   }
   function fuel(now) {
     const way2 = Math.round(clamp(now.crossFeed, 0, 2)) - 1, apu2 = on2(now.apu), branch = apu2 ? "green" : "white";
-    const [left5, right3] = [quantity2(now, 1), quantity2(now, 2)], heat3 = now.tankHeat1, open3 = on2(now.crossOpen);
+    const [left5, right3] = [quantity2(now, 1), quantity2(now, 2)], heat3 = now.tankHeat1, open4 = on2(now.crossOpen);
     const stuck = on2(now.crossFail), doubt = on2(now.calculated) ? 0 : Math.max(now.fuelShown1, now.fuelShown2);
     const sure = (shown4, unit2 = "") => shown4 > 0 && !on2(now.calculated) ? [(unit2 + " C").trim(), "amber"] : [unit2, "white"];
     const sum = left5 === void 0 || right3 === void 0 ? void 0 : left5 + right3;
     const told4 = (kilograms) => kilograms === void 0 ? "----" : kilograms.toFixed(0);
     return [
-      SIDES.map((which) => {
+      SIDES2.map((which) => {
         const x = which === 1 ? 262 : 462;
         return [
           value2((now[`flow${which}`] * KILOGRAMS).toFixed(0), x, 58, 70),
@@ -6593,11 +6628,11 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       valve(440, 334, apu2, "up", branch, 27),
       now.apu > 1.5 && note("FAIL", 502, 334, "amber"),
       words("X-FEED", MIDDLE3 - 6, 390),
-      valve(MIDDLE3, CROSS, open3, "level", stuck ? "amber" : "green", 27),
+      valve(MIDDLE3, CROSS, open4, "level", stuck ? "amber" : "green", 27),
       stuck && note("FAIL", MIDDLE3, CROSS + 44, "amber"),
       // closed the arrow points up, open to the side that gets the fuel: PDF page 379
       tip(MIDDLE3 + way2 * 25, CROSS - (way2 ? 0 : 25), way2 < 0 ? 270 : way2 ? 90 : 0, "green", 15),
-      SIDES.map((which) => [feed2(now, which), tanks2(now, which)]),
+      SIDES2.map((which) => [feed2(now, which), tanks2(now, which)]),
       words(on2(now.calculated) ? "TOTAL QTY CALC" : "TOTAL QTY", MIDDLE3, 662),
       value2(told4(left5), 238, 690, 74, ...sure(now.fuelShown1, "KG"), true),
       value2(told4(sum), MIDDLE3, 690, 74, ...sure(doubt)),
@@ -6861,15 +6896,15 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       this.open = false;
     }
     /** What to tell, if anything: 1 for a new line, 0 when the page is opened. */
-    step(found2, open3) {
+    step(found2, open4) {
       const texts = found2.map((one) => one.text), fresh = texts.some((one) => !this.known.includes(one));
       this.known = texts;
-      if (open3 && !this.open) {
+      if (open4 && !this.open) {
         this.open = true;
         return 0;
       }
-      this.open = open3;
-      return fresh && !open3 ? 1 : void 0;
+      this.open = open4;
+      return fresh && !open4 ? 1 : void 0;
     }
   };
   function maintenance(now, chosen2) {
@@ -7021,7 +7056,7 @@ LBL`, x, y, left3),
       width: 730,
       height: 895,
       rate: 12,
-      sources: sources(side2),
+      sources: sources2(side2),
       samples: SAMPLES2,
       power: [side2 === 2 ? "BUS_2:A28 DISPLAY:A28" : "ESS:A12 DISPLAY:A12", "supply"],
       dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2" : "L:DO328_DIM_EFIS1",
@@ -7272,7 +7307,7 @@ LBL`, x, y, left3),
       this.setting = new Setting();
       this.clock = 0;
     }
-    update(now, seconds, panel, side2, sources8) {
+    update(now, seconds, panel, side2, sources9) {
       this.clock += seconds;
       const nose = circle(now.heading), fail = now.failHeading > 0.5, reach = panel.arc ? ARC3 : ROSE3;
       const angle2 = (direction) => between(nose, direction);
@@ -7285,8 +7320,8 @@ LBL`, x, y, left3),
       return {
         fail,
         reach,
-        source: sources8.heading,
-        screens: sources8.screens,
+        source: sources9.heading,
+        screens: sources9.screens,
         nose,
         labels: marksOf(nose, reach),
         bug: fail || bug2 === void 0 ? void 0 : seen(angle2(bug2), reach),
@@ -7893,7 +7928,7 @@ LBL`, x, y, left3),
   var bars = ({ lateral, vertical: vertical2 }) => lateral && lateral !== "ROL" ? "both" : vertical2 && vertical2 !== "PIT" ? "pitch" : void 0;
 
   // src/pfd/radar.ts
-  var OPEN = 45;
+  var OPEN2 = 45;
   var SECTOR2 = 30;
   function word2(now, asks, lit2) {
     const { wxrState: state } = now;
@@ -7915,15 +7950,15 @@ LBL`, x, y, left3),
       const words3 = [word2(now, mode3 !== "STBY", blink(this.clock))], range2 = now.wxrRange / 2;
       if (target && mode3 === "WX") words3.push({ text: "T", colour: "green" });
       if (now.wxrState !== RADAR.ready || mode3 === "STBY" || now.failHeading > 0.5) return { words: words3, range: range2 };
-      const open3 = now.wxrSector > 0.5 ? SECTOR2 : OPEN;
-      if (mode3 === "TEST") return { words: words3, range: range2, tested: { react, target, open: open3 } };
+      const open4 = now.wxrSector > 0.5 ? SECTOR2 : OPEN2;
+      if (mode3 === "TEST") return { words: words3, range: range2, tested: { react, target, open: open4 } };
       return { words: words3, range: range2, under: {
         ground: mode3 === "GMAP",
         x: ROSE2.x,
         y: ROSE2.y,
         radius: ROSE2.r,
         miles: now.wxrRange,
-        open: open3,
+        open: open4,
         gain: now.wxrGain < 0 ? void 0 : now.wxrGain,
         lat: now.lat,
         lon: now.lon,
@@ -7954,18 +7989,22 @@ LBL`, x, y, left3),
     "engineApart",
     "probe"
   ];
-  var UNITS2 = __spreadValues(__spreadValues(__spreadValues({}, units(...NEEDED3)), REVERSION), HOLD);
-  var WHOLE3 = __spreadValues(__spreadValues(__spreadValues({}, working(...NEEDED3)), NORMAL), FREE);
+  var UNITS2 = __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, units(...NEEDED3)), REVERSION), HOLD), PROBES);
+  var WHOLE3 = __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, working(...NEEDED3)), NORMAL), FREE), OPEN);
   var LATERAL2 = WRONG.lateral / 2.5 * 127;
   var SLOPE = WRONG.slope / 2 * 119;
   var either2 = (one, broken2) => one > 0.5 || broken2 ? 1 : 0;
   function sensed2(read4, side2) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const air2 = unit(turned(read4, "sourceAdc"), side2), turn2 = unit(turned(read4, "sourceAtt"), side2);
     const own11 = side2 === 2 ? 2 : 1, cross = own11 === 1 ? 2 : 1;
     const airGone = !works(read4, "adc", air2), turnGone = !attitude(read4, turn2);
     const speed = works(read4, "adcWrong", air2) ? 0 : WRONG.speed, tilt = !works(read4, "ahrsWrong", turn2);
     const high2 = [1, 2].map((n) => works(read4, "adcWrong", n) ? 0 : WRONG.altitude);
+    const probe = probed(read4, air2), off = [1, 2].map((n) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = probed(read4, n)) == null ? void 0 : _a2.off) != null ? _b2 : 0;
+    });
     const radar2 = works(read4, "radar", own11) ? own11 : cross, fed2 = works(read4, "radar", radar2);
     const radio4 = [1, 2].map((n) => {
       const lives = works(read4, "nav", n), wrong2 = !works(read4, "navWrong", n);
@@ -7983,10 +8022,11 @@ LBL`, x, y, left3),
       failVertical: either2(read4.failVertical, airGone),
       failAttitude: either2(read4.failAttitude, turnGone),
       failHeading: either2(read4.failHeading, turnGone),
-      ias: read4.ias + speed,
-      mach: works(read4, "probe", air2) ? read4.mach : NaN,
-      altitude1: read4.altitude1 + high2[0],
-      altitude2: read4.altitude2 + high2[1],
+      ias: ((_a = probe == null ? void 0 : probe.ias) != null ? _a : read4.ias) + speed,
+      mach: works(read4, "probe", air2) ? (_b = probe == null ? void 0 : probe.mach) != null ? _b : read4.mach : NaN,
+      altitude1: read4.altitude1 + high2[0] + off[0],
+      altitude2: read4.altitude2 + high2[1] + off[1],
+      vertical: (probe == null ? void 0 : probe.still) ? 0 : read4.vertical,
       // the simulator counts nose down and left wing down as positive
       pitch: read4.pitch - (tilt ? WRONG.pitch : 0),
       bank: read4.bank - (tilt ? WRONG.bank : 0),
@@ -7996,8 +8036,8 @@ LBL`, x, y, left3),
       has2: radio4[1].has,
       hasDme1: radio4[0].dme === void 0 ? 0 : 1,
       hasDme2: radio4[1].dme === void 0 ? 0 : 1,
-      dme1: (_a = radio4[0].dme) != null ? _a : 0,
-      dme2: (_b = radio4[1].dme) != null ? _b : 0,
+      dme1: (_c = radio4[0].dme) != null ? _c : 0,
+      dme2: (_d = radio4[1].dme) != null ? _d : 0,
       cdi1: radio4[0].cdi,
       cdi2: radio4[1].cdi,
       gsi1: radio4[0].gsi,
@@ -8734,7 +8774,7 @@ LBL`, x, y, left3),
     gpsApproach: ["GPS IS APPROACH ACTIVE", "bool"],
     adfTwo: ["ADF AVAILABLE:2", "bool"]
   };
-  function sources2(side2) {
+  function sources3(side2) {
     const place2 = side2 === 2 ? "R" : "L";
     return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), SPEEDS2), GPS), both4("altitude", "INDICATED ALTITUDE", "feet")), both4("baro", "KOHLSMAN SETTING MB", "millibars")), both4("has", "NAV HAS NAV", "bool")), both4("loc", "NAV HAS LOCALIZER", "bool")), both4("slope", "NAV HAS GLIDE SLOPE", "bool")), both4("flag", "NAV GS FLAG", "bool")), both4("cdi", "NAV CDI", "number")), both4("gsi", "NAV GSI", "number")), both4("obs", "NAV OBS", "degrees")), both4("radial", "NAV RADIAL", "degrees")), both4("to", "NAV TOFROM", "enum")), both4("hasDme", "NAV HAS DME", "bool")), both4("dme", "NAV DME", "nautical miles")), both4("ident", "NAV IDENT", "string")), both4("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both4("adf", "ADF RADIAL MAG", "degrees")), both4("adfSignal", "ADF SIGNAL", "number")), told3(side2)), {
       lat: ["PLANE LATITUDE", "degrees"],
@@ -8884,7 +8924,7 @@ LBL`, x, y, left3),
       width: 730,
       height: 895,
       rate: 20,
-      sources: sources2(side2),
+      sources: sources3(side2),
       samples: SAMPLES3,
       power: [side2 === 2 ? "BUS_2:A27 DISPLAY:A27" : "ESS:A11 DISPLAY:A11", "supply"],
       dimmer: side2 === 2 ? "L:DO328_DIM_EFIS2_INNER" : "L:DO328_DIM_EFIS1_INNER",
@@ -9045,12 +9085,12 @@ LBL`, x, y, left3),
   }
 
   // src/small/altimeter.ts
-  var sources3 = {
+  var sources4 = __spreadValues({
     altitude: ["INDICATED ALTITUDE:3", "feet"],
     baro: ["KOHLSMAN SETTING MB:3", "millibars"],
     speed: ["AIRSPEED INDICATED", "knots"]
-  };
-  var ground3 = { altitude: 240, baro: 1013.25, speed: 0 };
+  }, PROBES);
+  var ground3 = __spreadValues({ altitude: 240, baro: 1013.25, speed: 0 }, OPEN);
   var INCHES = 0.02953;
   var TAPE2 = [40, 300];
   function drum(feet, worth, always = false) {
@@ -9062,25 +9102,29 @@ LBL`, x, y, left3),
       width: 480,
       height: 480,
       rate: 20,
-      sources: sources3,
+      sources: sources4,
       dimmer: "L:DO328_DIM_STBY",
       samples: {
         ground: ground3,
-        cruise: { altitude: 17520, baro: 1013.25, speed: 214 },
-        climb: { altitude: 9965, baro: 998, speed: 163 },
-        below: { altitude: -120, baro: 1030, speed: 95 }
+        cruise: __spreadProps(__spreadValues({}, ground3), { altitude: 17520, speed: 214 }),
+        climb: __spreadProps(__spreadValues({}, ground3), { altitude: 9965, baro: 998, speed: 163 }),
+        below: __spreadProps(__spreadValues({}, ground3), { altitude: -120, baro: 1030, speed: 95 })
       },
       start: () => ({}),
-      step: (now) => ({
-        // 0 at the top and one turn for 1,000 ft
-        pointer: (now.altitude % 1e3 + 1e3) % 1e3 * 0.36,
-        drums: [drum(now.altitude, 1e4), drum(now.altitude, 1e3), drum(now.altitude, 100, true)],
-        below: now.altitude < 0,
-        low: now.altitude < 9900,
-        millibars: String(Math.round(now.baro)).padStart(4, "0"),
-        inches: (now.baro * INCHES).toFixed(2),
-        speed: clamp(now.speed, ...TAPE2)
-      }),
+      step: (now) => {
+        var _a, _b;
+        const probe = probed(now, 3), altitude = now.altitude + ((_a = probe == null ? void 0 : probe.off) != null ? _a : 0);
+        return {
+          // 0 at the top and one turn for 1,000 ft
+          pointer: (altitude % 1e3 + 1e3) % 1e3 * 0.36,
+          drums: [drum(altitude, 1e4), drum(altitude, 1e3), drum(altitude, 100, true)],
+          below: altitude < 0,
+          low: altitude < 9900,
+          millibars: String(Math.round(now.baro)).padStart(4, "0"),
+          inches: (now.baro * INCHES).toFixed(2),
+          speed: clamp((_b = probe == null ? void 0 : probe.ias) != null ? _b : now.speed, ...TAPE2)
+        };
+      },
       draw: drawAltimeter
     });
   }
@@ -9166,7 +9210,7 @@ LBL`, x, y, left3),
   var packed2 = (value3) => parseInt(String(Math.max(0, Math.round(value3))), 16);
 
   // src/small/clearance.ts
-  var sources4 = __spreadValues({
+  var sources5 = __spreadValues({
     com: ["COM ACTIVE FREQUENCY:1", "MHz"],
     nav: ["NAV ACTIVE FREQUENCY:1", "MHz"],
     audio: ["L:DO328_CLEARANCE_NAV_AUDIO", "number"],
@@ -9198,7 +9242,7 @@ LBL`, x, y, left3),
       width: 500,
       height: 240,
       rate: 10,
-      sources: sources4,
+      sources: sources5,
       power: ["ESS:B19 COM1_HOT", "supply"],
       samples: { day: sample, audio: __spreadProps(__spreadValues({}, sample), { audio: 1, squelch: 1, com: 127.25, emergency: 1 }) },
       start: () => ({
@@ -9289,7 +9333,7 @@ LBL`, x, y, left3),
   }
   function clock(side2) {
     const place2 = side2 === 2 ? "R" : "L";
-    const sources8 = {
+    const sources9 = {
       time: ["E:ZULU TIME", "seconds"],
       local: ["E:LOCAL TIME", "seconds"],
       month: ["E:ZULU MONTH OF YEAR", "number"],
@@ -9315,7 +9359,7 @@ LBL`, x, y, left3),
       width: 440,
       height: 220,
       rate: 10,
-      sources: sources8,
+      sources: sources9,
       power: [side2 === 2 ? "NON_ESS_2:WALL_R_N1" : "EMERG:A04", "supply"],
       samples: { day },
       start: begin,
@@ -10165,7 +10209,7 @@ LBL`, x, y, left3),
   var HIGHEST2 = 14e3;
   var STEP6 = 100;
   var HOLD5 = 1;
-  var sources5 = {
+  var sources6 = {
     set: ["L:DO328_PRESS_ELV_SET", "number"],
     manual: ["L:DO328_PRESS_AUTO_MAN", "number"],
     // what was sent last: the window comes back with it after a loss of power, as our systems still use it (estimate)
@@ -10193,7 +10237,7 @@ LBL`, x, y, left3),
       width: 390,
       height: 80,
       rate: 5,
-      sources: sources5,
+      sources: sources6,
       power: ["BUS_1:D05 BUS_2:REAR_X6", "supply"],
       samples: { unset: idle, set: __spreadProps(__spreadValues({}, idle), { set: 2 }), manual: __spreadProps(__spreadValues({}, idle), { manual: 1 }) },
       start: () => ({ feet: void 0, held: 0, rest: 0, ready: false }),
@@ -10708,8 +10752,8 @@ LBL`, x, y, left3),
   }
   function automatic(now, memory) {
     const wanted = memory.side === 2 && dark(now), engines2 = memory.page === "engine1" || memory.page === "engine2";
-    if (wanted && (!memory.automatic || memory.idle > BACK) && !engines2) open2(memory, "engine1");
-    if (!wanted && memory.automatic && engines2) open2(memory, "radios");
+    if (wanted && (!memory.automatic || memory.idle > BACK) && !engines2) open3(memory, "engine1");
+    if (!wanted && memory.automatic && engines2) open3(memory, "radios");
     memory.automatic = wanted;
   }
   function listen(now, memory, seconds) {
@@ -10721,7 +10765,7 @@ LBL`, x, y, left3),
       one.last = value3;
     }
   }
-  function open2(memory, page) {
+  function open3(memory, page) {
     memory.page = page;
     memory.slot = memory.first = 0;
     memory.cursor = page === "navigation" ? "course" : "com";
@@ -10733,7 +10777,7 @@ LBL`, x, y, left3),
     }
     memory.dimming = false;
     if (key === "PGE") {
-      open2(memory, memory.page === "radios" ? "menu" : "radios");
+      open3(memory, memory.page === "radios" ? "menu" : "radios");
       return [];
     }
     if (key === "SQ") return squelch(now, memory.radio("com"));
@@ -10742,7 +10786,7 @@ LBL`, x, y, left3),
         return radios(key, now, memory);
       case "menu": {
         const page = MENU[key];
-        if (page) open2(memory, page);
+        if (page) open3(memory, page);
         return [];
       }
       case "com":
@@ -10766,7 +10810,7 @@ LBL`, x, y, left3),
         if (key === "L6") memory.page = memory.page === "engine1" ? "engine2" : "engine1";
         return [];
     }
-    if (key === "L6") open2(memory, "radios");
+    if (key === "L6") open3(memory, "radios");
     return [];
   }
   function radios(key, now, memory) {
@@ -10838,7 +10882,7 @@ LBL`, x, y, left3),
         memory.slot = memory.first = memory.first ? 0 : 6;
         break;
       case "L6":
-        open2(memory, "radios");
+        open3(memory, "radios");
         break;
       case "R5":
         list2.length = Math.max(list2.length, memory.slot);
@@ -11060,7 +11104,7 @@ LBL`, x, y, left3),
   }
 
   // src/small/standby.ts
-  var sources6 = {
+  var sources7 = {
     pitch: ["PLANE PITCH DEGREES", "degrees"],
     bank: ["PLANE BANK DEGREES", "degrees"],
     caged: ["ATTITUDE CAGE", "bool"],
@@ -11075,7 +11119,7 @@ LBL`, x, y, left3),
       width: 480,
       height: 480,
       rate: 20,
-      sources: sources6,
+      sources: sources7,
       dimmer: "L:DO328_DIM_STBY",
       // no `power` of its own: a painted ball is seen without it too
       samples: {
@@ -11103,7 +11147,7 @@ LBL`, x, y, left3),
   }
 
   // src/small/volts.ts
-  var sources7 = {
+  var sources8 = {
     first: ["L:DO328_DC_MAIN_1_VOLTS", "number"],
     second: ["L:DO328_DC_MAIN_2_VOLTS", "number"]
   };
@@ -11112,7 +11156,7 @@ LBL`, x, y, left3),
       width: 720,
       height: 140,
       rate: 2,
-      sources: sources7,
+      sources: sources8,
       power: ["MAIN_1 MAIN_2", "supply"],
       samples: { flight: { first: 28.02, second: 27.96 }, battery: { first: 24.4, second: 24.4 } },
       start: () => ({}),

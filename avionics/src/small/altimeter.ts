@@ -4,14 +4,16 @@
  * The page is square, only the circle inside it is seen. */
 import { display, type Values } from "../kit/display.ts";
 import { clamp } from "../kit/numbers.ts";
+import { OPEN, probed, PROBES } from "../kit/probes.ts";
 import { drawAltimeter } from "./altimeter_draw.ts";
 
 const sources = {
   altitude: ["INDICATED ALTITUDE:3", "feet"],
   baro: ["KOHLSMAN SETTING MB:3", "millibars"],
   speed: ["AIRSPEED INDICATED", "knots"],
+  ...PROBES,
 } as const;
-const ground: Values<typeof sources> = { altitude: 240, baro: 1013.25, speed: 0 };
+const ground: Values<typeof sources> = { altitude: 240, baro: 1013.25, speed: 0, ...OPEN };
 
 /** Inches of mercury in a millibar. */
 const INCHES = 0.02953;
@@ -32,20 +34,23 @@ export function altimeter(_side: number) {
   return display({
     width: 480, height: 480, rate: 20, sources, dimmer: "L:DO328_DIM_STBY",
     samples: {
-      ground, cruise: { altitude: 17520, baro: 1013.25, speed: 214 }, climb: { altitude: 9965, baro: 998, speed: 163 },
-      below: { altitude: -120, baro: 1030, speed: 95 },
+      ground, cruise: { ...ground, altitude: 17520, speed: 214 }, climb: { ...ground, altitude: 9965, baro: 998, speed: 163 },
+      below: { ...ground, altitude: -120, baro: 1030, speed: 95 },
     },
     start: () => ({}),
-    step: now => ({
-      // 0 at the top and one turn for 1,000 ft
-      pointer: ((now.altitude % 1000) + 1000) % 1000 * 0.36,
-      drums: [drum(now.altitude, 10000), drum(now.altitude, 1000), drum(now.altitude, 100, true)] as const,
-      below: now.altitude < 0,
-      low: now.altitude < 9900,
-      millibars: String(Math.round(now.baro)).padStart(4, "0"),
-      inches: (now.baro * INCHES).toFixed(2),
-      speed: clamp(now.speed, ...TAPE),
-    }),
+    step: now => {
+      const probe = probed(now, 3), altitude = now.altitude + (probe?.off ?? 0);
+      return {
+        // 0 at the top and one turn for 1,000 ft
+        pointer: ((altitude % 1000) + 1000) % 1000 * 0.36,
+        drums: [drum(altitude, 10000), drum(altitude, 1000), drum(altitude, 100, true)] as const,
+        below: altitude < 0,
+        low: altitude < 9900,
+        millibars: String(Math.round(now.baro)).padStart(4, "0"),
+        inches: (now.baro * INCHES).toFixed(2),
+        speed: clamp(probe?.ias ?? now.speed, ...TAPE),
+      };
+    },
     draw: drawAltimeter,
   });
 }
