@@ -113,3 +113,12 @@ fn the_simulator_s_own_unit_follows() {
     let scene = scene.set(&[("APU_MASTER", 0.0)]).run(1.0);
     assert_eq!((told(&scene, "APU_OFF_SWITCH"), scene.sim.given["LINE CONNECTION ON:40"]), (1, 0.0));
 }
+
+#[test]
+fn the_screen_is_told_why_it_was_shut_down() {
+    let scene = started();
+    assert_eq!(scene.own("APU_TRIP"), 0.0);
+    for (fault, told) in [("FAIL_APU_OVERSPEED", 1.0), ("FAIL_APU_OIL", 3.0)] {
+        assert_eq!(started().set(&[(fault, 1.0)]).run(20.0).own("APU_TRIP"), told, "{fault}");
+    }
+}

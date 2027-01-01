@@ -550,3 +550,13 @@ test("the flight guidance's messages, and the green arrow the way to trim the ai
   const arrow = (rollMistrim: number) => start("cruise", { rollMistrim }).run(0.1).flight.trims.arrow;
   assert.deepEqual([0, 1, -1].map(arrow), [undefined, 1, -1]);
 });
+
+test("the cabin box takes the colours of the pressure page", () => {
+  const colours = (ownAltitude: number, ownRate: number) => {
+    const { cabin } = start("cruise", { ...WELL, ownAltitude, ownRate }).run(0.1).flight;
+    return [cabin.heights, cabin.rates];
+  };
+  assert.deepEqual(colours(5300, 300), ["white", "white"]);
+  assert.deepEqual(colours(9600, -1500), ["red", "amber"]);
+  assert.deepEqual(colours(8000, 3000), ["white", "red"]);
+});

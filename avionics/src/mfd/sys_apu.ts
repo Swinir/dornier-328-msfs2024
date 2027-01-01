@@ -19,6 +19,9 @@ const scale = (y: number, share: number, limit: number, colour: Colour): Parts =
     line([[place(limit), y - 9], [place(limit), y]], { width: 3, colour: "red" }), tip(place(share), y + 4, 0, colour, 13)];
 };
 
+/** Why its control shut it down, by the number the systems give: quick reference handbook, PDF page 57. */
+const TRIPS: Readonly<Record<number, string>> = { 1: "OVERSPEED", 2: "OVERSPEED EGT", 3: "OIL PRESS LOW" };
+
 export function apu(now: Now): Parts {
   const state = clamp(Math.round(now.apuState), 0, 3), least = state === STARTS ? HOT.start : HOT.run;
   const heat = band(now.apuHeat, [[least, "white"]], "red"), speed = band(now.apuSpeed, [[FAST, "white"]], "red");
@@ -27,6 +30,7 @@ export function apu(now: Now): Parts {
   return [
     words("APU", 365, 52), note(ready ? "READY" : STATES[state], 365, 84, "cyan", 90),
     notes(365, 116, 110, [[on(now.redApu), "APU FIRE", "red"], [on(now.apuFail), "APU FAIL", "amber"]]),
+    now.apuTrip in TRIPS && note(TRIPS[now.apuTrip], 365, 776, "amber"),
     words("SPEED", X, 160), value(now.apuSpeed.toFixed(0), X, 190, 76, "%", speed), scale(230, now.apuSpeed / 120, 0.9, speed),
     words("EGT", X, 290), value(now.apuHeat.toFixed(0), X, 320, 76, "\u00b0C", heat),
     scale(360, now.apuHeat / 1100, least / 1100, heat),

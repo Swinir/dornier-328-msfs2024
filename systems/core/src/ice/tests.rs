@@ -302,3 +302,12 @@ fn every_failure_is_felt() {
         assert_ne!(run(Scene::flight()), run(Scene::flight().fail(fault)), "{}", fault.name());
     }
 }
+
+/// Quick reference handbook, PDF page 290: the caution stays in SINGLE where a boot or its valve is the cause.
+#[test]
+fn a_single_turn_that_fails_stays_told() {
+    let scene = Scene::flight().fail(Fault::BootWing).with(|inputs| inputs.single = true).run(200.0);
+    assert!(!scene.now.boots.single && scene.now.airfoil_failed());
+    let again = scene.with(|inputs| inputs.single = false).run(1.0).with(|inputs| inputs.single = true).run(1.0);
+    assert!(!again.now.airfoil_failed(), "a new turn is judged afresh");
+}

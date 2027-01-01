@@ -55,7 +55,7 @@ function direct(now: Now): Parts {
 }
 
 function alternating(now: Now): Parts {
-  const [alternators, phases, inverters] = [pair(now, "alternator"), pair(now, "phase"), pair(now, "inverter")];
+  const [failed, phases, inverters] = [pair(now, "altFail"), pair(now, "phase"), pair(now, "inverter")];
   const [highs, lows] = [pair(now, "high"), pair(now, "low")], tru = on(now.tru), y = 446;
   const wire: Part[] = [line([[130, 544], [394, 544]]), line([[554, 544], [424, 544]])];
   return [
@@ -64,10 +64,12 @@ function alternating(now: Now): Parts {
       const x = i ? 596 : 88, healthy = good(phases[i], AC);
       return [words(`BUS ${i + 1}`, x, 380), bus(x, 397, 76, healthy), line([[x, 405], [x, 526]]),
         [0, 1, 2].map(phase => volts(phases[i], i ? 500 : 178, 374 + phase * 26, AC)),
-        notes(x, 470, 0, [[phases[i] < AC[0], "AC VOLT FAIL", "amber"], [!on(alternators[i]), "FAIL", "amber"]])];
+        notes(x, 470, 0, [[phases[i] < AC[0], "AC VOLT FAIL", "amber"], [on(failed[i]), "FAIL", "amber"]])];
     }),
     line([[88, y], [596, y]]), tie(342, y, on(now.acTie)), wire,
     words("ALT LH", 88, 544), words("ALT RH", 596, 544),
+    // alternating ground power, only to be seen on the ground: AOM volume 2, PDF page 244
+    on(now.ground) && [words("EXT", 342, 478), note(on(now.externalAc) ? "ON" : "OFF", 342, 502, "cyan", 46)],
     // the transformer rectifier feeds the essential direct current bus
     shape([[388, 528], [430, 528], [430, 560], [388, 560]], { fill: "black", colour: tru ? "green" : "white" }),
     words("TRU", 409, 544), line([[409, 528], [409, 516]], { colour: tru ? "green" : "white" }),

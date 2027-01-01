@@ -1,5 +1,5 @@
 /** The CPCS/OXYGEN page: cabin pressure and oxygen. AOM volume 2, PDF pages 121 to 126 and 605. */
-import { cabinOf, told } from "../kit/air.ts";
+import { cabinColours, cabinOf, told } from "../kit/air.ts";
 import type { Colour } from "../kit/colours.ts";
 import { clamp } from "../kit/numbers.ts";
 import { band, box, line, note, notes, type Parts, tip, value, words } from "./parts.ts";
@@ -32,9 +32,8 @@ export function cabin(now: Now): Parts {
   const { altitude: high, pressure: press, rate } = cabinOf(now), manual = on(now.pressureManual);
   const oxygen = told(now) ? now.oxygen : FULL, set = !manual && on(now.elevationSet);
   const flows = told(now) ? on(now.oxygenFlows) : on(now.masks) || high > MASKS;
-  const heights = band(high, [[-1500, "red"], [HIGHEST, "white"]], "red");
+  const { heights, rates } = cabinColours(high, rate);
   const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
-  const rates = band(Math.abs(rate), [[1000, "white"], [2500, "amber"]], "red");
   const fall = Math.abs(rate) < 25 ? 0 : Math.round(rate / 50) * 50;
   return [
     words("CABIN\nALTITUDE", 124, 46), value(String(Math.round(high / 50) * 50), 114, 106, 78, "FT", heights),

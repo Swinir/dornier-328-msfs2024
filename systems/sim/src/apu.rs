@@ -2,7 +2,7 @@
 //! fuel. The simulator's own unit (`[AUXILIARY POWER UNIT]` in `systems.cfg`) only follows, for its sound and for
 //! whoever asks for it, and nothing of ours waits for it. Where our generator is on its bus, the simulator's small
 //! electrical system gets a source of its own.
-use do328_core::apu::{Apu, Inputs, Phase};
+use do328_core::apu::{Apu, Inputs, Phase, Trip};
 use do328_core::electrics::{self, Electrics};
 use do328_core::faults::Faults;
 use do328_core::power::Power;
@@ -131,7 +131,7 @@ impl Link {
 }
 
 /// All that it tells, `L:DO328_...` without that beginning, always in the same order.
-fn results(apu: &Apu, now: &Electrics, flow: f64) -> [(&'static str, f64); 18] {
+fn results(apu: &Apu, now: &Electrics, flow: f64) -> [(&'static str, f64); 19] {
     let is = |state: bool| f64::from(u8::from(state));
     let generator = &now.unit.generator;
     let valve = if apu.valve.failed() { 2.0 } else { is(apu.valve.passes()) };
@@ -148,6 +148,16 @@ fn results(apu: &Apu, now: &Electrics, flow: f64) -> [(&'static str, f64); 18] {
         // for the messages of the screens
         ("APU_FAIL", is(apu.failed())),
         ("APU_MOVES", is(apu.moves())),
+        // why it was shut down, for the words of the APU page: 1 speed, 2 heat, 3 oil
+        (
+            "APU_TRIP",
+            match apu.trip {
+                Some(Trip::Speed) => 1.0,
+                Some(Trip::Heat) => 2.0,
+                Some(Trip::Oil) => 3.0,
+                _ => 0.0,
+            },
+        ),
         // the words in the buttons
         ("APU_MASTER_FAIL", is(apu.trip.is_some())),
         ("APU_START_START", is(apu.phase == Phase::Starting)),

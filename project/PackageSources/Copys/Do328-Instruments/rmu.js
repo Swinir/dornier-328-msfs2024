@@ -507,6 +507,10 @@
     cockpitHeat: 21,
     oxygen: 100
   });
+  var cabinColours = (altitude, rate) => ({
+    heights: altitude < -1500 || altitude >= 9500 ? "red" : "white",
+    rates: Math.abs(rate) < 1e3 ? "white" : Math.abs(rate) < 2500 ? "amber" : "red"
+  });
 
   // src/kit/supply.ts
   var LEAST = 12;
@@ -2483,7 +2487,15 @@
     }
   };
   var NOTHING2 = {
-    cabin: { altitude: "-----", climbs: true, rate: "----", heat: "--", colour: "amber" },
+    cabin: {
+      altitude: "-----",
+      climbs: true,
+      rate: "----",
+      heat: "--",
+      colour: "amber",
+      heights: "amber",
+      rates: "amber"
+    },
     trims: { band: false, colour: "white", doubt: false },
     flaps: { angles: [], colours: ["amber", "amber"] }
   };
@@ -2498,13 +2510,13 @@
     const angles = [plane.flapLeft, plane.flapRight].map((it) => clamp(it, 0, 32));
     const colours = angles.map((it) => takeoff2 && Math.abs(it - takeoffFlaps) > 0.5 ? "amber" : "cyan");
     return {
-      cabin: {
+      cabin: __spreadValues({
         altitude: String(clamp(nearest(cabin3.altitude, 50), -1e3, 25e3) || 0),
         climbs: rate >= 0,
         rate: String(Math.abs(rate)),
         heat: heat3.toFixed(0),
         colour: "white"
-      },
+      }, cabinColours(cabin3.altitude, cabin3.rate)),
       trims: {
         aileron: told4(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
         rudder: told4(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
@@ -2528,7 +2540,7 @@
   var LEFT = 440;
   var RIGHT = 722;
   var FOOT = 770;
-  function cabin(pen, { altitude, climbs, rate, heat: heat3, colour: colour2 }) {
+  function cabin(pen, { altitude, climbs, rate, heat: heat3, colour: colour2, heights: heights2, rates: rates2 }) {
     const box3 = { colour: "cyan", width: 2.5 }, right3 = { size: 17, align: "right", colour: colour2 };
     pen.text("CABIN", 452, 441, { size: 17, align: "left" });
     pen.box(462, 456, 44, 26, box3);
@@ -2536,9 +2548,9 @@
     pen.text("\xB0C", 511, 469, { size: 17, align: "left" });
     pen.box(570, 428, 92, 27, box3);
     pen.box(570, 455, 92, 27, box3);
-    pen.text(altitude, 654, 441.5, right3);
-    if (colour2 === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
-    pen.text(rate, 654, 468.5, right3);
+    pen.text(altitude, 654, 441.5, __spreadProps(__spreadValues({}, right3), { colour: heights2 }));
+    if (colour2 === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left", colour: rates2 });
+    pen.text(rate, 654, 468.5, __spreadProps(__spreadValues({}, right3), { colour: rates2 }));
     pen.text("FT", 670, 441.5, { size: 17, align: "left" });
     pen.text("FPM", 670, 468.5, { size: 17, align: "left" });
   }
@@ -4041,6 +4053,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     apuHeat: ["L:DO328_APU_EGT", "number"],
     apuFlow: ["L:DO328_APU_FLOW", "number"],
     apuFail: ["L:DO328_APU_FAIL", "number"],
+    apuTrip: ["L:DO328_APU_TRIP", "number"],
     apuAmps: ["L:DO328_GEN_APU_AMPS", "number"],
     apuOnline: ["L:DO328_GEN_APU_ONLINE", "number"],
     apuGenFail: ["L:DO328_ELEC_GEN_APU_FAIL", "number"],
@@ -4061,12 +4074,13 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   }), sides("usedFrom", "FUEL_USED_FROM")), sides("counted", "FUEL_COUNTED")), {
     calculated: ["L:DO328_FUEL_CALCULATED", "number"]
   });
-  var POWER = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"])), sides("genHot", "GEN", ["_LH_OVHT", "_RH_OVHT"])), sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"])), sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"])), sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"])), sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"])), sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"])), {
+  var POWER = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"])), sides("genHot", "GEN", ["_LH_OVHT", "_RH_OVHT"])), sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"])), sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"])), sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"])), sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"])), sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"])), {
     essential: ["L:DO328_DC_ESS_VOLTS", "number"],
     hydraulicBus: ["L:DO328_DC_HYD_SUB_VOLTS", "number"],
     external: ["L:DO328_ELEC_EXT_DC_ON", "number"],
+    externalAc: ["L:DO328_ELEC_EXT_AC_ON", "number"],
     dcTie: ["L:DO328_ELEC_DC_TIE_LEVEL", "number"]
-  }), sides("alternator", "ALT", ["_LH_ONLINE", "_RH_ONLINE"])), {
+  }), sides("alternator", "ALT", ["_LH_ONLINE", "_RH_ONLINE"])), sides("altFail", "ELEC_ALT", ["_LH_FAIL", "_RH_FAIL"])), {
     acTie: ["L:DO328_ELEC_AC_TIE_LEVEL", "number"]
   }), sides("phase", "AC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("inverter", "INV", ["_1_ONLINE", "_2_ONLINE"])), sides("high", "INV_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("low", "INV_BUS", ["_1_LOW_VOLTS", "_2_LOW_VOLTS"])), {
     truSwitch: ["L:DO328_ELEC_TRU", "number"],
@@ -5688,6 +5702,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     apuHeat: 0,
     apuFlow: 0,
     apuFail: 0,
+    apuTrip: 0,
     apuAmps: 0,
     apuOnline: 0,
     apuGenFail: 0,
@@ -5706,12 +5721,13 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   }), twice3("usedFrom", 0)), twice3("counted", 0)), {
     calculated: 0
   });
-  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("genFail", 0)), twice3("genHot", 0)), twice3("amps", 200, 190)), twice3("battery", 1)), twice3("batFail", 0)), twice3("main", 28.3)), twice3("bus", 28.2)), twice3("extra", 28.2)), {
+  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("genFail", 0)), twice3("genHot", 0)), twice3("amps", 200, 190)), twice3("battery", 1)), twice3("batFail", 0)), twice3("main", 28.3)), twice3("bus", 28.2)), twice3("extra", 28.2)), {
     essential: 28.2,
     hydraulicBus: 28.1,
     external: 0,
+    externalAc: 0,
     dcTie: 0
-  }), twice3("alternator", 1)), {
+  }), twice3("alternator", 1)), twice3("altFail", 0)), {
     acTie: 0
   }), twice3("phase", 115)), twice3("inverter", 1)), twice3("high", 115)), twice3("low", 26)), {
     truSwitch: 1,
@@ -6092,6 +6108,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       tip(place2(share2), y + 4, 0, colour2, 13)
     ];
   };
+  var TRIPS = { 1: "OVERSPEED", 2: "OVERSPEED EGT", 3: "OIL PRESS LOW" };
   function apu(now) {
     const state = clamp(Math.round(now.apuState), 0, 3), least = state === STARTS ? HOT2.start : HOT2.run;
     const heat3 = band(now.apuHeat, [[least, "white"]], "red"), speed = band(now.apuSpeed, [[FAST, "white"]], "red");
@@ -6101,6 +6118,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       words("APU", 365, 52),
       note(ready ? "READY" : STATES2[state], 365, 84, "cyan", 90),
       notes(365, 116, 110, [[on2(now.redApu), "APU FIRE", "red"], [on2(now.apuFail), "APU FAIL", "amber"]]),
+      now.apuTrip in TRIPS && note(TRIPS[now.apuTrip], 365, 776, "amber"),
       words("SPEED", X2, 160),
       value2(now.apuSpeed.toFixed(0), X2, 190, 76, "%", speed),
       scale(230, now.apuSpeed / 120, 0.9, speed),
@@ -6154,9 +6172,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const { altitude: high2, pressure: press, rate } = cabinOf(now), manual = on2(now.pressureManual);
     const oxygen = told2(now) ? now.oxygen : FULL, set = !manual && on2(now.elevationSet);
     const flows = told2(now) ? on2(now.oxygenFlows) : on2(now.masks) || high2 > MASKS;
-    const heights2 = band(high2, [[-1500, "red"], [HIGHEST, "white"]], "red");
+    const { heights: heights2, rates: rates2 } = cabinColours(high2, rate);
     const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
-    const rates2 = band(Math.abs(rate), [[1e3, "white"], [2500, "amber"]], "red");
     const fall = Math.abs(rate) < 25 ? 0 : Math.round(rate / 50) * 50;
     return [
       words("CABIN\nALTITUDE", 124, 46),
@@ -6396,7 +6413,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     ];
   }
   function alternating(now) {
-    const [alternators, phases, inverters] = [pair2(now, "alternator"), pair2(now, "phase"), pair2(now, "inverter")];
+    const [failed3, phases, inverters] = [pair2(now, "altFail"), pair2(now, "phase"), pair2(now, "inverter")];
     const [highs, lows] = [pair2(now, "high"), pair2(now, "low")], tru = on2(now.tru), y = 446;
     const wire = [line([[130, 544], [394, 544]]), line([[554, 544], [424, 544]])];
     return [
@@ -6409,7 +6426,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
           bus2(x, 397, 76, healthy),
           line([[x, 405], [x, 526]]),
           [0, 1, 2].map((phase) => volts(phases[i], i ? 500 : 178, 374 + phase * 26, AC)),
-          notes(x, 470, 0, [[phases[i] < AC[0], "AC VOLT FAIL", "amber"], [!on2(alternators[i]), "FAIL", "amber"]])
+          notes(x, 470, 0, [[phases[i] < AC[0], "AC VOLT FAIL", "amber"], [on2(failed3[i]), "FAIL", "amber"]])
         ];
       }),
       line([[88, y], [596, y]]),
@@ -6417,6 +6434,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       wire,
       words("ALT LH", 88, 544),
       words("ALT RH", 596, 544),
+      // alternating ground power, only to be seen on the ground: AOM volume 2, PDF page 244
+      on2(now.ground) && [words("EXT", 342, 478), note(on2(now.externalAc) ? "ON" : "OFF", 342, 502, "cyan", 46)],
       // the transformer rectifier feeds the essential direct current bus
       shape([[388, 528], [430, 528], [430, 560], [388, 560]], { fill: "black", colour: tru ? "green" : "white" }),
       words("TRU", 409, 544),

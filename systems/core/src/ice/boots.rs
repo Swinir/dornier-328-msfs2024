@@ -84,12 +84,13 @@ impl Boots {
         self.supply = [0, 1].map(|i| if inputs.bleed[i] { ports[i].min(HELD) } else { 0.0 });
         // check valves let the stronger side feed all boots
         let supply = self.supply[0].max(self.supply[1]);
-        let running = self.timers(inputs, power, seconds);
+        let (running, anew) = self.timers(inputs, power, seconds);
         for (i, boot) in self.sections.iter_mut().enumerate() {
             let into = self.clock - i as f64 * NEXT;
             let broken = i == MIDDLE && faults.has(Fault::BootWing);
             boot.step(running && (0.0..OPEN).contains(&into), if broken { 0.0 } else { supply }, seconds);
-            boot.failed &= running;
+            // what one turn found stays told until another choice is made: QRH, PDF page 290
+            boot.failed &= !anew;
         }
         for (i, boot) in self.intakes.iter_mut().enumerate() {
             let fed = power.fed(INTAKE_BREAKERS[i]);
@@ -110,11 +111,13 @@ impl Boots {
 
     /// Runs the timer that the switches ask for. The automatic one goes before the other, and a new choice begins at
     /// once: PDF page 442.
-    fn timers(&mut self, inputs: &Inputs, power: Power, seconds: f64) -> bool {
+    /// Returns whether one of them runs, and whether the choice is a new one.
+    fn timers(&mut self, inputs: &Inputs, power: Power, seconds: f64) -> (bool, bool) {
         let automatic = inputs.cycle != Cycle::Off;
         let pressed = inputs.single && !self.pressed;
         self.pressed = inputs.single;
-        if inputs.cycle != self.set || pressed && !automatic && !self.single {
+        let anew = inputs.cycle != self.set || pressed && !automatic && !self.single;
+        if anew {
             self.clock = -seconds;
             self.single = pressed && !automatic;
         }
@@ -125,7 +128,7 @@ impl Boots {
         self.single &= fed || inputs.single;
         if !fed || !(automatic || self.single) {
             self.clock = -seconds;
-            return false;
+            return (false, anew);
         }
         self.clock += seconds;
         if automatic {
@@ -133,7 +136,7 @@ impl Boots {
         } else if self.clock >= TURN {
             self.single = false;
         }
-        true
+        (true, anew)
     }
 
     /// Whether a turn of the wings and the tail is under way and has air: ice breaks off.
