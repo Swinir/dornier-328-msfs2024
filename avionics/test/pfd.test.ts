@@ -55,6 +55,18 @@ test("speed limits", () => {
   assert.equal(fly("ground").speed.under, undefined);       // no shaker on the ground
 });
 
+test("a selected speed over VMO is moved down to it, by the knob of the autopilot that flies", () => {
+  const moved = (change: Change) => fly("cruise", [[change, 1]]).send.filter(([name]) => /IAS|SPD/.test(name));
+  assert.deepEqual(moved({ selSpeed: 280, guided: 1 }), [["L:DO328_IAS_SELECT", "number", 270]]);
+  assert.deepEqual(moved({ selSpeed: 280 }), [["K:AP_SPD_VAR_SET", "number", 270]]);
+  assert.deepEqual(moved({ selSpeed: 270 }), []);
+  assert.deepEqual(moved({ selSpeed: 240, ias: 220, mach: 0.56 }), [["K:AP_SPD_VAR_SET", "number", 231]]);
+  assert.deepEqual(moved({ selSpeed: 240, gear: 1 }), []);  // the gear's limit is not VMO
+  assert.deepEqual(moved({ selSpeed: 280, failSpeed: 1 }), []);
+  // the test of the air data computers shows a made-up airspeed
+  assert.deepEqual(moved({ selSpeed: 200, ias: 220, mach: 0.4, test1: 2 }), []);
+});
+
 test("the speed trend looks ten seconds ahead and warns early", () => {
   const shown = SHOWN[0], memory = shown.start(), now = { ...shown.samples.cruise };
   now.ias = 240;

@@ -1,5 +1,6 @@
 /** The speed tape: AOM volume 2, PDF pages 529 to 531. Heights are pixels above the reading line. */
 import type { Colour } from "../kit/colours.ts";
+import type { Orders } from "../kit/display.ts";
 import { clamp, follow, marks } from "../kit/numbers.ts";
 import { Setting, wheels } from "./flash.ts";
 import { SPEED, TAPE } from "./layout.ts";
@@ -33,6 +34,16 @@ export function highest(ias: number, mach: number, gear: number, less = false): 
 /** Whether a side's feeder tank is low while its low level sensor has failed. */
 const starved = (now: Now): boolean => now.lowFail1 > 0.5 && now.feeder1 < LESS.feeder
   || now.lowFail2 > 0.5 && now.feeder2 < LESS.feeder;
+
+/** A selected speed over VMO is moved down to it, and stays there when VMO rises again: AOM volume 2, PDF page 505.
+ * The gear's limit is not VMO. Our knob is written for our guidance, and else the simulator's selector, which is what
+ * its autopilot flies. */
+export function pulled(now: Now): Orders {
+  if (now.failSpeed > 0.5 || now.failPitot > 0.5) return [];          // without airspeed there is no VMO to go by
+  const most = Math.floor(highest(now.ias, now.mach, 0, starved(now)));
+  if (now.selSpeed <= most) return [];
+  return [[now.guided > 0.5 ? "L:DO328_IAS_SELECT" : "K:AP_SPD_VAR_SET", "number", most]];
+}
 
 /** The speed at which the stick shaker would come in this load: lift is a straight line of the angle of attack, and it
  * grows with the square of the speed. Estimate: no lift at -2.7 degrees (the lift table of flight_model.cfg) and 0.3

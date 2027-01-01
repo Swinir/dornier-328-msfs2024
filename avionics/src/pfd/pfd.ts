@@ -22,7 +22,7 @@ import { SAMPLES } from "./samples.ts";
 import { SelfTest } from "./self_test.ts";
 import { Comparison, sensed, shown as seen } from "./sensed.ts";
 import { sources } from "./sources.ts";
-import { Speed } from "./speed.ts";
+import { pulled, Speed } from "./speed.ts";
 
 /** The name of a source is shown when both pilots have the same one, PDF page 520. */
 const named = (name: string, knob: number): string => knob === 1 ? "" : name + (knob || 1);
@@ -56,7 +56,7 @@ export function pfd(side: number) {
         seen(other, guide(other.now, panel.cross)), declutter, seconds);
       return {
         drawn: units.drawn, apart, mode, altitude, rose, test, speed: { ...speed, trend: test.trend ?? speed.trend },
-        send: panel.orders(), radar, under: units.drawn ? radar.under : undefined,
+        send: [...panel.orders(), ...pulled(units.now)], radar, under: units.drawn ? radar.under : undefined,
         ball,
         vertical: vertical(now, mode.vs && !declutter, mode.limiting),
         deviations: declutter ? undefined : deviations(primary, preview, rose.nose, rose.name.colour),
