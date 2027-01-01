@@ -371,6 +371,7 @@ They run after the other systems and read their red words. `systems/sim/src/warn
 | `L:DO328_GPWS_FLAPS_OVERRIDE` | The lamp in the button FLAPS OVRR: it is pressed in and has power. |
 | `L:DO328_GS_CNCL_L`, `_R` | The two GS CNCL buttons and their lamps. A push turns one over; the module sees the difference, and gives both the state that the computer holds. |
 | `L:DO328_SHAKER_LH`, `_RH`, `L:DO328_PUSHER` | The stall warning's test on the ground; the pusher from 0 to 1. |
+| `L:DO328_PUSH_RESET_FAIL` | The pusher has not come back 3 s after it was let go (failure `PUSHER_RESET`). `PUSHER_ICE` and `AOA_DIFF` give `PUSHER NO ICE` and `AOA MISCOMPARE`; the second takes the pusher too. |
 
 The ground proximity warning reads the decision heights of the primary flight displays, `L:DO328_DH_SET_L` and `_R` (0
 for none), and the key GPWS of the TEST menu, `L:DO328_TEST_MFD1` or `2` at 5.

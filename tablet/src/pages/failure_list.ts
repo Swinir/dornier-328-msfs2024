@@ -90,7 +90,9 @@ export const GROUPS: readonly Group[] = [
       ["Rudder", "TRIM_RUDDER"]] },
     { name: "Elevator trim", parts: [["Right tab stuck", "TRIM_ELEV_ASYM"], ["Speed stays", "TRIM_SPEED"]] },
     sides("Roll spoiler runs out", "SPOILER_RUN"), sides("Roll spoiler stuck", "SPOILER_JAM"),
-    sides("Angle of attack vane dead", "AOA"), sides("Stick shaker dead", "SHAKER"), one("Stick pusher dead", "PUSHER"),
+    sides("Angle of attack vane dead", "AOA"), one("Angle of attack vanes disagree", "AOA_DIFF"),
+    sides("Stick shaker dead", "SHAKER"), one("Stick pusher dead", "PUSHER"),
+    one("Stick pusher does not reset", "PUSHER_RESET"), one("Stick pusher keeps clean angle", "PUSHER_ICE"),
     one("Ground proximity dead", "GPWS"), one("Traffic warning dead", "TCAS")] },
   { id: "radios", name: "Radios", rows: [
     numbers("COM dead", "COM"), numbers("NAV dead", "NAV"), numbers("ADF dead", "ADF"), numbers("DME dead", "DME"),

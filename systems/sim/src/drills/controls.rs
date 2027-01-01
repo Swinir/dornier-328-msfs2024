@@ -117,6 +117,10 @@ fn the_stall_warning_loses_its_parts_one_by_one() {
     both("SHAKER_LH").dark(&["SHAKER_LH"]).lit(&["SHAKER_RH", "PUSHER"]);
     both("PUSHER").lit(&["SHAKER_LH", "SHAKER_RH"]).dark(&["PUSHER"]);
     both("AOA_RH").lit(&["SHAKER_LH"]).dark(&["SHAKER_RH", "PUSHER"]);
+    // pages 329 and 327 of the operating manual: one stays forward, and vanes that disagree take the pusher
+    let stuck = both("PUSHER_RESET").lit(&["PUSHER"]).set("TEST_STALL_LH", 0.0).wait(4.0);
+    stuck.lit(&["PUSHER", "PUSH_RESET_FAIL"]);
+    both("AOA_DIFF").lit(&["SHAKER_LH", "SHAKER_RH"]).dark(&["PUSHER"]);
     let flight = Flight::cruise().breaks("PUSHER").set("STICK_PUSHER", 1.0).lit(&["PUSHER_DISARMED"]);
     let flight = flight.set("STICK_PUSHER", 0.0).lit(&["PUSHER_DISARMED"]);
     flight.set("SIM ON GROUND", 1.0).dark(&["PUSHER_DISARMED"]);

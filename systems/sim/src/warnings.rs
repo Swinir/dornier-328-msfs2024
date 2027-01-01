@@ -51,7 +51,9 @@ impl Link {
         let (vanes, stall) = (whole([Fault::Vane1, Fault::Vane2]), &mut inputs.stall);
         stall.powered = [0, 1].map(|i| stall.powered[i] && vanes[i]);
         stall.shakers = whole([Fault::Shaker1, Fault::Shaker2]);
-        stall.pusher &= !faults.has(Fault::Pusher);
+        // with vanes that disagree it is lost too: QRH, PDF page 251
+        stall.pusher &= !faults.has(Fault::Pusher) && !faults.has(Fault::VanesApart);
+        stall.sticks = faults.has(Fault::PusherReset);
         // GEAR DOWN for the ground proximity warning comes from the proximity switch unit: AOM volume 2, PDF page 899. Its
         // air and ground are not in that drawing, so it keeps the truth
         let down = inputs.gear.down;

@@ -492,6 +492,12 @@ faults! {
     Shaker2 = "SHAKER_RH",
     /// The stick pusher.
     Pusher = "PUSHER",
+    /// It does not come back after it has pushed.
+    PusherReset = "PUSHER_RESET",
+    /// It keeps its higher angle without ice, though the horns are heated. For the screens alone.
+    PusherIce = "PUSHER_ICE",
+    /// The two vanes for the angle of attack disagree.
+    VanesApart = "AOA_DIFF",
     // the radios: radios.rs, and the screens
     /// VHF COM 1.
     Com1 = "COM_1",
