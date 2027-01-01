@@ -35,6 +35,7 @@ pub struct Switches {
     pub skid_off: Own,
     pub condition: [Own; 2],
     pub pedals_off: Own,
+    pub pedals_real: Own,
     pub cover: Own,
     pub charge: Own,
     pub hand: Own,
@@ -87,6 +88,7 @@ impl Reads {
             skid_off: own("ANTI_SKID"),
             condition: ["CONDITION_L", "CONDITION_R"].map(&mut own),
             pedals_off: own("TILLER_BUTTON"),
+            pedals_real: own("PEDALS_REAL"),
             cover: own("HANDPUMP_COVER"),
             charge: own("HANDPUMP_SELECTOR"),
             hand: own("HANDPUMP_LEVER"),
@@ -125,6 +127,7 @@ impl Reads {
             steering: own(self.switches.steering_off) < 0.5,
             above_taxi: self.switches.condition.iter().any(|&lever| own(lever) > HIGH_TAXI),
             pedals_off: own(self.switches.pedals_off) > 0.5,
+            pedals_real: own(self.switches.pedals_real) > 0.5,
             tiller: value(self.outside.tiller).abs(),
             // the left aileron is up when negative, the right one when positive: data/model-behaviours.json
             ailerons: [-value(self.outside.ailerons[0]), value(self.outside.ailerons[1])],

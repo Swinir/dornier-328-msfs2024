@@ -47,6 +47,8 @@ pub struct Inputs {
     pub above_taxi: bool,
     /// The button on the tiller is held: the pedals do not steer.
     pub pedals_off: bool,
+    /// The pedals steer as on the real aircraft, and do not work the tiller: the tablet's option.
+    pub pedals_real: bool,
     /// How far the tiller is turned, 0 to 1.
     pub tiller: f64,
     /// Percent of the way up of the left and the right aileron.

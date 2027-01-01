@@ -38,7 +38,8 @@ What is in it:
   control, the APU, crew, ground proximity and traffic warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
   (by hand or from your SimBrief plan), a calculator for take-off and landing, more than 230 failures to choose (now,
-  at a moment of the flight or by chance), how dirty the aircraft looks, and which autopilot flies.
+  at a moment of the flight or by chance), how dirty the aircraft looks, which autopilot flies, and whether the
+  rudder pedals work the nose wheel's tiller.
 - **Two autopilots:** the sim's, which flies unless you choose otherwise, and the Dornier's own, on the tablet's page
   Autopilot.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.

@@ -5,7 +5,7 @@ import { details } from "./kit/details.ts";
 import { mark, picture, size } from "./kit/draw.ts";
 import { type Now, type Scheme, subjects } from "./kit/scheme.ts";
 import { h, type Node } from "./kit/tree.ts";
-import { aircraft, column, DIRT, type Dirt } from "./pages/aircraft.ts";
+import { aircraft, column, DIRT, type Dirt, pedals } from "./pages/aircraft.ts";
 import { autopilot, choose } from "./pages/autopilot.ts";
 import { Brief, type Desk, NOBODY } from "./pages/brief.ts";
 import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
@@ -53,6 +53,7 @@ export class Frame {
       this.dirt = name === "dirt1" ? 1 : 0;
       return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
     } else if (name.startsWith("column-")) return column(name, now);
+    else if (name === "pedals") return pedals(now);
     else if (name.startsWith("auto-")) return choose(name);
     else if (name.startsWith("fail-")) {
       const [choice, orders] = pick(name, now, this.choice);

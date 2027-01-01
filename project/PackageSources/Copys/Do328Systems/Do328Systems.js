@@ -592,6 +592,7 @@
 
   // src/pages/aircraft.ts
   var DIRT = "DO328_DIRT";
+  var PEDALS = "DO328_PEDALS_REAL";
   var CHOICES = [
     { dirt: 0, name: "Clean", about: "Washed not long ago" },
     { dirt: 1, name: "Dirty", about: "Soot, oil and dust from daily work" }
@@ -632,6 +633,7 @@
     if (!one2) return [];
     return [{ variable: "L:DO328_YOKE_HIDDEN_" + one2[0], unit: "number", value: away(one2[0], now2) ? 0 : 1 }];
   }
+  var pedals = (now2) => [{ variable: "L:" + PEDALS, unit: "number", value: now2("PEDALS_REAL") > 0.5 ? 0 : 1 }];
   var aircraft = (chosen, now2) => h(
     "div",
     { class: "choices" },
@@ -672,7 +674,23 @@
         h("h2", {}, name),
         h("span", { class: "tick" }, away(side, now2) ? "Hidden" : "Shown")
       )
-    )))
+    ))),
+    h("p", { class: "columns" }, "On the ground: without an axis for the tiller, leave the pedals working it."),
+    h("div", { class: "pair" }, h(
+      "div",
+      {
+        class: "choice" + (now2("PEDALS_REAL") > 0.5 ? "" : " chosen"),
+        role: "button",
+        "aria-pressed": String(!(now2("PEDALS_REAL") > 0.5)),
+        "data-press": "pedals"
+      },
+      h(
+        "div",
+        { class: "line" },
+        h("h2", {}, "Rudder pedals work the tiller"),
+        h("span", { class: "tick" }, now2("PEDALS_REAL") > 0.5 ? "Off: 10 degrees" : "On: 60 degrees")
+      )
+    ))
   );
 
   // src/pages/autopilot.ts
@@ -3628,6 +3646,7 @@
         this.dirt = name === "dirt1" ? 1 : 0;
         return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
       } else if (name.startsWith("column-")) return column(name, now2);
+      else if (name === "pedals") return pedals(now2);
       else if (name.startsWith("auto-")) return choose(name);
       else if (name.startsWith("fail-")) {
         const [choice2, orders] = pick(name, now2, this.choice);
@@ -3758,7 +3777,8 @@
     ["L:" + DIRT]: "do328.dirt",
     ["L:" + RATE]: "do328.failures",
     ["L:" + OURS]: "do328.autopilot",
-    ["L:" + BY_EVENT]: "do328.pitch"
+    ["L:" + BY_EVENT]: "do328.pitch",
+    ["L:" + PEDALS]: "do328.pedals"
   };
   var now = (name) => {
     var _a, _b, _c, _d;
@@ -3771,7 +3791,7 @@
   }
   function setKept() {
     setDirt(storedDirt());
-    for (const one2 of [RATE, OURS, BY_EVENT]) {
+    for (const one2 of [RATE, OURS, BY_EVENT, PEDALS]) {
       void SimVar.SetSimVarValue("L:" + one2, "number", Number(GetStoredData(KEPT["L:" + one2])) || 0);
     }
   }
