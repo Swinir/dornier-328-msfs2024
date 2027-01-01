@@ -9,9 +9,10 @@ pub const WAITS: f64 = 2.0;
 /// The same without the beam. Jet.
 pub const WAITS_BEAM: f64 = 30.0;
 
-/// The part of a surface's way that the autopilot holds steadily when the aircraft is out of trim, and the part that it
-/// should have trimmed away. Estimates, as all numbers from here on.
-const MISTRIM: f64 = 1.0 / 3.0;
+/// The part of a surface's way that the autopilot holds steadily when the aircraft is out of trim, aileron then
+/// elevator, and the part that it should have trimmed away. Estimates, as all numbers from here on; the aileron's is
+/// what the simulator's autopilot, our servo, can reach: it gives up at about a third (seen there on 2027-01-01).
+const MISTRIM: [f64; 2] = [0.2, 1.0 / 3.0];
 /// See [`MISTRIM`].
 const PULLS: f64 = 0.05;
 /// Seconds of it before the crew is told.
@@ -83,8 +84,8 @@ impl Surfaces {
         let same = [0, 1].map(|i| ways[i] == self.ways[i]);
         let [roll, pull] = inputs.efforts;
         let [pulls, untrimmed, rolls, loads] = &mut self.since;
-        count(pulls, same[1] && pull.abs() > MISTRIM, seconds);
-        count(rolls, same[0] && roll.abs() > MISTRIM, seconds);
+        count(pulls, same[1] && pull.abs() > MISTRIM[1], seconds);
+        count(rolls, same[0] && roll.abs() > MISTRIM[0], seconds);
         let moved = (inputs.trim - self.trim).abs() > MOVES;
         // the jam itself cuts the automatic trim off, PDF page 343: that is not its failure
         count(untrimmed, same[1] && pull.abs() > PULLS && !moved && !jams, seconds);

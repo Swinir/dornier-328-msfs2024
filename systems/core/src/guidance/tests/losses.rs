@@ -167,7 +167,8 @@ fn a_steady_pull_is_a_mistrim_toward_the_other_side() {
     assert_eq!(told([0.5, 0.0], 4.0), (0, 0));
     assert_eq!(told([0.5, 0.0], 6.0), (1, 0), "trim to the right");
     assert_eq!(told([-0.5, 0.5], 6.0), (-1, -1), "held up: it is out of trim nose down");
-    assert_eq!(told([0.3, -0.3], 6.0), (0, 0));
+    assert_eq!(told([0.15, -0.3], 6.0), (0, 0));
+    assert_eq!(told([0.25, 0.0], 6.0), (1, 0), "the aileron is told sooner: the servo cannot hold more");
     let by_hand = Scene::flying(2.0, 0.0).with(|inputs| inputs.efforts = [0.5; 2]).run(6.0).now.surfaces;
     assert_eq!((by_hand.roll, by_hand.pitch), (0, 0));
 }

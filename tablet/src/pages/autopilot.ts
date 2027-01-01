@@ -15,7 +15,7 @@ export const FLOWN: Readonly<Record<string, readonly [string, string]>> = {
 
 const CHOICES = [
   { ours: 0, name: "The simulator's", about: "Flown in the simulator since version 0.1. It can follow the route." },
-  { ours: 1, name: "The Dornier's", about: "Modes and limits of the real one. New: nobody has flown it yet. NAV "
+  { ours: 1, name: "The Dornier's", about: "Modes and limits of the real one. New, and little flown yet. NAV "
     + "flies the route of the flight management unit, not yet its heights." },
 ] as const;
 const WAYS = [[0, "As a variable"], [1, "By an event"]] as const;

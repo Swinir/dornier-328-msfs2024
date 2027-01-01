@@ -24,9 +24,10 @@ impl Flight {
             ("AUTOPILOT PITCH HOLD", 0.0),
             ("AUTOPILOT BANK HOLD", 0.0),
             ("AUTOPILOT HEADING LOCK", 0.0),
-            ("AUTOPILOT TAKEOFF POWER ACTIVE", 0.0),
             ("AUTOPILOT HEADING LOCK DIR", 120.0),
-            ("AUTOPILOT ALTITUDE LOCK VAR", 12_000.0),
+            ("AUTOPILOT ALTITUDE LOCK VAR:1", 12_000.0),
+            ("AUTOPILOT ALTITUDE LOCK VAR:2", 12_000.0),
+            ("AUTOPILOT ALTITUDE SLOT INDEX", 1.0),
             ("AUTOPILOT AIRSPEED HOLD VAR", 180.0),
         ]);
         for (name, value) in [
@@ -64,7 +65,12 @@ impl Flight {
                     "YAW_DAMPER_SET" => ("AUTOPILOT YAW DAMPER", f64::from(values[0])),
                     "AP_HDG_HOLD_OFF" => ("AUTOPILOT HEADING LOCK", 0.0),
                     "HEADING_BUG_SET" => ("AUTOPILOT HEADING LOCK DIR", f64::from(values[0])),
-                    "AP_ALT_VAR_SET_ENGLISH" => ("AUTOPILOT ALTITUDE LOCK VAR", f64::from(values[0])),
+                    "AP_ALT_VAR_SET_ENGLISH" => {
+                        let slot = format!("AUTOPILOT ALTITUDE LOCK VAR:{}", values[1]);
+                        self.0 = self.0.give(&[(slot.as_str(), f64::from(values[0]))]);
+                        continue;
+                    }
+                    "ALTITUDE_SLOT_INDEX_SET" => ("AUTOPILOT ALTITUDE SLOT INDEX", f64::from(values[0])),
                     "AP_SPD_VAR_SET" => ("AUTOPILOT AIRSPEED HOLD VAR", f64::from(values[0])),
                     _ => continue,
                 };
@@ -136,12 +142,12 @@ fn each_choice_takes_the_autopilot_off_and_keeps_what_the_knobs_held() {
     assert_eq!(flight.given("AUTOPILOT HEADING LOCK"), 0.0);
     let knobs = ["HDG_BUG_L", "HDG_BUG_R", "ALT_SELECT", "IAS_SELECT"].map(|name| flight.0.own(name));
     assert_eq!(knobs, [120.0, 120.0, 12_000.0, 180.0]);
-    assert_eq!(flight.sent("AP_MAX_BANK_SET"), [2], "a localizer may ask for 35 degrees");
+    assert_eq!(flight.sent("AP_MAX_BANK_SET"), [0], "a localizer may ask for 35 degrees");
     let flight = flight.press("AP_ENGAGE").press("AP_HDG").run(1.0);
     assert_eq!((flight.0.own("FGC_AP"), flight.lamps()), (1.0, vec!["HDG"]));
     let flight = flight.set("AP_OURS", 0.0).run(3.0);
     assert_eq!((flight.0.own("FGC_RUNS"), flight.engaged(), flight.lamps()), (0.0, [0.0; 5], vec![]));
-    assert_eq!(flight.sent("AP_MAX_BANK_SET"), [2, 0]);
+    assert_eq!(flight.sent("AP_MAX_BANK_SET"), [0, 1]);
 }
 
 #[test]
@@ -244,10 +250,7 @@ fn take_off_and_go_around_come_from_the_menu_and_the_power_levers() {
     let missed = Flight::ours().press("AP_ENGAGE").press("AP_HDG").press("GA").run(3.0);
     assert_eq!((missed.words(), missed.lamps()), (["ROL", "", "GA", ""], vec![]));
     assert_eq!((missed.0.own("FGC_PITCH"), missed.0.own("FGC_STANDBY")), (8.0, 0.0));
-    // the player's own key, once for each time that the simulator's mode comes on
-    let key = Flight::ours().press("AP_ENGAGE").give("AUTOPILOT TAKEOFF POWER ACTIVE", 1.0).run(1.0);
-    assert_eq!((key.words()[2], key.engaged()[0]), ("GA", 0.0));
-    assert_eq!(key.press("AP_STBY").run(2.0).words(), [""; 4]);
+    assert_eq!(missed.press("AP_STBY").run(2.0).words(), [""; 4]);
 }
 
 #[test]
@@ -306,10 +309,11 @@ fn nav_with_the_fms_as_source_flies_its_route() {
 fn the_knobs_and_the_simulator_s_selectors_follow_each_other() {
     let flight = Flight::ours().set("HDG_BUG_L", 200.0).set("ALT_SELECT", 5000.0).run(1.0);
     assert_eq!(flight.given("AUTOPILOT HEADING LOCK DIR"), 200.0);
-    assert_eq!(flight.given("AUTOPILOT ALTITUDE LOCK VAR"), 5000.0);
-    let flight = flight.give("AUTOPILOT HEADING LOCK DIR", 210.0).give("AUTOPILOT ALTITUDE LOCK VAR", 6000.0);
+    assert_eq!(flight.given("AUTOPILOT ALTITUDE LOCK VAR:1"), 5000.0);
+    let flight = flight.give("AUTOPILOT HEADING LOCK DIR", 210.0).give("AUTOPILOT ALTITUDE LOCK VAR:1", 6000.0);
     assert_eq!(["HDG_BUG_L", "HDG_BUG_R", "ALT_SELECT"].map(|name| flight.0.own(name)), [210.0, 120.0, 6000.0]);
-    let sent = (flight.sent("HEADING_BUG_SET").len(), flight.sent("AP_ALT_VAR_SET_ENGLISH").len());
+    let knob = |(name, values): &&(String, Vec<i32>)| name == "AP_ALT_VAR_SET_ENGLISH" && values[1] == 1;
+    let sent = (flight.sent("HEADING_BUG_SET").len(), flight.0.sim.events.iter().filter(knob).count());
     assert_eq!(sent, (1, 1), "no echo");
 }
 
@@ -320,6 +324,30 @@ fn flch_begins_with_the_speed_of_the_moment_and_the_knob_goes_along() {
     assert_eq!(flight.0.own("IAS_SELECT"), 200.0);
     let flight = flight.set("IAS_SELECT", 190.0).run(1.0);
     assert_eq!((flight.0.own("FGC_IAS"), flight.given("AUTOPILOT AIRSPEED HOLD VAR")), (190.0, 190.0));
+}
+
+/// The simulator's autopilot catches the altitude of the slot that it tracks, and no order ends that.
+#[test]
+fn while_ours_flies_the_simulator_tracks_an_altitude_far_away() {
+    let slots = |flight: &Flight| {
+        let names = ["SLOT INDEX", "LOCK VAR:1", "LOCK VAR:2"];
+        names.map(|name| flight.given(&format!("AUTOPILOT ALTITUDE {name}")))
+    };
+    let flight = Flight::ours().set("ALT_SELECT", 9500.0).run(1.0);
+    assert_eq!(slots(&flight), [2.0, 9500.0, 31_000.0]);
+    // a key of the player's writes every slot: ours is parked again, and the knob keeps what was turned
+    let flight = flight.give("AUTOPILOT ALTITUDE LOCK VAR:1", 9600.0).give("AUTOPILOT ALTITUDE LOCK VAR:2", 9600.0);
+    let flight = flight.run(1.0);
+    assert_eq!((slots(&flight), flight.0.own("ALT_SELECT")), ([2.0, 9600.0, 31_000.0], 9600.0));
+    let high = flight.give("INDICATED ALTITUDE:1", 20_000.0).run(1.0);
+    assert_eq!(slots(&high), [2.0, 9600.0, 0.0], "high up it is parked below");
+    assert_eq!(slots(&high.set("AP_OURS", 0.0).run(1.0))[0], 1.0, "the simulator's own autopilot tracks the knob");
+}
+
+#[test]
+fn an_aileron_that_is_held_to_one_side_is_out_of_trim() {
+    let flight = Flight::ours().press("AP_ENGAGE").give("AILERON POSITION", 0.22).run(8.0);
+    assert!(flight.0.own("FGC_NOTE_AIL_MISTRIM") != 0.0);
 }
 
 /// What the computer gives up and notices, as the EICAS hears it: `avionics/src/eicas/sources.ts`.

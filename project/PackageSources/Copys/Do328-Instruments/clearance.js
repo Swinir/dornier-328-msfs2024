@@ -10048,7 +10048,7 @@ LBL`, x, y, left3),
     tas: ["AIRSPEED TRUE", "knots"],
     altitude: ["INDICATED ALTITUDE", "feet"],
     climb: ["VERTICAL SPEED", "feet per minute"],
-    wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+    wanted: ["AUTOPILOT ALTITUDE LOCK VAR:1", "feet"],
     wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
     landing: ["L:DO328_LAND_ELEV", "number"],
     flaps: ["FLAPS HANDLE INDEX", "number"],
@@ -11150,6 +11150,16 @@ LBL`, x, y, left3),
     }],
     { number: 2, name: "GET_FLIGHTPLAN", ask: async () => read3(await (await PLANS()).call("GET_FLIGHTPLAN")) }
   ]);
+  var KEYS7 = listener("JS_LISTENER_KEYEVENT");
+  var TOGA = "AUTO_THROTTLE_TO_GA";
+  var PRESSED2 = "L:DO328_GA_PRESSED";
+  async function hearToga() {
+    await KEYS7();
+    Coherent.on("keyIntercepted", (key) => {
+      if (key === TOGA) void SimVar.SetSimVarValue(PRESSED2, "number", figure2(PRESSED2, "number") + 1);
+    });
+    await Coherent.call("INTERCEPT_KEY_EVENT", TOGA, 0);
+  }
   var SELDOM = 0.5;
   var seldom = ([name, unit2]) => unit2 === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
   var feels = (name, index) => name === "mfd" && index === 1;
@@ -11204,6 +11214,7 @@ LBL`, x, y, left3),
         this.kept = {};
         // what is read seldom, and when it was
         this.keptAt = 0;
+        this.hears = false;
         this.feeler = new Feeler(TRAFFIC2);
       }
       get templateID() {
@@ -11214,6 +11225,10 @@ LBL`, x, y, left3),
         super.Update();
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (feels(name, Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1)) {
+          if (!this.hears) {
+            this.hears = true;
+            void hearToga();
+          }
           void this.feeler.update(now, (...one) => figure2(...one), (...one) => void SimVar.SetSimVarValue(...one));
         }
         if (!canvas) return;

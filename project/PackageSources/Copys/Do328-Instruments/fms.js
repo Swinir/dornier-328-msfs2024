@@ -719,13 +719,13 @@ VALUES=__spreadValues({route:["FLIGHT PLAN","route"],plan:["GPS IS ACTIVE FLIGHT
 lat:["GPS POSITION LAT","degrees"],lon:["GPS POSITION LON","degrees"],magvar:["MAGVAR","degrees"],time:["E:ZULU TIME","seconds"],ground:["SIM ON GROUND","bool"],
 fuel:["FUEL TOTAL QUANTITY WEIGHT","kilograms"],weight:["TOTAL WEIGHT","kilograms"],flow1:burn(1,"kilograms per hour"),flow2:burn(2,"kilograms per hour"),cas:["\
 AIRSPEED INDICATED","knots"],mach:["AIRSPEED MACH","mach"],tas:["AIRSPEED TRUE","knots"],altitude:["INDICATED ALTITUDE","feet"],climb:["VERTICAL SPEED","feet pe\
-r minute"],wanted:["AUTOPILOT ALTITUDE LOCK VAR","feet"],wantedSpeed:["AUTOPILOT AIRSPEED HOLD VAR","knots"],landing:["L:DO328_LAND_ELEV","number"],flaps:["FLAP\
-S HANDLE INDEX","number"],cursor:[CURSOR.count,"number"],cursorLat:[CURSOR.lat,"number"],cursorLon:[CURSOR.lon,"number"],tail:["ATC ID","string"],sat:["AMBIENT \
-TEMPERATURE","celsius"],standard:["STANDARD ATM TEMPERATURE","celsius"],wind:["AMBIENT WIND DIRECTION","degrees"],windSpeed:["AMBIENT WIND VELOCITY","knots"],nav1:[
-"NAV ACTIVE FREQUENCY:1","MHz"],navNext1:["NAV STANDBY FREQUENCY:1","MHz"],nav2:["NAV ACTIVE FREQUENCY:2","MHz"],navNext2:["NAV STANDBY FREQUENCY:2","MHz"],navThere1:[
-"NAV AVAILABLE:1","bool"],navThere2:["NAV AVAILABLE:2","bool"],ident1:["NAV IDENT:1","string"],ident2:["NAV IDENT:2","string"],emergency:["L:DO328_CLEARANCE_EMR\
-G","number"]},units("probe")),SIGNS={".":"POINT","/":"SLASH","-":"PLUS_MINUS"},keysOf=words=>words.split(" ").filter(Boolean).reduce((keys,word)=>[...keys,...ALL.
-includes(word)?[word]:[...word].map(one=>{var _a;return(_a=SIGNS[one])!=null?_a:one})],[]);function fmsSources(){let found=__spreadValues({},VALUES);for(let key of ALL)
+r minute"],wanted:["AUTOPILOT ALTITUDE LOCK VAR:1","feet"],wantedSpeed:["AUTOPILOT AIRSPEED HOLD VAR","knots"],landing:["L:DO328_LAND_ELEV","number"],flaps:["FL\
+APS HANDLE INDEX","number"],cursor:[CURSOR.count,"number"],cursorLat:[CURSOR.lat,"number"],cursorLon:[CURSOR.lon,"number"],tail:["ATC ID","string"],sat:["AMBIEN\
+T TEMPERATURE","celsius"],standard:["STANDARD ATM TEMPERATURE","celsius"],wind:["AMBIENT WIND DIRECTION","degrees"],windSpeed:["AMBIENT WIND VELOCITY","knots"],
+nav1:["NAV ACTIVE FREQUENCY:1","MHz"],navNext1:["NAV STANDBY FREQUENCY:1","MHz"],nav2:["NAV ACTIVE FREQUENCY:2","MHz"],navNext2:["NAV STANDBY FREQUENCY:2","MHz"],
+navThere1:["NAV AVAILABLE:1","bool"],navThere2:["NAV AVAILABLE:2","bool"],ident1:["NAV IDENT:1","string"],ident2:["NAV IDENT:2","string"],emergency:["L:DO328_CL\
+EARANCE_EMRG","number"]},units("probe")),SIGNS={".":"POINT","/":"SLASH","-":"PLUS_MINUS"},keysOf=words=>words.split(" ").filter(Boolean).reduce((keys,word)=>[...keys,
+...ALL.includes(word)?[word]:[...word].map(one=>{var _a;return(_a=SIGNS[one])!=null?_a:one})],[]);function fmsSources(){let found=__spreadValues({},VALUES);for(let key of ALL)
 found[key]=[`L:DO328_FMS1_${key}`,"number"];return found}var down=(now,key)=>now[key],ROUTE=[{ident:"EDMO",lat:48.08,lon:11.28},{ident:"KPT",lat:47.75,lon:10.35},
 {ident:"TRA",lat:47.69,lon:8.44},{ident:"WIL",lat:47.18,lon:7.91,feet:12e3,limit:"above"},{ident:"FRI",lat:46.78,lon:7.22},{ident:"SPR",lat:46.47,lon:6.45,feet:7e3,
 limit:"at"},{ident:"LSGG",lat:46.24,lon:6.11}];function sample2(changed={}){let quiet={};for(let key of ALL)quiet[key]=0;return __spreadValues(__spreadValues(__spreadProps(
@@ -1989,35 +1989,36 @@ ground?GROUND.map(colour):[0,0]),this.tell("SET_MAP_ALTITUDE_RANGE",-STEP,STEP*(
 hex)),rates(gain)),this.tell("SHOW_MAP_WEATHER",ground?LOOKS.off:LOOKS.ahead,open2*Math.PI/90))}},LOOKS={off:"Off",ahead:"Horizontal"};function listener(name){let made;return()=>made!=null?made:made=new Promise(done=>{let one=RegisterViewListener(name,()=>setTimeout(()=>done(one),0),!0);setTimeout(
 ()=>done(one),2e3)}).catch(wrong=>{throw made=void 0,wrong})}var ROUTES=listener("JS_LISTENER_PLANNEDROUTE"),[PLANS2,PLACES3,TRAFFIC,MAPS]=["FLIGHTPLAN","FACILI\
 TY","AIR_TRAFFIC","MAPS"].map(one=>listener("JS_LISTENER_"+one)),routeOf=unit=>new Route([...unit?[]:[{number:1,name:"GET_EFB_ROUTE",ask:planned(async()=>(await ROUTES()).
-call("GET_EFB_ROUTE"),new Facilities2(PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS2()).call("GET_FLIGHTPLAN"))}]),SELDOM=.5,
-seldom=([name,unit])=>unit==="supply"||/^L:DO328_(FAIL_|TCAS_\d)/.test(name),feels=(name,index)=>name==="mfd"&&index===1,LONGEST2=1;function clean(value3,unit){
-if(unit==="string")return typeof value3=="string"?value3:"";let number3=Number(value3);return Number.isFinite(number3)?number3:0}var figure=(...one)=>Number(ask(
-one));function ask([name,unit,instead],led=!1){if(led&&LED[name]){let value3=clean(SimVar.GetSimVarValue(LED[name],"number"),"number");return unit==="string"?unpack(
-Number(value3)):value3}if(unit==="supply")return fed(name,figure);let guidance=unit==="guidance";return instead!=null&&instead.length&&!(guidance?figure(GUIDES,
-"number")>0:running(figure))?instead.reduce((sum,one)=>sum+figure(...one),0):clean(SimVar.GetSimVarValue(name,guidance?"number":unit),unit)}var SENSOR=["GLASSCO\
-CKPIT AUTOMATIC BRIGHTNESS","number"],DARK=.1,HALF=50,within=part=>Math.min(1,Math.max(0,part)),brightness=(dimmer,sensor=1)=>(.1+.9*Math.sqrt(within(dimmer/100)))*
-(DARK+(1-DARK)*within(sensor)**2);function paint(canvas,shown2,picture,light=1){let on=canvas.getContext("2d");if(!on)return;on.setTransform(canvas.width/shown2.
-width,0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);if(pen.cover(shown2.width,shown2.height),light<=0)return;let{under}=picture!=null?picture:{};under&&
-pen.cut(under.x,under.y,under.radius,under.open),on.save(),shown2.draw(pen,picture),on.restore(),light<1&&pen.cover(shown2.width,shown2.height,"black",1-light)}
-function show(canvas){canvas.style.opacity=canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){class Screen extends BaseInstrument{constructor(){
-super(...arguments);this.last=0;this.flown=new Flown;this.told="";this.kept={};this.keptAt=0;this.feeler=new Feeler(TRAFFIC)}get templateID(){return"DO328_"+name.
-toUpperCase()}Update(){var _a,_b,_c,_d;super.Update();let canvas=this.querySelector("canvas"),now=Date.now()/1e3;if(feels(name,Number((_a=this.urlConfig)==null?
-void 0:_a.index)||1)&&this.feeler.update(now,(...one)=>figure(...one),(...one)=>{SimVar.SetSimVarValue(...one)}),!canvas)return;let own3=(_c=this.own)!=null?_c:
-this.own=all[name](Number((_b=this.urlConfig)==null?void 0:_b.index)||1),gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(
-own3),seconds=gone>0&&gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),
-this.radar(canvas,shown2,void 0),paint(canvas,shown2,void 0,0),show(canvas);return}(_d=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(
-this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(
-canvas,shown2,picture==null?void 0:picture.under);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):HALF;paint(canvas,shown2,picture,brightness(dimmer,
-figure(...SENSOR))),show(canvas)}radar(canvas,{width,height:height3},beam){var _a,_b;!beam&&!this.scope||((_b=this.scope)!=null||(this.scope=new Scope(`DO328_${name.
-toUpperCase()}_${Number((_a=this.urlConfig)==null?void 0:_a.index)||1}`,MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(beam,()=>canvas.parentNode.insertBefore(
-document.createElement("img"),canvas),width,height3,this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.abs(this.
-last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];values[key]=source[1]===
-"route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){
-for(let[order2,unit,value3]of send)SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?
-_a:this.shown=own3;let place3=failed(figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.shown&&place3===this.
-place)return this.shown;let[other,side]=(_b=own3.stands.places[place3])!=null?_b:[];return this.place=place3,this.memory=void 0,this.shown=other&&side?all[other](
-side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?void 0:this.flown.read(figure),own3=(_a=this.route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"\
-flight management unit",source:3}:own3,fixes=flown2!=null?flown2:own3.update(seconds),said=`${asked.name}, ${fixes.length} places`;if(said!==this.told){let screen=`${name.
-toUpperCase()}_${Number((_b=this.urlConfig)==null?void 0:_b.index)||1}`;this.told=said,console.info(`DO328 ${screen} flight plan: ${said}`),SimVar.SetSimVarValue(
-"L:DO328_ROUTE_SOURCE_"+screen,"number",asked.source),SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_"+screen,"number",fixes.length)}return fixes}}registerInstrument(
-"do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();
+call("GET_EFB_ROUTE"),new Facilities2(PLACES3))}],{number:2,name:"GET_FLIGHTPLAN",ask:async()=>read2(await(await PLANS2()).call("GET_FLIGHTPLAN"))}]),KEYS2=listener(
+"JS_LISTENER_KEYEVENT"),TOGA="AUTO_THROTTLE_TO_GA",PRESSED="L:DO328_GA_PRESSED";async function hearToga(){await KEYS2(),Coherent.on("keyIntercepted",key=>{key===
+TOGA&&SimVar.SetSimVarValue(PRESSED,"number",figure(PRESSED,"number")+1)}),await Coherent.call("INTERCEPT_KEY_EVENT",TOGA,0)}var SELDOM=.5,seldom=([name,unit])=>unit===
+"supply"||/^L:DO328_(FAIL_|TCAS_\d)/.test(name),feels=(name,index)=>name==="mfd"&&index===1,LONGEST2=1;function clean(value3,unit){if(unit==="string")return typeof value3==
+"string"?value3:"";let number3=Number(value3);return Number.isFinite(number3)?number3:0}var figure=(...one)=>Number(ask(one));function ask([name,unit,instead],led=!1){
+if(led&&LED[name]){let value3=clean(SimVar.GetSimVarValue(LED[name],"number"),"number");return unit==="string"?unpack(Number(value3)):value3}if(unit==="supply")
+return fed(name,figure);let guidance=unit==="guidance";return instead!=null&&instead.length&&!(guidance?figure(GUIDES,"number")>0:running(figure))?instead.reduce(
+(sum,one)=>sum+figure(...one),0):clean(SimVar.GetSimVarValue(name,guidance?"number":unit),unit)}var SENSOR=["GLASSCOCKPIT AUTOMATIC BRIGHTNESS","number"],DARK=.1,
+HALF=50,within=part=>Math.min(1,Math.max(0,part)),brightness=(dimmer,sensor=1)=>(.1+.9*Math.sqrt(within(dimmer/100)))*(DARK+(1-DARK)*within(sensor)**2);function paint(canvas,shown2,picture,light=1){
+let on=canvas.getContext("2d");if(!on)return;on.setTransform(canvas.width/shown2.width,0,0,canvas.height/shown2.height,0,0);let pen=new Pen(on);if(pen.cover(shown2.
+width,shown2.height),light<=0)return;let{under}=picture!=null?picture:{};under&&pen.cut(under.x,under.y,under.radius,under.open),on.save(),shown2.draw(pen,picture),
+on.restore(),light<1&&pen.cover(shown2.width,shown2.height,"black",1-light)}function show(canvas){canvas.style.opacity=canvas.style.opacity==="1"?"0.999":"1"}function register(name,all){
+class Screen extends BaseInstrument{constructor(){super(...arguments);this.last=0;this.flown=new Flown;this.told="";this.kept={};this.keptAt=0;this.hears=!1;this.
+feeler=new Feeler(TRAFFIC)}get templateID(){return"DO328_"+name.toUpperCase()}Update(){var _a,_b,_c,_d;super.Update();let canvas=this.querySelector("canvas"),now=Date.
+now()/1e3;if(feels(name,Number((_a=this.urlConfig)==null?void 0:_a.index)||1)&&(this.hears||(this.hears=!0,hearToga()),this.feeler.update(now,(...one)=>figure(...one),
+(...one)=>{SimVar.SetSimVarValue(...one)})),!canvas)return;let own3=(_c=this.own)!=null?_c:this.own=all[name](Number((_b=this.urlConfig)==null?void 0:_b.index)||
+1),gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(own3),seconds=gone>0&&gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.
+power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),this.radar(canvas,shown2,void 0),paint(canvas,shown2,void 0,0),show(
+canvas);return}(_d=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=
+null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(canvas,shown2,picture==null?void 0:picture.under);let dimmer=own3.
+dimmer?Number(ask([own3.dimmer,"number"])):HALF;paint(canvas,shown2,picture,brightness(dimmer,figure(...SENSOR))),show(canvas)}radar(canvas,{width,height:height3},beam){
+var _a,_b;!beam&&!this.scope||((_b=this.scope)!=null||(this.scope=new Scope(`DO328_${name.toUpperCase()}_${Number((_a=this.urlConfig)==null?void 0:_a.index)||1}`,
+MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(beam,()=>canvas.parentNode.insertBefore(document.createElement("img"),canvas),width,height3,this.last))}values(shown2,seconds){
+var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.abs(this.last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(
+shown2.sources)){let source=shown2.sources[key];values[key]=source[1]==="route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=
+null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){for(let[order2,unit,value3]of send)SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,
+_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?_a:this.shown=own3;let place3=failed(figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(
+own3.stands.variable,"number"));if(this.shown&&place3===this.place)return this.shown;let[other,side]=(_b=own3.stands.places[place3])!=null?_b:[];return this.place=
+place3,this.memory=void 0,this.shown=other&&side?all[other](side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?void 0:this.flown.read(figure),own3=(_a=this.
+route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"flight management unit",source:3}:own3,fixes=flown2!=null?flown2:own3.update(seconds),said=`${asked.
+name}, ${fixes.length} places`;if(said!==this.told){let screen=`${name.toUpperCase()}_${Number((_b=this.urlConfig)==null?void 0:_b.index)||1}`;this.told=said,console.
+info(`DO328 ${screen} flight plan: ${said}`),SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_"+screen,"number",asked.source),SimVar.SetSimVarValue("L:DO328_ROUTE_PL\
+ACES_"+screen,"number",fixes.length)}return fixes}}registerInstrument("do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();

@@ -3,6 +3,7 @@
 use do328_core::guidance::limits::turn;
 use do328_core::guidance::{Guidance, Inputs, vertical};
 
+use super::servo::SELECTED;
 use crate::vars::{Given, Own, Vars};
 
 /// Seconds after an order of ours in which the simulator's selector may still show an older one.
@@ -14,6 +15,8 @@ const MOVED: f64 = 0.5;
 struct Knob {
     given: Option<Given>,
     event: &'static str,
+    /// The slot of the simulator's selector, for one that has several.
+    slot: Option<i32>,
     /// What both stood at when they were last looked at, and the seconds since our last order.
     ours: f64,
     theirs: f64,
@@ -21,8 +24,9 @@ struct Knob {
 }
 
 impl Knob {
-    fn new(vars: &mut impl Vars, name: &str, unit: &str, event: &'static str) -> Self {
-        Knob { given: vars.given(name, unit, None), event, ours: 0.0, theirs: 0.0, since: SETTLES }
+    fn new(vars: &mut impl Vars, name: &str, unit: &str, event: &'static str, slot: Option<i32>) -> Self {
+        let given = vars.given(name, unit, slot.map(i32::unsigned_abs));
+        Knob { given, event, slot, ours: 0.0, theirs: 0.0, since: SETTLES }
     }
 
     fn read(&self, vars: &impl Vars) -> f64 {
@@ -41,7 +45,11 @@ impl Knob {
         let (ours, theirs) = (vars.own_value(own), self.read(vars));
         self.since += seconds;
         if (ours - self.ours).abs() > 0.01 {
-            vars.event(self.event, &[ours.round() as i32]);
+            let value = ours.round() as i32;
+            match self.slot {
+                Some(slot) => vars.event(self.event, &[value, slot]),
+                None => vars.event(self.event, &[value]),
+            }
             (self.ours, self.since) = (ours, 0.0);
         } else if self.since >= SETTLES && (theirs - self.theirs).abs() > MOVED {
             vars.set_own(own, theirs);
@@ -68,9 +76,9 @@ impl Knobs {
     /// Finds them.
     pub fn new(vars: &mut impl Vars) -> Self {
         Knobs {
-            heading: Knob::new(vars, "AUTOPILOT HEADING LOCK DIR", "degrees", "HEADING_BUG_SET"),
-            altitude: Knob::new(vars, "AUTOPILOT ALTITUDE LOCK VAR", "feet", "AP_ALT_VAR_SET_ENGLISH"),
-            speed: Knob::new(vars, "AUTOPILOT AIRSPEED HOLD VAR", "knots", "AP_SPD_VAR_SET"),
+            heading: Knob::new(vars, "AUTOPILOT HEADING LOCK DIR", "degrees", "HEADING_BUG_SET", None),
+            altitude: Knob::new(vars, "AUTOPILOT ALTITUDE LOCK VAR", "feet", "AP_ALT_VAR_SET_ENGLISH", Some(SELECTED)),
+            speed: Knob::new(vars, "AUTOPILOT AIRSPEED HOLD VAR", "knots", "AP_SPD_VAR_SET", None),
             bugs: ["DO328_HDG_BUG_L", "DO328_HDG_BUG_R"].map(|name| vars.own(name)),
             selected: vars.own("DO328_ALT_SELECT"),
             asked: vars.own("DO328_IAS_SELECT"),

@@ -16,8 +16,19 @@ const TOGETHER: f64 = 1.0;
 const AGAIN: f64 = 0.5;
 /// The value of `AP_PITCH_REF_SET` for all of `max_pitch` in `systems.cfg`, which is [`limits::PITCH`].
 const WHOLE: f64 = 16384.0;
-/// The places in `max_bank` of `systems.cfg`: the simulator's own autopilot in HDG, and ours, which may ask for more.
-const BANKS: [i32; 2] = [0, 2];
+/// What `AP_MAX_BANK_SET` takes for the entries of `max_bank` in `systems.cfg`, as seen in the simulator on 2027-01-01,
+/// whatever the SDK's page says: 0 gives 35 degrees, 1 gives 27, 2 gives 17. The simulator's own autopilot gets the 27
+/// of HDG, ours all that it may ask for.
+const BANKS: [i32; 2] = [1, 0];
+/// The altitude slot that the simulator's autopilot tracks while it is our servo, and the one that it tracks by itself,
+/// which the cockpit's knob keeps. It catches the altitude of the slot that it tracks and holds it against every order
+/// (seen there too), so that of ours stands far from the aircraft.
+const PARKED: i32 = 2;
+pub const SELECTED: i32 = 1;
+/// Feet: where it stands, above an aircraft that is low and below one that is high. The first is `max_altitude_ref`.
+const FAR: [f64; 2] = [31_000.0, 0.0];
+/// Feet above which it stands below.
+const HIGH: f64 = 15_000.0;
 /// The simulator's modes that would fly something else, with the events that end them.
 const OTHERS: [(&str, &str); 8] = [
     ("AUTOPILOT WING LEVELER", "AP_WING_LEVELER_OFF"),
@@ -80,16 +91,14 @@ impl Switch {
 pub struct Heard {
     pub autopilot: Option<bool>,
     pub yaw_damper: Option<bool>,
-    /// The player's key for take-off and go-around power.
-    pub go_around: bool,
 }
 
 /// The servo.
 pub struct Servo {
     autopilot: Switch,
     yaw_damper: Switch,
-    /// The simulator's own go-around, and whether it was on. Only its coming on is heard.
-    go_around: (Option<Given>, bool),
+    /// The slot that is tracked, the altitude of the parked one, and that of the aircraft.
+    altitudes: [Option<Given>; 3],
     /// 0: the pitch goes out as a variable; 1: as an event.
     way: Own,
     references: [Option<Given>; 2],
@@ -108,7 +117,11 @@ impl Servo {
         Servo {
             autopilot: Switch::new(vars, "AUTOPILOT MASTER", [("AUTOPILOT_OFF", 1), ("AUTOPILOT_ON", 1)]),
             yaw_damper: Switch::new(vars, "AUTOPILOT YAW DAMPER", [("YAW_DAMPER_SET", 0), ("YAW_DAMPER_SET", 1)]),
-            go_around: (vars.given("AUTOPILOT TAKEOFF POWER ACTIVE", "bool", None), false),
+            altitudes: [
+                vars.given("AUTOPILOT ALTITUDE SLOT INDEX", "number", None),
+                vars.given("AUTOPILOT ALTITUDE LOCK VAR", "feet", Some(PARKED.unsigned_abs())),
+                vars.given("INDICATED ALTITUDE", "feet", Some(1)),
+            ],
             way: vars.own("DO328_AP_BY_EVENT"),
             references: ["AUTOPILOT PITCH HOLD REF", "AUTOPILOT BANK HOLD REF"]
                 .map(|name| vars.given(name, "degrees", None)),
@@ -127,9 +140,13 @@ impl Servo {
             (switch.was, switch.asked) = (switch.on(vars), None);
             switch.put(vars, false);
         }
-        self.go_around.1 = self.go_around.0.is_some_and(|given| vars.given_value(given) > 0.5);
         self.leave(vars);
         vars.event("AP_MAX_BANK_SET", &[BANKS[usize::from(ours)]]);
+        if ours {
+            self.park(vars);
+        } else {
+            vars.event("ALTITUDE_SLOT_INDEX_SET", &[SELECTED]);
+        }
         (self.order, self.sent, self.tried, self.changed) = (None, None, 0.0, 0.0);
     }
 
@@ -141,10 +158,7 @@ impl Servo {
             self.changed = 0.0;
         }
         let yaw_damper = self.yaw_damper.listen(vars, seconds).filter(|_| self.changed > TOGETHER);
-        let on = self.go_around.0.is_some_and(|given| vars.given_value(given) > 0.5);
-        let go_around = on && !std::mem::replace(&mut self.go_around.1, on);
-        self.go_around.1 = on;
-        Heard { autopilot, yaw_damper, go_around }
+        Heard { autopilot, yaw_damper }
     }
 
     /// Fly this pitch and bank; None: let go. The references go out before the autopilot comes on, or it would first fly
@@ -158,6 +172,10 @@ impl Servo {
         }
         self.yaw_damper.put(vars, yaw_damper);
         self.tried += seconds;
+        if self.tried >= AGAIN {
+            // a key of the player's writes every slot
+            self.park(vars);
+        }
         if order.is_some() && self.autopilot.was && self.tried >= AGAIN {
             self.tried = 0.0;
             self.leave(vars);
@@ -168,6 +186,18 @@ impl Servo {
                     vars.event(event, &[]);
                 }
             }
+        }
+    }
+
+    /// Has the simulator track a slot whose altitude it will not meet.
+    fn park(&self, vars: &mut impl Vars) {
+        let [slot, parked, altitude] = self.altitudes.map(|given| given.map(|given| vars.given_value(given)));
+        if slot.is_some_and(|slot| (slot - f64::from(PARKED)).abs() > 0.5) {
+            vars.event("ALTITUDE_SLOT_INDEX_SET", &[PARKED]);
+        }
+        let far = FAR[usize::from(altitude.is_some_and(|altitude| altitude > HIGH))];
+        if parked.is_some_and(|parked| (parked - far).abs() > 1.0) {
+            vars.event("AP_ALT_VAR_SET_ENGLISH", &[far as i32, PARKED]);
         }
     }
 

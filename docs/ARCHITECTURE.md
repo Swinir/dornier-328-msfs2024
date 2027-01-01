@@ -428,14 +428,14 @@ of the TCS button (where the jet has it) and the buttons' travel.
 ### Who flies
 
 `L:DO328_AP_OURS`, set on the tablet's page "Autopilot" and kept for the next flights, chooses: 0 the sim's own
-autopilot, which was flown in the sim and is what a new user gets; 1 our flight guidance, which **nobody has flown in the
-sim yet**. A change takes the autopilot off. `systems/sim/src/guidance.rs` is the link:
+autopilot, which is what a new user gets; 1 our flight guidance, which is new: it had its first test flights in the sim on
+2027-01-01. A change takes the autopilot off. `systems/sim/src/guidance.rs` is the link:
 
 | File | What it does |
 |---|---|
 | `systems/sim/src/guidance/reads.rs` | The buttons, the flight and the radios, with the signs turned round: the sim has nose down and left bank positive, the core the opposite. Each PFD tells in `NAV_SOURCE_L` and `_R` which radio it shows (1, 2, or 3 for the FMS), and the guidance flies to the one on the coupled side. |
-| `systems/sim/src/guidance/knobs.rs` | Our knobs and the sim's own selectors follow each other, so the player's hardware can turn them. |
-| `systems/sim/src/guidance/servo.rs` | The muscles, behind four functions so that servos of our own can take their place: the sim's autopilot in plain pitch hold and bank hold. `AUTOPILOT BANK HOLD REF` goes out in every picture. The pitch goes out as `AUTOPILOT PITCH HOLD REF`, which the SDK does not call settable, or by the event `AP_PITCH_REF_SET`: the tablet changes that (`L:DO328_AP_BY_EVENT`), since only a flight can tell which one works. |
+| `systems/sim/src/guidance/knobs.rs` | Our knobs and the sim's own selectors follow each other, so the player's hardware can turn them. The altitude's is the sim's slot 1. |
+| `systems/sim/src/guidance/servo.rs` | The muscles, behind four functions so that servos of our own can take their place: the sim's autopilot in plain pitch hold and bank hold. `AUTOPILOT BANK HOLD REF` goes out in every picture. The pitch goes out as `AUTOPILOT PITCH HOLD REF`, which the SDK does not call settable, or by the event `AP_PITCH_REF_SET`: the tablet changes that (`L:DO328_AP_BY_EVENT`). The variable worked in the sim. The sim's autopilot catches the selected altitude of the slot it tracks and holds it against every order, so it tracks slot 2, parked far from the aircraft. |
 | `systems/sim/src/guidance/results.rs` | `L:DO328_FGC_...` for the screens and the lamps. |
 
 When the sim's autopilot or yaw damper changes without our order, a key or a button of the player's did it, and that
@@ -449,8 +449,8 @@ set (PDF pages 539 and 540), `GA` with the button on either power lever (page 17
 with the bars on both PFDs at once. `HDG` can be flown with either. Our own rules, which no manual gives: neither
 captures a selected altitude below the aircraft, and an altitude knob turned during a capture out of them goes back to
 pitch hold. A go-around also empties the EICAS menu, but for VREF, and moves the torque bug to that of the landing (page
-694). The player's own key for take-off power counts as the button when `AUTOPILOT TAKEOFF POWER ACTIVE` comes on; that
-it does is not seen in the sim yet.
+694). The player's own key for take-off power counts as the button too: the sim does nothing with it on an aircraft
+without an autothrottle, so one screen intercepts it (`hearToga` in `avionics/src/kit/sim.ts`).
 
 **What it notices.** When it gets power it tests itself, 60 s on the ground and 20 s in flight (`FGC SYSTEM TEST`; a
 flight that begins with power on does not). It gives a mode up by itself and tells which kind: 2 s after the heading or
@@ -459,8 +459,8 @@ the air data of the coupled side are gone, 30 s after the beam (`FGC LAT MODE OF
 without both autopilot and yaw damper go off. With the autopilot on it watches the surfaces for `AIL MISTRIM` with its
 green arrow, `EL MISTRIM NOSE UP` and `DN`, `EL TRIM FAIL` and `ELEV DISC LOAD HI`; after a trim failure it begins
 again for 20 s, with `FGC FAIL`, once the autopilot is off. The tablet can make it tell nothing (`FGC DATA FAIL`).
-Estimates, which no manual gives: a third of a surface's way held for 5 s is a mistrim, 5 s without the trim moving is
-its failure, and the waiting times but for the heading's and the beam's, which are the jet's.
+Estimates, which no manual gives: a third of the elevator's way held for 5 s is a mistrim, or a fifth of the ailerons'
+(the sim's autopilot cannot hold much more), 5 s without the trim moving is its failure, and the waiting times but for the heading's and the beam's, which are the jet's.
 
 **LNAV.** With the FMS as the source of the coupled side, `NAV` arms the route and flies the heading bug until the leg
 is within a mile or the turn onto it is due (PDF page 162). The unit tells the line to fly, whoever follows its legs:
