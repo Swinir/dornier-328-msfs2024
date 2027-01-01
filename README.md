@@ -57,7 +57,8 @@ What does not work yet:
   decide. In the sim the traffic showed up on the display and an approach gave no false warning; no real warning has
   been flown there yet.
 - **The weather radar** has no tilt and finds no targets, for the sim does not give that.
-- About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
+- Some of the real aircraft's caution and advisory messages, many of them of optional equipment, and some audio
+  panel buttons.
 - A flight that starts on a runway shows `FLAP CTRL FAIL`, `ALT FAIL` and `AC VOLT FAIL` for about a minute, until
   the propellers are at speed. They go by themselves.
 - The performance follows the published figures, but not all of it was measured in the sim.
