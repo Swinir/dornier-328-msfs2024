@@ -100,6 +100,18 @@ export function insert(plan: Plan, index: number, added: readonly Leg[]): Plan {
     ...(after && rest[0].via ? [after, ...rest.slice(1)] : rest)]);
 }
 
+/** The name of the place that a leg flown straight begins at: where the aircraft was then. */
+export const HERE = "PPOS";
+
+/** From `here` straight to the leg at `index`: what lay between is left out, as is where it began the last time. */
+export function direct(plan: Plan, index: number, here: Pick<Leg, "ident" | "at" | "icao">): Plan {
+  const to = plan.legs[index];
+  if (index < 1 || !flown(to)) throw new Refused("INVALID ENTRY");
+  const behind = plan.legs.slice(0, Math.max(1, Math.min(plan.active, index))).filter(leg => leg.ident !== HERE);
+  return { ...plan, active: behind.length + 1, legs: [...behind, { ...here, part: to.part }, { ...to, via: undefined },
+    ...plan.legs.slice(index + 1)] };
+}
+
 /** Takes a leg out, or closes a gap. Without its first place the whole plan goes. */
 export function remove(plan: Plan, index: number): Plan {
   const leg = plan.legs[index];

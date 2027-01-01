@@ -5,6 +5,7 @@ import { display, type Orders, Press } from "../kit/display.ts";
 import type { Brain } from "./fms_brain.ts";
 import { Chooser } from "./fms_choose.ts";
 import { drawFms } from "./fms_draw.ts";
+import { CDU, DARK, screen } from "./fms_cdu.ts";
 import { written } from "./fms_entry.ts";
 import { Flight } from "./fms_flight.ts";
 import { airPage, fuelPage, identPage, indexPage, sensorsPage, tunePage } from "./fms_more.ts";
@@ -101,6 +102,10 @@ function wait(said: ReturnType<NonNullable<Action["run"]>>, memory: Memory, done
 function choose(action: Action, memory: Memory): Orders {
   const { pad } = memory, { go } = action;
   const open = () => { if (go) memory.open(go, action.sheet); };
+  if (action.bare && !pad.entry && !pad.message) {
+    wait(action.bare(), memory, () => memory.open("plan"));
+    return [];
+  }
   if (action.run) {
     wait(action.run(), memory, open);
     return [];
@@ -183,7 +188,9 @@ export function fms(_side: number, made: (() => Brain) | string = "") {
       }
       const page = pageOf(now, memory, brain);
       memory.sheet = page.sheet;                            // a plan that got shorter
-      return { page, pad: pad.message || pad.entry, alert: pad.message !== "", send };
+      const words = pad.message || pad.entry, alert = pad.message !== "";
+      const mirror = { url: CDU, words: screen(page, words, alert), dark: DARK };
+      return { page, pad: words, alert, send, mirror };
     },
     draw: drawFms,
   });

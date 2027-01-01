@@ -14,7 +14,8 @@ import { Holds } from "./fms_hold.ts";
 import type { Said } from "./fms_page.ts";
 import { placesOf as milesOn } from "./fms_plan.ts";
 import { Perf } from "./fms_perf.ts";
-import { caught, closed, divert, insert, limit, open, remove, setDestination, setOrigin, shown } from "./fms_route.ts";
+import { caught, closed, direct, divert, HERE as PPOS, insert, limit, open, remove, setDestination, setOrigin,
+  shown } from "./fms_route.ts";
 import { Sender } from "./fms_send.ts";
 import type { Now } from "./fms_sources.ts";
 import { type Steer, steer } from "./fms_steer.ts";
@@ -199,6 +200,19 @@ export class Brain {
     return this.attempt(async () => {
       if (this.flying && index < this.plan.active) throw new Refused("INVALID DELETE");
       return remove(this.plan, index);
+    });
+  }
+
+  /** Straight from here to a leg ahead, as the key DIR offers it. No question is asked: the key says it. */
+  async direct(index: number): Said {
+    const { now } = this;
+    if (!now || this.busy) return "NOT AVAILABLE";
+    const at = { lat: now.lat, lon: now.lon };
+    return this.keeping(() => {
+      const plan = direct(this.plan, index, { ident: PPOS, at, icao: this.base.own(PPOS, at) });
+      [this.holds.on, this.holds.draft, this.pending] = [false, undefined, undefined];
+      this.keep(plan);
+      this.touched = true;
     });
   }
 
