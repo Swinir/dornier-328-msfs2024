@@ -102,7 +102,7 @@ def value(name, units, sheet):
 
 def table(rows):
     body = "".join("%s & %s \\\\\n\\hline\n" % (left, right) for left, right in rows)
-    return "\\begin{longtable}{p{0.62\\linewidth}p{0.32\\linewidth}}\n\\hline\n%s\\end{longtable}\n" % body
+    return "\\begin{longtable}{>{\\raggedright}p{0.62\\linewidth}>{\\raggedright\\arraybackslash}p{0.32\\linewidth}}\n\\hline\n%s\\end{longtable}\n" % body
 
 
 def figures(parts, sheet):
