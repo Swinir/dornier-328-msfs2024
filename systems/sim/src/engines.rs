@@ -26,11 +26,10 @@ const PLACES: [f64; 3] = [0.0, 39.5, 100.0];
 /// Where a propeller turns with the levers at idle and MAX, percent NP, and the 100 percent of it: AOM volume 2, PDF page
 /// 992, and the type certificate.
 const TURNS: f64 = 74.0;
-const RATED: f64 = 1300.0;
+/// Percent NP from which a propeller's own speed drives its alternator: where `electrics` connects it.
+const SPOOLED: f64 = 65.0;
 /// Percent NP under which a propeller of a running engine is too slow for that. Estimate.
 const SLOW: f64 = 60.0;
-/// How many pictures long its speed is put there, for the simulator may put its own once more. Estimate.
-const TRIES: u32 = 10;
 
 /// Variables of the simulator's that are read, in the order of [`Link::read`].
 const GIVEN: [(&str, &str); 13] = [
@@ -72,8 +71,7 @@ pub struct Link {
     rested: [bool; HELD.len()],
     begun: bool,
     burned: [bool; 2],
-    rpm: Pair<Option<Given>>,
-    spins: Pair<u32>,
+    spooling: Pair<bool>,
     synced: bool,
     sync_waits: u32,
     writes: Vec<Own>,
@@ -106,8 +104,7 @@ impl Link {
             rested: Default::default(),
             begun: false,
             burned: [false; 2],
-            rpm: [1, 2].map(|n| vars.given("PROP RPM", "rpm", Some(n))),
-            spins: [0; 2],
+            spooling: [false; 2],
             synced: false,
             sync_waits: 0,
             writes: names.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
@@ -128,21 +125,24 @@ impl Link {
                 if vars.own_value(self.condition[i]) <= CUT_OFF {
                     vars.set_own(self.condition[i], PLACES[2]);
                 }
-                (found, self.spins[i]) = (true, TRIES);
+                (found, self.spooling[i]) = (true, slow);
             }
             self.burned[i] = burns;
-            // it starts them with the propellers near a standstill; by themselves they need most of a minute, and the
-            // alternators on their gearboxes, with all that hangs on them, as long
-            self.spins[i] = self.spins[i].saturating_sub(1);
-            if self.spins[i] > 0
-                && burns
-                && slow
-                && let Some(rpm) = self.rpm[i]
-            {
-                vars.set_given(rpm, TURNS / 100.0 * RATED);
-            }
         }
         found
+    }
+
+    /// The propellers' speeds as the alternators are to see them. The simulator starts a flight's engines with the
+    /// propellers near a standstill and takes no speed from us, and they need most of a minute to get theirs: until
+    /// then an alternator sees ground idle, or all that hangs on it would be told as failed.
+    pub fn spool(&mut self, vars: &impl Vars, propeller: &mut [f64; 2]) {
+        for (i, speed) in propeller.iter_mut().enumerate() {
+            let value = |n: usize| self.given[i][n].map_or(0.0, |given| vars.given_value(given));
+            self.spooling[i] &= value(4) > 0.5 && value(3) < 0.5 && *speed < SPOOLED;
+            if self.spooling[i] {
+                *speed = TURNS;
+            }
+        }
     }
 
     /// Reads the levers and the simulator's engines. What the electrics have read already is taken from them;

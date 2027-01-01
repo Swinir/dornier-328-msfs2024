@@ -134,6 +134,7 @@ impl Running {
         self.failures.step(vars, due);
         let (mut inputs, faults) = (self.reads.inputs(vars), self.reads.faults(vars));
         inputs.motor = self.hydraulics.draws();
+        self.engines.spool(vars, &mut inputs.propeller);
         self.fire.steps(vars, due, &self.electrics, &inputs.pulled, faults, self.fuel.feeds());
         (self.fuel.unit, self.fuel.cut) = (self.apu.flow(&self.electrics), self.fire.cut());
         self.fuel.steps(vars, due, &self.electrics, &inputs.pulled, faults);

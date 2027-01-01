@@ -105,11 +105,10 @@ fn a_start_from_the_cockpit() {
 }
 
 #[test]
-fn a_flight_that_begins_on_the_runway_has_its_propellers_at_speed() {
-    // the simulator starts the engines a moment after it has loaded the aircraft, with the propellers near a standstill
+fn a_flight_that_begins_on_the_runway_has_its_alternators_at_once() {
+    let online = |sim: &Fake| ["ALT_LH_ONLINE", "ALT_RH_ONLINE"].map(|name| sim.own[&format!("DO328_{name}")]);
     let begin = |feathered: f64, np: f64| {
         let mut sim = sim(true);
-        (1..=2).for_each(|n| given(&mut sim, &format!("PROP RPM:{n}"), 0.0));
         let mut running = Running::new(&mut sim);
         for n in 1..=2 {
             given(&mut sim, &format!("GENERAL ENG COMBUSTION:{n}"), 0.0);
@@ -120,20 +119,28 @@ fn a_flight_that_begins_on_the_runway_has_its_propellers_at_speed() {
             given(&mut sim, &format!("PROP MAX RPM PERCENT:{n}"), np);
             given(&mut sim, &format!("PROP FEATHER SWITCH:{n}"), feathered);
         }
-        running.update(&mut sim, 0.05);
-        let first = [1, 2].map(|n| sim.given[&format!("PROP RPM:{n}")]);
-        // and no longer than a moment, if the simulator does not listen
         for _ in 0..40 {
             running.update(&mut sim, 0.05);
         }
-        (1..=2).for_each(|n| given(&mut sim, &format!("PROP RPM:{n}"), 0.0));
-        running.update(&mut sim, 0.05);
-        assert_eq!(sim.given["PROP RPM:1"], 0.0, "left alone after that");
-        first
+        (sim, running)
     };
-    assert_eq!(begin(0.0, 13.0), [962.0; 2], "74 % of 1,300 rpm");
-    assert_eq!(begin(0.0, 81.0), [0.0; 2], "they turn already");
-    assert_eq!(begin(1.0, 13.0), [0.0; 2], "feathered ones stay as they are");
+    let (mut sim, mut running) = begin(0.0, 13.0);
+    assert_eq!(online(&sim), [1.0; 2], "the simulator takes most of a minute to speed them up");
+    assert_eq!(online(&begin(1.0, 13.0).0), [0.0; 2], "feathered ones stay as they are");
+    // once a propeller has had its own speed, that counts again
+    given(&mut sim, "PROP MAX RPM PERCENT:1", 70.0);
+    running.update(&mut sim, 0.05);
+    given(&mut sim, "PROP MAX RPM PERCENT:1", 13.0);
+    for _ in 0..10 {
+        running.update(&mut sim, 0.05);
+    }
+    assert_eq!(online(&sim), [0.0, 1.0]);
+    // and an engine that stops takes its alternator with it
+    given(&mut sim, "GENERAL ENG COMBUSTION:2", 0.0);
+    for _ in 0..10 {
+        running.update(&mut sim, 0.05);
+    }
+    assert_eq!(online(&sim), [0.0; 2]);
 }
 
 #[test]
