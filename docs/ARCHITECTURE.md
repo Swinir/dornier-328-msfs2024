@@ -1261,7 +1261,8 @@ XML and `attached_objects.cfg`; of the other configs only `engines.cfg` changes,
 
 The livery stands in `liveries/swinir/<name>/` of the aircraft with its `livery.cfg`, its two colour pictures and three
 thumbnails, which are the aircraft's own until `FOLDER` has some of these names. All other pictures come from
-`common/texture/`. The simulator has not shown one yet.
+`common/texture/`. The simulator lists liveries only, so the packer also writes `liveries/swinir/white/`, without
+pictures: the plain white aircraft stays a choice beside the painted one.
 
 ### The paint kit
 
@@ -1274,8 +1275,9 @@ What painters download: `Do328-paintkit-<version>.zip`, which every build of the
 
 In the ZIP: for each sheet a PSD of 8192 by 8192 pixels with the paint area, an empty layer to draw in, shade, metre
 grid, faces, seams, windows, part edges, the places of the registration and the parts' names, and the same layers as
-PNG files; `LICENSE`; a guide; and a livery project for the SDK's project editor (CHECK: not yet built or shown by the
-simulator). The guide's words are in `pack_paintkit.py`.
+PNG files; `LICENSE`; a guide; and a livery project for the SDK's project editor. An agent built that project with test
+pictures in the simulator, which then offered the livery; no painter has used the kit yet. The guide's words are in
+`pack_paintkit.py`.
 
 **The sheets' layout is a promise to painters.** A change to `tools/blender/paint.py` or to the texture coordinates of
 a painted part moves their work: say so in the release notes. Every box of the wings' sheet is drawn as seen from its

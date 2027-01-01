@@ -6,7 +6,7 @@ DRAWN is the folder that tools/blender/textures/paintkit.py wrote (.local/paintk
 (DRAWN's parent). In the ZIP: the layered sheets and their layers, LICENSE, a guide and a livery project for the SDK's
 project editor, with the side files of the textures and stand-in thumbnails, into which the painter puts two pictures.
 No model, no script and no other file of the aircraft goes in (LICENSE).
-CHECK: the SDK builds the project into a livery that the sim lists. Not yet tried.
+The SDK built the project with test pictures and the sim offered the livery (version 0.4.0).
 """
 import pathlib
 import sys
@@ -85,7 +85,7 @@ PAINTING
        DO328_PAINT_BODY_ALBD.PNG
        DO328_PAINT_WINGS_ALBD.PNG
 
-INTO THE SIMULATOR (needs Developer Mode with the SDK; this project has not been tried in the simulator yet)
+INTO THE SIMULATOR (needs Developer Mode with the SDK; tried once with test pictures, not yet by a painter)
   1. Copy livery-project/ to a place of your own.
   2. Put your two pictures into its folder liveries/yourname/mylivery/texture/, beside the .xml files.
   3. Put your name for "yourname" and the livery's name for "mylivery" (small letters, digits): in the two folder
