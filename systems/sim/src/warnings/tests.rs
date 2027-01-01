@@ -200,3 +200,10 @@ fn the_button_com_1_hot_gives_the_clearance_head_a_dead_aircraft_s_battery() {
     let scene = scene.set(&[("COM1_HOT", 1.0)]).run(1.0);
     assert!(scene.own("DC_COM1_HOT_VOLTS") > 20.0 && scene.own("DC_ESS_VOLTS") < 1.0);
 }
+
+/// AOM volume 2, PDF page 77: the red word is for a switch that has failed too.
+#[test]
+fn a_broken_door_switch_lights_the_doors_word() {
+    let scene = lined_up().set(&[("FAIL_DOOR_SWITCH", 1.0)]).run(1.0);
+    assert!(on(&scene).contains(&"WARN_DOORS_DOORS"));
+}

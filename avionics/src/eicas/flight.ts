@@ -1,5 +1,5 @@
 /** The lower right: the cabin, the trims and the flaps. AOM volume 2, PDF pages 641 to 644 and 330 to 332. */
-import { cabinOf, told } from "../kit/air.ts";
+import { cabinColours, cabinOf, told } from "../kit/air.ts";
 import type { Colour } from "../kit/colours.ts";
 import { clamp, follow, nearest } from "../kit/numbers.ts";
 import { TAB, tab } from "../kit/trim.ts";
@@ -8,7 +8,7 @@ import type { Plane } from "./plane.ts";
 
 export interface Flight {
   readonly cabin: { readonly altitude: string; readonly climbs: boolean; readonly rate: string; readonly heat: string;
-    readonly colour: Colour };
+    readonly colour: Colour; readonly heights: Colour; readonly rates: Colour };
   /** Aileron and rudder -1 to 1, the elevator in degrees; undefined without a signal: its pointer goes. `band`: the
    * green take-off range shows. */
   readonly trims: { readonly aileron?: number; readonly rudder?: number; readonly elevator?: number;
@@ -44,7 +44,8 @@ export class Cabin {
 
 /** Without data: amber dashes, no pointers and no flaps (quick reference handbook, PDF pages 258 and 259). */
 const NOTHING: Flight = {
-  cabin: { altitude: "-----", climbs: true, rate: "----", heat: "--", colour: "amber" },
+  cabin: { altitude: "-----", climbs: true, rate: "----", heat: "--", colour: "amber", heights: "amber",
+    rates: "amber" },
   trims: { band: false, colour: "white", doubt: false }, flaps: { angles: [], colours: ["amber", "amber"] },
 };
 
@@ -65,7 +66,7 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
   return {
     cabin: {
       altitude: String(clamp(nearest(cabin.altitude, 50), -1000, 25000) || 0), climbs: rate >= 0,
-      rate: String(Math.abs(rate)), heat: heat.toFixed(0), colour: "white",
+      rate: String(Math.abs(rate)), heat: heat.toFixed(0), colour: "white", ...cabinColours(cabin.altitude, cabin.rate),
     },
     trims: {
       aileron: told(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),

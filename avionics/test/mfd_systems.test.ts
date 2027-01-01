@@ -278,3 +278,21 @@ test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
   assert.deepEqual([bits(5), bits(1e9), bits(-3)],
     ["0000 0000 0000 0101", "1111 1111 1111 1111", "0000 0000 0000 0000"]);
 });
+
+test("ELECTR: an alternator fails as its button says, and alternating ground power shows on the ground", () => {
+  // off for want of alternators that turn is no failure: on ground power, or switched off
+  assert.equal(seen("FAIL", "ELECTR", { alternator1: 0 }), undefined);
+  assert.equal(seen("FAIL", "ELECTR", { alternator1: 0, altFail1: 1 }), "amber");
+  const told = (more: Partial<Now>) => parts("ELECTR", more)
+    .filter(part => part.kind === "words" && part.y > 400 && (part.words === "ON" || part.words === "OFF"))
+    .map(part => part.kind === "words" && part.words);
+  assert.deepEqual([told({ ground: 1, externalAc: 1 }), told({ ground: 1 }), told({ ground: 0 })],
+    [["ON"], ["OFF"], []]);
+});
+
+test("APU: why its control shut it down", () => {
+  for (const [apuTrip, words] of [[1, "OVERSPEED"], [2, "OVERSPEED EGT"], [3, "OIL PRESS LOW"]] as const) {
+    assert.equal(seen(words, "APU", { apuTrip }), "amber");
+    assert.equal(seen(words, "APU"), undefined);
+  }
+});

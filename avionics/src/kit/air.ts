@@ -1,5 +1,6 @@
 /** What bleed air, packs, cabin, ice protection and oxygen tell: systems/sim/src/air/results.rs. While that module does
  * not run, `systems` is 0 and the screens estimate from the switches and the simulator's own cabin. */
+import type { Colour } from "./colours.ts";
 import type { Source } from "./display.ts";
 
 type Two = 1 | 2;
@@ -82,3 +83,10 @@ export const HEALTHY_EACH = { ...SILENT_EACH, mainValve: 1, packOpen: 1, frontPa
 export const SILENT_PAIRS = twice(() => 0), HEALTHY_PAIRS = twice(key => HEALTHY_EACH[key]);
 export const HEALTHY_ONE: typeof SILENT_ONE = { ...SILENT_ONE, systems: 100, ownAltitude: 5300, ownPressure: 6.6,
   cabinHeat: 22, cockpitHeat: 21, oxygen: 100 };
+
+/** The colours of the cabin's altitude and of its rate, on the engine display as on the system page: AOM volume 2,
+ * PDF pages 125 and 641. */
+export const cabinColours = (altitude: number, rate: number): { readonly heights: Colour; readonly rates: Colour } => ({
+  heights: altitude < -1500 || altitude >= 9500 ? "red" : "white",
+  rates: Math.abs(rate) < 1000 ? "white" : Math.abs(rate) < 2500 ? "amber" : "red",
+});
