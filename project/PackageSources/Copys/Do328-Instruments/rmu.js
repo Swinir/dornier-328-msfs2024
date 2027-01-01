@@ -9992,6 +9992,14 @@ LBL`, x, y, left3),
   // src/small/fms_steer.ts
   var TURN4 = 11.26 * Math.tan(23 * Math.PI / 180) * 6076;
 
+  // src/kit/shelf.ts
+  var simShelf = (key) => ({
+    read: () => typeof GetStoredData === "function" ? GetStoredData(key) || null : null,
+    write: (words3) => {
+      if (typeof SetStoredData === "function") SetStoredData(key, words3);
+    }
+  });
+
   // src/small/fms_paper.ts
   var icao = (type, ident, airport = "") => ({ type, region: type === "A" ? "" : "LS", airport, ident });
   var spot = (type, ident, lat, lon, more = {}) => __spreadValues({ icaoStruct: icao(type, ident), lat, lon }, more);
@@ -10720,8 +10728,33 @@ LBL`, x, y, left3),
       this.held = {};
       this.outer = new Turn(1);
       this.inner = new Turn(1);
+      /** The words on the shelf as last written, so that they are written once for each change. */
+      this.saved = "";
       this.side = side2;
       for (const key of KEYS5) this.keys[key] = new Press();
+    }
+    /** The memories as words. */
+    kept() {
+      return JSON.stringify({ com: this.stored.com, nav: this.stored.nav, code: this.code, adf: this.adf });
+    }
+    /** Takes the memories from the words; what cannot be read stays empty. */
+    restore(words3) {
+      let all2 = {};
+      try {
+        all2 = Object(JSON.parse(words3 != null ? words3 : "{}"));
+      } catch (e) {
+      }
+      const number4 = (value3, low, high2) => typeof value3 === "number" && value3 >= low && value3 <= high2 ? value3 : void 0;
+      for (const [kind, low, high2] of [["com", 118, 137], ["nav", 108, 118]]) {
+        const list2 = Array.isArray(all2[kind]) ? all2[kind] : [];
+        list2.slice(0, SLOTS2).forEach((one, i) => {
+          const mhz = number4(one, low, high2);
+          if (mhz !== void 0) this.stored[kind][i] = mhz;
+        });
+      }
+      this.code = number4(all2.code, 0, 7777);
+      this.adf = number4(all2.adf, 100, 1750);
+      this.saved = this.kept();
     }
     /** What the hands did since the last picture. The page key counts before the line keys. `long` are the keys that have
      * just been held for two seconds. */
@@ -11079,7 +11112,12 @@ LBL`, x, y, left3),
   }
 
   // src/small/rmu.ts
-  function rmu(side2) {
+  function rmu(side2, shelf = simShelf(`DO328_RMU_MEMORY_${side2 === 2 ? 2 : 1}`)) {
+    const fresh = (of3) => {
+      const memory = new Memory(of3);
+      memory.restore(shelf.read());
+      return memory;
+    };
     return display({
       width: 504,
       height: 688,
@@ -11087,13 +11125,15 @@ LBL`, x, y, left3),
       sources: sourcesOf(side2),
       samples: SAMPLES4,
       power: [side2 === 2 ? "BUS_2:REAR_U1 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
-      start: () => new Memory(side2 === 2 ? 2 : 1),
+      start: () => fresh(side2 === 2 ? 2 : 1),
       step(now, memory, seconds) {
         if (failed(now.broken)) {
-          Object.assign(memory, new Memory(memory.side));
+          Object.assign(memory, fresh(memory.side));
           return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0, send: [] });
         }
         const send = hands(now, memory, seconds);
+        const words3 = memory.kept();
+        if (words3 !== memory.saved) shelf.write(memory.saved = words3);
         return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0.15 + 0.85 * memory.light / 100, send });
       },
       draw: drawRmu

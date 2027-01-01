@@ -945,6 +945,10 @@ is dark, for then unit 2 shows the engines by itself. How each shows the traffic
 `L:DO328_TCAS_VIEW_1` and `_2` (0 normal, 1 above, 2 below), `L:DO328_TCAS_ABSOLUTE_1` and `_2` (1 for flight levels).
 No map reads them yet.
 
+The stored frequencies of each unit, its code and its ADF frequency are kept by the simulator's store for scripts
+(`avionics/src/kit/shelf.ts`, which the stored plans use too), under `DO328_RMU_MEMORY_1` and `_2`. The page loads
+`/JS/dataStorage.js` for it. That they outlive a flight is an estimate; not tried in the simulator.
+
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
 variables `L:DO328_FGC_...` and those of the knobs. `L:DO328_FGC_RUNS` is the switch. As long as it is 0, all of them
