@@ -296,3 +296,11 @@ test("APU: why its control shut it down", () => {
     assert.equal(seen(words, "APU"), undefined);
   }
 });
+
+test("APU: the cause stands under the other messages, clear of the drawing and the menu", () => {
+  const all = parts("APU", { apuTrip: 3, apuFail: 1, redApu: 1 });
+  const [cause] = all.flatMap(part => part.kind === "words" && part.words === "OIL PRESS LOW" ? [part.y] : []);
+  const [middle] = all.flatMap(part => part.kind === "line" && part.places.every(([x]) => x === 365)
+    ? [Math.min(...part.places.map(([, y]) => y))] : []);
+  assert.ok(cause !== undefined && middle !== undefined && cause + 12 < middle, `cause ${cause}, line from ${middle}`);
+});

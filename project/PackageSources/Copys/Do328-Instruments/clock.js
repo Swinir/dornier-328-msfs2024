@@ -6117,8 +6117,11 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     return [
       words("APU", 365, 52),
       note(ready ? "READY" : STATES2[state], 365, 84, "cyan", 90),
-      notes(365, 116, 110, [[on2(now.redApu), "APU FIRE", "red"], [on2(now.apuFail), "APU FAIL", "amber"]]),
-      now.apuTrip in TRIPS && note(TRIPS[now.apuTrip], 365, 776, "amber"),
+      notes(365, 116, 110, [
+        [on2(now.redApu), "APU FIRE", "red"],
+        [on2(now.apuFail), "APU FAIL", "amber"],
+        [now.apuTrip in TRIPS, TRIPS[now.apuTrip], "amber"]
+      ]),
       words("SPEED", X2, 160),
       value2(now.apuSpeed.toFixed(0), X2, 190, 76, "%", speed),
       scale(230, now.apuSpeed / 120, 0.9, speed),
@@ -6131,7 +6134,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       valve(X2, 580, now.apu === 1, "up", stuck ? "amber" : on2(now.apu) ? "green" : "white", 25),
       stuck && note("FAIL", X2 + 74, 580, "amber"),
       words("FUEL", X2, 710),
-      line([[365, 150], [365, 758]], { width: 2 }),
+      line([[365, 190], [365, 758]], { width: 2 }),
       box(490, 160, 100, 44, { colour: "cyan", width: 2 }),
       words("DC BUS", 540, 182),
       line([[540, 204], [540, 330]], { colour: feeds ? "green" : "white" }),

@@ -29,8 +29,8 @@ export function apu(now: Now): Parts {
   const stuck = now.apu > 1.5, air = now.apuAirValve > 1.5, flow: Colour = blows ? "green" : "white";
   return [
     words("APU", 365, 52), note(ready ? "READY" : STATES[state], 365, 84, "cyan", 90),
-    notes(365, 116, 110, [[on(now.redApu), "APU FIRE", "red"], [on(now.apuFail), "APU FAIL", "amber"]]),
-    now.apuTrip in TRIPS && note(TRIPS[now.apuTrip], 365, 776, "amber"),
+    notes(365, 116, 110, [[on(now.redApu), "APU FIRE", "red"], [on(now.apuFail), "APU FAIL", "amber"],
+      [now.apuTrip in TRIPS, TRIPS[now.apuTrip], "amber"]]),
     words("SPEED", X, 160), value(now.apuSpeed.toFixed(0), X, 190, 76, "%", speed), scale(230, now.apuSpeed / 120, 0.9, speed),
     words("EGT", X, 290), value(now.apuHeat.toFixed(0), X, 320, 76, "\u00b0C", heat),
     scale(360, now.apuHeat / 1100, least / 1100, heat),
@@ -38,7 +38,7 @@ export function apu(now: Now): Parts {
     line([[X, 480], [X, 690]], { colour: on(now.apu) ? "green" : "white" }),
     valve(X, 580, now.apu === 1, "up", stuck ? "amber" : on(now.apu) ? "green" : "white", 25),
     stuck && note("FAIL", X + 74, 580, "amber"), words("FUEL", X, 710),
-    line([[365, 150], [365, 758]], { width: 2 }),
+    line([[365, 190], [365, 758]], { width: 2 }),
     box(490, 160, 100, 44, { colour: "cyan", width: 2 }), words("DC BUS", 540, 182),
     line([[540, 204], [540, 330]], { colour: feeds ? "green" : "white" }),
     value(Math.max(0, now.apuAmps).toFixed(0), 540, 262, 60, "A"), words("GEN", 540, 348),
