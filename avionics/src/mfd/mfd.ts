@@ -35,7 +35,7 @@ class Chosen {
   }
 
   update(now: Now): Panel {
-    this.right.update(now.vlKey, now.fmsKey);
+    this.right.update(now.vlKey, now.fmsKey, now.takeover === 2);
     [now.bearing1, now.bearing2].forEach((key, i) => {
       if (this.keys[i].pressed(key)) this.bearings[i] = BEARINGS[(BEARINGS.indexOf(this.bearings[i]) + 1) % 4];
     });

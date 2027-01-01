@@ -2,7 +2,7 @@
 use super::beam::Beam;
 use super::feel::Feel;
 use super::glide::Glide;
-use super::inputs::{Button, Inputs, Source};
+use super::inputs::{Button, Inputs, Radio, Source};
 use super::lateral::{self, Lateral};
 use super::panel::News;
 use super::vertical::{self, Vertical};
@@ -28,6 +28,10 @@ pub struct Modes {
     pub glide: Option<Glide>,
     /// What it has given up by itself.
     pub notes: Notes,
+    /// The beam of a radio mode that is armed beside the flown LNAV.
+    ahead: Beam,
+    /// A previewed radio was captured, and the PFD still shows the FMS.
+    takes_over: bool,
     missing: Missing,
     feel: Feel,
     /// The take-off was chosen in the step before, and the autopilot was on.
@@ -50,10 +54,37 @@ impl Modes {
         }
     }
 
-    /// NAV, APP or BC: arms what goes with the source of the coupled side, or takes it off.
+    /// The PFD of the coupled side is to show, instead of the FMS, the radio that was previewed and is captured now.
+    pub fn takes_over(&self) -> bool {
+        self.takes_over
+    }
+
+    /// A radio mode that waits while LNAV is flown.
+    fn beside(&self) -> Option<lateral::Mode> {
+        self.lateral.armed.filter(|_| self.lateral.mode == lateral::Mode::Lnav)
+    }
+
+    /// The radio that a mode listens to: that of the coupled side, or, while the FMS is shown there, the one that is
+    /// previewed beside it, for a mode that is armed or has just taken over.
+    fn heard(&self, inputs: &Inputs, mode: lateral::Mode) -> Radio {
+        let side = usize::from(self.right);
+        let shown = inputs.radios[side];
+        let ahead = shown.source == Source::Fms
+            && mode.source() != Some(Source::Fms)
+            && (self.lateral.armed == Some(mode) || self.takes_over);
+        inputs.previews[side].filter(|_| ahead).unwrap_or(shown)
+    }
+
+    /// NAV, APP or BC: arms what goes with the source of the coupled side, or takes it off. With the FMS shown, APP and
+    /// BC arm what is previewed beside it: PDF page 166.
     fn radio(&mut self, button: Button, inputs: &Inputs) {
         use lateral::Mode;
-        let radio = inputs.radios[usize::from(self.right)];
+        let side = usize::from(self.right);
+        let shown = inputs.radios[side];
+        let radio = match inputs.previews[side] {
+            Some(preview) if shown.source == Source::Fms && button != Button::Navigation => preview,
+            _ => shown,
+        };
         let mode = match (button, radio.source) {
             (Button::Navigation, Source::Vor) => Mode::Vor,
             (Button::Navigation, Source::Localizer) => Mode::Localizer,
@@ -67,7 +98,8 @@ impl Modes {
             }
         };
         if self.lateral.arm(mode) {
-            self.beam = Beam::new(&radio);
+            let beam = if self.beside().is_some() { &mut self.ahead } else { &mut self.beam };
+            *beam = Beam::new(&radio);
             self.glide = (mode == Mode::Ils).then(Glide::default);
         }
     }
@@ -84,8 +116,10 @@ impl Modes {
     /// Gives up what has been without its sensor for too long. True: a mode in roll.
     fn miss(&mut self, inputs: &Inputs, seconds: f64) -> bool {
         let side = usize::from(self.right);
-        let radio = inputs.radios[side];
-        let listens = self.lateral.armed.is_some() || self.lateral.mode.source().is_some() && !self.beam.station;
+        // while a radio mode waits beside LNAV, it is the signal of LNAV that counts
+        let armed = self.lateral.armed.filter(|_| self.beside().is_none());
+        let radio = self.heard(inputs, armed.unwrap_or(self.lateral.mode));
+        let listens = armed.is_some() || self.lateral.mode.source().is_some() && !self.beam.station;
         let slides = self.glide.as_ref().is_some_and(|glide| glide.flown);
         let missing = &mut self.missing;
         count(&mut missing.heading, inputs.sensors.attitude_lost(side), seconds);
@@ -105,7 +139,7 @@ impl Modes {
         let flown = self.lateral.mode != lateral::Mode::Basic;
         // the FMS says itself that it does not steer, as in a holding pattern: no signal that may come back
         let waits = if self.lateral.mode == lateral::Mode::Lnav { WAITS } else { WAITS_BEAM };
-        let lost = heading >= WAITS && flown || beam >= waits && self.lateral.armed.is_none();
+        let lost = heading >= WAITS && flown || beam >= waits && armed.is_none();
         if lost {
             self.lateral.choose(lateral::Mode::Basic);
             self.notes.lateral = true;
@@ -116,8 +150,16 @@ impl Modes {
     /// Ends what has lost its ground: a radio mode after another source or frequency, a glideslope without its approach.
     /// `lost`: the mode in roll was given up just now.
     fn check(&mut self, inputs: &Inputs, mut lost: bool) {
-        let radio = inputs.radios[usize::from(self.right)];
-        let (armed, flown) = (self.lateral.armed.is_some(), self.lateral.mode.source().is_some());
+        let shown = inputs.radios[usize::from(self.right)].source;
+        self.takes_over &= shown == Source::Fms && self.lateral.mode.source().is_some_and(|mode| mode != Source::Fms);
+        if let Some(waits) = self.beside()
+            && !self.ahead.same(&self.heard(inputs, waits))
+        {
+            (self.notes.source, self.lateral.armed) = (true, None);
+        }
+        let armed = self.lateral.armed.filter(|_| self.beside().is_none());
+        let radio = self.heard(inputs, armed.unwrap_or(self.lateral.mode));
+        let (armed, flown) = (armed.is_some(), self.lateral.mode.source().is_some());
         if (armed || flown) && !self.beam.same(&radio) {
             self.notes.source = true;
             self.lateral.armed = None;
@@ -142,20 +184,36 @@ impl Modes {
 
     /// Looks at the beams: what is armed is captured when its time has come.
     fn listen(&mut self, inputs: &Inputs, seconds: f64) {
-        let radio = inputs.radios[usize::from(self.right)];
-        if let Some(mode) = self.lateral.armed.or(self.lateral.mode.source().map(|_| self.lateral.mode)) {
+        if let Some(waits) = self.beside() {
+            let (route, radio) = (self.heard(inputs, self.lateral.mode), self.heard(inputs, waits));
+            self.beam.step(inputs, &route, self.lateral.mode, seconds);
+            self.ahead.step(inputs, &radio, waits, seconds);
+            if self.ahead.trips(inputs, &radio, waits) {
+                self.beam = std::mem::take(&mut self.ahead);
+                self.capture(waits, inputs);
+            }
+        } else if let Some(mode) = self.lateral.armed.or(self.lateral.mode.source().map(|_| self.lateral.mode)) {
+            let radio = self.heard(inputs, mode);
             self.beam.step(inputs, &radio, mode, seconds);
             if self.lateral.armed.is_some() && self.beam.trips(inputs, &radio, mode) {
-                self.lateral.choose(mode);
-                self.beam.capture();
+                self.capture(mode, inputs);
             }
         }
         let localizer = self.lateral.mode == lateral::Mode::Ils;
+        let radio = self.heard(inputs, lateral::Mode::Ils);
         if let Some(glide) = &mut self.glide
             && glide.step(&radio, localizer, seconds)
         {
             self.vertical.choose(vertical::Mode::Glide, inputs);
         }
+    }
+
+    /// The armed mode has its beam.
+    fn capture(&mut self, mode: lateral::Mode, inputs: &Inputs) {
+        let shown = inputs.radios[usize::from(self.right)].source;
+        self.takes_over = shown == Source::Fms && mode.source() != Some(Source::Fms);
+        self.lateral.choose(mode);
+        self.beam.capture();
     }
 
     fn drop(&mut self, inputs: &Inputs) {
@@ -253,7 +311,7 @@ impl Modes {
             self.wanted = Attitude { pitch: inputs.pitch, bank: inputs.bank };
             return;
         }
-        let radio = inputs.radios[usize::from(self.right)];
+        let radio = self.heard(inputs, self.lateral.mode);
         if self.vertical.mode.launches() {
             self.lateral.follow(0.0); // wings level, whatever the heading
         }

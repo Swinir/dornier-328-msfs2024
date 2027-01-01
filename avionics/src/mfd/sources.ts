@@ -187,6 +187,7 @@ export function sources(side: number) {
     knob: [`L:DO328_${mfd}_KNOB`, "number"], alert: [`L:DO328_TCAS_ALERT_${place}`, "number"],
     bearing1: [`L:DO328_BRG_1_${place}`, "number"], bearing2: [`L:DO328_BRG_2_${place}`, "number"],
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
+    takeover: ["L:DO328_FGC_NAV_TAKEOVER", "number"],
     selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
     // ours, sent by the DISPLAY menu for the primary flight display
     cross: ["L:DO328_FD_CROSS", "number"], directorOff: ["L:DO328_FD_OFF", "number"],

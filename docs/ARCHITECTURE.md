@@ -471,7 +471,7 @@ autopilot, which is what a new user gets; 1 our flight guidance, which is new: i
 
 | File | What it does |
 |---|---|
-| `systems/sim/src/guidance/reads.rs` | The buttons, the flight and the radios, with the signs turned round: the sim has nose down and left bank positive, the core the opposite. Each PFD tells in `NAV_SOURCE_L` and `_R` which radio it shows (1, 2, or 3 for the FMS), and the guidance flies to the one on the coupled side. |
+| `systems/sim/src/guidance/reads.rs` | The buttons, the flight and the radios, with the signs turned round: the sim has nose down and left bank positive, the core the opposite. Each PFD tells in `NAV_SOURCE_L` and `_R` which radio it shows (1, 2, or 3 for the FMS), and the guidance flies to the one on the coupled side; in `NAV_PREVIEW_L` and `_R` whether it previews its radio beside the FMS. |
 | `systems/sim/src/guidance/knobs.rs` | Our knobs and the sim's own selectors follow each other, so the player's hardware can turn them. The altitude's is the sim's slot 1. |
 | `systems/sim/src/guidance/servo.rs` | The muscles, behind four functions so that servos of our own can take their place: the sim's autopilot in plain pitch hold and bank hold. `AUTOPILOT BANK HOLD REF` goes out in every picture. The pitch goes out as `AUTOPILOT PITCH HOLD REF`, which the SDK does not call settable, or by the event `AP_PITCH_REF_SET`: the tablet changes that (`L:DO328_AP_BY_EVENT`). The variable worked in the sim. The sim's autopilot catches the selected altitude of the slot it tracks and holds it against every order, so it tracks slot 2, parked far from the aircraft. |
 | `systems/sim/src/guidance/results.rs` | `L:DO328_FGC_...` for the screens and the lamps. |
@@ -481,6 +481,11 @@ counts as a press of the cockpit's: on is the button `AP`, off the disconnect bu
 that comes on meanwhile is taken off again. The go-around buttons, both trim switches of the elevator and the stick
 shaker take the autopilot off (AOM volume 2, PDF pages 158 and 171). What it holds with the elevator for long goes into
 the trim as with the sim's own, `trims.rs`.
+
+**Preview and transition.** With the FMS shown and a radio previewed beside it, `APP` and `BC` arm that radio, while
+`LNAV` or `HDG` goes on being flown (AOM volume 2, PDF page 166). At the capture the radio becomes the PFD's source:
+`L:DO328_FGC_NAV_TAKEOVER` says of which side, 1 left, which the module does by the sim's `GPS DRIVES NAV1`, and 2
+right, which the screens do.
 
 **Take-off and go-around.** `T/O` comes on the ground with the take-off data of the EICAS menu, once V1, VR and V2 are
 set (PDF pages 539 and 540), `GA` with the button on either power lever (page 171): wings level and 8 degrees nose up,

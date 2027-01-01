@@ -148,6 +148,8 @@ pub struct Inputs {
     pub speed_knob: f64,
     /// The radio of each side.
     pub radios: [Radio; 2],
+    /// The radio that the PFD of each side previews beside the FMS, PDF page 526.
+    pub previews: [Option<Radio>; 2],
     /// Feet of the radio altimeter. None: too high for it, or it does not work.
     pub radio_altitude: Option<f64>,
     /// Which units tell all this.

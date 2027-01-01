@@ -8,7 +8,7 @@ use do328_core::faults::Faults;
 use do328_core::guidance::{Button, Guidance};
 use do328_core::power::Power;
 
-use crate::vars::{Own, Vars};
+use crate::vars::{Given, Own, Vars};
 
 mod knobs;
 mod reads;
@@ -30,6 +30,9 @@ pub struct Link {
     knobs: Knobs,
     results: Results,
     servo: Servo,
+    gps: Option<Given>,
+    /// The captain's PFD was to go over to the radio in the step before.
+    took: bool,
 }
 
 impl Link {
@@ -44,6 +47,8 @@ impl Link {
             knobs: Knobs::new(vars),
             results: Results::new(vars),
             servo: Servo::new(vars),
+            gps: vars.given("GPS DRIVES NAV1", "bool", None),
+            took: false,
         }
     }
 
@@ -72,7 +77,17 @@ impl Link {
         self.knobs.follow(vars, &self.now, &inputs);
         self.servo.fly(vars, self.now.orders(&inputs), self.now.engage.yaw_damper, seconds);
         self.results.send(vars, &self.now, &inputs, power, seconds);
+        self.take_over(vars);
         self.hold(vars);
+    }
+
+    /// The captain's source is the simulator's own switch, so the module turns it; the screens turn the first officer's.
+    fn take_over(&mut self, vars: &mut impl Vars) {
+        let left = self.now.modes.takes_over() && !self.now.modes.right;
+        if left && !self.took && self.gps.is_some_and(|gps| vars.given_value(gps) > 0.5) {
+            vars.event("TOGGLE_GPS_DRIVES_NAV1", &[]);
+        }
+        self.took = left;
     }
 
     /// For each picture: the simulator writes over the bank that it was given.

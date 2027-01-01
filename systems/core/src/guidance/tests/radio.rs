@@ -267,3 +267,63 @@ fn a_vor_approach_has_its_own_words() {
     assert_eq!(flight.now.words()[0], "*VOR");
     flight.until("*OS", 600.0, |flight| flight.now.words()[0] == "*OS");
 }
+
+/// The FMS flies a straight line, and a localizer is previewed beside it, `deviation` millivolts off.
+fn previewing(deviation: f64) -> (Radio, Radio) {
+    let fms = Radio { source: Source::Fms, received: true, course: 350.0, ..Default::default() };
+    let localizer = Radio {
+        source: Source::Localizer,
+        frequency: 110.3,
+        received: true,
+        course: 350.0,
+        deviation,
+        glide: Some(100.0),
+        ..Default::default()
+    };
+    (fms, localizer)
+}
+
+/// PDF page 166.
+#[test]
+fn app_arms_the_previewed_approach_which_takes_over_from_the_fms() {
+    let ((fms, far), (_, near)) = (previewing(140.0), previewing(0.0));
+    let scene = super::Scene::on().with(|inputs| inputs.radios[0] = fms).press(Button::Navigation).run(5.0);
+    assert_eq!(scene.now.words()[0], "LNAV");
+    let scene = scene.with(|inputs| inputs.previews[0] = Some(far)).press(Button::Approach).run(20.0);
+    let shown = (scene.now.words()[0], scene.now.armed_roll(), scene.now.armed());
+    assert_eq!((shown, scene.now.modes.notes.source), (("LNAV", "LOC", "GS"), false));
+    assert!(!scene.now.modes.takes_over());
+    let scene = scene.with(|inputs| inputs.previews[0] = Some(near)).run(5.0);
+    assert_eq!((scene.now.modes.lateral.mode, scene.now.armed_roll()), (Roll::Ils, ""));
+    assert!(scene.now.modes.takes_over(), "the PFD is to show the localizer");
+    // it does
+    let scene = scene.with(|inputs| (inputs.radios[0], inputs.previews[0]) = (near, None)).run(5.0);
+    assert_eq!((scene.now.modes.lateral.mode, scene.now.modes.takes_over()), (Roll::Ils, false));
+    // the FMS chosen again ends the approach, also with the localizer beside it
+    let scene = scene.with(|inputs| (inputs.radios[0], inputs.previews[0]) = (fms, Some(near))).run(1.0);
+    assert_eq!((scene.now.modes.lateral.mode, scene.now.modes.takes_over()), (Roll::Basic, false));
+    assert!(scene.now.modes.notes.source);
+}
+
+#[test]
+fn a_preview_is_armed_beside_hdg_too_and_goes_with_its_button_or_its_source() {
+    let (fms, far) = previewing(140.0);
+    let armed = || {
+        super::Scene::on()
+            .with(|inputs| (inputs.radios[0], inputs.previews[0]) = (fms, Some(far)))
+            .press(Button::Approach)
+    };
+    assert_eq!((armed().now.words()[0], armed().now.armed_roll()), ("HDG", "LOC"));
+    let off = armed().press(Button::Approach);
+    assert_eq!((off.now.words()[0], off.now.armed_roll()), ("HDG", ""));
+    // the preview is taken away
+    let gone = armed().with(|inputs| inputs.previews[0] = None).run(1.0);
+    assert_eq!((gone.now.armed_roll(), gone.now.modes.notes.source), ("", true));
+    // without a preview the FMS has no approach of its own
+    let none = super::Scene::on().with(|inputs| inputs.radios[0] = fms).press(Button::Approach);
+    assert_eq!((none.now.armed_roll(), none.now.modes.notes.source), ("", true));
+    // HDG pressed while LNAV flies with an approach armed flies HDG
+    let lnav = super::Scene::on().with(|inputs| inputs.radios[0] = fms).press(Button::Navigation).run(5.0);
+    let lnav = lnav.with(|inputs| inputs.previews[0] = Some(far)).press(Button::Approach).press(Button::Heading);
+    assert_eq!((lnav.now.words()[0], lnav.now.armed_roll()), ("HDG", ""));
+}

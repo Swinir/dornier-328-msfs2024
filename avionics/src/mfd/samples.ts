@@ -68,7 +68,7 @@ const SYSTEMS = {
   ...twice("exit", 0), doorSwitch: 0, trimMotor: 0,
 };
 const PRESSED = {
-  key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, vlKey: 0,
+  key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, takeover: 0, vlKey: 0,
   fmsKey: 0, cross: 0, directorOff: 0, ...NO_REDS, call: 0, second1: 0, second2: 0, second3: 0, uninhibited: 0,
   ...ALONE, trafficState: 2, trueAltitude: 21300, pressureAltitude: 21000, trafficView: 0, trafficLevels: 0,
 };
