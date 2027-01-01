@@ -321,3 +321,11 @@ test("SYS MAINT: a brake from 400 degrees is amber; CPCS: pressure from outside 
   assert.equal(seen("-0.30", "CPCS OXYGEN", { cabinPressure: -0.3 }), "amber");
   assert.equal(seen("-0.60", "CPCS OXYGEN", { cabinPressure: -0.6 }), "red");
 });
+
+test("APU: the cause stands under the other messages, clear of the drawing and the menu", () => {
+  const all = parts("APU", { apuTrip: 3, apuFail: 1, redApu: 1 });
+  const [cause] = all.flatMap(part => part.kind === "words" && part.words === "OIL PRESS LOW" ? [part.y] : []);
+  const [middle] = all.flatMap(part => part.kind === "line" && part.places.every(([x]) => x === 365)
+    ? [Math.min(...part.places.map(([, y]) => y))] : []);
+  assert.ok(cause !== undefined && middle !== undefined && cause + 12 < middle, `cause ${cause}, line from ${middle}`);
+});
