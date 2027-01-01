@@ -22,7 +22,7 @@ function cabin(pen: Pen, { altitude, climbs, rate, heat, colour }: Flight["cabin
 const ARC = { x: 530, y: 616, far: 86, near: 76, half: 60 }, FLAT = { half: 82, y: 634, high: 10 };
 const UP = { x: 652, wide: 11, top: 512, foot: 660 };
 
-function trims(pen: Pen, { aileron, rudder, elevator, band, colour, doubt, right }: Flight["trims"]): void {
+function trims(pen: Pen, { aileron, rudder, elevator, band, colour, doubt, right, arrow }: Flight["trims"]): void {
   const thin = { width: 2.5 }, { x, y, far, near, half } = ARC;
   const spoke = (at: number, more: number) =>
     pen.line([polar(x, y, at, near - more), polar(x, y, at, far + more)], thin);
@@ -38,6 +38,11 @@ function trims(pen: Pen, { aileron, rudder, elevator, band, colour, doubt, right
     const at = aileron * half;
     pen.shape([polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
       { fill: "white", width: 1 });
+  }
+  if (arrow !== undefined) {
+    const at = (degrees: number, far: number) => polar(x, y, arrow * degrees, far);
+    pen.line([at(8, near - 30), at(21, near - 31), at(34, near - 30)], { colour: "green", width: 3 });
+    pen.shape([at(44, near - 31), at(32, near - 22), at(32, near - 38)], { fill: "green", colour: "green", width: 1 });
   }
   for (const row of [FLAT.y, FLAT.y - FLAT.high]) pen.line([[x - FLAT.half, row], [x + FLAT.half, row]], thin);
   if (rudder !== undefined) {

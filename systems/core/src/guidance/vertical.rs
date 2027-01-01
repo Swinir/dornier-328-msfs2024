@@ -59,6 +59,11 @@ impl Mode {
         }
     }
 
+    /// It follows an altitude or a speed, so it needs the air data.
+    pub fn measures(self) -> bool {
+        !self.launches() && self != Mode::Pitch
+    }
+
     /// Take-off or go-around: a pitch of its own, with the wings level unless a mode in roll is chosen.
     pub fn launches(self) -> bool {
         matches!(self, Mode::TakeOff | Mode::GoAround)
@@ -84,6 +89,8 @@ pub struct Vertical {
     pub limiting: bool,
     /// In FLCH the power does not take it to the selected altitude: FGC FLCH MISMANAGE.
     pub mismanaged: bool,
+    /// There are no air data: no altitude is captured and no speed is kept.
+    pub blind: bool,
     before: Mode,
     left: Option<f64>,
     declined: bool,
@@ -126,8 +133,8 @@ impl Vertical {
                 self.limiting = false;
                 return self.pitch;
             }
-            // the sensors tell nothing of a path before the wheels are off
-            Mode::TakeOff | Mode::GoAround if inputs.on_ground => {
+            // the sensors tell nothing of a path before the wheels are off, or without air data
+            Mode::TakeOff | Mode::GoAround if inputs.on_ground || self.blind => {
                 self.limiting = false;
                 return limits::LAUNCH;
             }
@@ -186,6 +193,10 @@ impl Vertical {
 
     /// Looks whether the selected altitude comes near, is there, or does not come. Down a glideslope none catches it.
     fn look(&mut self, inputs: &Inputs, seconds: f64) {
+        if self.blind {
+            (self.armed, self.mismanaged) = (false, false);
+            return;
+        }
         let above = inputs.selected - inputs.altitude;
         let nearer = inputs.climb * above.signum();
         if self.mode == Mode::Capture {

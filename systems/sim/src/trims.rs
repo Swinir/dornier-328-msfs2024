@@ -76,7 +76,9 @@ impl Trims {
         let power = Power { electrics: now, pulled };
         let stands = self.ground.is_some_and(|ground| vars.given_value(ground) > 0.5);
         let on = |given: Option<Given>| given.map_or(0.0, |given| vars.given_value(given));
-        let pull = if on(self.autopilot) > 0.5 && !stands { on(self.elevator) } else { 0.0 };
+        // the force sensor in the elevator's control cuts it off in a jam: PDF page 343
+        let trims = on(self.autopilot) > 0.5 && !stands && !faults.has(Fault::JamElevator);
+        let pull = if trims { on(self.elevator) } else { 0.0 };
         let held = stands && vars.own_value(self.button) > 0.5;
         for (n, ((given, standby, trim), row)) in self.each.iter_mut().zip(TRIMS).enumerate() {
             let (_, _, [low, high], breaker, _) = row;

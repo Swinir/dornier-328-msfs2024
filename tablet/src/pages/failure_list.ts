@@ -81,7 +81,7 @@ export const GROUPS: readonly Group[] = [
     { name: "Baggage", parts: [["Smoke", "SMOKE_CARGO"], ["Fire", "FIRE_CARGO"]] },
     { name: "Smoke detector dead", parts: [["Lavatory", "SMOKE_LAV_DET"], ["Baggage", "SMOKE_CARGO_DET"]] }] },
   { id: "autopilot", name: "Controls", rows: [
-    one("Guidance computer dead", "FGC"),
+    { name: "Guidance computer", parts: [["Dead", "FGC"], ["Tells nothing", "FGC_DATA"]] },
     { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
     one("Yaw damper servo dead", "YD_SERVO"),
     { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] },

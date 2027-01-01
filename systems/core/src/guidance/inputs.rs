@@ -1,4 +1,5 @@
 //! What the guidance is told: the panel, the buttons on the wheels and how the aircraft flies.
+use super::sensors::Sensors;
 
 /// The buttons whose presses are counted. A count cannot get lost between two steps, as a short pulse can.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,4 +144,14 @@ pub struct Inputs {
     pub radios: [Radio; 2],
     /// Feet of the radio altimeter. None: too high for it, or it does not work.
     pub radio_altitude: Option<f64>,
+    /// Which units tell all this.
+    pub sensors: Sensors,
+    /// The crew has acknowledged the messages.
+    pub acknowledged: bool,
+    /// How far aileron and elevator are out, -1 to 1: right and nose up are positive.
+    pub efforts: [f64; 2],
+    /// Where the elevator's trim stands on its way, 0 to 1.
+    pub trim: f64,
+    /// Aileron and elevator are jammed, and their disconnect unit has not opened.
+    pub jammed: [bool; 2],
 }

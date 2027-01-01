@@ -307,3 +307,37 @@ fn flch_begins_with_the_speed_of_the_moment_and_the_knob_goes_along() {
     let flight = flight.set("IAS_SELECT", 190.0).run(1.0);
     assert_eq!((flight.0.own("FGC_IAS"), flight.given("AUTOPILOT AIRSPEED HOLD VAR")), (190.0, 190.0));
 }
+
+/// What the computer gives up and notices, as the EICAS hears it: `avionics/src/eicas/sources.ts`.
+#[test]
+fn what_it_gives_up_and_notices_is_told() {
+    let note = |flight: &Flight, name: &str| flight.0.own(&format!("FGC_{name}"));
+    // both breakers of attitude unit 1: the captain's side has no heading, so HDG goes, and the bars with it
+    let flight = Flight::ours().press("AP_ENGAGE").press("AP_HDG").set("BREAKER_WALL_L_F1", 1.0);
+    let flight = flight.set("BREAKER_A25", 1.0).run(3.0);
+    assert_eq!((flight.words()[0], note(&flight, "BARS"), note(&flight, "AP")), ("ROL", 0.0, 1.0));
+    let told = ["NOTE_LAT_MODE_OFF", "NOTE_ATT_DATA", "NOTE_HDG_HLD_OFF"].map(|name| note(&flight, name));
+    assert_eq!(told, [1.0, 1.0, 0.0]);
+    // a MASTER button answers it, before the warnings take the press back
+    let flight = flight.set("MASTER_PRESSED", 1.0).run(1.0);
+    assert_eq!((note(&flight, "NOTE_LAT_MODE_OFF"), note(&flight, "NOTE_ATT_DATA")), (0.0, 1.0));
+    // the knob gives this side the other unit
+    let flight = flight.set("SOURCE_ATT_HDG", 2.0).press("AP_HDG").run(1.0);
+    assert_eq!((flight.words()[0], note(&flight, "BARS")), ("HDG", 2.0));
+}
+
+#[test]
+fn a_computer_that_tells_nothing_shows_no_modes() {
+    let flight = Flight::ours().press("AP_ENGAGE").press("AP_HDG").set("FAIL_FGC_DATA", 1.0).run(2.0);
+    assert_eq!(flight.words(), [""; 4]);
+    assert_eq!((flight.0.own("FGC_DATA_FAIL"), flight.0.own("FGC_AP"), flight.0.own("FGC_BARS")), (1.0, 1.0, 0.0));
+}
+
+#[test]
+fn a_restart_of_the_computer_takes_a_test() {
+    let flight = Flight::ours().set("BREAKER_A14", 1.0).run(1.0);
+    assert_eq!((flight.0.own("FGC_FAIL"), flight.0.own("FGC_NOTE_TEST")), (1.0, 0.0));
+    let flight = flight.set("BREAKER_A14", 0.0).run(2.0);
+    assert_eq!((flight.0.own("FGC_FAIL"), flight.0.own("FGC_NOTE_TEST")), (0.0, 1.0));
+    assert_eq!(flight.press("AP_ENGAGE").engaged()[0], 0.0);
+}

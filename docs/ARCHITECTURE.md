@@ -230,7 +230,7 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/fire.rs` | Fires in the engines, the loops that find them, the extinguishers and the fire panel, also for the auxiliary power unit. |
 | `systems/core/src/air.rs` and `systems/core/src/air/` | Bleed air with its valves (`bleed.rs`, `valve.rs`), packs and fans, temperatures (`rooms.rs`), the cabin as a volume of air with its leak and outflow valves (`cabin.rs`), the pressure controller, the knob and the backup sensor (`control.rs`), the standard atmosphere (`sky.rs`). |
 | `systems/core/src/ice.rs` and `systems/core/src/ice/` | Ice protection: the boots with their timers, the electric heaters, the detector. |
-| `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
+| `systems/core/src/guidance.rs` and `systems/core/src/guidance/` | The flight guidance: what the buttons and knobs do (`panel.rs`), autopilot and yaw damper on and off (`engage.rs`), the modes (`modes.rs`, in roll `lateral.rs`, in pitch `vertical.rs`), the laws that fly to a heading, an altitude, a speed, a radio beam or a glideslope (`laws/`), the radios' modes with their captures and the cone over a VOR (`beam.rs`, `glide.rs`, `rate.rs`), what it works out of the sensors for them (`feel.rs`), which units give them and to which side (`sensors.rs`), its test and restart (`computer.rs`), what it gives up and notices by itself (`watch.rs`), how far and how fast it may tilt the aircraft (`limits.rs`), and the numbers by which the screens will know the words of the modes (`words.rs`). `tests/aircraft.rs` is a small aircraft that the tests fly the laws with and `tests/beacons.rs` its VOR and ILS; neither is the sim's. |
 | `systems/core/src/oxygen.rs` | The bottle, the passengers' masks, the low pressure warnings. |
 | `systems/core/src/warnings.rs` and `systems/core/src/warnings/` | The crew warnings: the red words and the MASTER buttons (`master.rs`), the take-off configuration (`configuration.rs`) and phase (`phase.rs`), the gear horn (`gear.rs`), the tests of stick shaker and pusher (`stall.rs`), and the one player for all sounds (`sounds.rs`). |
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
@@ -452,8 +452,18 @@ pitch hold. A go-around also empties the EICAS menu, but for VREF, and moves the
 694). The player's own key for take-off power counts as the button when `AUTOPILOT TAKEOFF POWER ACTIVE` comes on; that
 it does is not seen in the sim yet.
 
+**What it notices.** When it gets power it tests itself, 60 s on the ground and 20 s in flight (`FGC SYSTEM TEST`; a
+flight that begins with power on does not). It gives a mode up by itself and tells which kind: 2 s after the heading or
+the air data of the coupled side are gone, 30 s after the beam (`FGC LAT MODE OFF`, `FGC VERT MODE OFF`,
+`FGC HDG HLD OFF`, until a mode is chosen again or a MASTER button is pushed). With one attitude unit it goes on, and
+without both autopilot and yaw damper go off. With the autopilot on it watches the surfaces for `AIL MISTRIM` with its
+green arrow, `EL MISTRIM NOSE UP` and `DN`, `EL TRIM FAIL` and `ELEV DISC LOAD HI`; after a trim failure it begins
+again for 20 s, with `FGC FAIL`, once the autopilot is off. The tablet can make it tell nothing (`FGC DATA FAIL`).
+Estimates, which no manual gives: a third of a surface's way held for 5 s is a mistrim, 5 s without the trim moving is
+its failure, and the waiting times but for the heading's and the beam's, which are the jet's.
+
 Not built yet: the modes of the FMS (`NAV` and `APP` take a radio only), the dual
-approach, the self-test, the loss of attitude or air data, and most messages. Issue 16 has the list.
+approach and the categories of the ILS. Issue 16 has the list.
 
 ### The hydraulics
 
@@ -501,7 +511,7 @@ both systems say so and no switch has failed. While `L:DO328_WOW_WRONG` is 1, th
 | Brakes, steering | with the anti-skid on the pedals do nothing, and the nose wheel does not steer |
 | Cabin | the controller holds the schedule of the flight, so on a high field some pressure stays until CAB DUMP |
 | Take-off configuration, stall tests, messages and menus for the ground | not there |
-| Ground proximity and traffic warning, guidance | they keep the truth, as no manual shows what they would do |
+| Ground proximity and traffic warning | they keep the truth, as no manual shows what they would do |
 
 While either system tells the ground in flight, the module puts the gear lever back to DN, until ten seconds after
 DN LCK REL (`L:DO328_GEAR_LOCK_RELEASE`). A dead unit also takes the gear's normal way, its lamps and horn, the priority
@@ -721,8 +731,8 @@ while they do not run. Supplies and failures are many and seldom change, so `sim
 failure of each: air data computers, attitude units, radio altimeters, the channels of the data acquisition units, the
 symbol generators and warning computers in the two avionics computers, display controllers, radios. The sim has one set
 of values, so `pfd/sensed.ts` and `mfd/sensed.ts` give each side those of the units that its reversion knobs choose,
-with what is gone taken away. Only the screens know these failures, but for those of the radios; the autopilot and the
-stick shaker do not.
+with what is gone taken away. The screens and our flight guidance know these failures, `pfd/sensed.ts` and
+`systems/core/src/guidance/sensors.rs`; the sim's autopilot and the stick shaker do not, but for those of the radios.
 
 | What is gone | What shows it |
 |---|---|

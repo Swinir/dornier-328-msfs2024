@@ -47,6 +47,11 @@ impl Link {
         }
     }
 
+    /// What the warnings would take away: see [`Reads::hear`].
+    pub fn hear(&mut self, vars: &impl Vars) {
+        self.reads.hear(vars);
+    }
+
     /// The steps that are due, after the warnings, whose stick shaker it minds.
     pub fn steps(&mut self, vars: &mut impl Vars, due: u32, power: Power, faults: Faults) {
         self.reads.rest(vars);
@@ -60,7 +65,7 @@ impl Link {
         self.listen(vars, seconds);
         let side = usize::from(self.now.modes.right);
         self.knobs.step(vars, side, seconds);
-        let inputs = self.reads.inputs(vars, self.knobs.turned, side, faults);
+        let inputs = self.reads.inputs(vars, self.knobs.turned, side, power, faults);
         for _ in 0..due {
             self.now.step(&inputs, power, faults, STEP);
         }

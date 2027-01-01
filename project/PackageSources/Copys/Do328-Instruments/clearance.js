@@ -1332,7 +1332,23 @@
     guidanceFail: own9("FGC_FAIL"),
     tooFast: own9("FGC_NOTE_OVSP_PROTECT"),
     powerMisfit: own9("FGC_NOTE_FLCH_MISMANAGE"),
-    servosOff: own9("FGC_NOTE_SERVO_PWR_OFF")
+    servosOff: own9("FGC_NOTE_SERVO_PWR_OFF"),
+    dataFail: own9("FGC_DATA_FAIL"),
+    headingOff: own9("FGC_NOTE_HDG_HLD_OFF"),
+    lateralOff: own9("FGC_NOTE_LAT_MODE_OFF"),
+    verticalOff: own9("FGC_NOTE_VERT_MODE_OFF"),
+    yawOff: own9("FGC_NOTE_YD_OFF"),
+    trimFail: own9("FGC_NOTE_EL_TRIM_FAIL"),
+    loadHigh: own9("FGC_NOTE_ELEV_LOAD"),
+    allGone: own9("FGC_NOTE_FD_GONE"),
+    invalid: own9("FGC_NOTE_CPL_INVALID"),
+    oneAttitude: own9("FGC_NOTE_ATT_DATA"),
+    oneAirData: own9("FGC_NOTE_ADC_DATA"),
+    selfTest: own9("FGC_NOTE_TEST"),
+    wrongSource: own9("FGC_NOTE_NAV_SOURCE"),
+    // 1 is nose up or right, -1 the other way
+    pitchMistrim: own9("FGC_NOTE_EL_MISTRIM"),
+    rollMistrim: own9("FGC_NOTE_AIL_MISTRIM")
   }), APU), {
     door0: ["INTERACTIVE POINT OPEN:0", "percent"],
     // entrance, cargo, service
@@ -1893,9 +1909,14 @@
       page: 154,
       when: (plane) => !on(plane.autopilot) && !on(plane.yawDamper) && on(plane.director)
     },
+    { words: "CPL DATA INVALID", held: "23", page: 154, when: (plane) => on(plane.invalid) },
+    { words: "FGC ATT/HDG DATA", held: "23", page: 154, when: (plane) => on(plane.oneAttitude) },
     { words: "FGC FLCH MISMANAGE", held: "23", page: 154, when: (plane) => on(plane.powerMisfit) },
+    { words: "FGC MADC DATA", held: "23", page: 154, when: (plane) => on(plane.oneAirData) },
+    { words: "FGC NAV SOURCE", held: "2", page: 154, when: (plane) => on(plane.wrongSource) },
     { words: "FGC OVSP PROTECT", held: "2", page: 154, when: (plane) => on(plane.tooFast) },
     { words: "FGC SERVO PWR OFF", held: "2", page: 154, when: (plane) => on(plane.servosOff) },
+    { words: "FGC SYSTEM TEST", held: "23", page: 154, when: (plane) => on(plane.selfTest) },
     // flight controls
     { words: "RUDDER MAN UNLIMIT", held: "2", page: 330, when: (plane) => on(plane.rudderFree) },
     ...CONTROLS_ADVISORIES,
@@ -2136,7 +2157,19 @@
       page: 980,
       when: (plane) => on(plane.wrongFeather) || plane.height < 1e3 && !on(plane.autofeatherButton)
     },
+    // our flight guidance, PDF pages 153 and 648
     { words: "FGC FAIL", held: "123", page: 153, when: (plane) => on(plane.guidanceFail) },
+    { words: "FGC DATA FAIL", held: "23", page: 153, when: (plane) => on(plane.dataFail) },
+    { words: "FGC HDG HLD OFF", held: "2", page: 153, when: (plane) => on(plane.headingOff) },
+    { words: "FGC LAT MODE OFF", held: "2", page: 153, when: (plane) => on(plane.lateralOff) },
+    { words: "FGC VERT MODE OFF", held: "2", page: 153, when: (plane) => on(plane.verticalOff) },
+    { words: "YD OFF", held: "2", page: 153, when: (plane) => on(plane.yawOff) },
+    { words: "EL TRIM FAIL", held: "2", page: 153, when: (plane) => on(plane.trimFail) },
+    { words: "EL MISTRIM NOSE UP", held: "2", page: 153, when: (plane) => plane.pitchMistrim > 0.5 },
+    { words: "EL MISTRIM NOSE DN", held: "2", page: 153, when: (plane) => plane.pitchMistrim < -0.5 },
+    { words: "AIL MISTRIM", held: "", page: 648, when: (plane) => Math.abs(plane.rollMistrim) > 0.5 },
+    { words: "ELEV DISC LOAD HI", held: "23", page: 153, when: (plane) => on(plane.loadHigh) },
+    { words: "AP/YD OFF-FD FAIL", held: "", page: 155, when: (plane) => on(plane.allGone) },
     // take-off configuration, PDF page 682: judged by the systems (systems/core/src/warnings/configuration.rs)
     { words: "FLAPS", held: "23", page: 328, when: (plane) => on(plane.wrongFlaps) },
     { words: "ELEV TRIM", held: "23", page: 652, when: (plane) => on(plane.wrongTrim) },
@@ -2475,6 +2508,7 @@
       trims: {
         aileron: told4(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
         rudder: told4(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
+        arrow: Math.abs(plane.rollMistrim) > 0.5 ? plane.rollMistrim > 0 ? 1 : -1 : void 0,
         elevator: told4(plane.elevatorSignal1, elevator),
         band: band3,
         // the left tab's
@@ -2511,7 +2545,7 @@
   var ARC = { x: 530, y: 616, far: 86, near: 76, half: 60 };
   var FLAT = { half: 82, y: 634, high: 10 };
   var UP = { x: 652, wide: 11, top: 512, foot: 660 };
-  function trims(pen, { aileron, rudder, elevator, band: band3, colour: colour2, doubt, right: right3 }) {
+  function trims(pen, { aileron, rudder, elevator, band: band3, colour: colour2, doubt, right: right3, arrow }) {
     const thin = { width: 2.5 }, { x, y, far: far2, near, half: half2 } = ARC;
     const spoke = (at, more) => pen.line([polar(x, y, at, near - more), polar(x, y, at, far2 + more)], thin);
     pen.arc(x, y, far2, -half2, half2, thin);
@@ -2528,6 +2562,11 @@
         [polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
         { fill: "white", width: 1 }
       );
+    }
+    if (arrow !== void 0) {
+      const at = (degrees2, far3) => polar(x, y, arrow * degrees2, far3);
+      pen.line([at(8, near - 30), at(21, near - 31), at(34, near - 30)], { colour: "green", width: 3 });
+      pen.shape([at(44, near - 31), at(32, near - 22), at(32, near - 38)], { fill: "green", colour: "green", width: 1 });
     }
     for (const row2 of [FLAT.y, FLAT.y - FLAT.high]) pen.line([[x - FLAT.half, row2], [x + FLAT.half, row2]], thin);
     if (rudder !== void 0) {
@@ -3043,7 +3082,22 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     guidanceFail: 0,
     tooFast: 0,
     powerMisfit: 0,
-    servosOff: 0
+    servosOff: 0,
+    dataFail: 0,
+    headingOff: 0,
+    lateralOff: 0,
+    verticalOff: 0,
+    yawOff: 0,
+    trimFail: 0,
+    loadHigh: 0,
+    allGone: 0,
+    invalid: 0,
+    oneAttitude: 0,
+    oneAirData: 0,
+    selfTest: 0,
+    wrongSource: 0,
+    pitchMistrim: 0,
+    rollMistrim: 0
   }), NO_APU), {
     door0: 0,
     door1: 0,

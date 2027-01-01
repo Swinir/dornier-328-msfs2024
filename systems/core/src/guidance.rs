@@ -6,11 +6,12 @@
 //!
 //! Signs: nose up and right are positive. So far it has the panel, what takes the autopilot on and off, the basic modes,
 //! HDG, VS, FLCH, ALT, the capture of an altitude (ASEL) and the radios' modes: VOR, localizer, back course and
-//! glideslope, take-off and go-around. The FMS follows.
+//! glideslope, take-off and go-around, and what it notices by itself. The FMS follows.
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
 pub mod beam;
+pub mod computer;
 pub mod engage;
 pub mod feel;
 pub mod glide;
@@ -21,13 +22,18 @@ pub mod limits;
 pub mod modes;
 pub mod panel;
 pub mod rate;
+pub mod sensors;
 pub mod vertical;
+pub mod watch;
 pub mod words;
+use computer::Computer;
 pub use engage::{Autopilot, Warning};
 use engage::{Engage, Servos};
 pub use inputs::{Button, Inputs, Radio, Source};
 pub use modes::Modes;
 use panel::Panel;
+pub use sensors::Sensors;
+use watch::Surfaces;
 
 /// The breakers of the computer (IAC 1), of the panel, and of the servos of autopilot and yaw damper. That the whole
 /// panel hangs on A16 is an estimate: the list, PDF page 291, has it for the left half.
@@ -61,6 +67,12 @@ pub struct Guidance {
     pub engage: Engage,
     /// The computer runs.
     pub alive: bool,
+    /// What it does if not.
+    pub computer: Computer,
+    /// FGC DATA FAIL: it flies, but tells the screens nothing.
+    pub mute: bool,
+    /// What the autopilot finds at the surfaces.
+    pub surfaces: Surfaces,
     /// The modes; those of a computer that has just got power until something is chosen.
     pub modes: Modes,
     panel: Panel,
@@ -69,22 +81,39 @@ pub struct Guidance {
 impl Guidance {
     /// One step, after the electrics.
     pub fn step(&mut self, inputs: &Inputs, power: Power, faults: Faults, seconds: f64) {
-        self.alive = power.fed(COMPUTER) && !faults.has(Fault::Guidance);
-        let servo = |i: usize, broken: &[Fault]| {
-            self.alive && power.fed(SERVOS[i]) && !broken.iter().any(|&fault| faults.has(fault))
-        };
+        // it lives through the start of an engine, as the screens do
+        let works = power.lit(COMPUTER) && !faults.has(Fault::Guidance) && !faults.has(Fault::Computer1);
+        self.computer.step(works, inputs.on_ground, seconds);
+        self.alive = self.computer == Computer::Runs;
+        self.mute = self.alive && faults.has(Fault::GuidanceData);
+        let sees = self.alive && !inputs.sensors.blind();
+        let servo =
+            |i: usize, broken: &[Fault]| sees && power.fed(SERVOS[i]) && !broken.iter().any(|&fault| faults.has(fault));
         let servos = Servos {
-            autopilot: servo(0, &[Fault::ServoAileron, Fault::ServoElevator]),
+            // a jammed aileron stops its servo; with a jammed elevator the crew takes it off: handbook, page 241
+            autopilot: servo(0, &[Fault::ServoAileron, Fault::ServoElevator]) && !inputs.jammed[0],
             yaw_damper: servo(1, &[Fault::ServoRudder]),
         };
         let news = self.panel.news(inputs, power.fed(PANEL));
         self.engage.step(&news, servos, inputs, seconds);
+        if self.surfaces.no_trim && !self.engage.on {
+            self.computer.reset();
+            self.alive = false;
+        }
         if !self.alive {
-            self.modes = Modes::default();
+            (self.modes, self.surfaces) = Default::default();
+            self.engage.dropped = false;
+            self.engage.yaw_damper = false;
             return;
         }
-
         self.modes.step(inputs, &news, self.engage.on, seconds);
+        let missed = self.modes.wanted.pitch - inputs.pitch;
+        self.surfaces.step(inputs, self.autopilot(inputs) == Autopilot::On, missed, seconds);
+    }
+
+    /// The flight director works: it follows the attitude unit of the coupled side.
+    pub fn director(&self, inputs: &Inputs) -> bool {
+        self.alive && !inputs.sensors.attitude_lost(usize::from(self.modes.right))
     }
 
     /// What the autopilot's light and the PFD show.
@@ -128,10 +157,10 @@ impl Guidance {
     }
 
     /// The flight director's bars: a mode in roll shows both, one in pitch alone only its own.
-    pub fn bars(&self) -> Bars {
+    pub fn bars(&self, inputs: &Inputs) -> Bars {
         let modes = &self.modes;
         match (modes.lateral.mode, modes.vertical.mode) {
-            _ if !self.alive => Bars::Hidden,
+            _ if !self.director(inputs) => Bars::Hidden,
             (_, vertical) if vertical.launches() => Bars::Both,
             (lateral::Mode::Basic, vertical::Mode::Pitch) => Bars::Hidden,
             (lateral::Mode::Basic, _) => Bars::Pitch,

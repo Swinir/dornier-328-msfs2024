@@ -535,3 +535,18 @@ test("the TEST menu of the other screens fills the message window while its key 
   assert.ok(words.includes("END") && !shows(eicas(1), "cruise").includes("CAS TEST"));
   assert.ok(shows(eicas(1), "cruise", { groundFail: 1 }).includes("GPWS FAIL"));
 });
+
+test("the flight guidance's messages, and the green arrow the way to trim the ailerons", () => {
+  const told = (changed: Partial<Seen>) => start("cruise", changed).lines(6);
+  for (const [changed, words] of [
+    [{ dataFail: 1 }, "FGC DATA FAIL"], [{ headingOff: 1 }, "FGC HDG HLD OFF"], [{ lateralOff: 1 }, "FGC LAT MODE OFF"],
+    [{ verticalOff: 1 }, "FGC VERT MODE OFF"], [{ yawOff: 1 }, "YD OFF"], [{ trimFail: 1 }, "EL TRIM FAIL"],
+    [{ pitchMistrim: 1 }, "EL MISTRIM NOSE UP"], [{ pitchMistrim: -1 }, "EL MISTRIM NOSE DN"],
+    [{ rollMistrim: -1 }, "AIL MISTRIM"], [{ loadHigh: 1 }, "ELEV DISC LOAD HI"],
+    [{ allGone: 1 }, "AP/YD OFF-FD FAIL"], [{ invalid: 1 }, "CPL DATA INVALID"],
+    [{ oneAttitude: 1 }, "FGC ATT/HDG DATA"], [{ oneAirData: 1 }, "FGC MADC DATA"],
+    [{ wrongSource: 1 }, "FGC NAV SOURCE"], [{ selfTest: 1 }, "FGC SYSTEM TEST"],
+  ] as const) assert.deepEqual(told(changed), [words, "END"]);
+  const arrow = (rollMistrim: number) => start("cruise", { rollMistrim }).run(0.1).flight.trims.arrow;
+  assert.deepEqual([0, 1, -1].map(arrow), [undefined, 1, -1]);
+});

@@ -113,6 +113,13 @@ export const ONE = {
   // our flight guidance, 0 while the simulator's autopilot flies
   guidanceFail: own("FGC_FAIL"), tooFast: own("FGC_NOTE_OVSP_PROTECT"), powerMisfit: own("FGC_NOTE_FLCH_MISMANAGE"),
   servosOff: own("FGC_NOTE_SERVO_PWR_OFF"),
+  dataFail: own("FGC_DATA_FAIL"), headingOff: own("FGC_NOTE_HDG_HLD_OFF"), lateralOff: own("FGC_NOTE_LAT_MODE_OFF"),
+  verticalOff: own("FGC_NOTE_VERT_MODE_OFF"), yawOff: own("FGC_NOTE_YD_OFF"), trimFail: own("FGC_NOTE_EL_TRIM_FAIL"),
+  loadHigh: own("FGC_NOTE_ELEV_LOAD"), allGone: own("FGC_NOTE_FD_GONE"), invalid: own("FGC_NOTE_CPL_INVALID"),
+  oneAttitude: own("FGC_NOTE_ATT_DATA"), oneAirData: own("FGC_NOTE_ADC_DATA"), selfTest: own("FGC_NOTE_TEST"),
+  wrongSource: own("FGC_NOTE_NAV_SOURCE"),
+  // 1 is nose up or right, -1 the other way
+  pitchMistrim: own("FGC_NOTE_EL_MISTRIM"), rollMistrim: own("FGC_NOTE_AIL_MISTRIM"),
   ...APU,
   door0: ["INTERACTIVE POINT OPEN:0", "percent"],                // entrance, cargo, service
   door1: ["INTERACTIVE POINT OPEN:1", "percent"],

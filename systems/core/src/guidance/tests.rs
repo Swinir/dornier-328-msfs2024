@@ -13,6 +13,8 @@ mod beacons;
 mod flights;
 #[path = "tests/launches.rs"]
 mod launches;
+#[path = "tests/losses.rs"]
+mod losses;
 #[path = "tests/radio.rs"]
 mod radio;
 
@@ -250,7 +252,8 @@ fn a_mode_s_button_takes_it_off_and_another_one_replaces_it() {
 #[test]
 fn the_bars_show_what_is_chosen() {
     let bars = |buttons: &[Button]| {
-        buttons.iter().fold(Scene::flying(2.0, 0.0), |scene, &button| scene.press(button)).now.bars()
+        let scene = buttons.iter().fold(Scene::flying(2.0, 0.0), |scene, &button| scene.press(button));
+        scene.now.bars(&scene.inputs)
     };
     assert_eq!(bars(&[]), Bars::Hidden);
     assert_eq!(bars(&[Button::Autopilot]), Bars::Hidden);
@@ -265,7 +268,7 @@ fn the_bars_show_what_is_chosen() {
 #[test]
 fn a_breaker_takes_off_what_hangs_on_it() {
     let scene = || Scene::on().press(Button::Heading);
-    let after = |scene: Scene| (scene.engaged(), scene.now.bars());
+    let after = |scene: Scene| (scene.engaged(), scene.now.bars(&scene.inputs));
     // the autopilot's servos: yaw damper and flight director stay
     assert_eq!(after(scene().pull("C5")), ((Autopilot::Off, true, Warning::Abnormal), Bars::Both));
     // the yaw damper's: the autopilot does not fly without it
@@ -311,7 +314,7 @@ fn without_power_the_computer_forgets() {
     assert!(scene.now.modes.low_bank && scene.now.modes.right);
     scene = scene.pull("A14").press(Button::Altitude).run(1.0);
     scene.pulled = Pulled::default();
-    let scene = scene.run(1.0);
+    let scene = scene.run(21.0);
     assert!(scene.now.alive && scene.now.modes.standby() && !scene.now.modes.low_bank && !scene.now.modes.right);
     assert_eq!(scene.engaged().0, Autopilot::Off);
 }

@@ -166,6 +166,7 @@ impl Running {
         self.smoke.steps(vars, due, power, faults);
         self.calls.steps(vars, due, power, self.audio.announces());
         self.warnings.weight = weight;
+        self.guidance.hear(vars);
         self.warnings.steps(vars, due, &self.electrics, &inputs.pulled, faults);
         self.traffic.steps(vars, due, power, faults);
         self.guidance.steps(vars, due, power, faults);

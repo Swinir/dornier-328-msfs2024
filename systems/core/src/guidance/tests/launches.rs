@@ -15,7 +15,7 @@ fn chosen() -> Scene {
 fn choosing_the_take_off_shows_wings_level_and_eight_degrees_at_once() {
     assert_eq!(runway().now.words(), ["", ""]);
     let scene = chosen();
-    assert_eq!((scene.now.words(), scene.now.bars()), (["ROL", "T/O"], Bars::Both));
+    assert_eq!((scene.now.words(), scene.now.bars(&scene.inputs)), (["ROL", "T/O"], Bars::Both));
     assert_eq!(scene.now.modes.wanted, Attitude { pitch: 8.0, bank: 0.0 });
     assert!(!scene.now.modes.standby());
     // it drops what was chosen before, and HDG can be flown with it
@@ -39,14 +39,14 @@ fn what_ends_the_take_off() {
     let mut scene = chosen().pull("A14");
     assert_eq!(scene.now.words(), ["", ""]);
     scene.pulled = Pulled::default();
-    assert_eq!(scene.run(1.0).now.words()[1], "T/O");
+    assert_eq!(scene.run(61.0).now.words()[1], "T/O", "after its test");
 }
 
 #[test]
 fn go_around_takes_everything_off_and_levels_the_wings() {
     let scene = Scene::on().press(Button::Heading).press(Button::Altitude).press(Button::GoAround);
     assert_eq!(scene.engaged(), (Autopilot::Off, false, Warning::Normal));
-    assert_eq!((scene.now.words(), scene.now.bars()), (["ROL", "GA"], Bars::Both));
+    assert_eq!((scene.now.words(), scene.now.bars(&scene.inputs)), (["ROL", "GA"], Bars::Both));
     assert_eq!(scene.now.modes.wanted, Attitude { pitch: 8.0, bank: 0.0 });
     // level wings also after a while, whatever the heading does
     let turned = scene.run(15.0).with(|inputs| inputs.heading += 20.0).run(5.0);

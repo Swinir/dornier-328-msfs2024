@@ -1,5 +1,6 @@
 //! What the guidance tells the screens and the lamps: `L:DO328_FGC_...`, read by `avionics/src/pfd/ours.ts` and by the
 //! lamps of `data/model-behaviours.json`. Angles have the core's signs, nose up and right positive.
+use do328_core::guidance::computer::Computer;
 use do328_core::guidance::lateral::Mode as Roll;
 use do328_core::guidance::vertical::Mode as Pitch;
 use do328_core::guidance::{Guidance, Inputs, words};
@@ -7,7 +8,7 @@ use do328_core::power::Power;
 
 use crate::vars::{Own, Vars};
 
-const NAMES: [&str; 32] = [
+const NAMES: [&str; 47] = [
     "AP",
     "AP_WARNING",
     "YD",
@@ -40,7 +41,24 @@ const NAMES: [&str; 32] = [
     "NOTE_OVSP_PROTECT",
     "NOTE_FLCH_MISMANAGE",
     "NOTE_SERVO_PWR_OFF",
+    "DATA_FAIL",
+    "NOTE_HDG_HLD_OFF",
+    "NOTE_LAT_MODE_OFF",
+    "NOTE_VERT_MODE_OFF",
+    "NOTE_YD_OFF",
+    "NOTE_EL_TRIM_FAIL",
+    "NOTE_EL_MISTRIM",
+    "NOTE_AIL_MISTRIM",
+    "NOTE_ELEV_LOAD",
+    "NOTE_FD_GONE",
+    "NOTE_CPL_INVALID",
+    "NOTE_ATT_DATA",
+    "NOTE_ADC_DATA",
+    "NOTE_NAV_SOURCE",
+    "NOTE_TEST",
 ];
+/// The modes and the bars, which the screens hear over the avionics bus.
+const SCREENS: [&str; 6] = ["LATERAL", "LATERAL_ARMED", "VERTICAL", "VERTICAL_ARMED", "BARS", "LIMITING"];
 /// Seconds of a mode that was chosen and not captured: long enough not to flash on the PFD.
 const OLD: f64 = 99.0;
 /// The breakers of the servos, as in the core.
@@ -102,7 +120,7 @@ impl Results {
         let number = |words: &[&str], word| words::number(words, word).unwrap_or(0) as f64;
         let [roll, pitch] = now.words();
         let modes = &now.modes;
-        let (lateral, vertical) = (&modes.lateral, &modes.vertical);
+        let (lateral, vertical, notes) = (&modes.lateral, &modes.vertical, &modes.notes);
         self.roll.step(roll, now.armed_roll(), seconds);
         self.pitch.step(pitch, now.armed(), seconds);
         let rolls = |wanted: &[Roll]| {
@@ -123,15 +141,15 @@ impl Results {
             number(&words::VERTICAL, self.pitch.armed),
             self.roll.age,
             self.pitch.age,
-            f64::from(now.bars() as u8),
+            f64::from(now.bars(inputs) as u8),
             modes.wanted.pitch,
             modes.wanted.bank,
             vars.own_value(self.asked),
             vertical.climb,
             is(vertical.limiting),
-            is(!now.alive),
-            is(!now.alive),
-            is(now.alive),
+            is(now.computer.failed()),
+            is(now.computer.failed()),
+            is(now.director(inputs)),
             // HDG is flown while a radio mode waits, and both lamps are lit
             rolls(&[Roll::Heading]),
             rolls(&[Roll::Vor, Roll::Localizer]),
@@ -144,7 +162,25 @@ impl Results {
             is(vertical.limiting),
             is(vertical.mismanaged),
             is(now.alive && SERVOS.iter().any(|place| !power.fed(place))),
+            is(now.mute),
+            is(notes.heading_hold),
+            is(notes.lateral),
+            is(notes.vertical),
+            is(now.engage.dropped),
+            is(now.surfaces.no_trim),
+            f64::from(now.surfaces.pitch),
+            f64::from(now.surfaces.roll),
+            is(now.surfaces.load),
+            is(now.alive && !now.director(inputs) && !now.engage.on && !now.engage.yaw_damper),
+            is(now.alive && modes.invalid()),
+            is(now.alive && inputs.sensors.no_attitude.contains(&true)),
+            is(now.alive && inputs.sensors.no_air.contains(&true)),
+            is(notes.source),
+            is(matches!(now.computer, Computer::Tests(_))),
         ];
+        // what comes over the avionics bus; the lamps and the autopilot's own state have their own wires
+        let silent = |name: &str| now.mute && (name.starts_with("NOTE_") || SCREENS.contains(&name));
+        let values = std::array::from_fn::<f64, { NAMES.len() }, _>(|i| if silent(NAMES[i]) { 0.0 } else { values[i] });
         for (&own, value) in self.each.iter().zip(values) {
             vars.set_own(own, value);
         }
