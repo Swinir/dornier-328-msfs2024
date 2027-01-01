@@ -41,13 +41,15 @@ function found(now: Now): Bleed {
 }
 
 export function ecs(now: Now): Parts {
-  const { cross, taps, taken, high, open, packs } = told(now) ? found(now) : estimated(now), any = packs.some(Boolean);
+  const { cross, taps, taken, high, packs } = told(now) ? found(now) : estimated(now), any = packs.some(Boolean);
   const heat = told(now) ? [now.cockpitHeat, now.cabinHeat]
     : [now.cockpitKnob, now.cabinKnob].map(knob => inside(now, knob, any));
   const colour = (flows: boolean): Colour => flows ? "green" : "white";
+  const asked = pair(now, "packOff").map(off => !on(off));
   const failed = (valve: number, x: number, y: number): Parts => valve > 1.5 ? note("FAIL", x, y, "amber") : [];
   return [
-    note(on(now.high) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
+    // with the right bleed off the left pack is on high whatever is chosen: quick reference handbook, PDF page 227
+    note(on(now.high) || told(now) && !on(pair(now, "bleed")[1]) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
     box(236, 50, 236, 214, { width: 2 }), line([[236, 157], [472, 157]], { width: 2 }),
     words("COCKPIT", 354, 70), degrees(heat[0], on(now.cockpitManual), 98),
     words("CABIN", 354, 177), degrees(heat[1], on(now.cabinManual), 205),
@@ -64,7 +66,8 @@ export function ecs(now: Now): Parts {
         line([[x, 474], [x, 670]], { colour: colour(taken[i]) }),
         line([[x, 670], [x, 704]], { colour: colour(taken[i] && !high[i]) }),
         line([[x, 666], [x + way * 96, 666], [x + way * 96, 704]], { colour: colour(high[i]) }),
-        valve(x, 422, open[i], "up", open[i] ? "green" : "white", 24),
+        // what is asked of the valve, not what it does: AOM volume 2, PDF page 134
+        valve(x, 422, asked[i], "up", asked[i] ? "green" : "white", 24),
         words(i ? "RH PACK" : "LH PACK", x + way * 34, 422, { align: i ? "right" : "left" }),
         valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
         valve(x + way * 50, 666, high[i], "level", high[i] ? "green" : "white", 20),

@@ -189,14 +189,14 @@ impl Link {
     }
 
     /// The simulator turns the wheel by tiller and pedals alike, up to one angle. With a condition lever above HIGH TAXI
-    /// only the pedals steer, so that angle is theirs, and with the button on the tiller held they do not steer at all:
-    /// AOM volume 2, PDF page 727. Else the pedals work the tiller too, for those without a tiller axis, unless the
+    /// only the pedals steer, so that angle is theirs, and with the button on the tiller held and both condition levers at MIN they
+    /// do not steer at all: AOM volume 2, PDF pages 703 and 727. Else the pedals work the tiller too, for those without a tiller axis, unless the
     /// tablet's option keeps them to their own angle until the tiller is turned.
     /// Without steering the wheel stays straight: whether the simulator can let it turn freely is not documented.
     fn steer(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
         let (Some(steer), Some(stands)) = (self.reads.outside.steer, self.reads.outside.steer_degrees) else { return };
         let whole = match inputs.above_taxi {
-            _ if inputs.pedals_off && (inputs.above_taxi || inputs.tiller < TOUCHED) => 0.0,
+            _ if inputs.pedals_off && inputs.at_min && inputs.tiller < TOUCHED => 0.0,
             true => PEDALS,
             false if inputs.pedals_real && inputs.tiller < TOUCHED => PEDALS,
             false => TILLER,

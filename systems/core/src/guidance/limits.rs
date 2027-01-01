@@ -1,6 +1,7 @@
 //! How far and how fast the guidance may tilt the aircraft. The numbers are in the data sheet, under autopilot.
 
 use super::feel::{GRAVITY, KNOT, SLOWEST};
+use crate::warnings::SLOW;
 
 /// Degrees of bank at most. AOM volume 2, PDF page 160, as the next one.
 pub const BANK: f64 = 35.0;
@@ -35,9 +36,11 @@ pub fn pitch_rate(held: bool, true_speed: f64) -> f64 {
 }
 
 /// Knots indicated that must not be passed now. The speed tape shows the same: `highest` in avionics/src/pfd/speed.ts.
-pub fn fastest(airspeed: f64, mach: f64, gear: bool) -> f64 {
-    let by_mach = if mach > 0.2 { airspeed / mach * FASTEST.1 } else { FASTEST.0 };
-    by_mach.min(if gear { FASTEST.2 } else { FASTEST.0 })
+/// `slow`: the fuel system asks for less, [`SLOW`].
+pub fn fastest(airspeed: f64, mach: f64, gear: bool, slow: bool) -> f64 {
+    let (knots, number) = if slow { (SLOW[0], SLOW[1]) } else { (FASTEST.0, FASTEST.1) };
+    let by_mach = if mach > 0.2 { airspeed / mach * number } else { knots };
+    by_mach.min(if gear { FASTEST.2.min(knots) } else { knots })
 }
 
 /// A step from a value toward a goal, no longer than `most`.

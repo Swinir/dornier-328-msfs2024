@@ -9,7 +9,7 @@ const number = <T extends string>(words: readonly T[], word: T): number => words
 /** Everything at rest: no signal, nothing set, no failure. */
 const IDLE: Now = {
   pitch: 0, bank: 0, slip: 0, heading: 0, track: 0, groundSpeed: 0, ias: 0, mach: 0, vertical: 0, radio: 0, ground: 1,
-  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, feeder1: 187, feeder2: 187, lowFail1: 0, lowFail2: 0,
+  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, feeder1: 187, feeder2: 187, hornLeft: 0, hornRight: 0, lowFail1: 0, lowFail2: 0,
   failSpeed: 0, failPitot: 0, failAltitude: 0, failVertical: 0,
   failAttitude: 0, failHeading: 0, failNav: 0, failAdf: 0,
   ap: 0, fd: 0, fdPitch: 0, fdBank: 0, hdgMode: 0, navMode: 0, appMode: 0, bcMode: 0, takeoff: 0, flchMode: 0,

@@ -48,6 +48,7 @@ const NAV: [(&str, &str); 11] = [
 /// The variables.
 pub struct Reads {
     counts: [Own; Button::ALL.len()],
+    slow: Own,
     /// Presses that came from the simulator and not from the cockpit.
     more: [u32; Button::ALL.len()],
     wheel: Own,
@@ -95,6 +96,7 @@ impl Reads {
             tcs: ["TCS_L", "TCS_R"].map(&mut own),
             trims: ["TRIM_L", "TRIM_R"].map(&mut own),
             standby_trim: own("ELEVATOR_TRIM_RESET"),
+            slow: own("FUEL_VMO_LOW"),
             takeoff: ["REF_RATING", "V1", "VR", "V2"].map(&mut own),
             shakers: ["SHAKER_LH", "SHAKER_RH"].map(&mut own),
             bugs: ["HDG_BUG_L", "HDG_BUG_R"].map(&mut own),
@@ -156,6 +158,7 @@ impl Reads {
             heading: (heading + wrong(sensors.wrong_attitude[turn], WRONG.2)).rem_euclid(360.0),
             on_ground: ground > 0.5,
             gear: gear > 0.5,
+            slow: vars.own_value(self.slow) > 0.5,
             airspeed: airspeed + faster,
             true_speed,
             mach,

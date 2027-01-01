@@ -6173,7 +6173,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const oxygen = told2(now) ? now.oxygen : FULL, set = !manual && on2(now.elevationSet);
     const flows = told2(now) ? on2(now.oxygenFlows) : on2(now.masks) || high2 > MASKS;
     const { heights: heights2, rates: rates2 } = cabinColours(high2, rate);
-    const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
+    const presses = band(press, [[-0.5, "red"], [-0.2, "amber"], [6.9, "white"], [7.4, "amber"]], "red");
     const fall = Math.abs(rate) < 25 ? 0 : Math.round(rate / 50) * 50;
     return [
       words("CABIN\nALTITUDE", 124, 46),
@@ -6303,12 +6303,14 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     };
   }
   function ecs(now) {
-    const { cross, taps, taken, high: high2, open: open4, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
+    const { cross, taps, taken, high: high2, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
     const heat3 = told2(now) ? [now.cockpitHeat, now.cabinHeat] : [now.cockpitKnob, now.cabinKnob].map((knob) => inside2(now, knob, any));
     const colour2 = (flows) => flows ? "green" : "white";
+    const asked = pair2(now, "packOff").map((off) => !on2(off));
     const failed3 = (valve2, x, y) => valve2 > 1.5 ? note("FAIL", x, y, "amber") : [];
     return [
-      note(on2(now.high) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
+      // with the right bleed off the left pack is on high whatever is chosen: quick reference handbook, PDF page 227
+      note(on2(now.high) || told2(now) && !on2(pair2(now, "bleed")[1]) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
       box(236, 50, 236, 214, { width: 2 }),
       line([[236, 157], [472, 157]], { width: 2 }),
       words("COCKPIT", 354, 70),
@@ -6332,7 +6334,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
           line([[x, 474], [x, 670]], { colour: colour2(taken[i]) }),
           line([[x, 670], [x, 704]], { colour: colour2(taken[i] && !high2[i]) }),
           line([[x, 666], [x + way2 * 96, 666], [x + way2 * 96, 704]], { colour: colour2(high2[i]) }),
-          valve(x, 422, open4[i], "up", open4[i] ? "green" : "white", 24),
+          // what is asked of the valve, not what it does: AOM volume 2, PDF page 134
+          valve(x, 422, asked[i], "up", asked[i] ? "green" : "white", 24),
           words(i ? "RH PACK" : "LH PACK", x + way2 * 34, 422, { align: i ? "right" : "left" }),
           valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
           valve(x + way2 * 50, 666, high2[i], "level", high2[i] ? "green" : "white", 20),
@@ -6931,6 +6934,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       return fresh && !open4 ? 1 : void 0;
     }
   };
+  var BURNT2 = 400;
   function maintenance(now, chosen2) {
     const [outerLeft, innerLeft, innerRight, outerRight] = chosen2.hottest, found2 = lines(now, chosen2);
     const group = (title2, x, y) => [
@@ -6949,7 +6953,13 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       words("MAX BRAKE TEMPERATURES", 44, 634, left3),
       [["L INB", innerLeft], ["L OUT", outerLeft], ["R INB", innerRight], ["R OUT", outerRight]].map(([name, degrees2], i) => [
         words(name, 44, 662 + i * 27, left3),
-        words(`${Math.max(0, Math.round(degrees2))} \xB0C`, 210, 662 + i * 27, { align: "right" })
+        // AOM volume 2, PDF page 715
+        words(
+          `${Math.max(0, Math.round(degrees2))} \xB0C`,
+          210,
+          662 + i * 27,
+          { align: "right", colour: degrees2 >= BURNT2 ? "amber" : "white" }
+        )
       ])
     ];
   }
@@ -8129,6 +8139,8 @@ LBL`, x, y, left3),
     marker: 0,
     feeder1: 187,
     feeder2: 187,
+    hornLeft: 0,
+    hornRight: 0,
     lowFail1: 0,
     lowFail2: 0,
     failSpeed: 0,
@@ -8779,6 +8791,8 @@ LBL`, x, y, left3),
     marker: ["MARKER BEACON STATE", "enum"],
     feeder1: tank("feeder", 1, "pounds"),
     feeder2: tank("feeder", 2, "pounds"),
+    hornLeft: ["L:DO328_ICE_HORNS_LH", "number"],
+    hornRight: ["L:DO328_ICE_HORNS_RH", "number"],
     lowFail1: result("LOW_#_FAIL", 1),
     lowFail2: result("LOW_#_FAIL", 2),
     failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"],
@@ -8845,6 +8859,7 @@ LBL`, x, y, left3),
   var MMO = 0.59;
   var VLG = 200;
   var LESS = { vmo: 225, mmo: 0.49, feeder: 170 };
+  var HORNS = 10;
   var CLIMBED2 = 400;
   var LONG4 = 20;
   var TAKEOFF = ratingNumber("T/O");
@@ -8893,7 +8908,8 @@ LBL`, x, y, left3),
       this.last = ias;
       const lost = !ground5 && Number.isNaN(now.mach);
       this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
-      const guess = ground5 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
+      const sooner = now.hornLeft > 0.5 || now.hornRight > 0.5 ? HORNS : 0;
+      const guess = ground5 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps) + sooner;
       this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
       const limit2 = highest(ias, now.mach, now.gear, starved(now)), low = this.low;
       const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;

@@ -62,6 +62,7 @@ const FLIGHT = {
   flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   marker: ["MARKER BEACON STATE", "enum"],
   feeder1: tank("feeder", 1, "pounds"), feeder2: tank("feeder", 2, "pounds"),
+  hornLeft: ["L:DO328_ICE_HORNS_LH", "number"], hornRight: ["L:DO328_ICE_HORNS_RH", "number"],
   lowFail1: result("LOW_#_FAIL", 1), lowFail2: result("LOW_#_FAIL", 2),
   failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"], failPitot: ["PARTIAL PANEL PITOT", "enum"],
   failAltitude: ["PARTIAL PANEL ALTIMETER", "enum"], failVertical: ["PARTIAL PANEL VERTICAL VELOCITY", "enum"],
