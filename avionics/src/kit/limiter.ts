@@ -14,12 +14,13 @@ const own = (name: string): Source => [`L:DO328_${name}`, "number"];
 export const LIMITER = {
   rudderFree: own("RUDDER_LIMIT"),                               // the button RUD LIMIT: 1 is UN, pressed out
   rudderFed: ["ESS:B12 BUS_1:B05", "supply"],                    // breakers RUDDER LIMIT and STBY RUD LIMIT
+  rudderTest: own("TEST_TAB_LOCK_ACTR"),                         // the button TEST TAB LOCK has the bolt in
   // failures: the bolt stays where it is, or it stops halfway
   rudderStuck: own("FAIL_RUDDER_LIMIT_STUCK"), rudderBroken: own("FAIL_RUDDER_LIMIT"),
 } as const satisfies Readonly<Record<string, Source>>;
 export type Limits = Readonly<Record<keyof typeof LIMITER, number>>;
 /** Made-up values: it works. */
-export const LIMITING: Limits = { rudderFree: 0, rudderFed: 1, rudderStuck: 0, rudderBroken: 0 };
+export const LIMITING: Limits = { rudderFree: 0, rudderFed: 1, rudderTest: 0, rudderStuck: 0, rudderBroken: 0 };
 
 export interface Told { readonly text: string; readonly colour: Colour }
 
@@ -30,8 +31,10 @@ export class Limiter {
 
   /** Its line on the FLIGHT CONTROL page, `ias` in knots. The manual shows one line only; that the button's word goes
    * before the others, and that the button pulls a stuck bolt too, are estimates. */
-  step(now: Limits, ias: number): Told {
-    const { rudderFree, rudderFed, rudderStuck, rudderBroken } = now, fast = ias > BOLT.in, slow = ias < BOLT.out;
+  step(now: Limits, airspeed: number): Told {
+    const { rudderFree, rudderFed, rudderStuck, rudderBroken } = now;
+    const ias = now.rudderTest > 0.5 ? BOLT.in + 1 : airspeed;    // the test simulates a high speed: PDF page 355
+    const fast = ias > BOLT.in, slow = ias < BOLT.out;
     const moves = rudderFed > 0.5 && !failed(rudderStuck) && !failed(rudderBroken);
     if (rudderFree > 0.5) this.bolted = false;
     else if (moves) this.bolted = fast || !slow && (this.bolted ?? ias > (BOLT.in + BOLT.out) / 2);
