@@ -26,6 +26,8 @@ pub enum Mode {
     Ils,
     /// The back course of a localizer.
     BackCourse,
+    /// Along the route of the FMS, chosen with NAV. PDF page 162.
+    Lnav,
 }
 
 impl Mode {
@@ -38,14 +40,16 @@ impl Mode {
             Mode::VorApproach => "*VOR",
             Mode::Localizer | Mode::Ils => "LOC",
             Mode::BackCourse => "BC",
+            Mode::Lnav => "LNAV",
         }
     }
 
-    /// The source that a radio mode flies to; None for the other modes.
+    /// The source that a navigation mode flies to; None for the other modes.
     pub fn source(self) -> Option<Source> {
         match self {
             Mode::Vor | Mode::VorApproach => Some(Source::Vor),
             Mode::Localizer | Mode::Ils | Mode::BackCourse => Some(Source::Localizer),
+            Mode::Lnav => Some(Source::Fms),
             Mode::Basic | Mode::Heading => None,
         }
     }

@@ -1,5 +1,6 @@
-//! A made-up VOR and a made-up ILS for the made-up aircraft: what their radios show at the place where it is.
+//! A made-up VOR, ILS and route for the made-up aircraft: what is shown at the place where it is.
 use super::aircraft::Aircraft;
+use crate::guidance::feel::{GRAVITY, KNOT};
 use crate::guidance::inputs::{Inputs, Radio, Source};
 use crate::guidance::limits::turn;
 
@@ -39,6 +40,7 @@ impl Vor {
             glide: None,
             from,
             distance: Some(along.hypot(aircraft.altitude) / MILE),
+            ..Default::default()
         };
         inputs.radios = [radio; 2];
     }
@@ -73,8 +75,49 @@ impl Ils {
             glide: Some(((3.0 - up) * 150.0 / 0.7).clamp(-200.0, 200.0)),
             from: false,
             distance: self.dme.then(|| along.hypot(aircraft.altitude) / MILE),
+            ..Default::default()
         };
         inputs.radios = [radio; 2];
         inputs.radio_altitude = (aircraft.altitude < 2500.0).then_some(aircraft.altitude);
+    }
+}
+
+/// The legs of a made-up route, steered as the FMS unit does it: `avionics/src/small/fms_steer.ts`.
+pub struct Route {
+    places: Vec<[f64; 2]>,
+    /// The place that is flown to.
+    pub leg: usize,
+    /// No steering, as in a holding pattern.
+    pub silent: bool,
+}
+
+impl Route {
+    pub fn new(places: Vec<[f64; 2]>) -> Self {
+        Route { places, leg: 1, silent: false }
+    }
+
+    pub fn tell(&mut self, aircraft: &Aircraft, inputs: &mut Inputs) {
+        let (from, to) = (self.places[self.leg - 1], self.places[self.leg]);
+        let (course, _) = way(from, to);
+        if let Some(&next) = self.places.get(self.leg + 1) {
+            let (bearing, far) = way(aircraft.at, to);
+            // the turn begins as far before the place as a bank of 23 degrees needs
+            let bend = turn(course, way(to, next).0).abs().min(120.0).to_radians();
+            let speed = inputs.true_speed * KNOT / 0.3048;
+            let radius = speed * speed / (GRAVITY / 0.3048 * 23_f64.to_radians().tan());
+            if far * turn(course, bearing).to_radians().cos() <= radius * (bend / 2.0).tan() {
+                self.leg += 1;
+            }
+        }
+        let (course, _) = way(self.places[self.leg - 1], self.places[self.leg]);
+        let (bearing, out) = way(self.places[self.leg - 1], aircraft.at);
+        let radio = Radio {
+            source: Source::Fms,
+            received: !self.silent,
+            course,
+            aside: out * turn(course, bearing).to_radians().sin() / MILE,
+            ..Default::default()
+        };
+        inputs.radios = [radio; 2];
     }
 }

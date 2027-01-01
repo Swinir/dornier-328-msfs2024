@@ -1,6 +1,6 @@
 //! What the computer knows of the beam that is armed or flown: how long, how fast the needle moves, capture or track,
-//! and the cone over a VOR. AOM volume 2, PDF pages 161 to 165; "jet" is the training manual
-//! ATA 22 of the 328-300.
+//! and the cone over a VOR; and the same for the route of the FMS. AOM volume 2, PDF pages 161 to 165; "jet" is the
+//! training manual ATA 22 of the 328-300.
 use super::feel::KNOT;
 use super::inputs::{Inputs, Radio, Source};
 use super::lateral::Mode;
@@ -8,6 +8,9 @@ use super::laws::beam::{Beside, Gain};
 use super::laws::{glideslope, heading};
 use super::limits;
 use super::rate::Rate;
+
+/// Feet of a mile.
+const MILE: f64 = 6076.12;
 
 /// Seconds a mode waits at least before it captures. Jet, page 33.
 const ARMED: f64 = 3.0;
@@ -32,6 +35,11 @@ const LONGEST: f64 = 30.0;
 const BELOW: f64 = 4000.0;
 /// Close beams are followed more gently than the needle's speed would suggest: localizer, VOR. Estimates.
 const GAINS: [Gain; 2] = [Gain { near: 15.0, damp: 4.0 }, Gain { near: 25.0, damp: 7.0 }];
+/// The same for a leg of the FMS; the miles within which it is captured whatever the heading does; and the degrees by
+/// which its course jumps at least when the next leg is flown. Estimates.
+const ROUTE: Gain = Gain { near: 20.0, damp: 5.0 };
+const CLOSE: f64 = 1.0;
+const ANOTHER: f64 = 2.0;
 
 /// The beam of the radio mode that is armed or flown.
 #[derive(Debug, Default, Clone)]
@@ -48,6 +56,9 @@ pub struct Beam {
     from: bool,
     needle: Rate,
     wind: f64,
+    /// Miles beside the leg of the FMS, and its course.
+    aside: Rate,
+    leg: f64,
 }
 
 /// The course to fly to, and millivolts of deviation from it: on the back course both the other way round.
@@ -80,7 +91,7 @@ impl Beam {
     /// Feet to the transmitter.
     fn distance(inputs: &Inputs, radio: &Radio, mode: Mode) -> f64 {
         let otherwise = || if kind(mode) == 1 { SOMEWHERE } else { glideslope::to_localizer(inputs) };
-        radio.distance.map_or_else(otherwise, |miles| miles * 6076.12)
+        radio.distance.map_or_else(otherwise, |miles| miles * MILE)
     }
 
     fn beside(&self, inputs: &Inputs, radio: &Radio, mode: Mode) -> Beside {
@@ -102,6 +113,10 @@ impl Beam {
         self.since += seconds;
         if radio.received {
             self.needle.step(radio.deviation, seconds);
+        }
+        if mode == Mode::Lnav {
+            self.measure(inputs, radio, seconds);
+            return;
         }
         let turned = radio.from != self.from;
         if self.station {
@@ -125,6 +140,33 @@ impl Beam {
         }
     }
 
+    /// How fast the line of the FMS comes nearer. On a new leg it begins with what the heading says.
+    fn measure(&mut self, inputs: &Inputs, radio: &Radio, seconds: f64) {
+        if !radio.received {
+            return;
+        }
+        if self.aside.last.is_none() || limits::turn(self.leg, radio.course).abs() > ANOTHER {
+            let across = limits::turn(radio.course, inputs.heading).to_radians();
+            let miles = inputs.true_speed * KNOT / 0.3048 * across.sin() / MILE;
+            self.aside = Rate { last: None, each_second: miles };
+        }
+        self.leg = radio.course;
+        self.aside.step(radio.aside, seconds);
+    }
+
+    /// What the aircraft does beside the line of the FMS: the line is to the left when the aircraft is to its right.
+    fn route(&self, inputs: &Inputs, radio: &Radio) -> Beside {
+        let feet = -radio.aside * MILE;
+        Beside {
+            // for the capture alone: close, or within the reach of the turn toward the line
+            millivolts: if radio.aside.abs() <= CLOSE { 0.0 } else { 100.0 * feet.signum() },
+            feet,
+            closing: self.aside.each_second * MILE,
+            across: limits::turn(radio.course, inputs.heading),
+            speed: inputs.true_speed * KNOT / 0.3048,
+        }
+    }
+
     fn leave(&mut self, inputs: &Inputs, radio: &Radio, mode: Mode) {
         // longer when high or slow: the seconds it takes to fly half the height
         let longer = 0.5 * inputs.altitude.max(0.0) / (inputs.true_speed.max(100.0) * KNOT / 0.3048);
@@ -138,12 +180,14 @@ impl Beam {
 
     /// Whether the armed mode captures now.
     pub fn trips(&self, inputs: &Inputs, radio: &Radio, mode: Mode) -> bool {
-        radio.received && self.since >= ARMED && self.beside(inputs, radio, mode).trips(Self::banks(mode, false))
+        let beside = if mode == Mode::Lnav { self.route(inputs, radio) } else { self.beside(inputs, radio, mode) };
+        radio.received && self.since >= ARMED && beside.trips(Self::banks(mode, false))
     }
 
     /// Degrees of bank at most. Jet, page 49; a localizer as anything, PDF page 160.
     fn banks(mode: Mode, track: bool) -> f64 {
         match mode {
+            Mode::Lnav => limits::BANKS_HEADING[0],
             Mode::Vor if !track => 24.0,
             Mode::VorApproach if !track => 30.0,
             Mode::Vor | Mode::VorApproach => 14.0,
@@ -161,6 +205,10 @@ impl Beam {
             _ => 7.0,
         };
         let (course, _) = signal(radio, mode);
+        if mode == Mode::Lnav {
+            let bank = if radio.received { self.route(inputs, radio).bank(ROUTE, most) } else { 0.0 };
+            return (bank, rate);
+        }
         if self.station || !radio.received {
             // the course itself, against the wind that the track has shown
             return (heading::bank(inputs.heading, course + self.wind, inputs.true_speed, most), rate);

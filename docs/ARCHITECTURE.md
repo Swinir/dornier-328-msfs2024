@@ -462,8 +462,14 @@ again for 20 s, with `FGC FAIL`, once the autopilot is off. The tablet can make 
 Estimates, which no manual gives: a third of a surface's way held for 5 s is a mistrim, 5 s without the trim moving is
 its failure, and the waiting times but for the heading's and the beam's, which are the jet's.
 
-Not built yet: the modes of the FMS (`NAV` and `APP` take a radio only), the dual
-approach and the categories of the ILS. Issue 16 has the list.
+**LNAV.** With the FMS as the source of the coupled side, `NAV` arms the route and flies the heading bug until the leg
+is within a mile or the turn onto it is due (PDF page 162). The unit tells the line to fly, whoever follows its legs:
+`L:DO328_FMS_STEER`, `_TRK` and `_XTK` (`avionics/src/small/fms_send.ts`). The unit begins the turn to the next leg
+early. Round a holding pattern, and without two places in the plan, it tells no line: after 2 s `FGC LAT MODE OFF`.
+Estimates: the mile, the gains and the 27 degrees of bank at most.
+
+Not built yet: `VNAV`, the hand-over from the FMS to the ILS (PDF page 166), the dual approach and the categories of the
+ILS. Issue 16 has the list.
 
 ### The hydraulics
 
@@ -832,7 +838,7 @@ to the aircraft. In the other direction the tablet gets the unit's plan when its
 changes the active leg in the air waits for a yes.
 
 **In the third case the sim's autopilot does not follow the unit.** In `NAV` on the FMS it goes on along the sim's own
-route, or nowhere, while maps and needles show the unit's plan. That stays so until our guidance flies the plan (issue
+route, or nowhere, while maps and needles show the unit's plan. Our own guidance flies the unit's plan (issue
 16).
 
 **Performance** works by the pilot's speeds and fuel flow, the second of the real unit's three ways. After `PERF INIT`,

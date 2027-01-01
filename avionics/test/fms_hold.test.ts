@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { beyond, course } from "../src/kit/geo.ts";
 import { packHold, racetrack, unpackHold } from "../src/kit/holds.ts";
-import { placeName, START, TOP } from "../src/kit/flown.ts";
+import { ASIDE, COURSE, placeName, START, STEER, TOP } from "../src/kit/flown.ts";
 import { between } from "../src/kit/numbers.ts";
 import { GROUND, world } from "./fms_world.ts";
 
@@ -95,6 +95,24 @@ test("we go round until the exit is asked for", async () => {
   assert.equal(unit.active(), "FRI");
   await at(-0.2);
   assert.deepEqual([unit.active(), unit.brain.holds.on], ["SPR", false]);
+});
+
+test("our flight guidance is told the line to fly, but not round a holding pattern", async () => {
+  const unit = await holding();
+  await unit.type("LINE_R4");
+  const fix = unit.brain.plan.legs[1].at!, { course: inbound } = unit.brain.plan.legs[1].hold!;
+  /** So many miles before the place, and half a mile to the right of the course there. */
+  const at = async (miles: number, aside = 0) => {
+    const beside = beyond(beyond(fix, inbound + 180, miles), inbound + 90, aside);
+    unit.now({ ...beside, ground: 0, speed: 180, course: inbound, magvar: 0 });
+    await unit.step();
+    await unit.step();
+  };
+  await at(3, 0.5);
+  assert.deepEqual([unit.sent(STEER), unit.sent(ASIDE)! > 0.45 && unit.sent(ASIDE)! < 0.55], [1, true]);
+  assert.ok(Math.abs(between(unit.sent(COURSE)!, inbound)) < 1);
+  await at(-0.3);
+  assert.deepEqual([unit.brain.holds.on, unit.sent(STEER)], [true, 0]);
 });
 
 test("the exit before the place takes the pattern out", async () => {

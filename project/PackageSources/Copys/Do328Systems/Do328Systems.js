@@ -684,7 +684,7 @@
   };
   var CHOICES2 = [
     { ours: 0, name: "The simulator's", about: "Flown in the simulator since version 0.1. It can follow the route." },
-    { ours: 1, name: "The Dornier's", about: "Modes and limits of the real one. New: nobody has flown it yet. It cannot follow a route: NAV and APP take a radio only." }
+    { ours: 1, name: "The Dornier's", about: "Modes and limits of the real one. New: nobody has flown it yet. NAV flies the route of the flight management unit, not yet its heights." }
   ];
   var WAYS = [[0, "As a variable"], [1, "By an event"]];
   var STATES = ["Off", "On", "Pilot steers"];

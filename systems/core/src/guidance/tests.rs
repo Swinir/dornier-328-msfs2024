@@ -17,6 +17,8 @@ mod launches;
 mod losses;
 #[path = "tests/radio.rs"]
 mod radio;
+#[path = "tests/route.rs"]
+mod route;
 
 /// An aircraft that takes the attitude it is told, as fast as `FOLLOWS` degrees a second, and turns with its bank.
 struct Scene {

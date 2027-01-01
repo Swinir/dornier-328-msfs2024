@@ -282,10 +282,24 @@ fn the_radio_is_the_one_on_the_pfd_of_the_coupled_side() {
     assert_eq!(cross.press("AP_NAV").words()[1], "VOR");
     let cross = Flight::ours().give("NAV HAS NAV:1", 0.0).give("NAV ACTIVE FREQUENCY:1", 115.0);
     assert_eq!(cross.set("NAV_SOURCE_L", 2.0).press("AP_NAV").words()[1], "LOC");
-    let fms = Flight::ours().set("NAV_SOURCE_L", 3.0).press("AP_NAV");
-    assert_eq!(fms.words()[1], "", "the FMS is still to come");
     let right = Flight::ours().give("NAV HAS NAV:1", 0.0).give("NAV ACTIVE FREQUENCY:1", 115.0).press("CPL");
     assert_eq!((right.0.own("FGC_COUPLED"), right.press("AP_NAV").words()[1]), (1.0, "LOC"));
+}
+
+/// The unit's three variables: `avionics/src/small/fms_send.ts`. The heading is 90 and the line runs that way, half a
+/// mile to the left of the aircraft.
+#[test]
+fn nav_with_the_fms_as_source_flies_its_route() {
+    let line = |flight: Flight| flight.set("FMS_STEER", 1.0).set("FMS_STEER_TRK", 90.0).set("FMS_STEER_XTK", 0.5);
+    let flight = line(Flight::ours().set("NAV_SOURCE_L", 3.0)).press("AP_ENGAGE").press("AP_NAV");
+    assert_eq!((flight.words(), flight.lamps()), (["HDG", "LNAV", "PIT", ""], vec!["HDG", "NAV"]));
+    let flight = flight.run(5.0);
+    assert_eq!((flight.words()[0], flight.lamps()), ("LNAV", vec!["NAV"]));
+    assert!(flight.0.own("FGC_BANK") < -2.0, "to the left, where the line is: {}", flight.0.own("FGC_BANK"));
+    assert_eq!(flight.set("FMS_STEER", 0.0).run(3.0).words()[0], "ROL");
+    // without a plan there is nothing to capture
+    let none = Flight::ours().set("NAV_SOURCE_L", 3.0).press("AP_ENGAGE").press("AP_NAV").run(40.0);
+    assert_eq!((none.words()[1], none.0.own("FGC_NOTE_CPL_INVALID")), ("LNAV", 1.0));
 }
 
 #[test]

@@ -152,7 +152,7 @@ impl Results {
             is(now.director(inputs)),
             // HDG is flown while a radio mode waits, and both lamps are lit
             rolls(&[Roll::Heading]),
-            rolls(&[Roll::Vor, Roll::Localizer]),
+            rolls(&[Roll::Vor, Roll::Localizer, Roll::Lnav]),
             rolls(&[Roll::VorApproach, Roll::Ils]),
             rolls(&[Roll::BackCourse]),
             pitches(Pitch::LevelChange),

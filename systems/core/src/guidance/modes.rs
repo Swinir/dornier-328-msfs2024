@@ -60,6 +60,7 @@ impl Modes {
             (Button::Approach, Source::Vor) => Mode::VorApproach,
             (Button::Approach, Source::Localizer) => Mode::Ils,
             (Button::BackCourse, Source::Localizer) => Mode::BackCourse,
+            (Button::Navigation, Source::Fms) => Mode::Lnav,
             _ => {
                 self.notes.source = true;
                 return;
@@ -102,7 +103,9 @@ impl Modes {
             self.notes.vertical = true;
         }
         let flown = self.lateral.mode != lateral::Mode::Basic;
-        let lost = heading >= WAITS && flown || beam >= WAITS_BEAM && self.lateral.armed.is_none();
+        // the FMS says itself that it does not steer, as in a holding pattern: no signal that may come back
+        let waits = if self.lateral.mode == lateral::Mode::Lnav { WAITS } else { WAITS_BEAM };
+        let lost = heading >= WAITS && flown || beam >= waits && self.lateral.armed.is_none();
         if lost {
             self.lateral.choose(lateral::Mode::Basic);
             self.notes.lateral = true;
@@ -213,7 +216,7 @@ impl Modes {
             // a runway's take-off is not a missed approach: our own rule
             Button::GoAround if inputs.on_ground && self.vertical.mode == vertical::Mode::TakeOff => {}
             Button::GoAround => self.launch(vertical::Mode::GoAround, inputs),
-            // the modes of the FMS are still to come; the rest is not about modes
+            // VNAV is still to come; the rest is not about modes
             _ => {}
         }
     }

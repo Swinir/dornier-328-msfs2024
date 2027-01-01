@@ -71,6 +71,8 @@ pub struct Reads {
     trim: Option<Given>,
     /// The disconnect units of ailerons and elevators have opened.
     open: [Own; 2],
+    /// The FMS: whether it steers, the course of the line, and the miles right of it (`kit/flown.ts`).
+    route: [Own; 3],
     /// A MASTER button.
     master: Own,
     acknowledged: bool,
@@ -101,6 +103,7 @@ impl Reads {
             reversion: ["SOURCE_ATT_HDG", "SOURCE_ADC"].map(&mut own),
             open: ["AIL_DISCONNECT", "ELEV_DISCONNECT"].map(&mut own),
             master: own("MASTER_PRESSED"),
+            route: ["FMS_STEER", "FMS_STEER_TRK", "FMS_STEER_XTK"].map(&mut own),
             flight: FLIGHT.map(|(name, unit)| vars.given(name, unit, None)),
             altitudes: [1, 2].map(|n| vars.given("INDICATED ALTITUDE", "feet", Some(n))),
             radios: [1, 2].map(|n| NAV.map(|(name, unit)| vars.given(name, unit, Some(n)))),
@@ -176,7 +179,10 @@ impl Reads {
         let which = match vars.own_value(self.sources[side]).round() as u8 {
             1 => 0,
             2 => 1,
-            3 => return Radio::default(),
+            3 => {
+                let [steers, course, aside] = self.route.map(|own| vars.own_value(own));
+                return Radio { source: Source::Fms, received: steers > 0.5, course, aside, ..Default::default() };
+            }
             _ => side,
         };
         let [has, localizes, slopes, flag, needle, glide, course, to_from, measures, miles, frequency] =
@@ -193,6 +199,7 @@ impl Reads {
             glide: (received && beam && slopes > 0.5 && flag > 0.5).then(|| -glide / FULL.1 * FULL.2),
             from: to_from > 1.5,
             distance: (received && measures > 0.5).then_some(miles),
+            ..Default::default()
         }
     }
 }

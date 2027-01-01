@@ -66,19 +66,21 @@ impl Button {
     }
 }
 
-/// What a navigation radio is tuned to.
+/// What the PFD navigates by.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// Nothing that a radio mode can fly. The FMS comes later.
+    /// Nothing that a mode can fly.
     #[default]
     Other,
     /// A VOR.
     Vor,
     /// A localizer, with or without a glideslope.
     Localizer,
+    /// The route of the FMS.
+    Fms,
 }
 
-/// What the PFD of one side shows of its navigation radio. 75 mV are one dot (general knowledge).
+/// What the PFD of one side shows of its navigation source. 75 mV are one dot (general knowledge).
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Radio {
     /// The kind of station.
@@ -97,6 +99,8 @@ pub struct Radio {
     pub from: bool,
     /// Miles of the DME.
     pub distance: Option<f64>,
+    /// FMS only: miles to the right of the line to fly. Its course is `course`, and `received` says that it steers.
+    pub aside: f64,
 }
 
 /// Switches, and what the guidance feels of the aircraft.
