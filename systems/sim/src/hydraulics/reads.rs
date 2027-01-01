@@ -15,6 +15,8 @@ pub struct Outside {
     pub pedals: [Option<Given>; 2],
     pub parked: Option<Given>,
     pub steer: Option<Given>,
+    /// The same, to read what stands there.
+    pub steer_degrees: Option<Given>,
     pub tiller: Option<Given>,
     pub ailerons: [Option<Given>; 2],
     pub emergency: Option<Given>,
@@ -66,7 +68,10 @@ impl Reads {
             flaps: vars.given("FLAPS HANDLE INDEX", "number", None),
             pedals: ["BRAKE LEFT POSITION", "BRAKE RIGHT POSITION"].map(|name| part(vars, name)),
             parked: vars.given("BRAKE PARKING POSITION", "bool", None),
+            // The simulator holds degrees, whatever the SDK says. It is written as "radians", which passes the number
+            // as it is, and read back as "degrees".
             steer: vars.given("NOSEWHEEL MAX STEERING ANGLE", "radians", None),
+            steer_degrees: vars.given("NOSEWHEEL MAX STEERING ANGLE", "degrees", None),
             tiller: part(vars, "STEER INPUT CONTROL"),
             ailerons: ["AILERON LEFT DEFLECTION PCT", "AILERON RIGHT DEFLECTION PCT"]
                 .map(|name| vars.given(name, "percent", None)),

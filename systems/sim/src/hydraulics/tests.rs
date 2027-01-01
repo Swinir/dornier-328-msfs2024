@@ -25,7 +25,7 @@ impl Flight {
             ("BRAKE LEFT POSITION", 0.0),
             ("BRAKE RIGHT POSITION", 0.0),
             ("BRAKE PARKING POSITION", 0.0),
-            ("NOSEWHEEL MAX STEERING ANGLE", 1.047),
+            ("NOSEWHEEL MAX STEERING ANGLE", 60.0),
             ("STEER INPUT CONTROL", 0.0),
             ("AILERON LEFT DEFLECTION PCT", 0.0),
             ("AILERON RIGHT DEFLECTION PCT", 0.0),
@@ -124,7 +124,7 @@ fn a_simulator_that_says_nothing_yet_does_not_drop_the_aircraft() {
     let flight = Flight::new(true, &[]);
     let flight = flight.given("GEAR LEFT POSITION", 0.0).given("NOSEWHEEL MAX STEERING ANGLE", 0.0).run(0.1);
     assert!(flight.link.now.as_ref().is_some_and(|now| now.gear.down()));
-    assert!(flight.run(20.0).sim.given["NOSEWHEEL MAX STEERING ANGLE"] > 1.0);
+    assert!((flight.run(20.0).sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 60.0).abs() < 0.1);
 }
 
 #[test]
@@ -195,20 +195,28 @@ fn a_leaking_accumulator_lets_the_parking_brake_go_and_a_full_one_sets_it_again(
     assert_eq!(flight.sim.given["BRAKE PARKING POSITION"], 1.0);
 }
 
+/// The simulator takes the number that it is given for this variable as degrees, whatever unit is named, and starts
+/// with one of its own: full pedal turned the aircraft in a circle of 108 m, its wheel at 3 degrees.
+#[test]
+fn the_simulator_is_given_degrees_whatever_it_said_before() {
+    let flight = Flight::new(true, &[]).given("NOSEWHEEL MAX STEERING ANGLE", 3.0).run(20.0);
+    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 60.0).abs() < 0.1);
+}
+
 #[test]
 fn a_nose_wheel_without_steering_stays_straight() {
     let flight = Flight::new(true, &[]).run(20.0);
-    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 1.047).abs() < 0.011);
+    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 60.0).abs() < 1.0);
     let flight = flight.own("NWS", 1.0).run(1.0);
     assert_eq!(flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"], 0.0);
     let flight = flight.own("NWS", 0.0).run(3.0);
-    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 1.047).abs() < 0.011);
+    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 60.0).abs() < 1.0);
 }
 
 /// AOM volume 2, PDF page 727.
 #[test]
 fn above_high_taxi_only_the_pedals_steer() {
-    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"].to_degrees();
+    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"];
     let flight = Flight::new(true, &[]).own("CONDITION_L", 76.7).own("CONDITION_R", 39.5).run(20.0);
     assert!((angle(&flight) - 60.0).abs() < 1.0);
     let flight = flight.own("CONDITION_R", 100.0).run(1.0);
@@ -220,7 +228,7 @@ fn above_high_taxi_only_the_pedals_steer() {
 /// The button on the tiller, same page: the wheel hears the tiller alone.
 #[test]
 fn the_tillers_button_parts_the_pedals_from_the_wheel() {
-    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"].to_degrees();
+    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"];
     let flight = Flight::new(true, &[]).own("CONDITION_L", 39.5).own("CONDITION_R", 39.5).run(20.0);
     let flight = flight.own("TILLER_BUTTON", 1.0).run(1.0);
     assert_eq!(angle(&flight), 0.0);
