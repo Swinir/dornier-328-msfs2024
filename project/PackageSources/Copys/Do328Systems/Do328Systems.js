@@ -1829,7 +1829,7 @@
     const on3 = now2("LEVER_CAL") > 0.5;
     return h(
       "div",
-      { class: "choices" },
+      { class: "choices levers" },
       h("div", { class: "chips" }, button("lever-close", "Back", false), button(
         "lever-on",
         on3 ? "Calibration on" : "Calibration off",
