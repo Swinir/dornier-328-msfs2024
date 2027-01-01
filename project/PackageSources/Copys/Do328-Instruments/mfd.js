@@ -11574,9 +11574,10 @@ LBL`, x, y, left3),
       this.told = "";
       this.ground = ground5;
     }
-    /** Brings the picture `seconds` further, or hides it. The screen's size is in its drawing units. True when our
-     * picture stands for the simulator's. */
-    show(beam, make, wide, high2, seconds) {
+    /** Brings the picture `seconds` further, or hides it. The screen's size is in its drawing units, of which each takes
+     * `dots` of the screen: the canvas has that many, for the simulator draws a canvas at its own size and does not
+     * stretch it to its place. True when our picture stands for the simulator's. */
+    show(beam, make, wide, high2, seconds, dots3 = 1) {
       var _a;
       if (beam && this.ground.there !== true) this.ground.at(beam.lat, beam.lon);
       if (!beam || this.ground.there !== true) {
@@ -11587,11 +11588,11 @@ LBL`, x, y, left3),
       const { x, y, radius: radius2, miles, open: open3, lat, lon, heading: heading2, gain, tilt, altitude } = beam, weather = !beam.ground;
       const sheet = (_a = this.sheet) != null ? _a : this.sheet = make(), on6 = sheet.getContext("2d");
       if (!on6) return false;
-      const wanted = [weather, miles, open3, radius2].join();
+      const wanted = [weather, miles, open3, radius2, dots3].join(), middle = Math.round(radius2 * dots3);
       if (wanted !== this.told) {
         this.told = wanted;
-        sheet.width = sheet.height = Math.round(radius2 * 2);
-        on6.clearRect(0, 0, radius2 * 2, radius2 * 2);
+        sheet.width = sheet.height = middle * 2;
+        on6.clearRect(0, 0, middle * 2, middle * 2);
         this.sweep = new Sweep();
       }
       const share2 = (part, all2) => `${part / all2 * 100}%`;
@@ -11614,7 +11615,7 @@ LBL`, x, y, left3),
           sweep * 512 + Math.round(angle2)
         );
         if (levels) {
-          paintLine(on6, radius2, radius2, angle2, levels, weather ? WEATHER : GROUND3, weather ? void 0 : COLOURS.black);
+          paintLine(on6, middle, middle, angle2, levels, weather ? WEATHER : GROUND3, weather ? void 0 : COLOURS.black);
         }
       }
       sheet.style.opacity = sheet.style.opacity === "1" ? "0.999" : "1";
@@ -11772,7 +11773,7 @@ LBL`, x, y, left3),
           const sheet = document.createElement("canvas");
           sheet.className = "radar";
           return place2(sheet, canvas);
-        }, width, height2, seconds);
+        }, width, height2, seconds, canvas.width / width);
         const map2 = ours2 ? void 0 : beam;
         if (!map2 && !this.scope) return;
         (_d = this.scope) != null ? _d : this.scope = new Scope(
