@@ -952,11 +952,11 @@ The stored frequencies of each unit, its code and its ADF frequency are kept by 
 **The cockpit of each livery** is kept the same way, under `DO328_STATE:` and the livery's name. The page of the
 voltmeters holds a keeper (`avionics/src/kit/state.ts`), also while it is dark. It waits 8 seconds of the flight, and
 if the aircraft then stands with cold engines it puts back what `avionics/src/kit/saved.ts` lists: our own switches,
-knobs, guards and breakers, six exterior lights and the battery switches. From then on it writes once a second when
+knobs, guards and breakers, signs, volumes, screen dimmers, six exterior lights and the battery and generator switches. From then on it writes once a second when
 something has changed. With `L:DO328_STATE_FAILURES` at 1 the parts that have failed (`FAULTS` in that list, held to
 `systems/core/src/faults.rs` by a test) are kept too; wear is not modelled. `L:DO328_STATE_OFF` at 1 switches it off, `L:DO328_STATE_FORGET` at 1 drops the livery's record
 and writes no more in this flight; the tablet sets both. Switches that tell the simulator of themselves by code of
-their own (signs, dimmers, start selectors, de-icing, feathering, generators) are not kept yet. Not tried in the
+their own (start selectors, cockpit and flood lights, landing lights, de-icing, feathering) are not kept yet. Not tried in the
 simulator.
 
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the

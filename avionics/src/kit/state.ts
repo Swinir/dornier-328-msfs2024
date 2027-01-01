@@ -92,7 +92,7 @@ export class Keeper {
     }
     for (const { variable, event, index } of SWITCHED) {
       const value = differs(variable, "bool");
-      if (value !== undefined) this.sim.write("K:" + event, index ?? value);
+      if (value !== undefined) this.sim.write(event ? "K:" + event : variable, event ? index ?? value : value);
     }
   }
 }

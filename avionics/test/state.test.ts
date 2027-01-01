@@ -36,7 +36,9 @@ test("what is saved: every switch, knob, guard and breaker that stays where it i
   const momentary = /(^|_)TEST(_|$)|^REFUEL_|^ENRICH_/;
   const wanted = controls.filter((control: any) => {
     const row = sim[name(control)];
-    if (row) return "toggle" in row && !row.after;
+    // with a code of their own, but the systems and the screens follow our variable alone
+    const ours = /^(SIGN_|VOL_|DIM_(EFIS|EICAS|STBY)|FMS1_BRT)/.test(name(control));
+    if (row) return "toggle" in row ? !row.after : ours && row.variable === "L:DO328_" + name(control);
     if (control.kind === "endless") return false;
     if (control.kind === "button") return control.positions.length > 0;
     return control.kind === "guard" || !momentary.test(name(control));
@@ -45,7 +47,8 @@ test("what is saved: every switch, knob, guard and breaker that stays where it i
   assert.ok(SAVED.includes("BREAKER_B23") && SAVED.includes("FUEL_XFEED") && !SAVED.includes("TEST_NH_OVERSPEED"));
   for (const one of SWITCHED) {                             // each is a switch of the cockpit on that variable
     assert.ok(Object.values(sim).some((row: any) =>
-      row.variable?.startsWith(one.variable + ",") && row.set.includes("K:" + one.event)), one.variable);
+      row.variable?.startsWith(one.variable + ",") && row.set.includes(one.event ? "K:" + one.event : ">" + one.variable)),
+      one.variable);
   }
 });
 
@@ -144,4 +147,14 @@ test("kept failures stay away when the switch is off again", () => {
   const next = world({}, first.shelves);
   next.fly(SETTLE + 3);
   assert.equal(next.now["L:DO328_FAIL_GEN_LH"] ?? 0, 0);
+});
+
+test("the generator switches are put back by their own variable", () => {
+  const first = world({ "A:ELECTRICAL GENERATOR SWITCH:1": 1 });
+  first.fly(SETTLE + 1);
+  first.now["A:ELECTRICAL GENERATOR SWITCH:1"] = 0;
+  first.fly(2);
+  const next = world({ "A:ELECTRICAL GENERATOR SWITCH:1": 1 }, first.shelves);
+  next.fly(SETTLE + 3);
+  assert.equal(next.now["A:ELECTRICAL GENERATOR SWITCH:1"], 0);
 });

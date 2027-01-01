@@ -1,7 +1,8 @@
 /** What a livery keeps from one flight to the next (kit/state.ts). test/state.test.ts holds this list to
  * data/cockpit-controls.json: every switch, knob, guard and breaker that stays where it is put, by its variable
- * L:DO328_<NAME>. What is only pressed, turns without end, tests something or tells the simulator of itself by a code of
- * its own is not in it. */
+ * L:DO328_<NAME>. What is only pressed, turns without end or tests something is not in it, nor what tells the simulator
+ * of itself by a code of its own, but for the signs, the volumes and the screens' dimmers: our systems and screens
+ * follow the variable alone. */
 export const SAVED: readonly string[] = [
   "AILERON_TRIM_RESET_GUARD", "AIR_AVIONIC_FAN", "AIR_BLEED_APU", "AIR_CABIN", "AIR_COCKPIT", "AIR_EFIS_FAN",
   "AIR_FLOW_MODE", "AIR_PACK_LH", "AIR_PACK_RH", "AIR_RECIRC", "AIR_TEMP_CABIN", "AIR_TEMP_COCKPIT", "AIR_XBLEED",
@@ -42,24 +43,27 @@ export const SAVED: readonly string[] = [
   "BREAKER_WALL_R_Q1", "BREAKER_WALL_R_Q3", "BREAKER_WALL_R_Q4", "BREAKER_WALL_R_Q5", "BREAKER_WALL_R_Q6",
   "BREAKER_WALL_R_Q7", "BREAKER_WALL_R_Q9", "BREAKER_WALL_R_R1", "BREAKER_WALL_R_R2", "BREAKER_WALL_R_R3",
   "BREAKER_WALL_R_R4", "BREAKER_WALL_R_R5", "BREAKER_WALL_R_R6", "BREAKER_WALL_R_R7", "BREAKER_WALL_R_R8",
-  "BREAKER_WALL_R_R9", "COLD_CROSS", "COM1_HOT", "ECU_LH", "ECU_RH", "ELEC_AC_TIE", "ELEC_ALT_LH", "ELEC_ALT_RH",
-  "ELEC_DC_TIE", "ELEC_GEN_APU", "ELEC_INV_1", "ELEC_INV_2", "ELEC_NON_ESS_1", "ELEC_NON_ESS_2", "ELEC_TRU",
-  "ELEC_TRU_GUARD", "ELEVATOR_TRIM_RESET_GUARD", "EMERGENCY_LIGHTS", "ENGINE_TRIM_LH", "ENGINE_TRIM_RH",
-  "FEATHER_AUTO", "FEATHER_LH_GUARD", "FEATHER_RH_GUARD", "FIRE_APU_GUARD", "FIRE_LH_GUARD", "FIRE_RH_GUARD",
-  "FLAPS_OVERRIDE", "FUEL_ELPMP_AUTO_LH", "FUEL_ELPMP_AUTO_RH", "FUEL_ELPMP_LH", "FUEL_ELPMP_RH", "FUEL_JETPMP_LH",
+  "BREAKER_WALL_R_R9", "COLD_CROSS", "COM1_HOT", "DIM_EFIS1", "DIM_EFIS1_INNER", "DIM_EFIS2", "DIM_EFIS2_INNER",
+  "DIM_EICAS", "DIM_STBY", "ECU_LH", "ECU_RH", "ELEC_AC_TIE", "ELEC_ALT_LH", "ELEC_ALT_RH", "ELEC_DC_TIE",
+  "ELEC_GEN_APU", "ELEC_INV_1", "ELEC_INV_2", "ELEC_NON_ESS_1", "ELEC_NON_ESS_2", "ELEC_TRU", "ELEC_TRU_GUARD",
+  "ELEVATOR_TRIM_RESET_GUARD", "EMERGENCY_LIGHTS", "ENGINE_TRIM_LH", "ENGINE_TRIM_RH", "FEATHER_AUTO",
+  "FEATHER_LH_GUARD", "FEATHER_RH_GUARD", "FIRE_APU_GUARD", "FIRE_LH_GUARD", "FIRE_RH_GUARD", "FLAPS_OVERRIDE",
+  "FMS1_BRT", "FUEL_ELPMP_AUTO_LH", "FUEL_ELPMP_AUTO_RH", "FUEL_ELPMP_LH", "FUEL_ELPMP_RH", "FUEL_JETPMP_LH",
   "FUEL_JETPMP_RH", "FUEL_XFEED", "GEAR_LOCK_RELEASE", "GS_CNCL_L", "GS_CNCL_R", "HEADPHONE_L", "HEADPHONE_R",
   "HYD_MAIN", "HYD_STBY_PUMP", "HYD_VALVE", "HYD_VALVE_GUARD", "ICE_BLEED_LH", "ICE_BLEED_RH", "ICE_HORNS_LH",
   "ICE_HORNS_RH", "ID_VOICE_L", "ID_VOICE_R", "MARKER_L", "MARKER_MUTE_L", "MARKER_MUTE_R", "MARKER_R", "MIC_MASK_L",
   "MIC_MASK_R", "NWS", "OXY_DROP_OUT", "OXY_DROP_OUT_GUARD", "OXY_PAX_SUPPLY", "OXY_PAX_SUPPLY_GUARD",
   "PRESS_AUTO_MAN", "PRESS_CAB_DUMP_GUARD", "PROP_OVERSPEED_TEST_GUARD", "RUDDER_LIMIT", "SIDETONE_L", "SIDETONE_R",
-  "SOURCE_ADC", "SOURCE_ATT_HDG", "SOURCE_DAU", "SOURCE_MFD1", "SOURCE_MFD2", "SOURCE_SG", "SPEAKER_L", "SPEAKER_R",
-  "STICK_PUSHER", "TEST_COVER_L", "TEST_COVER_R", "VOL_ADF1_R", "VOL_ADF2_L", "VOL_ADF2_R", "VOL_AUX_L", "VOL_AUX_R",
-  "VOL_DME_L", "VOL_DME_R", "VOL_HF_L", "VOL_HF_R", "VOL_INT_L", "VOL_INT_R", "VOL_MLS_L", "VOL_MLS_R", "VOL_NAV1_R",
-  "VOL_NAV2_R", "VOL_VHF1_R", "VOL_VHF2_R", "WIPER_LH", "WIPER_RH",
+  "SIGN_NO_SMOKING", "SIGN_SEAT_BELT", "SOURCE_ADC", "SOURCE_ATT_HDG", "SOURCE_DAU", "SOURCE_MFD1", "SOURCE_MFD2",
+  "SOURCE_SG", "SPEAKER_L", "SPEAKER_R", "STICK_PUSHER", "TEST_COVER_L", "TEST_COVER_R", "VOL_ADF1_L", "VOL_ADF1_R",
+  "VOL_ADF2_L", "VOL_ADF2_R", "VOL_AUX_L", "VOL_AUX_R", "VOL_DME_L", "VOL_DME_R", "VOL_HF_L", "VOL_HF_R", "VOL_INT_L",
+  "VOL_INT_R", "VOL_MLS_L", "VOL_MLS_R", "VOL_NAV1_L", "VOL_NAV1_R", "VOL_NAV2_L", "VOL_NAV2_R", "VOL_VHF1_L",
+  "VOL_VHF1_R", "VOL_VHF2_L", "VOL_VHF2_R", "WIPER_LH", "WIPER_RH",
 ];
 
-/** Switches of the simulator that one event sets. With an `index` the event turns the switch of that number over. */
-export const SWITCHED: readonly { variable: string; event: string; index?: number }[] = [
+/** Switches of the simulator. One event sets them; with an `index` it turns the switch of that number over; without an
+ * event their variable is written itself. */
+export const SWITCHED: readonly { variable: string; event?: string; index?: number }[] = [
   { variable: "A:LIGHT NAV", event: "NAV_LIGHTS_SET" },
   { variable: "A:LIGHT BEACON", event: "BEACON_LIGHTS_SET" },
   { variable: "A:LIGHT STROBE", event: "STROBES_SET" },
@@ -68,6 +72,8 @@ export const SWITCHED: readonly { variable: string; event: string; index?: numbe
   { variable: "A:LIGHT LOGO", event: "LOGO_LIGHTS_SET" },
   { variable: "A:ELECTRICAL MASTER BATTERY:1", event: "TOGGLE_MASTER_BATTERY", index: 1 },
   { variable: "A:ELECTRICAL MASTER BATTERY:2", event: "TOGGLE_MASTER_BATTERY", index: 2 },
+  { variable: "A:ELECTRICAL GENERATOR SWITCH:1" },
+  { variable: "A:ELECTRICAL GENERATOR SWITCH:2" },
 ];
 
 /** Every part that can fail, as systems/core/src/faults.rs names them: L:DO328_FAIL_<NAME>. */
