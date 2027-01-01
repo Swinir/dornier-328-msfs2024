@@ -17,6 +17,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The flight manual and the quick reference handbook, manual/, as PDFs.
+  manual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get LaTeX
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq texlive-latex-recommended
+
+      - name: Make the PDFs
+        working-directory: manual
+        # twice, for the table of contents
+        run: |
+          mkdir -p ../build/manual
+          for book in manual qrh; do
+            for pass in 1 2; do
+              pdflatex -halt-on-error -interaction=nonstopmode -output-directory=../build/manual "$book.tex"
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swinir-do328-manual-${{ github.sha }}
+          path: build/manual/*.pdf
+          if-no-files-found: error
+
   project:
     runs-on: ubuntu-latest
     timeout-minutes: 120

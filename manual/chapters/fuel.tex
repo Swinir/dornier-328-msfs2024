@@ -1,0 +1,134 @@
+\section{Fuel}
+Each wing holds its own fuel and normally feeds its own engine. The cockpit shows fuel in kilograms; the tablet's load
+sheet works in pounds.
+
+\subsection{Tanks}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Tank, in each wing & Usable fuel \\
+\hline
+Inner & 990 kg (2183 lb) \\
+\hline
+Outer & 633 kg (1396 lb) \\
+\hline
+Feeder & 85 kg (187 lb) \\
+\hline
+Both wings & 3416 kg (7531 lb) \\
+\end{longtable}
+
+Fuel moves by itself from the inner to the outer tank and on to the feeder, so the feeder is the last to empty. The
+pumps sit in the feeder.
+
+\subsection{Pumps and valves}
+\textbf{Jet pumps} have no motor. Fuel sent back by the engine's own pump drives them, so they work whenever that engine
+turns. They are the normal supply. The \texttt{JETPMP} buttons switch them off.
+
+\textbf{Electric pumps} run on DC from the essential bus. You can run one by hand with its \texttt{ELPMP} button, but
+normally the \texttt{ELPMP AUTO} button leaves it to the system. In \texttt{AUTO} the pump runs
+\begin{itemize}
+\item for the engine start, and stops about 5 seconds after the jet pump has taken over;
+\item whenever the jet pump's pressure is too low;
+\item during crossfeed, on the side that gives the fuel;
+\item when fuel is low (less than 82 kg in the feeder and less than 32 kg in the outer tank).
+\end{itemize}
+
+\textbf{Shut-off valves.} One before each engine. They open and close with the condition lever (closed at
+\texttt{FUEL OFF}), and the engine's fire button closes them.
+
+An engine cannot start without its electric pump. If a running engine loses both pumps of its side, it can still suck
+fuel from its own wing, up to about 410 kg per hour. Keep the power low: if it needs more, it stops.
+
+The APU takes its fuel from the right side. To run it on the ground, leave \texttt{ELPMP AUTO RH} on.
+
+\subsection{Crossfeed}
+The \texttt{X-FEED} knob lets one wing feed the engine on the other side. \textbf{The knob points at the engine that is
+fed.} \texttt{LH} means the left engine runs on fuel from the right wing; \texttt{RH} the other way round.
+
+Selecting a side opens the crossfeed valve, switches off the jet pump and the \texttt{AUTO} pump of the side being fed,
+and starts the electric pump of the feeding side. \texttt{FUEL XFEED ACTIVE} shows while the valve is open. Check that
+the \texttt{ELPMP} button of the fed side is not pushed in, or that pump keeps running.
+
+Use it to even out the two sides: feed from the heavier wing the engine under the lighter one. Set \texttt{X-FEED} to
+\texttt{OFF} when they are level.
+
+\subsection{Transfer and refuelling}
+The real aircraft can move fuel from wing to wing on the ground, and is refuelled at a panel under the right wing. That
+panel is not modelled: you cannot transfer fuel between the wings.
+
+Load fuel while parked, from the tablet's load sheet or the simulator's own fuel menu. The load sheet offers quarter,
+half, three quarter and full tanks, steps of 500 lb, and the figure of a SimBrief flight plan. It fills both wings
+equally, feeder first. The tablet's ground page can call a fuel truck to the aircraft.
+
+The \texttt{REFUEL QTY} switch in the cockpit sets the preselected amount shown as \texttt{PRESEL QTY} on the
+\texttt{FUEL} page. It does not load fuel by itself.
+
+\subsection{Gauges}
+The engine display shows the fuel of each side, and the \texttt{FUEL} page of the multifunction display shows the whole
+system: tank quantities and total, pumps and valves, fuel flow, fuel used, fuel temperatures.
+
+\begin{itemize}
+\item \texttt{RESET USED} starts the fuel used figure from zero.
+\item \texttt{LMAN} and \texttt{RMAN} take a figure you set by hand (push, turn the knob, push) and count down from it.
+  \texttt{ACTUAL CALC} switches between the measured figure and this counted one.
+\item If a gauge fails, the display shows an amber figure marked \texttt{C}, calculated from the fuel burnt, or dashes
+  if there is nothing to calculate from.
+\end{itemize}
+
+\subsection{Normal operation}
+\begin{enumerate}
+\item At the preflight: \texttt{X-FEED} off; \texttt{ELPMP AUTO} off (right side on if the APU runs);
+  \texttt{ELPMP} buttons dark; \texttt{JETPMP} buttons show \texttt{FAIL}, as the engines are stopped, but not
+  \texttt{OFF}.
+\item Before start: \texttt{ELPMP AUTO} on, both sides.
+\item In flight there is nothing to do but watch the quantities and the difference between the sides.
+\item After landing: \texttt{ELPMP AUTO LH} off.
+\end{enumerate}
+
+\subsection{When something fails}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{FUEL BALANCE} & The sides differ by more than 73 kg. \\
+\hline
+\texttt{FUEL ASYM} & They differ by more than 95 kg. Look for a leak before you crossfeed. \\
+\hline
+\texttt{L FEED TANK LOW} or \texttt{R FEED TANK LOW} & Less than 77 kg in that feeder. \\
+\hline
+\texttt{L FUEL LEVEL LOW} or \texttt{R FUEL LEVEL LOW} & That side is low: less than 82 kg in the feeder and 32 kg in the
+outer tank. Land soon. \\
+\hline
+\texttt{L FUEL LOW FAIL} or \texttt{R FUEL LOW FAIL} & The low level sensor has failed. If that feeder also runs low, the
+maximum speed drops to 225 knots or Mach 0.49. \\
+\hline
+\texttt{L FUEL PRSS LOW} or \texttt{R FUEL PRSS LOW} & Too little pressure at that engine. Push its \texttt{ELPMP}
+button and go gently on the power lever. \\
+\hline
+\texttt{FUEL JETPMP FAIL} & \texttt{AUTO} starts the electric pump. One pump alone cannot reach the last 14 kg in the
+feeder. \\
+\hline
+\texttt{FUEL ELPMP FAIL} & That electric pump gives no pressure. \\
+\hline
+\texttt{FUEL JETPMP ON}, \texttt{FUEL ELPMP ON}, \texttt{FUEL XFEED PMP} & A pump runs that should be off. \\
+\hline
+\texttt{FUEL XFEED FAIL} & The crossfeed valve did not follow the knob. Set it to \texttt{OFF} and try again. \\
+\hline
+\texttt{L FUEL SOV CLSD}, \texttt{L FUEL SOV FAIL}, and the same with \texttt{R} & That shut-off valve is not open, or
+did not move. \\
+\hline
+\texttt{L FUEL TRANSFER} or \texttt{R FUEL TRANSFER} & Found by a test on the ground before the start: fuel does not
+reach the feeder. About 91 kg in that wing cannot be used. \\
+\hline
+\texttt{L FUEL QTY FAIL} or \texttt{R FUEL QTY FAIL} & The gauge has failed; see Gauges. \\
+\hline
+\texttt{L FUEL QTY ACCUR} or \texttt{R FUEL QTY ACCUR} & The gauge is less exact than usual. \\
+\hline
+\texttt{L FUEL CONTAMIN} or \texttt{R FUEL CONTAMIN} & Water or dirt in the fuel; that side's gauge fails too. \\
+\hline
+\texttt{FUEL FILT BYPASS} & A fuel filter is blocked and the fuel goes round it. \\
+\hline
+\texttt{FUEL TANK TEMP} & Tank fuel below $-40^\circ$C or above 55$^\circ$C. \\
+\hline
+\texttt{FUEL FEED TEMP} & Fuel at a running engine below 3$^\circ$C or above 58$^\circ$C. \\
+\hline
+\texttt{FUEL CONN VLV OPEN} & The refuelling connection is not closed. \\
+\end{longtable}
+
+A leak in a wing goes on whatever you do. A leak in an engine nacelle stops when that engine's shut-off valve closes.
+Fuel icing is not simulated beyond these temperature messages.

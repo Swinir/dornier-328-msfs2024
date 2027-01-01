@@ -1,0 +1,127 @@
+\section{Radios and navigation}
+
+There are two VHF radios (COM), two NAV receivers (VOR, localizer, glide slope and markers), two DME, two ADF, two
+transponders and two audio panels. Stations, frequencies and reception are the simulator's. The simulator has one
+transponder, which answers while either of yours works. A radio without power or with a failure shows dashes, and the
+engine display has an \texttt{INOP} line for it. There is no HF radio and no microwave landing system.
+
+\subsection{Radio management units}
+
+The two units are on the pedestal. Unit 1 works COM 1, NAV 1, ADF 1 and transponder 1, unit 2 the other set. Each has
+six keys on either side of the screen (called L1 to L6 and R1 to R6 here, from the top), a tuning knob with an outer
+and an inner ring, and the keys below.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{1/2} & Shows the other side's radio in the field with the cursor, so that you can work it from here. Its
+figures turn amber. Press again to return. This also works the radios of a failed unit. \\ \hline
+\texttt{SQ} & COM squelch. \\ \hline
+\texttt{DIM} & The tuning knob then sets the screen brightness. \\ \hline
+\texttt{STO} & Stores a frequency. \\ \hline
+\texttt{ID} & Transponder ident; \texttt{ID} shows under the code. \\ \hline
+\texttt{DME} & DME hold. \\ \hline
+\texttt{TST} & Hold to test the radio in the field with the cursor. It shows \texttt{TEST}, then \texttt{PASS}: after
+2 seconds for COM, 6 for ADF and the code, 20 for NAV. \\ \hline
+\texttt{PGE} & Between the radio page and the page menu. \\
+\end{longtable}
+
+\textbf{The radio page} has COM at the top left, NAV at the top right, the transponder code and mode and the ADF
+below, and the traffic settings at the bottom.
+
+\begin{itemize}
+\item \textbf{COM and NAV.} Each has an active frequency and a preset under it. Press L2 (COM) or R2 (NAV) to put the
+cursor on the preset, turn the knob (outer ring for MHz, inner for the fraction), then press L1 or R1 to swap preset
+and active.
+\item \textbf{Memories.} A second press of L2 or R2 moves the cursor to the line under the preset, where the knob
+steps through the stored frequencies. \texttt{STO} with the cursor on COM or NAV stores the preset in the first free
+memory.
+\item \textbf{Transponder code.} L3 puts the cursor on the code. The outer ring turns the first two figures, the inner
+ring the last two.
+\item \textbf{Transponder mode.} L4 puts the cursor on the mode; a second press switches between \texttt{STANDBY} and
+the last mode used. Out of standby the knob chooses \texttt{ATC ON}, \texttt{ATC ALT} (with altitude),
+\texttt{TA ONLY} or \texttt{TA/RA}. The last two switch on the traffic warning.
+\item \textbf{Traffic display.} L5 chooses altitudes relative to you (\texttt{REL}) or as flight levels (\texttt{FL});
+flight levels go back to relative after a while. L6 chooses \texttt{NORMAL} (2,700 ft above and below),
+\texttt{ABOVE} (7,000 ft above) or \texttt{BELOW} (7,000 ft below). The first press selects the field, further
+presses change it. The settings act on the MFD of the same side.
+\item \textbf{ADF.} R3 selects the frequency (100 to 1749.5 kHz): outer ring 10 kHz, inner 0.5 kHz. R4 selects the
+mode; \texttt{ADF}, \texttt{ANT}, \texttt{BFO} and \texttt{VOICE} change only the word on the screen.
+\item \textbf{Recall.} With the cursor on the code or the ADF frequency, hold \texttt{STO} for 2 seconds to store it;
+hold L3 or R3 for 2 seconds to bring it back.
+\end{itemize}
+
+\textbf{DME hold.} Press \texttt{DME} to keep the DME on the present NAV frequency while you retune the NAV: the held
+frequency shows under NAV as \texttt{DME H}. A second press shows it as a TACAN channel, a third releases it. Every
+screen that shows the held distance marks it with an amber \texttt{H}.
+
+\textbf{Other pages.} \texttt{PGE} opens the menu: radio page, COM memory, NAV memory, ATC/TCAS, navigation, engine
+pages 1 and 2, and setup.
+
+\begin{itemize}
+\item \textbf{COM and NAV memory:} 12 places each. Choose one with L2 to L4, R2 to R4 or the knob; L1 makes it the
+active frequency. \texttt{INSERT} puts the preset there, \texttt{DELETE} empties it, \texttt{MORE} shows the other
+six. On the COM page \texttt{BANDWIDTH SELECT} changes between 25 and 8.33 kHz channels. The memories are lost when
+the unit loses power.
+\item \textbf{ATC/TCAS:} intruder altitude relative or flight level. \texttt{TA DISPLAY} (\texttt{AUTO},
+\texttt{MANUAL}) has no effect.
+\item \textbf{Setup:} shows or hides the traffic settings and the flight identifier on the radio page.
+\item \textbf{Navigation:} a backup if the large screens are dark. A compass with the NAV 1 and ADF 1 pointers,
+course, deviation, DME and markers. L1 tunes the active NAV 1 frequency directly, R1 the ADF, L6 the course.
+\item \textbf{Engine pages:} the main engine figures and a few cautions. L6 changes between the two pages. Unit 2
+shows them by itself when the engine display is dark.
+\end{itemize}
+
+\subsection{Clearance delivery head}
+
+This small control head tunes COM 1 and NAV 1 only. The transfer button moves the cursor between them, and the knob
+changes the \emph{active} frequency directly, in 25 kHz steps on COM and 50 kHz on NAV. It has a squelch button and
+\texttt{NAV AUDIO}, which lets you hear NAV 1 whatever the audio panel says. With its mode knob at emergency
+(\texttt{EMRG}) the radio management units can no longer tune COM 1 and NAV 1.
+
+\subsection{Radio before power: COM1 HOT}
+
+Push \texttt{COM1 HOT} (lit \texttt{HOT}) to use COM 1 in a dark aircraft, for example for your clearance. It feeds
+COM 1, the clearance delivery head and the first officer's audio panel from battery 2, and drains that battery. Push
+it off afterwards.
+
+\subsection{Navigation sources}
+
+You choose what your PFD shows with \texttt{FMS source} and \texttt{VOR/LOC} on the guidance and display panel, and
+set the course with \texttt{CRS}; see the chapter on the screens. The FMS has its own chapter.
+
+\subsection{Audio panels}
+
+Each pilot has one. You hear the panel of the seat you are looking from; outside the cockpit, the last one. If your
+panel is dead, you hear the other one through its loudspeaker, if that is on, and its microphone keys count for you.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Transmit keys & \texttt{VHF1}, \texttt{VHF2}, \texttt{AUX}, \texttt{HF}, \texttt{INT}, \texttt{PA},
+\texttt{EMER}; one at a time. Only the VHF keys and \texttt{EMER} give you a transmitter. \\ \hline
+\texttt{EMER} & COM 1 direct, at the \texttt{HEADPHONE} volume, even on a dead panel. Press again to leave. \\ \hline
+Volume knobs & \texttt{VHF1}, \texttt{VHF2}, \texttt{NAV1}, \texttt{NAV2}, \texttt{ADF1}, \texttt{ADF2},
+\texttt{DME} (left half DME 1, right half DME 2). The knobs cannot be pushed in: at zero a channel is off. \\ \hline
+\texttt{SPEAKER}, \texttt{HEADPHONE} & Loudness of each. A channel is as loud as its own knob times the louder of
+these two. \\ \hline
+\texttt{MIC / MASK} & \texttt{MASK} also switches on the loudspeaker. \\ \hline
+\texttt{ID / BOTH / VOICE} & \texttt{VOICE} removes the morse identifiers; speech is not filtered. \\ \hline
+Marker knobs & \texttt{marker LO SENS / HI SENS} sets the receiver's sensitivity. The dot button mutes the beacon you
+are over until you have passed it. \\
+\end{longtable}
+
+The \texttt{AUX}, \texttt{HF}, \texttt{INT} and \texttt{MLS} volume knobs only turn. The marker and held DME knobs
+switch their sound on or off but do not change its loudness. The sidetone does not lower other sounds when you
+transmit.
+
+\subsection{Calls}
+
+\texttt{EMG}, \texttt{CABIN} and \texttt{GND} call the cabin or the ground crew. They need the passenger address
+system to be powered.
+
+\begin{enumerate}
+\item Push once to call: the button lights.
+\item The other end answers after a few seconds; the ground crew only when you are on the ground.
+\item Push again to end the call.
+\end{enumerate}
+
+A call to you flashes in its button: push to connect. The caller gives up after a minute. The attendant calls on
+\texttt{EMG} when smoke is found in the lavatory. Nobody speaks and no chime sounds: there are no recordings, so watch
+the buttons.

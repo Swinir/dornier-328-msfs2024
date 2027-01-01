@@ -1,0 +1,140 @@
+\section{Hydraulics}
+One hydraulic system, at about 3000 psi, moves the landing gear, the nose wheel steering, the wheel brakes, the flaps
+and the roll spoilers. The other flight controls do not need it.
+
+\subsection{Pumps and reservoirs}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Main pump (\texttt{HYD MAIN}) & Electric, on AC. Either AC bus runs it, so it needs one alternator at work (65 percent
+NP or more) or ground AC. Button in is on. \\
+\hline
+Standby pump (\texttt{HYD STBY}) & Electric, on DC, from the hydraulic sub-bus, so it runs on batteries. Much weaker
+than the main pump. It has its own small reservoir. \\
+\hline
+Hand pump & Under a cover behind the pedestal, with its own auxiliary reservoir. Only for lowering the gear and for
+charging the parking brake. \\
+\end{longtable}
+
+The \texttt{HYD STBY} knob has three places:
+\begin{itemize}
+\item \texttt{OFF}.
+\item \texttt{AUTO}: the pump starts when the pressure falls below about 1950 psi and stops above about 2900 psi. It
+  also runs when the priority valve has closed for low oil.
+\item \texttt{MAN}: it runs all the time, up to about 3300 psi. That brings \texttt{HYD MAIN PRSS HIGH} if the pressure
+  stays up.
+\end{itemize}
+The standby reservoir sits inside the main one and is filled from it, but keeps its own oil when the main level falls
+low.
+
+\subsection{Priority valve}
+The guarded \texttt{PRIO VALVE} switch decides who gets pressure.
+\begin{itemize}
+\item \texttt{AUTO}, guard closed, is normal. If the main reservoir runs critically low, the valve closes and keeps the
+  remaining oil for the roll spoilers, and the standby pump starts.
+\item \texttt{ROLL} closes it by hand.
+\item \texttt{ALL} keeps it open whatever the oil level.
+\end{itemize}
+With the valve closed only the roll spoilers have pressure. Gear, steering, flaps and normal brakes lose their supply,
+apart from what their accumulators hold.
+
+A second valve gives up the gear and steering line first when the pressure falls below about 1750 psi, and opens again
+at about 2300 psi.
+
+\subsection{Accumulators}
+Accumulators store pressure: one in the main line, one for gear and steering, one for the normal brakes and one for the
+emergency and parking brake. The last one has pressure even on a cold aircraft and holds enough for at least six full
+applications. It is refilled from the system, slowly with the brake lever at \texttt{OFF}, quickly at \texttt{MAX} or
+\texttt{PARK}.
+
+\subsection{Landing gear}
+The \texttt{LDG GEAR} lever commands the gear electrically; the pressure moves it in about 6 seconds. With weight on the
+wheels the lever is locked at \texttt{DN}. The \texttt{DN LCK REL} button frees it for a few seconds.
+
+\textbf{Emergency lowering.} Use this when the lever does not bring the gear down.
+\begin{enumerate}
+\item Open the hand pump cover behind the pedestal.
+\item Make sure the selector is pushed down, which is the gear position.
+\item Work the pump lever; each click is a stroke. The first strokes release the uplocks and the legs fall by their
+  own weight. Keep pumping until all three are locked down.
+\end{enumerate}
+With the cover open the gear cannot be raised. The cover closes only with the lever stowed and the selector down. The
+simulator's key for emergency gear extension does the whole procedure for you.
+
+\subsection{Nose wheel steering}
+Switch it on with the \texttt{NWS} button. It works with pressure, the nose gear down and locked and weight on the
+wheels, and comes in gradually within two seconds of the nose wheel touching down. The tiller steers while both
+condition levers are at \texttt{HIGH TAXI} or below; above that only the rudder pedals steer, by up to 10$^\circ$. The
+button on the tiller, held down, takes the pedals off the steering. Without steering the nose wheel answers neither
+tiller nor pedals.
+
+\subsection{Brakes}
+\textbf{Normal brakes} work from the toe pedals. With \texttt{ANTI SKID} on, they stay free until the aircraft is
+surely on the ground, so you cannot land with the brakes on. With it off or failed, the wheels can lock under hard
+braking, the sooner the faster you are: brake gently above 80 knots. Burst tyres are not simulated.
+
+\textbf{Emergency and parking brake.} The lever has \texttt{OFF}, \texttt{MAX} and \texttt{PARK}. It acts on all wheels
+from its own accumulator, and neither anti-skid nor the touchdown protection watches over it. The simulator's parking
+brake command works the same brake. If the accumulator is empty, the parking brake does not hold.
+
+To charge this accumulator by hand, open the hand pump cover, pull the selector up to \texttt{ACCU CHARGE} and pump.
+
+\textbf{Brake temperatures} are shown on the \texttt{HYDR} page. \texttt{BRK TEMP HIGH} comes at 135$^\circ$C, or
+shortly before when the temperature is rising fast. \texttt{BRK MAINT} comes above 400$^\circ$C. Brakes cool faster
+with the gear down in flight.
+
+\subsection{Flaps}
+The flap lever has the places 0, 12, 20 and 32. The flaps move at about 1.6 degrees per second. Their control unit
+needs at least 2600 psi to run them out (2900 psi after it has stopped them for low pressure) and 1445 psi to bring
+them in. If the two sides differ, it locks them and shows \texttt{FLAP ASYM} and \texttt{FLAP CTRL FAIL}. That lock, and
+a flap control failure, can be reset only on the ground with the aircraft standing. On a parked aircraft without
+pressure the flaps slowly sink.
+
+\subsection{Roll spoilers}
+Each follows its aileron: from 4$^\circ$ of aileron it starts to rise, reaching 68$^\circ$ at full travel. Without
+pressure the air holds them down. In this add-on the spoilers move, but healthy ones add no roll of their own; a
+spoiler that has run out or jammed does roll the aircraft. Ground spoilers are not simulated.
+
+\subsection{Normal operation}
+\begin{enumerate}
+\item Before engine start: \texttt{HYD MAIN} button dark, \texttt{PRIO VALVE} at \texttt{AUTO} with the guard closed,
+  \texttt{HYD STBY}, \texttt{NWS} and \texttt{ANTI SKID} off.
+\item After start: \texttt{HYD STBY} to \texttt{AUTO}, check that the pressure is up, then \texttt{NWS} and
+  \texttt{ANTI SKID} on.
+\item At shutdown: \texttt{NWS}, \texttt{ANTI SKID} and \texttt{HYD STBY} off.
+\end{enumerate}
+Pressure, oil temperature, pumps, priority valve, brake pressure and brake temperatures are on the \texttt{HYDR} page of
+the multifunction display.
+
+\subsection{When something fails}
+The quick reference handbook has the full drills.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{HYD MAIN PMP FAIL} & The main pump does not keep the pressure up. The standby pump in \texttt{AUTO} takes over,
+slowly: allow more time for the gear and flaps. \\
+\hline
+\texttt{HYD MAIN PRSS LOW} & Below 1740 psi with a pump asked for. Flaps may not move out; gear and steering may be cut
+off. \\
+\hline
+\texttt{HYD MAIN QTY LOW} & A leak. In \texttt{AUTO} the priority valve saves the oil for the roll spoilers
+(\texttt{HYD PRIO VLV CLSD}). Setting \texttt{ALL} lets flaps and brakes work again, at the price of the oil that is
+left. \\
+\hline
+\texttt{HYD STBY SYS FAIL} & The standby pump does not work. \\
+\hline
+\texttt{HYD MAIN TEMP HIGH} & Oil above 100$^\circ$C. \\
+\hline
+\texttt{NORM BRK PRSS LOW} & Use the emergency brake lever. \\
+\hline
+\texttt{E/P-BRK ACCU PRSS} & Parking brake accumulator below 2400 psi. Charge it. \\
+\hline
+\texttt{ANTI SKID FAIL} & Brake gently. \\
+\hline
+\texttt{NWS FAIL} & Steer with the brakes and differential power. \\
+\hline
+\texttt{PROXI SYSTEM} & The unit that senses weight on the wheels and gear position has failed. The gear may not answer
+the lever, the priority valve no longer closes by itself, and with anti-skid on the pedals may not brake. \\
+\hline
+\texttt{HANDPMP COVER OPEN} & Stow the pump lever, put the selector down and close the cover. \\
+\end{longtable}
+
+A failed pressure sensor is a trap: the gauge shows zero, both pumps are reported failed and the flap control stops,
+although the pressure is there.

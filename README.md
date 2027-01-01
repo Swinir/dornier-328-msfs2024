@@ -59,7 +59,8 @@ What does not work yet:
   been flown there yet.
 - **The weather radar** draws its own ground picture with tilt and shadows; the weather in it is the sim's, which the
   tilt does not change, and it finds no targets.
-- About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
+- Some of the real aircraft's caution and advisory messages, many of them of optional equipment, and some audio
+  panel buttons.
 - A flight that starts on a runway shows `FLAP CTRL FAIL`, `ALT FAIL` and `AC VOLT FAIL` for about a minute, until
   the propellers are at speed. They go by themselves.
 - The performance follows the published figures, but not all of it was measured in the sim.
@@ -130,6 +131,11 @@ released (for example `1 (>L:DO328_FMS1_A)`). `<KEY>` is:
 | Point, slash, plus/minus | `POINT`, `SLASH`, `PLUS_MINUS` |
 | Pages | `PERF`, `NAV`, `FPL` (F-PLN), `PROG`, `DIR`, `PREV`, `NEXT` |
 | Delete, clear | `DEL`, `CLR` |
+
+## Manual and handbook
+
+A first flight manual and a quick reference handbook (checklists, limits, speeds) are made from [manual/](manual/).
+The `build` workflow keeps both as PDFs under a run's Artifacts.
 
 ## Working on it
 

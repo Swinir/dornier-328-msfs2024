@@ -1,0 +1,182 @@
+\section{Electrics}
+The aircraft has a 28 V direct current (DC) system, fed by two starter/generators and two batteries, and a 115 V
+alternating current (AC) system, fed by two alternators on the propeller gearboxes. Control units close and open the
+connections between them by themselves. Your buttons are on the overhead ELECTRIC panel.
+
+You can watch the system in three places: the two voltmeter windows on the overhead panel (DC main bus 1 and 2), the
+\texttt{ELECTR} page of the multifunction display, and the live diagram in the tablet. A bus counts as failed below
+18 V DC or 98 V AC.
+
+\subsection{Sources}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Two batteries (\texttt{BAT 1}, \texttt{BAT 2}) & 40 Ah each. They feed the hot battery buses all the time, and the
+rest of the aircraft while their buttons are in. The generators recharge them. \\
+\hline
+Two starter/generators (\texttt{GEN-LH}, \texttt{GEN-RH}) & 28.5 V, 400 A continuous, more for a short time. Each
+joins its side at 61.5 percent NH and leaves below 58 percent. \\
+\hline
+APU generator (\texttt{GEN-APU}) & Takes over a side that has no engine generator, or both sides. \\
+\hline
+External DC (\texttt{EXT power DC}) & 28 V from a ground unit, on the ground only. \\
+\hline
+Two alternators (\texttt{ALT-LH}, \texttt{ALT-RH}) & 115 V AC, variable frequency. Each works from 65 percent NP and
+drops out below 60 percent. \\
+\hline
+Two inverters (\texttt{INV 1}, \texttt{INV 2}) & Make 115 V and 26 V AC from DC. Inverter 1 runs from the essential
+bus, inverter 2 from non essential bus 2. \\
+\hline
+Transformer rectifier unit (\texttt{TRU}) & Makes DC from one alternator, for the essential bus. \\
+\hline
+External AC (\texttt{EXT power AC}) & 115 V from a ground unit, on the ground only. \\
+\end{longtable}
+
+\subsection{Buses}
+Each battery has its own \emph{hot battery bus}, which is always alive while the battery has charge. Each side has a
+\emph{DC main bus}, where the battery, the generator and the other side meet. From the main buses, through a 150 A fuse
+each, come DC bus 1 and 2, non essential bus 1 and 2, and the essential bus.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Hot battery buses & Closing the fuel shut-off valves by the fire controls. Bus 2 also serves \texttt{COM1 HOT}. \\
+\hline
+Essential bus (normally from main bus 1) & Captain's PFD and MFD, EICAS, avionics computer 1, air data 1, COM 1, NAV 1,
+DME 1, transponder 1, flaps, gear extend and retract, main trims, rudder limiter, fuel pumps and valves, fire detection
+and extinguishers, engine start and ignition, feathering, left pitot and vane heat, inverter 1. \\
+\hline
+DC bus 1 & COM 2, ADF 1, FMS control unit, standby trims, nose wheel steering, autopilot and yaw damper servos,
+anti-skid, navigation lights, left landing lights, oxygen, left pack and engine bleed, left wiper. \\
+\hline
+DC bus 2 & First officer's PFD and MFD, avionics computer 2, air data 2, audio panel 2, strobe and anti-collision
+lights, right landing lights, standby pitot heat, right windshield heat, right pack and engine bleed, right wiper, APU.
+\\
+\hline
+Non essential bus 1 & Weather radar, GPS, radio altimeter 1, attitude unit 1, left taxi light, cabin and reading
+lights, signs, EFIS fan, left engine control. \\
+\hline
+Non essential bus 2 & NAV 2, DME 2, ADF 2, transponder 2, radio altimeter 2, stick pusher, galley, right taxi light,
+logo lights, right pitot and vane heat, avionics fan, right engine control, inverter 2. \\
+\hline
+Emergency bus (from DC bus 1) & Standby horizon, standby altimeter and airspeed indicator, their lights, clock 1. \\
+\hline
+Hydraulic sub-bus (from the essential bus, else DC bus 1) & Standby hydraulic pump and priority valve. \\
+\hline
+AC bus 1 and 2 & Main hydraulic pump (either bus will do), propeller de-ice, elevator and rudder horn heat,
+windshield and side window heat, ice detector. \\
+\hline
+Inverter buses & Trim indicators, ground proximity warning, traffic warning, flight and voice recorders. \\
+\end{longtable}
+
+The emergency bus and the control unit of the electrics each have a small power pack of their own, which takes over
+when their normal feed is lost. The battery buttons arm the packs. While the essential bus is dead, holding
+\texttt{TEST BAT} lights the \texttt{BACK UP} lamp if both packs are charged.
+
+\texttt{COM1 HOT} lets battery 2 feed COM 1, the clearance delivery head and the first officer's audio panel on a dead
+aircraft. It drains that battery, so switch it off after use.
+
+\subsection{Ties and the essential bus}
+The \emph{DC tie} joins the two main buses. The control unit closes it by itself on ground power, and whenever neither
+engine generator is on line, that is on batteries alone or on the APU. With an engine generator on line the tie opens
+and each side is on its own. Push the \texttt{TIE} button to force it closed. In the button a level bar means closed,
+an upright bar open.
+
+The essential bus hangs on DC main bus 1, and moves to main bus 2 by itself when that one has clearly more voltage.
+
+The guarded \texttt{TRU} switch takes it off the main buses: at \texttt{LH} or \texttt{RH} the rectifier unit feeds it
+from that alternator, which spares the batteries. If that alternator is not working, the essential bus stays on the
+main buses.
+
+The \emph{AC tie} is armed by the second \texttt{TIE} button. It closes only when one AC bus has power and the other has
+none; the two alternators never feed one bus together.
+
+An inverter that stops needs no action to keep its consumers alive: the other one takes over both sides.
+
+\subsection{Load shedding}
+The non essential buses are the load that goes first. Their buttons \texttt{NON-ESS 1} and \texttt{NON-ESS 2} show a
+bar while connected and \texttt{OFF} while not.
+\begin{itemize}
+\item On batteries alone both are off.
+\item A side that loses its generator loses its non essential bus, until the DC tie is closed or the APU generator
+  takes the side over.
+\item During an engine start both are off, until the starting engine's generator joins.
+\end{itemize}
+
+\subsection{Ground power}
+Call the ground power unit from the tablet or with the simulator's ground services. \texttt{AVAIL} lights in the
+\texttt{EXT power DC} button; push it and \texttt{ON} lights. Ground power then goes before everything else: both sides are
+joined, no generator connects, and the batteries are disconnected, so they are not charged. If the unit goes away, push
+the button out and in again to use it the next time.
+
+Ground AC works only while ground DC is in use. Its button connects it to both AC buses.
+
+\subsection{Engine start}
+The starter/generator turns its engine as a motor, up to 45 percent NH, and becomes a generator at 61.5 percent. A start
+on the batteries pulls the voltage down hard at first; this is normal. With the DC tie closed by its button, a running
+generator helps to start the second engine.
+
+\subsection{Circuit breakers}
+There are 224 breakers: rows A to E on the ceiling, F to R on the walls beside the seats, and S to Z on the panel behind
+the first officer's seat. Click one to pull it or push it back. A pulled breaker takes its load off its bus, and in
+most cases stops what it feeds. A few only take their load off, among them those of the traffic warning, the recorders,
+water and waste, and the lavatory smoke detector.
+
+Breakers do not trip by themselves. A short circuit is handled by the bus fuses and the control unit instead.
+
+\subsection{Normal operation}
+\begin{enumerate}
+\item Push \texttt{BAT 1} and \texttt{BAT 2}. Both voltmeters should show 22 V or more. Use ground power or the APU if
+  there is one.
+\item Before the first start push the \texttt{DC TIE} button (level bar). The generator and alternator buttons show
+  \texttt{FAIL} until their engines run; this is normal, also beside ground power.
+\item Start the engines. Switch external power off.
+\item Push the \texttt{DC TIE} button out. In flight the only words lit are the bars of the tie and non essential
+  buttons, and \texttt{OFF} in \texttt{GEN-APU} while the APU generator is not in use.
+\item At the end switch external power off and then \texttt{BAT 1} and \texttt{BAT 2}.
+\end{enumerate}
+
+\subsection{When something fails}
+Failures show as a lit word in the button and an amber message on the engine display. A dead bus mostly shows its own
+message only, not one for each unit on it. Some failures clear when you push the button out and in again; others stay.
+Failures are set from the tablet.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{L DC GEN FAIL} or \texttt{R DC GEN FAIL} & The control unit takes a generator off for a fault, too much voltage
+or a long overload. Push it out and in. If \texttt{FAIL} stays, leave it out and push \texttt{DC TIE}, or use the APU
+generator. A generator is also cut off by its engine's fire control. \\
+\hline
+\texttt{L DC GEN OVHT} or \texttt{R DC GEN OVHT} & Push \texttt{DC TIE}, then that generator out. It cools and the
+message goes. \\
+\hline
+\texttt{BATT 1 FAIL} or \texttt{BATT 2 FAIL} & The battery is off its main bus though its button is in. Push the button
+out. \\
+\hline
+Red \texttt{BAT1 OVHT} or \texttt{BAT2 OVHT} & On the red warning panel. Push that battery button out; the battery
+then cools. \\
+\hline
+\texttt{ESS BUS FAIL} & Push \texttt{DC TIE} in and out again. If the bus stays dead, set \texttt{TRU} to \texttt{LH} or
+\texttt{RH}. If the TRU was already selected and has failed, set it back to \texttt{NORM}. \\
+\hline
+\texttt{L ALT FAIL} or \texttt{R ALT FAIL}, with \texttt{AC VOLT FAIL} & Push the alternator button out and in. If it
+does not come back, leave it out and push the AC \texttt{TIE}. \\
+\hline
+\texttt{INV 1 FAIL} or \texttt{INV 2 FAIL} & The other inverter carries both. Push it out and in.
+\texttt{INV BUS 1 FAIL} and \texttt{INV BUS 2 FAIL} come when neither works. \\
+\hline
+\texttt{APU GEN FAIL}, \texttt{APU GEN OVHT} & Push \texttt{GEN-APU} out, and in again to reset a fault. \\
+\hline
+\texttt{DC BUS 1 FAIL}, \texttt{DC BUS 2 FAIL}, \texttt{NON-ESS 1 FAIL}, \texttt{NON-ESS 2 FAIL} & That bus has no
+power. See above for a lost generator, and below for a short circuit. \\
+\end{longtable}
+
+\textbf{Short circuit on a main bus.} After a few seconds the control unit cuts that bus off from its generator and
+battery. Do not push \texttt{DC TIE}: it joins the good side to the short, and the generators of both sides are switched
+off. If you did, push \texttt{DC TIE} out, then the good generator out and in. The cut is reset only with both the
+battery and the generator button of that side out.
+
+\textbf{Blown fuse.} A short circuit on DC bus 1 or 2 or on the essential bus blows its fuse. That cannot be repaired in
+flight.
+
+\textbf{Both generators lost.} The tie closes, the non essential buses drop, and the batteries carry the rest. With
+everything left on they last less than half an hour. With \texttt{TRU} at \texttt{LH} or \texttt{RH}, the alternator
+carries the essential bus; if you also pull A8, A27, A28, B1, B4, B27, B28, C27, C28, D27 and D28, the batteries last
+about 80 minutes. This takes the first officer's screens, COM 2 and the FMS control unit with it. The main hydraulic pump keeps running, as it
+is on AC. When the batteries are empty, the standby instruments run on for a while on their pack. An APU generator
+restores the buses.

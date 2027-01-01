@@ -1,0 +1,103 @@
+\section{Fire and smoke}
+The aircraft detects fire in both engines and in the APU, and smoke in the lavatory and the baggage compartment. Fires
+come from failures chosen on the tablet, or from the simulator's own engine fire. The fire bell is not heard yet, so
+watch the warning panel and the \texttt{MASTER} warning.
+
+\subsection{The fire panel}
+The panel is at the rear end of the overhead. For each engine and for the APU it has:
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Guarded button \texttt{LH ENG}, \texttt{APU}, \texttt{RH ENG} & Lights on a fire. Pushed, it comes out and stays out:
+it shuts off what feeds the fire and arms the bottles. Push it again to put it back. \\
+\hline
+\texttt{BTL1}, \texttt{BTL2} for each engine; \texttt{BTL} for the APU & Fires a bottle. \texttt{SQUIB}: ready to fire.
+\texttt{DIS}: empty. \texttt{AGN}: charged, shown in the test. \\
+\hline
+\texttt{LOOP FAIL} & The detection loop has a fault. \\
+\hline
+\texttt{FIRE TEST} switch & \texttt{FAIL AGN}, \texttt{OFF}, \texttt{FIRE SQUIB}. \\
+\end{longtable}
+
+Each engine's two bottles serve that engine only.
+
+\subsection{The warning}
+A second or two after a fire starts, you get:
+\begin{itemize}
+\item the red word on the warning panel: \texttt{LH ENG FIRE}, \texttt{RH ENG FIRE} or \texttt{APU FIRE},
+\item the light in the fire button,
+\item the \texttt{MASTER} warning, flashing. Push it to stop the flashing and silence the bell.
+\end{itemize}
+The word and the button stay lit for about twelve seconds after the fire is out, while the loop cools.
+
+\subsection{Engine fire}
+\begin{enumerate}
+\item Power lever of the burning engine: flight idle.
+\item Its condition lever: \texttt{FUEL OFF}. Check that it is the right one.
+\item Open the guard and push its fire button.
+\item Push \texttt{BTL1}.
+\item Wait about 30 seconds. If the warning is still on, push \texttt{BTL2}.
+\end{enumerate}
+The first bottle puts out most fires and the second most of the rest. A few burn on through both.
+
+A fire button that is out:
+\begin{itemize}
+\item shuts the engine's fuel shut-off valve,
+\item takes its generator off line and closes its bleed air,
+\item switches off its ignition and blocks a start,
+\item feathers its propeller.
+\end{itemize}
+A bottle works only with its button out. One fired while fuel still reaches the fire is wasted.
+
+Pushing the button back in does not open the fuel valve again. For that, the button must be in, and the condition lever
+must be at \texttt{FUEL OFF} and then moved forward.
+
+\subsection{APU fire}
+Open the guard, push the \texttt{APU} fire button, then \texttt{BTL}. The button alone shuts the APU down
+(\texttt{APU FAIL}), closes its fuel valve and takes its generator off line. After a fire, switch the APU's
+\texttt{MASTER} off.
+
+\subsection{Testing}
+Do the fire test before the engines are started. Move each \texttt{FIRE TEST} switch in turn, then back to \texttt{OFF}.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{FIRE SQUIB} & The red word, the light in the fire button, the \texttt{MASTER} warning and the \texttt{SQUIB}
+lights. \\
+\hline
+\texttt{FAIL AGN} & \texttt{LOOP FAIL}, and \texttt{AGN} for each charged bottle. \\
+\end{longtable}
+
+A \texttt{DIS} light at any time means that a bottle is empty: it may have leaked.
+
+\subsection{Faults of the fire system}
+\begin{itemize}
+\item A short circuit in a loop shows \texttt{LOOP FAIL}. That place then gives no fire warning.
+\item A single break in a loop goes unnoticed: a real fire is still detected, but the \texttt{FIRE SQUIB} test gives no
+  warning.
+\item The loops and the bottles each have their own breaker on the ceiling.
+\end{itemize}
+
+\subsection{Lavatory smoke and fire}
+Smoke in the lavatory shows \texttt{SMOKE LAV}. Smoke without a fire is dealt with by the flight attendant, who finds
+and puts out the source a few minutes after the message.
+
+If there is a fire, the red \texttt{LAV FIRE} comes some seconds later. The waste bin has its own automatic
+extinguisher, which needs no electrical power. It acts once, shortly after, and the smoke then clears. There is nothing
+to operate in the cockpit.
+
+\subsection{Baggage compartment smoke and fire}
+Smoke shows \texttt{SMOKE CARGO}. A fire also gives the red \texttt{CARG FIRE}. This add-on has no cockpit extinguisher
+for the compartment: the fire burns until you land, and \texttt{CARG FIRE} stays while there is smoke. Land as soon as
+you can.
+
+\subsection{Failed smoke detectors}
+\texttt{SMOKE LAV FAIL} and \texttt{SMOKE CARGO FAIL} mean that the detector is dead or without power. It then reports
+nothing. With a dead baggage detector there is no \texttt{CARG FIRE} either.
+
+\subsection{Clearing smoke}
+Smoke in the lavatory clears faster with more fresh air (\texttt{FLOW MODE} at \texttt{HIGH}), with \texttt{RECIRC}
+off, and faster still with \texttt{CAB DUMP}, which lets the cabin pressure go: descend and use oxygen as needed. The
+baggage compartment has no air supply of its own, so smoke there clears very slowly.
+
+\subsection{Not simulated}
+There is no galley fire (\texttt{GAL FIRE} never lights), no smoke in the cockpit and no electrical smoke, and no
+portable extinguisher or smoke hood to use.

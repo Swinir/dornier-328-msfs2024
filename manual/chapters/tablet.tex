@@ -1,0 +1,136 @@
+\section{The tablet app}
+The app \textbf{Do 328 systems} on the simulator's tablet shows the aircraft's systems and does the jobs around the
+aircraft: ground services, loading, take-off and landing figures, failures and a few choices. The app is there for this
+aircraft only. The checklists are not in the app.
+
+The tablet sits in a holder on the captain's side wall. The button on the tab above its glass puts it away and brings it
+back, and the view \textbf{Tablet} looks at it.
+
+If the app says \texttt{The aircraft's systems do not run} or \texttt{The values stand still}, the figures shown cannot
+be trusted.
+
+\subsection{System pages}
+\texttt{Electrics}, \texttt{Fuel}, \texttt{Hydraulics}, \texttt{Air} and \texttt{Engines} are live diagrams. You only
+read them. Tap a part or a switch for a description and its present values; a tapped electrical bus also shows its
+circuit breakers and which are pulled. The colours are explained in the legend of each page.
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{Electrics} & Generators, batteries, external power, buses, and the AC side. \\
+\hline
+\texttt{Fuel} & Tanks, pumps, feed lines, gauges and refuelling. \\
+\hline
+\texttt{Hydraulics} & Pumps, priority valve, gear and parking brake. \\
+\hline
+\texttt{Air} & Bleeds, packs, ducts, outflow valves and cabin pressure. \\
+\hline
+\texttt{Engines} & Starting, fuel, gearbox, propeller, oil, propeller sync and autofeather. \\
+\end{longtable}
+
+\subsection{Autopilot}
+Choose \textbf{The simulator's} or \textbf{The Dornier's}. A change takes the autopilot off. The choice is kept for the
+next flights. The chapter on the autopilot says how the two differ.
+
+With the Dornier's chosen, the page also shows whether it is off, on or steered by you, and the pitch and bank asked for
+and flown. \texttt{How the simulator is told the pitch} has two ways, \texttt{As a variable} and \texttt{By an event}.
+Try the other one when the nose does not go where it is asked to.
+
+\subsection{Ground}
+\textbf{Doors:} the passenger door at the front left with its own stairs, the baggage door at the rear left and the
+service door at the rear right. Open and close each one.
+
+\textbf{Vehicles:}
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Ground power & Plugs in on the left of the nose. It then shows that it is ready to switch on, or that it feeds the
+aircraft. \\
+\hline
+Fuel truck & Comes to the lid under the right wing. \\
+\hline
+Baggage loader & Comes to the baggage door. \\
+\hline
+Catering & Comes to the service door. \\
+\hline
+Tug & Attaches at the nose wheels to push back, and stops when you say. \\
+\end{longtable}
+Vehicles can be called only when the aircraft is parked: on the ground and hardly moving. Doors can be closed and the
+tug stopped at any time. There is no jetway and there are no passenger steps.
+
+\subsection{Load}
+Set the passengers, baggage and fuel of the aircraft. Loading changes the real weights and tanks of the simulation at
+once, and only when parked. The simulator's own weight page may not follow.
+\begin{itemize}
+\item \textbf{Passengers:} 32 seats in five groups of rows, each at 189 lb. Use \texttt{None}, \texttt{Half},
+  \texttt{Full} or the plus and minus keys.
+\item \textbf{Baggage:} front hold up to 882 lb, rear hold up to 772 lb.
+\item \textbf{Fuel:} a quarter, a half, three quarters or full, or steps of 500 lb. Both wings are filled equally.
+\end{itemize}
+The load sheet shows the weight without fuel (most 27,800 lb), the take-off weight (most 30,843 lb) and the balance in
+per cent, with a chart of the centre of gravity. Read the verdict: it warns when a weight or hold is over its limit, or
+the balance is too far forward or aft. Above 29,167 lb take-off weight it tells you how much fuel to burn before
+landing.
+
+\subsection{Loading from SimBrief}
+SimBrief has no Dornier 328 in its list (December 2026). Plan with a turboprop that is close to it and give it these
+weights:
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Empty weight, with two pilots & 20,039 lb (9,090 kg) \\
+\hline
+Zero fuel weight, at most & 27,800 lb (12,610 kg) \\
+\hline
+Take-off weight, at most & 30,843 lb (13,990 kg) \\
+\hline
+Landing weight, at most & 29,167 lb (13,230 kg) \\
+\hline
+Fuel, at most & 7,596 lb (3,445 kg) \\
+\end{longtable}
+Seats: 32, and 189 lb (86 kg) for a passenger. Fuel burn and times then still are those of the other type.
+
+On the \texttt{Load} page:
+\begin{enumerate}
+\item Tap \texttt{Load from SimBrief}.
+\item The first time, type your Pilot ID (SimBrief shows it in your account settings) and tap \texttt{Get plan}. The ID
+  is kept on your computer once SimBrief knows it, and goes to SimBrief only.
+\item Check the flight, the time it was made, the passengers, the baggage and freight and the fuel.
+\item Tap \texttt{Load it}. The aircraft must be parked and the figures must fit. Baggage goes to the front hold first.
+\end{enumerate}
+The app refuses more than the aircraft can take, and warns when the zero fuel weight differs from SimBrief's by more than
+300 lb. The route is not loaded by this button.
+
+\subsection{Runway}
+Take-off and landing figures, for the simulator only. Choose \texttt{Take-off} or \texttt{Landing} and set weight,
+runway length, pressure height, temperature (take-off), wind and slope. The weight starts at the present load.
+\texttt{As it is now} sets the page back to present conditions; the runway length stays yours. Nothing is sent to the
+aircraft: set the speeds yourself under \texttt{REF DATA} on the engine display.
+
+\textbf{Take-off} is with flaps 12, on a dry runway, with or without the packs. It shows \texttt{V1}, \texttt{VR},
+\texttt{V2}, the best speed on one engine, the speed to come back and land with flaps 20, the torque, the runway needed
+if an engine fails at \texttt{V1}, the highest weight for this runway and for the climb on one engine, and a verdict.
+The take-off figures are estimates.
+
+\textbf{Landing} lets you choose flaps 20 or 32, a wet runway, ice and one of several failures. It shows the reference
+speed or the speed with that failure, the distance to stop at best and with the margin, and how much of the runway the
+60 and 70 per cent rules allow. Some failures require flaps 20. With ice, fly faster.
+
+\subsection{Failures}
+Tap a part to fail it. Choose when it shall happen:
+\begin{itemize}
+\item \texttt{Now} or \texttt{In 5 min};
+\item at \texttt{Take-off 90 kt};
+\item at \texttt{1,000 ft} or \texttt{10,000 ft}.
+\end{itemize}
+A failure set past its moment waits for the next time. Tap a failed or planned part again to repair or cancel it, or use
+\texttt{Repair all}. The groups cover electrics, fuel, hydraulics, air, ice, engines, APU, fire, controls, radios and
+avionics.
+
+\texttt{By chance} lets failures happen by themselves in flight: \texttt{Off}, \texttt{1 in 10 h}, \texttt{1 an hour}
+or \texttt{5 an hour}. The choice is kept. Chance never picks a hole in the cabin, an engine that stops or burns or whose
+propeller runs away, a fire in the baggage compartment or a jam; those you set yourself.
+
+Where the handbook resets a unit by switching it out and in, as with a generator or an engine bleed, that also clears the
+failure.
+
+\subsection{Aircraft}
+\begin{itemize}
+\item \textbf{Paint:} \texttt{Clean} (washed not long ago) or \texttt{Dirty} (soot, oil and dust from daily work). The
+  choice is kept for the next flights.
+\item \textbf{Control columns:} hide or show the captain's and the first officer's column to see the panel behind it.
+  The controls still work. A click on the boot at the foot of the column does the same.
+\end{itemize}

@@ -17,6 +17,8 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/fit_airframe.py` | Says how well that shape agrees with the photos; `--write` fits it again. |
 | `tools/airframe/` | The measured shape at work: `body.py` (the curves and the body's surface), `photo.py` (where a point shows in a photo), `least.py` (least squares). |
 | `tools/make_aircraft_doc.py` | Writes `docs/AIRCRAFT.md` from the data sheet; `--check` says whether it is up to date. |
+| `manual/` | The flight manual (`manual.tex`) and the quick reference handbook (`qrh.tex`), written by hand in LaTeX with our own words; `build.yml` makes the PDFs. |
+| `tools/make_manual.py` | Writes their tables, `manual/generated/`, from the checklists and the data sheet; `--check` says whether they are up to date. |
 | `tools/cfg.py` | Reads the simulator's `.cfg` files: sections, keys, lists, tables and numbered entries, with their lines. |
 | `tools/checks.py` | Checks the aircraft project's files without the simulator: `python tools/checks.py` lists what is wrong. |
 | `tools/check_performance.py` | Works out from the config files what the aircraft can do and compares it with the published figures. See [Checking the performance](#checking-the-performance). |

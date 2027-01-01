@@ -1,0 +1,113 @@
+\section{Bleed air and pressurisation}
+
+Air bled from the engines, or from the APU, fills a left and a right duct. The two packs cool it and send it to the cockpit and the cabin, and outflow valves hold the cabin pressure. The effect of cabin altitude on people is not simulated.
+
+\subsection{Bleed air}
+
+Each engine has a low pressure and a high pressure bleed port. The high pressure valve opens by itself when the low pressure port gives too little, which happens at low power. A main valve holds the duct at about 35 psi.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{BLEED LH}, \texttt{BLEED RH} & Engine bleed. Upright bar lit when in, \texttt{OFF} when out. \\
+\hline
+\texttt{BLEED APU} & APU air; see the APU chapter. \\
+\hline
+\texttt{X-BLEED} & Joins the two ducts. Level bar lit when open, upright bar when shut. \\
+\end{longtable}
+
+A duct that overheats or has too much pressure shuts its main valve. It stays shut until you push the bleed button out and in again. Taking bleed raises ITT a little, most noticeably during a start.
+
+The checklist has the bleeds on two minutes after engine start, and off before shutdown.
+
+\subsection{Packs and fans}
+
+\texttt{LH PACK} and \texttt{RH PACK} switch the air conditioning packs (\texttt{OFF} lit when out). The checklist has them off for the start and on afterwards.
+
+With \texttt{FLOW MODE} out (dark) the packs run in economy flow. Pushed in, \texttt{HIGH} is lit and they give about half as much again. Economy flow also needs electrical power and air in the right duct; without them both packs go to high flow.
+
+Below 120 kt a fan draws cooling air through the pack heat exchangers. A pack whose compressor overheats shuts down; let it cool, then push its button out and in. A pack that was running on APU air and lost it stays flagged until its button is pushed out.
+
+\texttt{RECIRC}, \texttt{EFIS} fan and \texttt{AVIONIC} fan are on when dark and show \texttt{OFF} when switched off. The recirculation fans mix cabin and cockpit air. The other two fans cool the screens and the avionics and light \texttt{FAIL} if they fail.
+
+\subsection{Temperature}
+
+The right pack feeds the cockpit and part of the cabin, the left pack the cabin. The \texttt{TEMP SEL} knobs set cockpit and cabin separately.
+
+\begin{itemize}
+\item Automatic (button \texttt{CABIN} or \texttt{COCKPIT} out): the knob chooses a temperature from 18 to 30$^\circ$C.
+\item Manual (\texttt{MAN} lit): the knob moves the mixing valve directly, from the coldest air the pack can give to about 80$^\circ$C. Without power the valve stays where it is.
+\end{itemize}
+
+A cold cabin takes about a quarter of an hour to warm. The \texttt{ECS} page of the multi-function display shows the flow mode, the temperatures (dashes in manual or outside 12 to 35$^\circ$C), the bleed valves, cross-bleed and packs with their faults.
+
+\subsection{Automatic pressurisation}
+
+The rear outflow valve is worked by the automatic controller. The cabin altitude follows a fixed schedule with aircraft altitude:
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+Aircraft altitude & Cabin altitude \\
+\hline
+up to 5,000 ft & sea level \\
+\hline
+10,000 ft & 1,000 ft \\
+\hline
+15,000 ft & 2,100 ft \\
+\hline
+20,000 ft & 3,400 ft \\
+\hline
+25,000 ft & 5,300 ft \\
+\hline
+31,000 ft & 8,000 ft \\
+\end{longtable}
+
+The cabin changes at no more than about 480 ft a minute, and the differential is held to 6.75 psi at most.
+
+Set the landing field elevation with the \texttt{ELV SET} switch, held to \texttt{+} or \texttt{-}. The window on the panel shows it in steps of 100 ft, from $-1500$ to 14,000, slowly at first and faster after 5 seconds; dashes mean none is set. The cabin is then never taken below that elevation. With a high destination and no elevation set, the schedule can put the cabin below the field, so set it every flight. \texttt{NO VALID LAND ELEV} reminds you.
+
+On the ground the outflow valve opens fully. At take-off power the cabin is first pressurised to 150 ft below the field.
+
+\subsection{Manual pressurisation}
+
+\begin{enumerate}
+\item Push \texttt{AUTO/MAN} in. \texttt{MAN} is lit and \texttt{CPCS CTRL MODE MAN} shows. The rear valve closes.
+\item Turn \texttt{MAN CAB ALT} out of its bottom detent. Between \texttt{DN} and \texttt{UP} it asks for a cabin rate from about 1,500 ft a minute down to 2,500 ft a minute up.
+\end{enumerate}
+
+The knob works the front outflow valve in either mode, so in automatic leave it fully down.
+
+\subsection{Dump and safety valves}
+
+The guarded \texttt{CAB DUMP} button opens the rear valve fully, in either mode. The outflow valves open by themselves at about 7 psi differential, or a little below zero, and close above roughly 14,500 ft cabin altitude. A valve stuck by a failure does neither.
+
+\subsection{Displays and warnings}
+
+The \texttt{CPCS/OXYGEN} page shows cabin altitude, differential pressure, cabin rate, control mode, landing elevation and the oxygen quantity.
+
+\begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
+\texttt{CAB ALT} & Red warning: cabin above 9,500 ft. \\
+\hline
+\texttt{CAB DIFF PRSS} & Differential above 6.9 psi or below $-0.2$ in flight, above 0.7 on the ground. \\
+\hline
+\texttt{CPCS AUTO FAIL} & The automatic controller has failed. Use manual. \\
+\hline
+\texttt{CPCS MISCOMPARE} & The two cabin pressure sensors disagree. \\
+\hline
+\texttt{BLEED SOV FAIL}, \texttt{X-BLEED FAIL} & A valve is not where it was selected. \\
+\hline
+\texttt{L BLEED LEAK}, \texttt{R BLEED LEAK} & Hot air leaking from that side. \\
+\hline
+\texttt{L PACK FAIL}, \texttt{R PACK FAIL} & Bleed or compressor overheat or overpressure, or APU air lost. \\
+\hline
+\texttt{HX FAN FAIL}, \texttt{REC FAN FAIL} & Heat exchanger or recirculation fan. \\
+\hline
+\texttt{EFIS FAN FAIL}, \texttt{AVIONIC FAN FAIL} & Cooling fan of the screens or avionics. \\
+\hline
+\texttt{L PACK INOP}, \texttt{R PACK INOP} & Cyan: that pack is not running. \\
+\hline
+\texttt{AIR COND ON} & Cyan: a pack is running on the ground. \\
+\end{longtable}
+
+An open door or exit lets the cabin air out.
+
+\subsection{Failures}
+
+The tablet can fail the bleed valves, make bleed pressure too high, leak a duct, stick the cross-bleed valve, a pack or an outflow valve, stop the fans or the automatic pressure control, and put a hole in the cabin.
