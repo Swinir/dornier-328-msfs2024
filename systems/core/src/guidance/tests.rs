@@ -11,6 +11,8 @@ mod aircraft;
 mod beacons;
 #[path = "tests/flights.rs"]
 mod flights;
+#[path = "tests/launches.rs"]
+mod launches;
 #[path = "tests/radio.rs"]
 mod radio;
 
@@ -343,6 +345,8 @@ fn every_mode_has_its_number_and_every_button_its_place() {
         vertical::Mode::LevelChange,
         vertical::Mode::Capture,
         vertical::Mode::Altitude,
+        vertical::Mode::TakeOff,
+        vertical::Mode::GoAround,
     ] {
         assert!(words::number(&words::VERTICAL, mode.word()).is_some());
     }

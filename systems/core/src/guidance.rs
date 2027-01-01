@@ -6,7 +6,7 @@
 //!
 //! Signs: nose up and right are positive. So far it has the panel, what takes the autopilot on and off, the basic modes,
 //! HDG, VS, FLCH, ALT, the capture of an altitude (ASEL) and the radios' modes: VOR, localizer, back course and
-//! glideslope. Take-off, go-around and the FMS follow.
+//! glideslope, take-off and go-around. The FMS follows.
 use crate::faults::{Fault, Faults};
 use crate::power::Power;
 
@@ -132,6 +132,7 @@ impl Guidance {
         let modes = &self.modes;
         match (modes.lateral.mode, modes.vertical.mode) {
             _ if !self.alive => Bars::Hidden,
+            (_, vertical) if vertical.launches() => Bars::Both,
             (lateral::Mode::Basic, vertical::Mode::Pitch) => Bars::Hidden,
             (lateral::Mode::Basic, _) => Bars::Pitch,
             _ => Bars::Both,

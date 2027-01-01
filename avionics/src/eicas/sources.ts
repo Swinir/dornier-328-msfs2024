@@ -79,7 +79,7 @@ const own = (name: string): Source => [`L:DO328_${name}`, "number"];
 /** What there is once. */
 export const ONE = {
   key0: own("EICAS_KEY_0"), key1: own("EICAS_KEY_1"), key2: own("EICAS_KEY_2"), key3: own("EICAS_KEY_3"),
-  key4: own("EICAS_KEY_4"), key5: own("EICAS_KEY_5"), knob: own("EICAS_KNOB"),
+  key4: own("EICAS_KEY_4"), key5: own("EICAS_KEY_5"), knob: own("EICAS_KNOB"), around: own("GA_PRESSED"),
   essentialVolts: own("DC_ESS_VOLTS"),
   acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
   ground: ["SIM ON GROUND", "bool"],

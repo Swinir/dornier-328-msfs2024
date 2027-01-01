@@ -91,7 +91,7 @@ impl Link {
 
     /// The player's own keys and buttons move the simulator's autopilot: that counts as a press of the cockpit's.
     fn listen(&mut self, vars: &mut impl Vars, seconds: f64) {
-        let Heard { autopilot, yaw_damper } = self.servo.listen(vars, seconds);
+        let Heard { autopilot, yaw_damper, go_around } = self.servo.listen(vars, seconds);
         let engage = &self.now.engage;
         match autopilot {
             Some(true) if !engage.on => self.reads.press(Button::Autopilot),
@@ -100,6 +100,9 @@ impl Link {
         }
         if yaw_damper.is_some_and(|on| on != engage.yaw_damper) {
             self.reads.press(Button::YawDamper);
+        }
+        if go_around {
+            self.reads.press(Button::GoAround);
         }
     }
 }

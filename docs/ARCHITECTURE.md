@@ -444,7 +444,15 @@ that comes on meanwhile is taken off again. The go-around buttons, both trim swi
 shaker take the autopilot off (AOM volume 2, PDF pages 158 and 171). What it holds with the elevator for long goes into
 the trim as with the sim's own, `trims.rs`.
 
-Not built yet: the modes for take-off and go-around, those of the FMS (`NAV` and `APP` take a radio only), the dual
+**Take-off and go-around.** `T/O` comes on the ground with the take-off data of the EICAS menu, once V1, VR and V2 are
+set (PDF pages 539 and 540), `GA` with the button on either power lever (page 171): wings level and 8 degrees nose up,
+with the bars on both PFDs at once. `HDG` can be flown with either. Our own rules, which no manual gives: neither
+captures a selected altitude below the aircraft, and an altitude knob turned during a capture out of them goes back to
+pitch hold. A go-around also empties the EICAS menu, but for VREF, and moves the torque bug to that of the landing (page
+694). The player's own key for take-off power counts as the button when `AUTOPILOT TAKEOFF POWER ACTIVE` comes on; that
+it does is not seen in the sim yet.
+
+Not built yet: the modes of the FMS (`NAV` and `APP` take a radio only), the dual
 approach, the self-test, the loss of attitude or air data, and most messages. Issue 16 has the list.
 
 ### The hydraulics

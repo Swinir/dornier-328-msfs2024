@@ -24,6 +24,7 @@ impl Flight {
             ("AUTOPILOT PITCH HOLD", 0.0),
             ("AUTOPILOT BANK HOLD", 0.0),
             ("AUTOPILOT HEADING LOCK", 0.0),
+            ("AUTOPILOT TAKEOFF POWER ACTIVE", 0.0),
             ("AUTOPILOT HEADING LOCK DIR", 120.0),
             ("AUTOPILOT ALTITUDE LOCK VAR", 12_000.0),
             ("AUTOPILOT AIRSPEED HOLD VAR", 180.0),
@@ -229,6 +230,24 @@ fn the_trim_switch_and_the_go_around_button_take_it_off() {
     assert_eq!(Flight::ours().press("AP_ENGAGE").set("TRIM_R", 2.0).run(1.0).engaged()[0], 0.0);
     assert_eq!(Flight::ours().press("AP_ENGAGE").set("ELEVATOR_TRIM_RESET", 1.0).run(1.0).engaged()[0], 0.0);
     assert_eq!(Flight::ours().press("AP_ENGAGE").press("GA").run(3.0).engaged(), [0.0; 5]);
+}
+
+/// The EICAS menu tells the part of the flight and the speeds: `avionics/src/eicas/refs.ts`.
+#[test]
+fn take_off_and_go_around_come_from_the_menu_and_the_power_levers() {
+    let speeds = Flight::ours().give("SIM ON GROUND", 1.0).set("V1", 105.0).set("VR", 107.0).set("REF_RATING", 1.0);
+    assert_eq!(speeds.words(), [""; 4], "V2 is missing");
+    let ready = speeds.set("V2", 113.0);
+    assert_eq!((ready.words(), ready.0.own("FGC_BARS")), (["ROL", "", "T/O", ""], 2.0));
+    assert_eq!(["FGC_PITCH", "FGC_BANK"].map(|name| ready.0.own(name)), [8.0, 0.0]);
+    assert_eq!(ready.sent("AUTOPILOT_ON").len(), 0);
+    let missed = Flight::ours().press("AP_ENGAGE").press("AP_HDG").press("GA").run(3.0);
+    assert_eq!((missed.words(), missed.lamps()), (["ROL", "", "GA", ""], vec![]));
+    assert_eq!((missed.0.own("FGC_PITCH"), missed.0.own("FGC_STANDBY")), (8.0, 0.0));
+    // the player's own key, once for each time that the simulator's mode comes on
+    let key = Flight::ours().press("AP_ENGAGE").give("AUTOPILOT TAKEOFF POWER ACTIVE", 1.0).run(1.0);
+    assert_eq!((key.words()[2], key.engaged()[0]), ("GA", 0.0));
+    assert_eq!(key.press("AP_STBY").run(2.0).words(), [""; 4]);
 }
 
 #[test]

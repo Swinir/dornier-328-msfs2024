@@ -12,6 +12,9 @@ const FULL: (f64, f64, f64) = (127.0, 119.0, 150.0);
 /// The trim switch of a wheel at rest.
 const RESTS: f64 = 1.0;
 
+/// The number of the take-off in `L:DO328_REF_RATING`: `avionics/src/eicas/refs.ts`.
+const TAKE_OFF: f64 = 1.0;
+
 const FLIGHT: [(&str, &str); 10] = [
     ("PLANE PITCH DEGREES", "degrees"),
     ("PLANE BANK DEGREES", "degrees"),
@@ -47,6 +50,8 @@ pub struct Reads {
     tcs: [Own; 2],
     trims: [Own; 2],
     standby_trim: Own,
+    /// The part of the flight that the EICAS menu has chosen, 1 for the take-off, and V1, VR and V2, 0 while not set.
+    takeoff: [Own; 4],
     shakers: [Own; 2],
     bugs: [Own; 2],
     selected: Own,
@@ -74,6 +79,7 @@ impl Reads {
             tcs: ["TCS_L", "TCS_R"].map(&mut own),
             trims: ["TRIM_L", "TRIM_R"].map(&mut own),
             standby_trim: own("ELEVATOR_TRIM_RESET"),
+            takeoff: ["REF_RATING", "V1", "VR", "V2"].map(&mut own),
             shakers: ["SHAKER_LH", "SHAKER_RH"].map(&mut own),
             bugs: ["HDG_BUG_L", "HDG_BUG_R"].map(&mut own),
             selected: own("ALT_SELECT"),
@@ -108,6 +114,10 @@ impl Reads {
             wheel: vars.own_value(self.wheel) as i32,
             tcs: self.tcs.map(on),
             trimmed: on(self.standby_trim) || self.trims.iter().any(|&trim| (vars.own_value(trim) - RESTS).abs() > 0.5),
+            takeoff: {
+                let [rating, speeds @ ..] = self.takeoff.map(|own| vars.own_value(own));
+                rating.round() == TAKE_OFF && speeds.iter().all(|&speed| speed > 0.0)
+            },
             shaker: self.shakers.iter().any(|&shaker| on(shaker)),
             pitch: -pitch,
             bank: -bank,

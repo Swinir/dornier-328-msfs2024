@@ -109,6 +109,8 @@ pub struct Inputs {
     pub tcs: [bool; 2],
     /// A pilot moves the elevator's trim, or the standby trim has taken it over.
     pub trimmed: bool,
+    /// The take-off is chosen in the EICAS menu and its three speeds are set.
+    pub takeoff: bool,
     /// A stick shaker shakes.
     pub shaker: bool,
     /// Degrees, nose up positive.

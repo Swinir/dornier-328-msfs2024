@@ -414,6 +414,27 @@ test("REF DATA: a key chooses the rating and opens its page, < goes back", () =>
   assert.equal(press(2).menu.title, "REF DATA");
 });
 
+test("go-around: the chosen data go, VREF stays with the flaps as they are, and the torque bug moves", () => {
+  const { run, press, sent } = start("cruise", { flapLeft: 20, flapRight: 20 });
+  press(3);
+  sent.length = 0;
+  const missed = run(0.2, { around: 1 });
+  assert.equal(missed.menu.title, "REF DATA");
+  assert.ok(missed.menu.words.every(one => !one.mark));
+  for (const one of ["L:DO328_VREF 115", "L:DO328_VC 0", "L:DO328_REF_FLAPS 20", "L:DO328_REF_RATING 4"]) {
+    assert.ok(sent.includes(one), `${one} not in ${sent}`);
+  }
+  assert.ok(!sent.some(one => one.startsWith("L:DO328_VFLO")));
+  run(0.1, { flapLeft: 12, flapRight: 12 });
+  assert.equal(sent.at(-1), "L:DO328_REF_FLAPS 12");
+  // the next part of the flight is chosen as ever; on the ground the button changes nothing
+  press(2);
+  assert.ok(sent.includes("L:DO328_VREF 0"));
+  const ground = start("ground");
+  ground.press(1);
+  assert.equal(ground.run(0.2, { around: 1 }).rating, "T/O");
+});
+
 test("the knob sets the boxed value, the speeds keep their order, and the box goes with a second press", () => {
   const { run, press } = start("ground");
   press(1);

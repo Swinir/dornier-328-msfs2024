@@ -29,7 +29,7 @@ const STOPPED: Partial<Side> = {
 const CRUISE: Whole = {
   ...SILENT, brake1: 20, brake2: 20,
   ...SILENT_ONE,
-  key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 50, acknowledged: 0,
+  key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 50, around: 0, acknowledged: 0,
   ground: 0, speed: 215, height: 9000, altitude: 20000, outside: -24, cabinAltitude: 2000, cabinRate: 0,
   cabinPressure: 6.6, cabinKnob: 50, ...SIGNALLED, aileronTrim: 0, rudderTrim: 8, elevatorTrim: 17, flapLeft: 0,
   flapRight: 0, flapLever: 0, gearLeft: 0, gearNose: 0, gearRight: 0, parkingBrake: 0, skidOff: 0, ice: 0, standbyPitot: 1,

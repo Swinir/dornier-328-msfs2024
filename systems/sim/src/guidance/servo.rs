@@ -80,12 +80,16 @@ impl Switch {
 pub struct Heard {
     pub autopilot: Option<bool>,
     pub yaw_damper: Option<bool>,
+    /// The player's key for take-off and go-around power.
+    pub go_around: bool,
 }
 
 /// The servo.
 pub struct Servo {
     autopilot: Switch,
     yaw_damper: Switch,
+    /// The simulator's own go-around, and whether it was on. Only its coming on is heard.
+    go_around: (Option<Given>, bool),
     /// 0: the pitch goes out as a variable; 1: as an event.
     way: Own,
     references: [Option<Given>; 2],
@@ -104,6 +108,7 @@ impl Servo {
         Servo {
             autopilot: Switch::new(vars, "AUTOPILOT MASTER", [("AUTOPILOT_OFF", 1), ("AUTOPILOT_ON", 1)]),
             yaw_damper: Switch::new(vars, "AUTOPILOT YAW DAMPER", [("YAW_DAMPER_SET", 0), ("YAW_DAMPER_SET", 1)]),
+            go_around: (vars.given("AUTOPILOT TAKEOFF POWER ACTIVE", "bool", None), false),
             way: vars.own("DO328_AP_BY_EVENT"),
             references: ["AUTOPILOT PITCH HOLD REF", "AUTOPILOT BANK HOLD REF"]
                 .map(|name| vars.given(name, "degrees", None)),
@@ -122,6 +127,7 @@ impl Servo {
             (switch.was, switch.asked) = (switch.on(vars), None);
             switch.put(vars, false);
         }
+        self.go_around.1 = self.go_around.0.is_some_and(|given| vars.given_value(given) > 0.5);
         self.leave(vars);
         vars.event("AP_MAX_BANK_SET", &[BANKS[usize::from(ours)]]);
         (self.order, self.sent, self.tried, self.changed) = (None, None, 0.0, 0.0);
@@ -135,7 +141,10 @@ impl Servo {
             self.changed = 0.0;
         }
         let yaw_damper = self.yaw_damper.listen(vars, seconds).filter(|_| self.changed > TOGETHER);
-        Heard { autopilot, yaw_damper }
+        let on = self.go_around.0.is_some_and(|given| vars.given_value(given) > 0.5);
+        let go_around = on && !std::mem::replace(&mut self.go_around.1, on);
+        self.go_around.1 = on;
+        Heard { autopilot, yaw_damper, go_around }
     }
 
     /// Fly this pitch and bank; None: let go. The references go out before the autopilot comes on, or it would first fly

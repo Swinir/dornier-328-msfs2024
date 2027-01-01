@@ -1296,6 +1296,7 @@
     key4: own9("EICAS_KEY_4"),
     key5: own9("EICAS_KEY_5"),
     knob: own9("EICAS_KNOB"),
+    around: own9("GA_PRESSED"),
     essentialVolts: own9("DC_ESS_VOLTS"),
     acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
     ground: ["SIM ON GROUND", "bool"],
@@ -2677,6 +2678,9 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   };
   var Refs = class {
     constructor() {
+      /** After a go-around, until a part of the flight is chosen: VREF alone, with the flaps as they are. */
+      this.missed = false;
+      this.flapsNow = 0;
       this.flapsUp = 12;
       this.flapsDown = 20;
       this.speeds = __spreadValues({}, SPEEDS);
@@ -2703,7 +2707,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
      * speed, has no key of its own: that it is VSEC is an estimate. */
     told() {
       var _a;
-      const { rating: rating2 } = this, flaps3 = rating2 === "T/O" ? this.flapsUp : rating2 === "LDG" ? this.flapsDown : 0;
+      const { rating: rating2 } = this, flaps3 = this.missed ? this.flapsNow : rating2 === "T/O" ? this.flapsUp : rating2 === "LDG" ? this.flapsDown : 0;
       return [
         ...this.bugs(),
         ["L:DO328_VFSC", rating2 === "T/O" ? this.speeds.vsec : 0],
@@ -2715,11 +2719,18 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     bugs() {
       const shown4 = this.rating ? SHOWN[this.rating] : [];
       const all2 = RATINGS.reduce((some, rating2) => [...some, ...SHOWN[rating2]], []);
-      return all2.map((speed) => ["L:DO328_" + speed.toUpperCase(), shown4.includes(speed) ? this.speeds[speed] : 0]);
+      return all2.map((speed) => ["L:DO328_" + speed.toUpperCase(), shown4.includes(speed) && !(this.missed && speed === "vflo") ? this.speeds[speed] : 0]);
+    }
+    /** A go-around: what was chosen goes, VREF stays in view and the torque bug moves to the one of the landing. PDF page
+     * 694. */
+    goAround() {
+      this.rating = "LDG";
+      this.missed = true;
     }
     /** After a landing all of it is void (PDF page 692). */
     clear() {
       this.rating = this.celsius = void 0;
+      this.missed = false;
       this.flapsUp = 12;
       this.flapsDown = 20;
       Object.assign(this.speeds, SPEEDS);
@@ -2801,6 +2812,12 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.boxed.clear();
       this.open("REF DATA");
     }
+    /** The go-around button: PDF page 694. */
+    goAround() {
+      this.refs.goAround();
+      this.boxed.clear();
+      this.open("REF DATA");
+    }
     open(page) {
       this.page = page;
       this.set = void 0;
@@ -2814,6 +2831,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         if (next) this.open(next);
       } else if (page === "REF DATA") {
         refs.rating = RATED[key - 1].rating;
+        refs.missed = false;
         this.open(RATED[key - 1].page);
       } else if (page === "AHRS") {
         if (key !== 3) this.free[key > 3 ? 1 : 0] = key === 2 || key === 5;
@@ -2862,7 +2880,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         return { title: page, knob, words: words4 };
       }
       if (page === "REF DATA") {
-        return { title: page, knob, words: RATED.map(({ words: words4, rating: rating2 }, i) => ({ key: i + 1, words: words4, mark: rating2 === refs.rating ? "full" : void 0 })) };
+        return { title: page, knob, words: RATED.map(({ words: words4, rating: rating2 }, i) => ({ key: i + 1, words: words4, mark: rating2 === refs.rating && !refs.missed ? "full" : void 0 })) };
       }
       if (page === "COPY") {
         const { copied } = this;
@@ -2991,6 +3009,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     key4: 0,
     key5: 0,
     knob: 50,
+    around: 0,
     acknowledged: 0,
     ground: 0,
     speed: 215,
@@ -3186,6 +3205,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       power: ["ESS:A13 DISPLAY:A13", "supply"],
       start: () => ({
         told: {},
+        around: void 0,
         clock: 0,
         begun: false,
         lit: false,
@@ -3205,11 +3225,14 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         memory.clock += seconds;
         if (!memory.begun && !plane.ground) menus.clear("CRZ");
         if (plane.landed) menus.clear();
+        if (memory.around !== void 0 && now.around > memory.around && !plane.ground) menus.goAround();
+        memory.around = now.around;
         memory.begun = true;
         const down3 = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
         const pressed = memory.keys.map((key, i) => key.pressed(down3[i]) ? i : -1).filter((i) => i >= 0);
         const turned2 = memory.knob.clicks(now.knob);
         const heard = works(now, "control", 1) || works(now, "control", 2);
+        menus.refs.flapsNow = Math.round(now.flapLeft);
         menus.refs.blind = !tempered(now);
         menus.refs.sensed = [now.altitude, now.outside];
         const clicks = menus.step(heard ? pressed : [], heard ? turned2 : 0, now.outside, seconds);

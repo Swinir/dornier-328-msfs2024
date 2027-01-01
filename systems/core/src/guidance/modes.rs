@@ -26,6 +26,9 @@ pub struct Modes {
     /// The glideslope, armed or flown.
     pub glide: Option<Glide>,
     feel: Feel,
+    /// The take-off was chosen in the step before, and the autopilot was on.
+    takeoff: bool,
+    used: bool,
 }
 
 impl Modes {
@@ -104,6 +107,25 @@ impl Modes {
         self.vertical.choose(vertical::Mode::Pitch, inputs);
     }
 
+    /// Take-off or go-around: everything else goes. The bars stand there at once, as no servo follows them yet.
+    fn launch(&mut self, mode: vertical::Mode, inputs: &Inputs) {
+        self.drop(inputs);
+        self.vertical.choose(mode, inputs);
+        self.wanted = Attitude { pitch: limits::LAUNCH, bank: 0.0 };
+    }
+
+    /// The take-off mode comes with the reference data for it, on the ground alone (PDF page 539). That it goes when
+    /// they are taken back there is an estimate.
+    fn prepare(&mut self, inputs: &Inputs) {
+        let chosen = inputs.takeoff && inputs.on_ground;
+        if chosen && !self.takeoff {
+            self.launch(vertical::Mode::TakeOff, inputs);
+        } else if inputs.on_ground && !chosen && self.vertical.mode == vertical::Mode::TakeOff {
+            self.vertical.choose(vertical::Mode::Pitch, inputs);
+        }
+        self.takeoff = chosen;
+    }
+
     /// One press of a button that chooses a mode or a side.
     fn press(&mut self, button: Button, inputs: &Inputs) {
         match button {
@@ -118,6 +140,9 @@ impl Modes {
                 self.right = !self.right;
                 self.drop(inputs);
             }
+            // a runway's take-off is not a missed approach: our own rule
+            Button::GoAround if inputs.on_ground && self.vertical.mode == vertical::Mode::TakeOff => {}
+            Button::GoAround => self.launch(vertical::Mode::GoAround, inputs),
             // the modes of the FMS are still to come; the rest is not about modes
             _ => {}
         }
@@ -126,6 +151,12 @@ impl Modes {
     /// One step. `used` is whether the autopilot is on.
     pub(super) fn step(&mut self, inputs: &Inputs, news: &News, used: bool, seconds: f64) {
         self.feel.step(inputs, seconds);
+        if used && !std::mem::replace(&mut self.used, used) {
+            // the bars may have asked for more than was flown: the servos begin where the aircraft is
+            self.wanted = Attitude { pitch: inputs.pitch, bank: inputs.bank };
+        }
+        self.used = used;
+        self.prepare(inputs);
         for button in Button::ALL {
             (0..news.pressed(button)).for_each(|_| self.press(button, inputs));
         }
@@ -135,6 +166,9 @@ impl Modes {
         self.check(inputs);
         self.listen(inputs, seconds);
         let steering = inputs.tcs[0] || inputs.tcs[1];
+        if steering && self.vertical.mode == vertical::Mode::GoAround {
+            self.vertical.choose(vertical::Mode::Pitch, inputs); // PDF page 171
+        }
         if steering || !used && self.standby() {
             // a pilot flies, or nobody follows: it stays with the aircraft, so that nothing jumps afterwards
             self.lateral.follow(if steering { inputs.bank } else { 0.0 });
@@ -143,6 +177,9 @@ impl Modes {
             return;
         }
         let radio = inputs.radios[usize::from(self.right)];
+        if self.vertical.mode.launches() {
+            self.lateral.follow(0.0); // wings level, whatever the heading
+        }
         let (bank, rate) = if self.lateral.mode.source().is_some() {
             self.beam.bank(inputs, &radio, self.lateral.mode)
         } else {
