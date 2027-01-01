@@ -1,13 +1,14 @@
 /** The system pages: what they say for given switches and values. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import type { Page } from "../src/kit/pages.ts";
 import { choices } from "../src/mfd/choices.ts";
 import { left, quantity, split, used } from "../src/mfd/fuel.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
 import { HEALTHY } from "../src/kit/hydraulics.ts";
-import { flat, type Part } from "../src/mfd/parts.ts";
+import { flat, type Part, valve } from "../src/mfd/parts.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";
 import { truFails } from "../src/mfd/sys_electr.ts";
@@ -277,4 +278,28 @@ test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
   assert.equal(system({ ...SAMPLES.ground, ...HEALTHY, weightWrong: 1 }, choices("SENSOR DATA")), undefined);
   assert.deepEqual([bits(5), bits(1e9), bits(-3)],
     ["0000 0000 0000 0101", "1111 1111 1111 1111", "0000 0000 0000 0000"]);
+});
+
+test("ECS: the left pack is on high with the right bleed off, and a valve shows what is asked of it", () => {
+  // quick reference handbook, PDF page 227
+  assert.equal(seen("HIGH", "ECS", { systems: 100, bleed2: 0 }), "cyan");
+  const shows = (more: Partial<Now>) => {
+    const all = parts("ECS", more);
+    return valve(102, 422, true, "up", "green", 24).every(wanted => all.some(it => isDeepStrictEqual(it, wanted)));
+  };
+  // AOM volume 2, PDF page 134: the selected position, not what the valve does
+  assert.equal(shows({ systems: 100, packOpen1: 0 }), true);
+  assert.equal(shows({ systems: 100, packOpen1: 0, packOff1: 1 }), false);
+});
+
+test("SYS MAINT: a brake from 400 degrees is amber; CPCS: pressure from outside down to -0.5 psi too", () => {
+  const brake = (degrees: number) => {
+    const chosen = { ...choices("SYS MAINT"), hottest: [degrees, 100, 100, 100] as never };
+    const found = flat(system(SAMPLES.map, chosen) ?? [])
+      .find(part => part.kind === "words" && part.words === `${degrees} \u00b0C`);
+    return found && found.kind === "words" && (found.how.colour ?? "white");
+  };
+  assert.deepEqual([brake(390), brake(450)], ["white", "amber"]);
+  assert.equal(seen("-0.30", "CPCS OXYGEN", { cabinPressure: -0.3 }), "amber");
+  assert.equal(seen("-0.60", "CPCS OXYGEN", { cabinPressure: -0.6 }), "red");
 });

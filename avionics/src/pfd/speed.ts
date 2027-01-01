@@ -11,6 +11,8 @@ const VMO = 270, MMO = 0.59, VLG = 200;
 /** The same with FUEL LOW FAIL and FEED TANK LOW, less than so many pounds, on one side: quick reference handbook, PDF
  * page 153, and AOM volume 1, PDF page 73. */
 const LESS = { vmo: 225, mmo: 0.49, feeder: 170 } as const;
+/** Knots by which the shaker comes sooner with the elevator horns heated: systems.stall_warning_shift_horn_heat. */
+const HORNS = 10;
 /** Take-off ends 400 ft over the ground or 20 seconds after lift-off: PDF page 690. */
 const CLIMBED = 400, LONG = 20;
 const TAKEOFF = ratingNumber("T/O"), CLIMB = ratingNumber("CLB"), LANDING = ratingNumber("LDG");
@@ -60,7 +62,8 @@ export class Speed {
     const lost = !ground && Number.isNaN(now.mach);
     this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
     // the shaker is off on the ground and below 50 knots, PDF page 364
-    const guess = ground || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
+    const sooner = now.hornLeft > 0.5 || now.hornRight > 0.5 ? HORNS : 0;          // PDF page 363
+    const guess = ground || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps) + sooner;
     this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
     const limit = highest(ias, now.mach, now.gear, starved(now)), low = this.low;
     const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;            // where the speed is in 10 seconds

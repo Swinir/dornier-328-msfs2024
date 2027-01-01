@@ -8,6 +8,7 @@ import { unit } from "../src/kit/health.ts";
 import { pfd } from "../src/pfd/pfd.ts";
 import { localizer } from "../src/pfd/radio.ts";
 import { highest, shaker } from "../src/pfd/speed.ts";
+import { SPEED } from "../src/pfd/layout.ts";
 import { shows } from "./fake.ts";
 
 type Change = Partial<ReturnType<typeof pfd>["samples"]["cruise"]>;
@@ -270,4 +271,10 @@ test("the flight guidance is told which radio, or the FMS, each screen shows", (
 test("the stick pusher has its word, also in a steep attitude", () => {
   assert.ok(!shows(SHOWN[0], "cruise").includes("PUSHER"));
   assert.ok(shows(SHOWN[0], "cruise", { pushes: 1, pitch: -40 }).includes("PUSHER"));
+});
+
+// AOM volume 2, PDF page 363: with the elevator horns heated the shaker comes sooner, by 10 kt in the data sheet
+test("the shaker's speed rises with the horns heated", () => {
+  const under = (more: Change) => fly("cruise", [[{ ias: 130, alpha: 8, ...more }, 20]]).speed.under!;
+  close(under({ hornLeft: 1 }) - under({}), 10 * SPEED.knot, 2);
 });

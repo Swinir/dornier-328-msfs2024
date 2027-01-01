@@ -5,6 +5,8 @@ use crate::vars::{Given, Own, Vars};
 
 /// Where HIGH TAXI is on the condition levers' way, with some play: `CTL_CONDITION_L` in `data/cockpit-controls.json`.
 const HIGH_TAXI: f64 = 77.5;
+/// Where MIN is, with the same play.
+const MIN: f64 = 41.0;
 
 /// What of the simulator's the hydraulics read and correct.
 pub struct Outside {
@@ -131,6 +133,7 @@ impl Reads {
             skid: own(self.switches.skid_off) < 0.5,
             steering: own(self.switches.steering_off) < 0.5,
             above_taxi: self.switches.condition.iter().any(|&lever| own(lever) > HIGH_TAXI),
+            at_min: self.switches.condition.iter().all(|&lever| own(lever) < MIN),
             pedals_off: own(self.switches.pedals_off) > 0.5,
             pedals_real: own(self.switches.pedals_real) > 0.5,
             tiller: value(self.outside.tiller).abs(),

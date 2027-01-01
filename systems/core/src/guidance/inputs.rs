@@ -128,6 +128,8 @@ pub struct Inputs {
     pub on_ground: bool,
     /// The gear is down, or on its way.
     pub gear: bool,
+    /// The fuel system asks for lower highest speeds.
+    pub slow: bool,
     /// Knots indicated.
     pub airspeed: f64,
     /// Knots of true airspeed.

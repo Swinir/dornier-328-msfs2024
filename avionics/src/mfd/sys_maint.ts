@@ -56,6 +56,9 @@ export class News {
   private open = false;
 }
 
+/** Degrees of a brake from which its highest temperature is amber. */
+const BURNT = 400;
+
 /** The headings stay, a message is there only while it holds. */
 export function maintenance(now: Now, chosen: Choices): Parts {
   const [outerLeft, innerLeft, innerRight, outerRight] = chosen.hottest, found = lines(now, chosen);
@@ -68,7 +71,9 @@ export function maintenance(now: Now, chosen: Choices): Parts {
     group("HYDRAULICS", 44, 540), words("MAX BRAKE TEMPERATURES", 44, 634, left),
     ([["L INB", innerLeft], ["L OUT", outerLeft], ["R INB", innerRight], ["R OUT", outerRight]] as const)
       .map(([name, degrees], i) => [words(name, 44, 662 + i * 27, left),
-        words(`${Math.max(0, Math.round(degrees))} \u00b0C`, 210, 662 + i * 27, { align: "right" })]),
+        // AOM volume 2, PDF page 715
+        words(`${Math.max(0, Math.round(degrees))} \u00b0C`, 210, 662 + i * 27,
+          { align: "right", colour: degrees >= BURNT ? "amber" : "white" })]),
   ];
 }
 

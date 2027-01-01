@@ -126,7 +126,7 @@ impl Vertical {
     pub fn step(&mut self, inputs: &Inputs, news: &News, feel: &Feel, slope: Option<f64>, seconds: f64) -> f64 {
         self.turn(news, inputs);
         self.look(inputs, seconds);
-        let fastest = limits::fastest(inputs.airspeed, inputs.mach, inputs.gear);
+        let fastest = limits::fastest(inputs.airspeed, inputs.mach, inputs.gear, inputs.slow);
         let along = |climb| feel::path(climb, inputs.true_speed);
         let path = match self.mode {
             Mode::Pitch => {

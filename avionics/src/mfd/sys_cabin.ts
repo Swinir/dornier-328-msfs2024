@@ -33,7 +33,7 @@ export function cabin(now: Now): Parts {
   const oxygen = told(now) ? now.oxygen : FULL, set = !manual && on(now.elevationSet);
   const flows = told(now) ? on(now.oxygenFlows) : on(now.masks) || high > MASKS;
   const heights = band(high, [[-1500, "red"], [HIGHEST, "white"]], "red");
-  const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
+  const presses = band(press, [[-0.5, "red"], [-0.2, "amber"], [6.9, "white"], [7.4, "amber"]], "red");
   const rates = band(Math.abs(rate), [[1000, "white"], [2500, "amber"]], "red");
   const fall = Math.abs(rate) < 25 ? 0 : Math.round(rate / 50) * 50;
   return [
