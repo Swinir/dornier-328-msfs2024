@@ -105,6 +105,22 @@ figures in SimBrief first:
 
 Seats: 32, and 189 lb (86 kg) for a passenger. Fuel burn and times then still are those of the other type.
 
+## A CDU on your desk
+
+The flight management unit shows its page on a WinCtrl (WinWing) CDU through [MobiFlight](https://www.mobiflight.com):
+have MobiFlight running before you start the flight. Nothing to install in the sim. Not yet tried with a real device.
+
+The keys are set up in MobiFlight: a key sets `L:DO328_FMS1_<KEY>` to 1 while it is pressed and to 0 when it is
+released (for example `1 (>L:DO328_FMS1_A)`). `<KEY>` is:
+
+| CDU key | `<KEY>` |
+|---|---|
+| Line keys 1 to 4 | `LINE_L1` to `LINE_L4`, `LINE_R1` to `LINE_R4` |
+| Letters and digits | `A` to `Z`, `0` to `9` |
+| Point, slash, plus/minus | `POINT`, `SLASH`, `PLUS_MINUS` |
+| Pages | `PERF`, `NAV`, `FPL` (F-PLN), `PROG`, `DIR`, `PREV`, `NEXT` |
+| Delete, clear | `DEL`, `CLR` |
+
 ## Working on it
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [how it is built](docs/ARCHITECTURE.md). The tests need Python; those of the

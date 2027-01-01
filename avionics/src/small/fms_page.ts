@@ -42,6 +42,8 @@ export class Page {
   readonly title: string;
   readonly sheet: number;
   readonly sheets: number;
+  /** An index: its line keys are by rows 2, 4, 6 and 8. */
+  index = false;
 
   constructor(title: string, sheet = 1, sheets = 1) {
     this.title = title;
