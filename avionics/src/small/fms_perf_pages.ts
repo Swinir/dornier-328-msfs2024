@@ -54,7 +54,8 @@ function line(perf: Perf, names: (keyof Settings)[], set: (entry: string) => boo
 
 export function initPage(now: Now, { perf }: Brain, asked: number): Page {
   const sheet = Math.min(Math.max(asked, 1), 4), page = new Page("PERF INIT", sheet, 4), { set } = perf;
-  page.prompt(8, "LINE_L4", "PERF INDEX", { go: "perf" });
+  // the last page shares its foot with CONFIRM INIT: the long name would run into it on the 24 cells of a line
+  page.prompt(8, "LINE_L4", sheet < 4 ? "PERF INDEX" : "INDEX", { go: "perf" });
   if (sheet < 4) page.prompt(8, "LINE_R4", "NEXT PAGE", { go: "weights", sheet: sheet + 1 });
   /** Takes a value, or refuses. */
   const keep = <K extends keyof Settings>(name: K, value: Settings[K] | undefined): boolean => {
