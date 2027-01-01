@@ -174,8 +174,10 @@ export class Brain {
   }
 
   alternate(entry: string | undefined) {
-    return this.attempt(async () => ({ ...this.plan,
-      alternate: entry === undefined ? undefined : (await this.finder.airport(entry, this.here)).leg.icao }));
+    return this.attempt(async () => {
+      const leg = entry === undefined ? undefined : (await this.finder.airport(entry, this.here)).leg;
+      return { ...this.plan, alternate: leg?.icao, alternateAt: leg?.at };
+    });
   }
 
   /** Goes on to the alternate from the destination. */
@@ -392,9 +394,9 @@ export class Brain {
       }
       this.touched = false;
       this.tries = whole ? 0 : this.tries + 1;
-      const { alternate } = this.plan;
+      const { alternate, alternateAt } = this.plan;
       if (shown(plan).length > 1) {
-        const mine = { ...plan, ...(alternate && { alternate }) };
+        const mine = { ...plan, ...(alternate && { alternate, alternateAt }) };
         this.adopt(now.ground > 0.5 ? mine : caught(mine, now, this.track(now)));
       }
     }).catch(wrong => { console.error("DO328 FMS:", wrong); }).then(() => { this.loading = false; });
