@@ -692,15 +692,15 @@ found.mach===void 0)found.mach=value3;else if(angled&&/^\d(\.\d)?$/.test(part)&&
 function height2(entry){let parts=/^(FL)?(\d{3,5})$/.exec(entry),feet=parts?Number(parts[2])*(parts[1]?100:1):NaN;return feet>=1e3&&feet<=MOST.feet&&!(parts[1]&&
 parts[2].length>3)?feet:void 0}var speedOf=({cas,mach})=>[cas,mach==null?void 0:mach.toFixed(2).replace(/^0/,"")].filter(one=>one!==void 0).join("/");function line(perf,names,set,copy){
 return{copy,erase:()=>perf.restore(...names),enter:entry=>{let said=set(entry);return said===!0?void 0:Promise.resolve(said||"INVALID ENTRY")}}}function initPage(now,{
-perf},asked){let sheet=Math.min(Math.max(asked,1),4),page=new Page("PERF INIT",sheet,4),{set}=perf;page.prompt(8,"LINE_L4","PERF INDEX",{go:"perf"}),sheet<4&&page.
-prompt(8,"LINE_R4","NEXT PAGE",{go:"weights",sheet:sheet+1});let keep=(name,value3)=>(value3!==void 0&&(set[name]=value3),value3!==void 0);if(sheet===1)return page.
-label(2,"ACFT TYPE","TAIL #").put(3,0,"DO328-110",GREEN).right(3,now.tail.slice(0,8)||"-----",GREEN),page.label(4,"PERF MODE").put(5,0,perf.current?"CURRENT GS/\
-FF":"PILOT SPD/FF",GREEN),page.keys.LINE_L1=page.keys.LINE_R1={copy:now.tail},page.prompt(5,"LINE_R2","OR",{run:()=>{perf.current=!perf.current}});if(sheet===2){
-let down2=`${speedOf(set.descent)}/${set.angle.toFixed(1)}`,flow=kilos(perf.flow(now)),[climb,cruise]=[speedOf(set.climb),set.cruise?speedOf(set.cruise):"300 TA\
-S"];return page.label(2,"CLIMB").put(3,0,climb,BLUE).label(4,"CRUISE","CRZ FF").put(5,0,cruise,BLUE),page.right(5,flow,__spreadProps(__spreadValues({},GREEN),{small:set.
-flow===void 0})).label(6,"DESCENT").put(7,0,down2,BLUE),page.keys.LINE_L1=line(perf,["climb"],entry=>keep("climb",speeds(entry)),climb),page.keys.LINE_L2=line(perf,
-["cruise"],entry=>keep("cruise",speeds(entry)),set.cruise&&cruise),page.keys.LINE_R2=line(perf,["flow"],entry=>keep("flow",whole(entry,100,2e3)),flow),page.keys.
-LINE_L3=line(perf,["descent","angle"],entry=>{let found=speeds(entry,!0);if(!found)return!1;let _a=found,{angle}=_a,speed=__objRest(_a,["angle"]);return angle!==
+perf},asked){let sheet=Math.min(Math.max(asked,1),4),page=new Page("PERF INIT",sheet,4),{set}=perf;page.prompt(8,"LINE_L4",sheet<4?"PERF INDEX":"INDEX",{go:"per\
+f"}),sheet<4&&page.prompt(8,"LINE_R4","NEXT PAGE",{go:"weights",sheet:sheet+1});let keep=(name,value3)=>(value3!==void 0&&(set[name]=value3),value3!==void 0);if(sheet===
+1)return page.label(2,"ACFT TYPE","TAIL #").put(3,0,"DO328-110",GREEN).right(3,now.tail.slice(0,8)||"-----",GREEN),page.label(4,"PERF MODE").put(5,0,perf.current?
+"CURRENT GS/FF":"PILOT SPD/FF",GREEN),page.keys.LINE_L1=page.keys.LINE_R1={copy:now.tail},page.prompt(5,"LINE_R2","OR",{run:()=>{perf.current=!perf.current}});if(sheet===
+2){let down2=`${speedOf(set.descent)}/${set.angle.toFixed(1)}`,flow=kilos(perf.flow(now)),[climb,cruise]=[speedOf(set.climb),set.cruise?speedOf(set.cruise):"300\
+ TAS"];return page.label(2,"CLIMB").put(3,0,climb,BLUE).label(4,"CRUISE","CRZ FF").put(5,0,cruise,BLUE),page.right(5,flow,__spreadProps(__spreadValues({},GREEN),
+{small:set.flow===void 0})).label(6,"DESCENT").put(7,0,down2,BLUE),page.keys.LINE_L1=line(perf,["climb"],entry=>keep("climb",speeds(entry)),climb),page.keys.LINE_L2=
+line(perf,["cruise"],entry=>keep("cruise",speeds(entry)),set.cruise&&cruise),page.keys.LINE_R2=line(perf,["flow"],entry=>keep("flow",whole(entry,100,2e3)),flow),
+page.keys.LINE_L3=line(perf,["descent","angle"],entry=>{let found=speeds(entry,!0);if(!found)return!1;let _a=found,{angle}=_a,speed=__objRest(_a,["angle"]);return angle!==
 void 0&&(set.angle=angle),speedOf(speed)&&(set.descent=speed),!0},down2),page}if(sheet===3){let{limit:limit2,level,warmer,wind}=set,bound=limit2?`${limit2.cas}/${limit2.
 feet}`:"---/-----",blows=wind?`${heading(wind.from)}/${wind.knots}`:"---/---";return page.label(2,"TRANS ALT","SPD/ALT LIM").put(3,0,String(set.transition),BLUE).
 right(3,bound,BLUE),page.label(4,"INIT CRZ ALT","ISA DEV").put(5,0,level===void 0?OPEN:levelOf(level,set.transition),BLUE),page.right(5,`${warmer<0?"-":"+"}${Math.

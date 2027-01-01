@@ -168,3 +168,11 @@ test("the flight summary runs from take-off to landing", () => {
   flight.follow({ ...roll, time: 4700 }, 1);
   assert.equal(flight.burnt, burnt);
 });
+
+test("the two prompts at the foot of the last PERF INIT page stand apart", () => {
+  const unit = start({ ground: 1 });
+  unit.press("PERF", "LINE_L1", "LINE_R4", "LINE_R4", "1", "5", "0", "0", "0", "LINE_L2", "LINE_R4");
+  const words: string[] = unit.row(8);
+  assert.ok(words.some(one => one.includes("CONFIRM INIT")), words.join("|"));
+  assert.ok(words.join("").length < 24, words.join("|"));          // a line has 24 cells
+});
