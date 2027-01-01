@@ -2014,14 +2014,15 @@ slice=(near,far)=>{on.beginPath(),on.arc(middle2,middle2,far,from,to),on.arc(mid
 "destination-out"),on.fillStyle=ground2!=null?ground2:"#000000",slice(0,radius),on.globalCompositeOperation="source-over";for(let start=0,at=1;at<=levels.length;at++)
 at<levels.length&&levels[at]===levels[start]||(levels[start]&&(on.fillStyle=colours[levels[start]-1],slice(start*radius/levels.length,at*radius/levels.length)),
 start=at)}var GROUND=[COLOURS.cyan,COLOURS.yellow,COLOURS.magenta],WEATHER=[COLOURS.green,COLOURS.yellow,COLOURS.red],METRES3=1852,FEET2=.3048,TerrainScope=class{constructor(ground2){
-this.sweep=new Sweep;this.told="";this.ground=ground2}show(beam,make,wide,high,seconds){var _a;if(beam&&this.ground.there!==!0&&this.ground.at(beam.lat,beam.lon),
-!beam||this.ground.there!==!0)return this.sheet&&(this.sheet.style.display="none"),this.told="",!!(beam!=null&&beam.ground)&&this.ground.there===void 0;let{x,y,
-radius,miles,open:open2,lat,lon,heading:heading2,gain,tilt,altitude}=beam,weather=!beam.ground,sheet=(_a=this.sheet)!=null?_a:this.sheet=make(),on=sheet.getContext(
-"2d");if(!on)return!1;let wanted=[weather,miles,open2,radius].join();wanted!==this.told&&(this.told=wanted,sheet.width=sheet.height=Math.round(radius*2),on.clearRect(
-0,0,radius*2,radius*2),this.sweep=new Sweep);let share=(part,all)=>`${part/all*100}%`;Object.assign(sheet.style,{display:"",position:"absolute",left:share(x-radius,
-wide),top:share(y-radius,high),width:share(radius*2,wide),height:share(radius*2,high)});let from={lat,lon,altitude:altitude*FEET2};for(let{angle,sweep}of this.sweep.
-next(seconds,open2)){let levels=echo(this.ground,from,heading2+angle,miles*METRES3,{tilt,gain,weather},sweep*512+Math.round(angle));levels&&paintLine(on,radius,
-radius,angle,levels,weather?WEATHER:GROUND,weather?void 0:COLOURS.black)}return sheet.style.opacity=sheet.style.opacity==="1"?"0.999":"1",!weather}};var MOST5=12,OFTEN=1,GIVEN_UP=5,FAR=40,HIGH4=1e4,US=.02,OVER2=100,FEET3=1/.3048,Feeler=class{constructor(made){this.asked=-1/0;this.busy=!1;this.places=Array.from(
+this.sweep=new Sweep;this.told="";this.ground=ground2}show(beam,make,wide,high,seconds,dots=1){var _a;if(beam&&this.ground.there!==!0&&this.ground.at(beam.lat,beam.
+lon),!beam||this.ground.there!==!0)return this.sheet&&(this.sheet.style.display="none"),this.told="",!!(beam!=null&&beam.ground)&&this.ground.there===void 0;let{
+x,y,radius,miles,open:open2,lat,lon,heading:heading2,gain,tilt,altitude}=beam,weather=!beam.ground,sheet=(_a=this.sheet)!=null?_a:this.sheet=make(),on=sheet.getContext(
+"2d");if(!on)return!1;let wanted=[weather,miles,open2,radius,dots].join(),middle2=Math.round(radius*dots);wanted!==this.told&&(this.told=wanted,sheet.width=sheet.
+height=middle2*2,on.clearRect(0,0,middle2*2,middle2*2),this.sweep=new Sweep);let share=(part,all)=>`${part/all*100}%`;Object.assign(sheet.style,{display:"",position:"\
+absolute",left:share(x-radius,wide),top:share(y-radius,high),width:share(radius*2,wide),height:share(radius*2,high)});let from={lat,lon,altitude:altitude*FEET2};
+for(let{angle,sweep}of this.sweep.next(seconds,open2)){let levels=echo(this.ground,from,heading2+angle,miles*METRES3,{tilt,gain,weather},sweep*512+Math.round(angle));
+levels&&paintLine(on,middle2,middle2,angle,levels,weather?WEATHER:GROUND,weather?void 0:COLOURS.black)}return sheet.style.opacity=sheet.style.opacity==="1"?"0.9\
+99":"1",!weather}};var MOST5=12,OFTEN=1,GIVEN_UP=5,FAR=40,HIGH4=1e4,US=.02,OVER2=100,FEET3=1/.3048,Feeler=class{constructor(made){this.asked=-1/0;this.busy=!1;this.places=Array.from(
 {length:MOST5},()=>{});this.count=0;this.made=made}async update(now,read3,send){let gone=now-this.asked;if(!(gone>=0&&gone<(this.busy?GIVEN_UP:OFTEN))){[this.asked,
 this.busy]=[now,!0];try{let found=await(await this.made()).call("GET_AIR_TRAFFIC");this.asked===now&&Array.isArray(found)&&this.pass(found,read3,send)}catch(e){}
 this.asked===now&&(this.busy=!1)}}pass(found,read3,send){let here={lat:read3("PLANE LATITUDE","degrees"),lon:read3("PLANE LONGITUDE","degrees")},altitude=read3(
@@ -2074,11 +2075,11 @@ own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(canvas,show
 [own3.dimmer,"number"])):HALF;paint(canvas,shown2,picture,brightness(dimmer,figure(...SENSOR))),show(canvas)}radar(canvas,{width,height:height3},beam,seconds){var _a,
 _b,_c,_d;let place3=(made,before)=>canvas.parentNode.insertBefore(made,before);beam&&((_a=this.terrain)!=null||(this.terrain=new TerrainScope(ground!=null?ground:
 ground=new Ground(file))));let map=((_b=this.terrain)==null?void 0:_b.show(beam,()=>{let sheet=document.createElement("canvas");return sheet.className="radar",place3(
-sheet,canvas)},width,height3,seconds))?void 0:beam;!map&&!this.scope||((_d=this.scope)!=null||(this.scope=new Scope(`DO328_${name.toUpperCase()}_${Number((_c=this.
-urlConfig)==null?void 0:_c.index)||1}`,MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(map,()=>{var _a2;return place3(document.createElement("img"),(_a2=
-canvas.parentNode.firstChild)!=null?_a2:canvas)},width,height3,this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.
-abs(this.last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];values[key]=
-source[1]==="route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){
+sheet,canvas)},width,height3,seconds,canvas.width/width))?void 0:beam;!map&&!this.scope||((_d=this.scope)!=null||(this.scope=new Scope(`DO328_${name.toUpperCase()}\
+_${Number((_c=this.urlConfig)==null?void 0:_c.index)||1}`,MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(map,()=>{var _a2;return place3(document.createElement(
+"img"),(_a2=canvas.parentNode.firstChild)!=null?_a2:canvas)},width,height3,this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(
+figure);Math.abs(this.last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];
+values[key]=source[1]==="route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){
 for(let[order2,unit,value3]of send)SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?
 _a:this.shown=own3;let place3=failed(figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.shown&&place3===this.
 place)return this.shown;let[other,side]=(_b=own3.stands.places[place3])!=null?_b:[];return this.place=place3,this.memory=void 0,this.shown=other&&side?all[other](

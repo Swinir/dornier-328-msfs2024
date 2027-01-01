@@ -51,10 +51,10 @@ function screen() {
   const made = world([[0, 0], [0, -3], [-3, 0], [-3, -3]], () => [0, 1]), drawn = canvas();
   const element = { width: 0, height: 0, style: {} as Record<string, string>, getContext: () => drawn.context };
   const scope = new TerrainScope(new Ground(made.load));
-  const run = async (beam: Seen | undefined, seconds: number) => {
+  const run = async (beam: Seen | undefined, seconds: number, dots?: number) => {
     let covers = false;
     for (let gone = 0; gone < seconds; gone += 0.1) {
-      covers = scope.show(beam, () => element as never, 800, 800, 0.1);
+      covers = scope.show(beam, () => element as never, 800, 800, 0.1, dots);
       await come();
     }
     return covers;
@@ -68,6 +68,14 @@ test("with terrain the screen gets our ground map, and the simulator's is not ne
   assert.deepEqual([element.width, element.style.display, element.style.left, element.style.width],
     [400, "", "0%", "50%"]);
   assert.ok(drawn.filled.includes("#25d9f0"));
+});
+
+// the simulator draws a canvas at its own size and does not stretch it to its place
+test("the canvas has as many dots as its place on the screen, and is painted to its edge", async () => {
+  const { run, element, drawn } = screen();
+  await run(BEAM, 6, 1.4);
+  assert.deepEqual([element.width, element.height, element.style.width], [560, 560, "50%"]);
+  assert.deepEqual(drawn.arcs[0].slice(0, 3), [280, 280, 280]);
 });
 
 test("in weather mode the ground is laid over the simulator's picture, which stays", async () => {

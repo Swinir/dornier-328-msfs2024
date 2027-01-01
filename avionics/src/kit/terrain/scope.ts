@@ -28,9 +28,10 @@ export class TerrainScope {
     this.ground = ground;
   }
 
-  /** Brings the picture `seconds` further, or hides it. The screen's size is in its drawing units. True when our
-   * picture stands for the simulator's. */
-  show(beam: Beam | undefined, make: () => Sheet, wide: number, high: number, seconds: number): boolean {
+  /** Brings the picture `seconds` further, or hides it. The screen's size is in its drawing units, of which each takes
+   * `dots` of the screen: the canvas has that many, for the simulator draws a canvas at its own size and does not
+   * stretch it to its place. True when our picture stands for the simulator's. */
+  show(beam: Beam | undefined, make: () => Sheet, wide: number, high: number, seconds: number, dots = 1): boolean {
     if (beam && this.ground.there !== true) this.ground.at(beam.lat, beam.lon);         // asks for the index
     if (!beam || this.ground.there !== true) {
       if (this.sheet) this.sheet.style.display = "none";
@@ -41,11 +42,11 @@ export class TerrainScope {
     const { x, y, radius, miles, open, lat, lon, heading, gain, tilt, altitude } = beam, weather = !beam.ground;
     const sheet = this.sheet ??= make(), on = sheet.getContext("2d");
     if (!on) return false;
-    const wanted = [weather, miles, open, radius].join();
+    const wanted = [weather, miles, open, radius, dots].join(), middle = Math.round(radius * dots);
     if (wanted !== this.told) {
       this.told = wanted;
-      sheet.width = sheet.height = Math.round(radius * 2);
-      on.clearRect(0, 0, radius * 2, radius * 2);
+      sheet.width = sheet.height = middle * 2;
+      on.clearRect(0, 0, middle * 2, middle * 2);
       this.sweep = new Sweep();
     }
     const share = (part: number, all: number) => `${part / all * 100}%`;
@@ -56,7 +57,7 @@ export class TerrainScope {
       const levels = echo(this.ground, from, heading + angle, miles * METRES, { tilt, gain, weather },
         sweep * 512 + Math.round(angle));
       if (levels) {
-        paintLine(on, radius, radius, angle, levels, weather ? WEATHER : GROUND, weather ? undefined : COLOURS.black);
+        paintLine(on, middle, middle, angle, levels, weather ? WEATHER : GROUND, weather ? undefined : COLOURS.black);
       }
     }
     // what is painted on a canvas does not count as a change of the page there: kit/sim.ts

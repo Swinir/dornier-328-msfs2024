@@ -213,7 +213,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
         const sheet = document.createElement("canvas");
         sheet.className = "radar";
         return place(sheet, canvas);
-      }, width, height, seconds);
+      }, width, height, seconds, canvas.width / width);
       const map = ours ? undefined : beam;
       if (!map && !this.scope) return;
       this.scope ??= new Scope(`DO328_${name.toUpperCase()}_${Number(this.urlConfig?.index) || 1}`, MAPS,
