@@ -23,13 +23,13 @@ const JUMP: f64 = 0.5;
 /// Degrees of the flaps that are 1 for the simulator.
 const WHOLE: f64 = flaps::STOPS[3];
 /// Radians that the nose wheel turns if the simulator does not say: `gear.nose_steering_tiller` of the data sheet.
-const TILLER: f64 = 1.047;
+const TILLER: f64 = 60.0;
 /// A tiller that is turned less than this is let go.
 const TOUCHED: f64 = 0.02;
 /// Seconds that the gear lever stays free after DN LCK REL, for one mouse cannot hold the button and pull the lever.
 const RELEASED: f64 = 10.0;
 /// The same by the pedals alone: `gear.nose_steering_pedals`.
-const PEDALS: f64 = 10.0 * std::f64::consts::PI / 180.0;
+const PEDALS: f64 = 10.0;
 
 /// The hydraulics with their variables.
 pub struct Link {
@@ -44,8 +44,6 @@ pub struct Link {
     stands: bool,
     /// Seconds since the last step.
     since: f64,
-    /// The angle of the nose wheel that the simulator starts with; 0 before it is read.
-    angle: f64,
     /// Percent up of both ailerons when `controls.rs` knows it better than the simulator.
     pub ailerons: Option<[f64; 2]>,
     /// The module holds the brakes for the lever at MAX, or has let the simulator's parking brake go.
@@ -70,7 +68,6 @@ impl Link {
             still: [false; 5],
             stands: false,
             since: 0.0,
-            angle: 0.0,
             ailerons: None,
             pressing: false,
             let_go: false,
@@ -197,19 +194,15 @@ impl Link {
     /// tablet's option keeps them to their own angle until the tiller is turned.
     /// Without steering the wheel stays straight: whether the simulator can let it turn freely is not documented.
     fn steer(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
-        let Some(steer) = self.reads.outside.steer else { return };
-        if self.angle == 0.0 {
-            let angle = vars.given_value(steer);
-            self.angle = if angle > 0.1 { angle } else { TILLER };
-        }
+        let (Some(steer), Some(stands)) = (self.reads.outside.steer, self.reads.outside.steer_degrees) else { return };
         let whole = match inputs.above_taxi {
             _ if inputs.pedals_off && (inputs.above_taxi || inputs.tiller < TOUCHED) => 0.0,
-            true => self.angle.min(PEDALS),
-            false if inputs.pedals_real && inputs.tiller < TOUCHED => self.angle.min(PEDALS),
-            false => self.angle,
+            true => PEDALS,
+            false if inputs.pedals_real && inputs.tiller < TOUCHED => PEDALS,
+            false => TILLER,
         };
-        let want = if inputs.on_ground { whole * now.gear.steering } else { self.angle };
-        if (vars.given_value(steer) - want).abs() > 0.01 {
+        let want = if inputs.on_ground { whole * now.gear.steering } else { TILLER };
+        if (vars.given_value(stands) - want).abs() > 0.1 {
             vars.set_given(steer, want);
         }
     }

@@ -493,7 +493,7 @@ the flaps still move. It treats these variables of the sim so:
 | `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
 | `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
 | `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, the BRAKE selector is at MAX, or a wheel slides because the anti-skid is off or has failed |
-| `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0 |
+| `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0. The simulator takes the number as degrees, though the SDK says radians: written as "radians", which passes it as it is, and read as "degrees" |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
 Two failures last longer than their cause, as in the handbook: a tripped flap control unit and flaps locked apart are
