@@ -155,3 +155,33 @@ test("a performance start-up, key by key", async () => {
   await unit.type("DEL LINE_R1");
   assert.equal(unit.lines()[1].slice(-7), "SPD CMD");
 });
+
+test("the way to the alternate burns what a trip of its length from the ground would", () => {
+  const now = { ...GROUND, weight: 12000 }, perf = ready();
+  const { gross } = perf.weights(now);
+  for (const miles of [40, 500]) near(perf.diversion(now, miles, gross), perf.ahead(now, way(miles))[1]!.fuel, 1e-9);
+  assert.equal(perf.diversion(now, 0, gross), 0);
+});
+
+test("with an alternate its fuel is required, and what is left there is shown", async () => {
+  const unit = world({ ...GROUND, fuel: 2000, weight: 12500, wanted: 5000 });
+  await unit.step();
+  await unit.type("LSZB LINE_L1");
+  await unit.type("LSGG LINE_R2 LSGG LINE_L2");
+  await unit.type("PERF LINE_R1 LINE_L4 LINE_R4 LINE_R4 FL200 LINE_L2 LINE_R4 LINE_R4");
+  const last = (row: number) => Number(unit.lines()[row].split(/ +/).pop());
+  const required = last(4), atDestination = last(6);
+  assert.ok(required > 0 && atDestination > 0, unit.lines().join("\n"));
+  await unit.type("NEXT");
+  assert.equal(unit.lines()[5], "", "no alternate, no line for it");
+  await unit.type("FPL LFLL LINE_L3");
+  assert.equal(unit.brain.plan.alternate?.ident, "LFLL");
+  await unit.type("PERF LINE_R1 NEXT");
+  assert.equal(unit.lines()[5], " ALTN DIST  FUEL AT ALTN", unit.lines().join("\n"));
+  const [, miles, left] = unit.lines()[6].match(/^([\d.]+)NM +(\d+)$/)!;
+  near(Number(miles), 53, 0.05, "LSGG to LFLL");
+  await unit.type("PREV");
+  const diversion = last(4) - required;
+  assert.ok(diversion > 100, `required ${last(4)}, was ${required}`);
+  assert.ok(Math.abs(atDestination - diversion - Number(left)) <= 1, `${atDestination} - ${diversion}, not ${left}`);
+});

@@ -42,6 +42,8 @@ export interface Plan {
   readonly origin?: Icao;
   readonly destination?: Icao;
   readonly alternate?: Icao;
+  /** Where the alternate is, for the fuel that the way there takes. */
+  readonly alternateAt?: Spot;
   readonly takeoff?: Runway;
   readonly landing?: Runway;
   readonly departure?: Chosen;

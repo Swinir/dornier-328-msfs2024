@@ -177,6 +177,13 @@ export class Perf {
     });
   }
 
+  /** Kilograms from the destination to the alternate, `gross` being the weight over the destination: flown as a trip
+   * from the ground at the cruise height, in still air. Estimate, on the side of more. */
+  diversion(now: Now, miles: number, gross: number): number {
+    const level = this.set.level!, { surplus } = table(level, gross);
+    return miles / this.cruising(level).true * this.flow(now) + surplus * Math.min(1, miles / (level / 1000 * CLIMBING));
+  }
+
   /** Feet that the path of the descent loses in a mile. */
   get slope(): number {
     return 6076.1 * Math.tan(this.set.angle * Math.PI / 180);

@@ -888,8 +888,10 @@ where only the cruise altitude has to be typed, times and fuel come from the tab
 operating manual (`avionics/test/fms_perf.test.ts` flies that table: fuel within 1 percent, time within 3). Before it,
 and in the mode `CURRENT GS/FF`, they come from the speed and the fuel flow of the moment. `SPD CMD` on the first page of
 the plan shows what the unit asks for in each part of the flight, or `SPD INTV` with a speed that was typed over it.
-Nothing flies these speeds yet (issue 16). The approach speeds with flaps, step climbs, the way to the alternate and the
-real unit's learned table are missing.
+Nothing flies these speeds yet (issue 16). With an alternate, the fuel from the destination to it is reckoned as a trip
+from the ground at the cruise height in still air (an estimate on the side of more), `FUEL REQ` counts it, and page 2 of
+`PERF DATA` shows what is left there. The approach speeds with flaps, step climbs and the real unit's learned table are
+missing.
 
 **Stored plans** are kept by the simulator's own store for scripts, whose calls come with `/JS/dataStorage.js`; the page
 of the unit loads it. A closed plan can be saved on the ground under a name of 6 to 10 letters, without procedures and
