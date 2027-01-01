@@ -5,7 +5,8 @@ import { details } from "./kit/details.ts";
 import { mark, picture, size } from "./kit/draw.ts";
 import { type Now, type Scheme, subjects } from "./kit/scheme.ts";
 import { h, type Node } from "./kit/tree.ts";
-import { aircraft, DIRT, type Dirt } from "./pages/aircraft.ts";
+import { aircraft, column, DIRT, type Dirt } from "./pages/aircraft.ts";
+import { autopilot, choose } from "./pages/autopilot.ts";
 import { Brief, type Desk, NOBODY } from "./pages/brief.ts";
 import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
 import { ground, order, type Order } from "./pages/ground.ts";
@@ -51,7 +52,9 @@ export class Frame {
     else if (name.startsWith("dirt")) {
       this.dirt = name === "dirt1" ? 1 : 0;
       return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
-    } else if (name.startsWith("fail-")) {
+    } else if (name.startsWith("column-")) return column(name, now);
+    else if (name.startsWith("auto-")) return choose(name);
+    else if (name.startsWith("fail-")) {
       const [choice, orders] = pick(name, now, this.choice);
       this.choice = choice;
       return orders;
@@ -89,11 +92,12 @@ export class Frame {
   private inside(room: { wide: number; high: number }, now: Now, blind: boolean): readonly (Node | undefined)[] {
     const { scheme } = this.page;
     if (this.page.id === "failures") return [failures(room.wide > room.high, now, this.choice)];
+    if (this.page.id === "autopilot") return [autopilot(now)];
     if (this.page.id === "runway") return [this.runway.view(now)];
     if (this.page.id === "load") {
       return [sheet(room.wide > room.high, now, this.brief.step === "shut" ? undefined : this.brief.view(now))];
     }
-    if (!scheme) return [this.page.id === "ground" ? ground(room, now, this.called) : aircraft(this.dirt)];
+    if (!scheme) return [this.page.id === "ground" ? ground(room, now, this.called) : aircraft(this.dirt, now)];
     return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
   }
 

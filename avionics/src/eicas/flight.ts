@@ -15,6 +15,8 @@ export interface Flight {
     readonly band: boolean; readonly colour: Colour;
     /** The two channels disagree on the elevator: a ? at its pointer. */
     readonly doubt: boolean;
+    /** AIL MISTRIM with the autopilot on: a green arrow the way to trim, 1 right (page 648 and handbook, page 238). */
+    readonly arrow?: 1 | -1;
     /** The right tab in degrees, once it is two degrees or more from the left one: page 644. */
     readonly right?: number };
   readonly flaps: { readonly angles: readonly [number?, number?]; readonly colours: readonly [Colour, Colour];
@@ -68,6 +70,7 @@ export function flight(plane: Plane, heat: number, takeoff: boolean, takeoffFlap
     trims: {
       aileron: told(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
       rudder: told(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
+      arrow: Math.abs(plane.rollMistrim) > 0.5 ? (plane.rollMistrim > 0 ? 1 : -1) : undefined,
       elevator: told(plane.elevatorSignal1, elevator), band,                             // the left tab's
       right: parted ? told(plane.elevatorSignal2, right) : undefined,
       colour: parted ? "amber" : band && elevator >= PITCH.from && elevator <= PITCH.to ? "green" : "white", doubt,

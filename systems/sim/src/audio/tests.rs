@@ -13,7 +13,7 @@ fn start() -> Scene {
         .run(1.5)
 }
 /// The last value that an event was sent with.
-fn told(scene: &Scene, event: &str) -> Option<u32> {
+fn told(scene: &Scene, event: &str) -> Option<i32> {
     scene.sim.events.iter().rev().find(|(name, _)| name == event).map(|(_, values)| values[0])
 }
 fn tap(scene: Scene, name: &str) -> Scene {

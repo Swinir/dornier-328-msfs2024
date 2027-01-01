@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Runs every test suite and fails on any failure or time-out.
 # Usage: tests/ci.sh [suite ...]   (default: all suites)
-# A suite is a name and the command that runs it, in RUNS. Suites run one after the other.
+# A suite is a name and the command that runs it, in RUNS. The suites run side by side.
 # When all suites pass, it stamps the files it tested, which the Claude hooks ask for before a commit.
 set -u
-LIMIT="${LIMIT:-240}"  # seconds per suite
+LIMIT="${LIMIT:-900}"  # seconds per suite; the Rust tests need most of them on GitHub, where they build from zero
 cd "$(dirname "$0")/.."
 
 PY="$(command -v python3 || command -v python || true)"
@@ -50,6 +50,17 @@ tested=""
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+run() {  # the suite's log, then its exit code and its seconds
+	local started=$SECONDS
+	# shellcheck disable=SC2086
+	( set -f; timeout "$LIMIT" ${RUNS[$1]} ) > "$work/$1.log" 2>&1 < /dev/null
+	echo "$? $((SECONDS - started))" > "$work/$1.end"
+}
+for suite in "${ORDER[@]}"; do
+	[ -n "${RUNS[$suite]+x}" ] && run "$suite" &
+done
+wait
+
 failed=0
 for suite in "${ORDER[@]}"; do
 	if [ -z "${RUNS[$suite]+x}" ]; then
@@ -58,11 +69,7 @@ for suite in "${ORDER[@]}"; do
 		continue
 	fi
 	log="$work/$suite.log"
-	started=$SECONDS
-	# shellcheck disable=SC2086
-	( set -f; timeout "$LIMIT" ${RUNS[$suite]} ) > "$log" 2>&1
-	code=$?
-	took=$((SECONDS - started))
+	read -r code took < "$work/$suite.end"
 	if [ "$code" -eq 124 ]; then
 		echo "::error::$suite timed out after ${LIMIT}s"
 		failed=1

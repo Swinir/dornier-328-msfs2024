@@ -1296,6 +1296,7 @@
     key4: own9("EICAS_KEY_4"),
     key5: own9("EICAS_KEY_5"),
     knob: own9("EICAS_KNOB"),
+    around: own9("GA_PRESSED"),
     essentialVolts: own9("DC_ESS_VOLTS"),
     acknowledged: ["MASTER CAUTION ACKNOWLEDGED", "bool"],
     ground: ["SIM ON GROUND", "bool"],
@@ -1324,9 +1325,30 @@
     autofeather: ours("FEATHER_AUTO_ARM", "PROP AUTO FEATHER ARMED:1", "bool"),
     autofeatherButton: own9("FEATHER_AUTO"),
     // 1 is pressed in
-    autopilot: ["AUTOPILOT MASTER", "bool"],
-    yawDamper: ["AUTOPILOT YAW DAMPER", "bool"],
-    director: ["AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"]
+    autopilot: guided("FGC_AP", "AUTOPILOT MASTER", "bool"),
+    yawDamper: guided("FGC_YD", "AUTOPILOT YAW DAMPER", "bool"),
+    director: guided("FGC_FD", "AUTOPILOT FLIGHT DIRECTOR ACTIVE", "bool"),
+    // our flight guidance, 0 while the simulator's autopilot flies
+    guidanceFail: own9("FGC_FAIL"),
+    tooFast: own9("FGC_NOTE_OVSP_PROTECT"),
+    powerMisfit: own9("FGC_NOTE_FLCH_MISMANAGE"),
+    servosOff: own9("FGC_NOTE_SERVO_PWR_OFF"),
+    dataFail: own9("FGC_DATA_FAIL"),
+    headingOff: own9("FGC_NOTE_HDG_HLD_OFF"),
+    lateralOff: own9("FGC_NOTE_LAT_MODE_OFF"),
+    verticalOff: own9("FGC_NOTE_VERT_MODE_OFF"),
+    yawOff: own9("FGC_NOTE_YD_OFF"),
+    trimFail: own9("FGC_NOTE_EL_TRIM_FAIL"),
+    loadHigh: own9("FGC_NOTE_ELEV_LOAD"),
+    allGone: own9("FGC_NOTE_FD_GONE"),
+    invalid: own9("FGC_NOTE_CPL_INVALID"),
+    oneAttitude: own9("FGC_NOTE_ATT_DATA"),
+    oneAirData: own9("FGC_NOTE_ADC_DATA"),
+    selfTest: own9("FGC_NOTE_TEST"),
+    wrongSource: own9("FGC_NOTE_NAV_SOURCE"),
+    // 1 is nose up or right, -1 the other way
+    pitchMistrim: own9("FGC_NOTE_EL_MISTRIM"),
+    rollMistrim: own9("FGC_NOTE_AIL_MISTRIM")
   }), APU), {
     door0: ["INTERACTIVE POINT OPEN:0", "percent"],
     // entrance, cargo, service
@@ -1887,6 +1909,14 @@
       page: 154,
       when: (plane) => !on(plane.autopilot) && !on(plane.yawDamper) && on(plane.director)
     },
+    { words: "CPL DATA INVALID", held: "23", page: 154, when: (plane) => on(plane.invalid) },
+    { words: "FGC ATT/HDG DATA", held: "23", page: 154, when: (plane) => on(plane.oneAttitude) },
+    { words: "FGC FLCH MISMANAGE", held: "23", page: 154, when: (plane) => on(plane.powerMisfit) },
+    { words: "FGC MADC DATA", held: "23", page: 154, when: (plane) => on(plane.oneAirData) },
+    { words: "FGC NAV SOURCE", held: "2", page: 154, when: (plane) => on(plane.wrongSource) },
+    { words: "FGC OVSP PROTECT", held: "2", page: 154, when: (plane) => on(plane.tooFast) },
+    { words: "FGC SERVO PWR OFF", held: "2", page: 154, when: (plane) => on(plane.servosOff) },
+    { words: "FGC SYSTEM TEST", held: "23", page: 154, when: (plane) => on(plane.selfTest) },
     // flight controls
     { words: "RUDDER MAN UNLIMIT", held: "2", page: 330, when: (plane) => on(plane.rudderFree) },
     ...CONTROLS_ADVISORIES,
@@ -2127,6 +2157,19 @@
       page: 980,
       when: (plane) => on(plane.wrongFeather) || plane.height < 1e3 && !on(plane.autofeatherButton)
     },
+    // our flight guidance, PDF pages 153 and 648
+    { words: "FGC FAIL", held: "123", page: 153, when: (plane) => on(plane.guidanceFail) },
+    { words: "FGC DATA FAIL", held: "23", page: 153, when: (plane) => on(plane.dataFail) },
+    { words: "FGC HDG HLD OFF", held: "2", page: 153, when: (plane) => on(plane.headingOff) },
+    { words: "FGC LAT MODE OFF", held: "2", page: 153, when: (plane) => on(plane.lateralOff) },
+    { words: "FGC VERT MODE OFF", held: "2", page: 153, when: (plane) => on(plane.verticalOff) },
+    { words: "YD OFF", held: "2", page: 153, when: (plane) => on(plane.yawOff) },
+    { words: "EL TRIM FAIL", held: "2", page: 153, when: (plane) => on(plane.trimFail) },
+    { words: "EL MISTRIM NOSE UP", held: "2", page: 153, when: (plane) => plane.pitchMistrim > 0.5 },
+    { words: "EL MISTRIM NOSE DN", held: "2", page: 153, when: (plane) => plane.pitchMistrim < -0.5 },
+    { words: "AIL MISTRIM", held: "", page: 648, when: (plane) => Math.abs(plane.rollMistrim) > 0.5 },
+    { words: "ELEV DISC LOAD HI", held: "23", page: 153, when: (plane) => on(plane.loadHigh) },
+    { words: "AP/YD OFF-FD FAIL", held: "", page: 155, when: (plane) => on(plane.allGone) },
     // take-off configuration, PDF page 682: judged by the systems (systems/core/src/warnings/configuration.rs)
     { words: "FLAPS", held: "23", page: 328, when: (plane) => on(plane.wrongFlaps) },
     { words: "ELEV TRIM", held: "23", page: 652, when: (plane) => on(plane.wrongTrim) },
@@ -2465,6 +2508,7 @@
       trims: {
         aileron: told4(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
         rudder: told4(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
+        arrow: Math.abs(plane.rollMistrim) > 0.5 ? plane.rollMistrim > 0 ? 1 : -1 : void 0,
         elevator: told4(plane.elevatorSignal1, elevator),
         band: band3,
         // the left tab's
@@ -2501,7 +2545,7 @@
   var ARC = { x: 530, y: 616, far: 86, near: 76, half: 60 };
   var FLAT = { half: 82, y: 634, high: 10 };
   var UP = { x: 652, wide: 11, top: 512, foot: 660 };
-  function trims(pen, { aileron, rudder, elevator, band: band3, colour: colour2, doubt, right: right3 }) {
+  function trims(pen, { aileron, rudder, elevator, band: band3, colour: colour2, doubt, right: right3, arrow }) {
     const thin = { width: 2.5 }, { x, y, far: far2, near, half: half2 } = ARC;
     const spoke = (at, more) => pen.line([polar(x, y, at, near - more), polar(x, y, at, far2 + more)], thin);
     pen.arc(x, y, far2, -half2, half2, thin);
@@ -2518,6 +2562,11 @@
         [polar(x, y, at, near - 3), polar(x, y, at - 9, near - 22), polar(x, y, at + 9, near - 22)],
         { fill: "white", width: 1 }
       );
+    }
+    if (arrow !== void 0) {
+      const at = (degrees2, far3) => polar(x, y, arrow * degrees2, far3);
+      pen.line([at(8, near - 30), at(21, near - 31), at(34, near - 30)], { colour: "green", width: 3 });
+      pen.shape([at(44, near - 31), at(32, near - 22), at(32, near - 38)], { fill: "green", colour: "green", width: 1 });
     }
     for (const row2 of [FLAT.y, FLAT.y - FLAT.high]) pen.line([[x - FLAT.half, row2], [x + FLAT.half, row2]], thin);
     if (rudder !== void 0) {
@@ -2668,6 +2717,9 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   };
   var Refs = class {
     constructor() {
+      /** After a go-around, until a part of the flight is chosen: VREF alone, with the flaps as they are. */
+      this.missed = false;
+      this.flapsNow = 0;
       this.flapsUp = 12;
       this.flapsDown = 20;
       this.speeds = __spreadValues({}, SPEEDS);
@@ -2694,7 +2746,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
      * speed, has no key of its own: that it is VSEC is an estimate. */
     told() {
       var _a;
-      const { rating: rating2 } = this, flaps3 = rating2 === "T/O" ? this.flapsUp : rating2 === "LDG" ? this.flapsDown : 0;
+      const { rating: rating2 } = this, flaps3 = this.missed ? this.flapsNow : rating2 === "T/O" ? this.flapsUp : rating2 === "LDG" ? this.flapsDown : 0;
       return [
         ...this.bugs(),
         ["L:DO328_VFSC", rating2 === "T/O" ? this.speeds.vsec : 0],
@@ -2706,11 +2758,18 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     bugs() {
       const shown4 = this.rating ? SHOWN[this.rating] : [];
       const all2 = RATINGS.reduce((some, rating2) => [...some, ...SHOWN[rating2]], []);
-      return all2.map((speed) => ["L:DO328_" + speed.toUpperCase(), shown4.includes(speed) ? this.speeds[speed] : 0]);
+      return all2.map((speed) => ["L:DO328_" + speed.toUpperCase(), shown4.includes(speed) && !(this.missed && speed === "vflo") ? this.speeds[speed] : 0]);
+    }
+    /** A go-around: what was chosen goes, VREF stays in view and the torque bug moves to the one of the landing. PDF page
+     * 694. */
+    goAround() {
+      this.rating = "LDG";
+      this.missed = true;
     }
     /** After a landing all of it is void (PDF page 692). */
     clear() {
       this.rating = this.celsius = void 0;
+      this.missed = false;
       this.flapsUp = 12;
       this.flapsDown = 20;
       Object.assign(this.speeds, SPEEDS);
@@ -2792,6 +2851,12 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.boxed.clear();
       this.open("REF DATA");
     }
+    /** The go-around button: PDF page 694. */
+    goAround() {
+      this.refs.goAround();
+      this.boxed.clear();
+      this.open("REF DATA");
+    }
     open(page) {
       this.page = page;
       this.set = void 0;
@@ -2805,6 +2870,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         if (next) this.open(next);
       } else if (page === "REF DATA") {
         refs.rating = RATED[key - 1].rating;
+        refs.missed = false;
         this.open(RATED[key - 1].page);
       } else if (page === "AHRS") {
         if (key !== 3) this.free[key > 3 ? 1 : 0] = key === 2 || key === 5;
@@ -2853,7 +2919,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         return { title: page, knob, words: words4 };
       }
       if (page === "REF DATA") {
-        return { title: page, knob, words: RATED.map(({ words: words4, rating: rating2 }, i) => ({ key: i + 1, words: words4, mark: rating2 === refs.rating ? "full" : void 0 })) };
+        return { title: page, knob, words: RATED.map(({ words: words4, rating: rating2 }, i) => ({ key: i + 1, words: words4, mark: rating2 === refs.rating && !refs.missed ? "full" : void 0 })) };
       }
       if (page === "COPY") {
         const { copied } = this;
@@ -2982,6 +3048,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     key4: 0,
     key5: 0,
     knob: 50,
+    around: 0,
     acknowledged: 0,
     ground: 0,
     speed: 215,
@@ -3011,7 +3078,26 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     autofeatherButton: 1,
     autopilot: 1,
     yawDamper: 1,
-    director: 1
+    director: 1,
+    guidanceFail: 0,
+    tooFast: 0,
+    powerMisfit: 0,
+    servosOff: 0,
+    dataFail: 0,
+    headingOff: 0,
+    lateralOff: 0,
+    verticalOff: 0,
+    yawOff: 0,
+    trimFail: 0,
+    loadHigh: 0,
+    allGone: 0,
+    invalid: 0,
+    oneAttitude: 0,
+    oneAirData: 0,
+    selfTest: 0,
+    wrongSource: 0,
+    pitchMistrim: 0,
+    rollMistrim: 0
   }), NO_APU), {
     door0: 0,
     door1: 0,
@@ -3173,6 +3259,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       power: ["ESS:A13 DISPLAY:A13", "supply"],
       start: () => ({
         told: {},
+        around: void 0,
         clock: 0,
         begun: false,
         lit: false,
@@ -3192,11 +3279,14 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         memory.clock += seconds;
         if (!memory.begun && !plane.ground) menus.clear("CRZ");
         if (plane.landed) menus.clear();
+        if (memory.around !== void 0 && now.around > memory.around && !plane.ground) menus.goAround();
+        memory.around = now.around;
         memory.begun = true;
         const down3 = [now.key0, now.key1, now.key2, now.key3, now.key4, now.key5];
         const pressed = memory.keys.map((key, i) => key.pressed(down3[i]) ? i : -1).filter((i) => i >= 0);
         const turned2 = memory.knob.clicks(now.knob);
         const heard = works(now, "control", 1) || works(now, "control", 2);
+        menus.refs.flapsNow = Math.round(now.flapLeft);
         menus.refs.blind = !tempered(now);
         menus.refs.sensed = [now.altitude, now.outside];
         const clicks = menus.step(heard ? pressed : [], heard ? turned2 : 0, now.outside, seconds);
@@ -3336,13 +3426,19 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.bearings.fill("VOR");
     }
     /** The minimum descent altitude, for the altitude knob's steps of 10 ft, and the decision height, for the ground
-     * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. Told when new. */
+     * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. For the flight guidance the
+     * navigation source: 1, 2, or 3 for the FMS. Told when new. */
     orders() {
       var _a, _b;
-      const feet = { MDA: (_a = this.set.MDA) != null ? _a : 0, DH: this.minimum === "DH" ? (_b = this.set.DH) != null ? _b : 0 : 0 };
-      return ["MDA", "DH"].filter((one) => feet[one] !== this.told[one]).map((one) => {
-        this.told[one] = feet[one];
-        return [`L:DO328_${one}_SET_${this.side === 2 ? "R" : "L"}`, "number", feet[one]];
+      const now = {
+        MDA: (_a = this.set.MDA) != null ? _a : 0,
+        DH: this.minimum === "DH" ? (_b = this.set.DH) != null ? _b : 0 : 0,
+        NAV: this.nav === "FMS" ? 3 : this.nav
+      };
+      const names2 = { MDA: "MDA_SET", DH: "DH_SET", NAV: "NAV_SOURCE" };
+      return ["MDA", "DH", "NAV"].filter((one) => now[one] !== this.told[one]).map((one) => {
+        this.told[one] = now[one];
+        return [`L:DO328_${names2[one]}_${this.side === 2 ? "R" : "L"}`, "number", now[one]];
       });
     }
     setMinimum(clicks, preset3, seconds) {
@@ -9952,7 +10048,7 @@ LBL`, x, y, left3),
     tas: ["AIRSPEED TRUE", "knots"],
     altitude: ["INDICATED ALTITUDE", "feet"],
     climb: ["VERTICAL SPEED", "feet per minute"],
-    wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"],
+    wanted: ["AUTOPILOT ALTITUDE LOCK VAR:1", "feet"],
     wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
     landing: ["L:DO328_LAND_ELEV", "number"],
     flaps: ["FLAPS HANDLE INDEX", "number"],
@@ -11054,6 +11150,16 @@ LBL`, x, y, left3),
     }],
     { number: 2, name: "GET_FLIGHTPLAN", ask: async () => read3(await (await PLANS()).call("GET_FLIGHTPLAN")) }
   ]);
+  var KEYS7 = listener("JS_LISTENER_KEYEVENT");
+  var TOGA = "AUTO_THROTTLE_TO_GA";
+  var PRESSED2 = "L:DO328_GA_PRESSED";
+  async function hearToga() {
+    await KEYS7();
+    Coherent.on("keyIntercepted", (key) => {
+      if (key === TOGA) void SimVar.SetSimVarValue(PRESSED2, "number", figure2(PRESSED2, "number") + 1);
+    });
+    await Coherent.call("INTERCEPT_KEY_EVENT", TOGA, 0);
+  }
   var SELDOM = 0.5;
   var seldom = ([name, unit2]) => unit2 === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
   var feels = (name, index) => name === "mfd" && index === 1;
@@ -11108,6 +11214,7 @@ LBL`, x, y, left3),
         this.kept = {};
         // what is read seldom, and when it was
         this.keptAt = 0;
+        this.hears = false;
         this.feeler = new Feeler(TRAFFIC2);
       }
       get templateID() {
@@ -11118,6 +11225,10 @@ LBL`, x, y, left3),
         super.Update();
         const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
         if (feels(name, Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1)) {
+          if (!this.hears) {
+            this.hears = true;
+            void hearToga();
+          }
           void this.feeler.update(now, (...one) => figure2(...one), (...one) => void SimVar.SetSimVarValue(...one));
         }
         if (!canvas) return;

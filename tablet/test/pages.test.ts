@@ -167,6 +167,33 @@ test("clean or dirty: the present one is marked, and a tap changes it", () => {
   assert.deepEqual(new Frame().press("gen1", () => 0), []);
 });
 
+test("control columns: each is marked by what the cockpit shows, and a tap turns that over", () => {
+  const hidden = (name: string) => name === "YOKE_HIDDEN_L" ? 1 : 0;
+  const frame = new Frame();
+  frame.press("page-aircraft", hidden);
+  const glass = frame.view(1400, 900, hidden, "live");
+  assert.deepEqual(["column-L", "column-R"].map(name => pressable(glass, name).attributes["aria-pressed"]),
+    ["true", "false"]);
+  assert.deepEqual(["column-L", "column-R"].map(name => frame.press(name, hidden)[0]), [
+    { variable: "L:DO328_YOKE_HIDDEN_L", unit: "number", value: 0 },
+    { variable: "L:DO328_YOKE_HIDDEN_R", unit: "number", value: 1 }]);
+  assert.deepEqual(frame.press("column-X", hidden), []);
+});
+
+test("autopilot: the one that flies is marked, and ours shows what it asks for and what comes of it", () => {
+  const sim = view("cold", ["page-autopilot"]), ours = view("steered", ["page-autopilot"]);
+  const chosen = (glass: Node) => [0, 1].map(one => pressable(glass, "auto-ours-" + one).attributes["aria-pressed"]);
+  assert.deepEqual([chosen(sim), chosen(ours)], [["true", "false"], ["false", "true"]]);
+  assert.ok(!words(sim).includes("Flown"));
+  const said = words(ours);
+  assert.deepEqual(said.slice(said.indexOf("Pitch"), said.indexOf("Bank") + 3),
+    ["Pitch", "4.5\u00B0 up", "4.2\u00B0 up", "Bank", "27.0\u00B0 left", "25.6\u00B0 left"]);
+  const press = (name: string) => new Frame().press(name, () => 0);
+  assert.deepEqual([...press("auto-ours-1"), ...press("auto-way-1"), ...press("auto-ours-7")], [
+    { variable: "L:DO328_AP_OURS", unit: "number", value: 1 },
+    { variable: "L:DO328_AP_BY_EVENT", unit: "number", value: 1 }]);
+});
+
 /** A row of the page about the ground: the state's word and the button, with a mark when it is off. */
 const thing = (scene: string, name: string, taps: string[] = []) => {
   const row = [...all(view(scene, ["page-ground", ...taps]))].find(one => one.attributes.class === "thing"

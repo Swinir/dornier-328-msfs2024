@@ -38,6 +38,10 @@ pub enum Mode {
     Altitude,
     /// GS: down the glideslope.
     Glide,
+    /// T/O: the pitch for the take-off.
+    TakeOff,
+    /// GA: the same after a missed approach.
+    GoAround,
 }
 
 impl Mode {
@@ -50,7 +54,19 @@ impl Mode {
             Mode::Capture => "ASEL",
             Mode::Altitude => "ALT",
             Mode::Glide => "GS",
+            Mode::TakeOff => "T/O",
+            Mode::GoAround => "GA",
         }
+    }
+
+    /// It follows an altitude or a speed, so it needs the air data.
+    pub fn measures(self) -> bool {
+        !self.launches() && self != Mode::Pitch
+    }
+
+    /// Take-off or go-around: a pitch of its own, with the wings level unless a mode in roll is chosen.
+    pub fn launches(self) -> bool {
+        matches!(self, Mode::TakeOff | Mode::GoAround)
     }
 }
 
@@ -73,6 +89,8 @@ pub struct Vertical {
     pub limiting: bool,
     /// In FLCH the power does not take it to the selected altitude: FGC FLCH MISMANAGE.
     pub mismanaged: bool,
+    /// There are no air data: no altitude is captured and no speed is kept.
+    pub blind: bool,
     before: Mode,
     left: Option<f64>,
     declined: bool,
@@ -115,6 +133,12 @@ impl Vertical {
                 self.limiting = false;
                 return self.pitch;
             }
+            // the sensors tell nothing of a path before the wheels are off, or without air data
+            Mode::TakeOff | Mode::GoAround if inputs.on_ground || self.blind => {
+                self.limiting = false;
+                return limits::LAUNCH;
+            }
+            Mode::TakeOff | Mode::GoAround => limits::LAUNCH - feel.attack(inputs),
             Mode::Speed => along(self.climb),
             Mode::Glide => along(slope.unwrap_or(inputs.climb)),
             Mode::Capture | Mode::Altitude => along(altitude::climb(self.altitude - inputs.altitude)),
@@ -169,6 +193,10 @@ impl Vertical {
 
     /// Looks whether the selected altitude comes near, is there, or does not come. Down a glideslope none catches it.
     fn look(&mut self, inputs: &Inputs, seconds: f64) {
+        if self.blind {
+            (self.armed, self.mismanaged) = (false, false);
+            return;
+        }
         let above = inputs.selected - inputs.altitude;
         let nearer = inputs.climb * above.signum();
         if self.mode == Mode::Capture {
@@ -188,13 +216,15 @@ impl Vertical {
         let due = altitude::climb(above.abs());
         self.declined &= left && nearer > due - MOVES;
         let due = if self.declined { altitude::climb(2.0 * above.abs()) } else { due };
+        // climbing away from the ground none below is captured: our own rule
+        let wrong = self.mode.launches() && above < 0.0;
         let coming = nearer > if left { MOVES } else { 0.0 } && nearer >= due;
         let passed = !left && nearer < -MOVES && above.abs() <= LATE;
-        if coming || passed || change && above.abs() < THERE.0 {
-            self.before = self.mode;
+        if !wrong && (coming || passed || change && above.abs() < THERE.0) {
+            self.before = if self.mode.launches() { Mode::Pitch } else { self.mode };
             (self.mode, self.altitude, self.armed, self.declined) = (Mode::Capture, inputs.selected, false, false);
             return;
         }
-        self.armed = nearer > if self.armed { 0.0 } else { MOVES };
+        self.armed = !wrong && nearer > if self.armed { 0.0 } else { MOVES };
     }
 }

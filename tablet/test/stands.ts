@@ -13,5 +13,6 @@ export const STANDS: Readonly<Record<string, Readonly<Record<string, number>>>> 
   overloaded: { ...ON, LOAD_1: 187, LOAD_2: 187, LOAD_4: 945, LOAD_5: 1134, LOAD_6: 2268, LOAD_7: 1323, LOAD_8: 378,
     LOAD_9: 882, LOAD_10: 1000, LOAD_TANK_1: 328, LOAD_TANK_2: 328, LOAD_TANK_3: 210, LOAD_TANK_4: 210,
     LOAD_TANK_5: 28.2, LOAD_TANK_6: 28.2 },
+  steered: { AP_OURS: 1, FGC_AP: 1, FGC_PITCH: 4.5, FGC_BANK: -27, FLOWN_PITCH: -4.2, FLOWN_BANK: 25.6 },
   broken: { FAIL_GEN_LH: 2, FAIL_INV_1: 1, FAIL_TRU: 5, FAIL_PACK_RH: 2, FAIL_RATE: 1 },
 };

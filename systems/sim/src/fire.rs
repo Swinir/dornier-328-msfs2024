@@ -107,7 +107,7 @@ impl Link {
         for i in [0, 1] {
             if given[i] && !self.now.burning[i] && self.waits == 0 {
                 // the bottle and the engine, as two digits
-                vars.event("EXTINGUISH_ENGINE_FIRE", &[11 + i as u32]);
+                vars.event("EXTINGUISH_ENGINE_FIRE", &[11 + i as i32]);
                 self.waits = PATIENCE;
             }
         }

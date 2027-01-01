@@ -1,4 +1,4 @@
-//! Autopilot and yaw damper, on and off. AOM volume 2, PDF page 158, and page 516 for the red AP.
+//! Autopilot and yaw damper, on and off. AOM volume 2, PDF page 158, page 171 for the go-around, and page 516 for the red AP.
 use super::inputs::{Button, Inputs};
 use super::panel::News;
 
@@ -29,7 +29,7 @@ pub enum Warning {
     Abnormal,
 }
 
-/// Whether the servos can work: computer, power, no failure.
+/// Whether the servos can work: computer, power, an attitude, no failure.
 #[derive(Debug, Clone, Copy)]
 pub struct Servos {
     /// Those of aileron and elevator.
@@ -47,6 +47,8 @@ pub struct Engage {
     pub yaw_damper: bool,
     /// How the autopilot went off.
     pub warning: Warning,
+    /// YD OFF: the yaw damper went off by itself, and nobody has answered yet.
+    pub dropped: bool,
     since: f64,
 }
 
@@ -57,15 +59,20 @@ impl Engage {
         if self.warning == Warning::Normal && self.since >= FLASHES {
             self.warning = Warning::None;
         }
+        self.dropped |= self.yaw_damper && !servos.yaw_damper;
+        self.dropped &= !inputs.acknowledged;
         self.yaw_damper &= servos.yaw_damper;
         // no autopilot without the yaw damper: jet, pages 27 to 29
-        if !servos.autopilot || !servos.yaw_damper {
+        if !servos.autopilot || !servos.yaw_damper || inputs.shaker {
             self.off(Warning::Abnormal);
+        }
+        if inputs.trimmed {
+            self.off(Warning::Normal);
         }
         for _ in 0..news.pressed(Button::Autopilot) {
             if self.on {
                 self.off(Warning::Normal);
-            } else if servos.autopilot && servos.yaw_damper && !inputs.on_ground {
+            } else if servos.autopilot && servos.yaw_damper && !inputs.on_ground && !inputs.shaker && !inputs.trimmed {
                 // not on the ground: jet, page 36
                 *self = Engage { on: true, yaw_damper: true, ..Default::default() };
             }
@@ -75,10 +82,15 @@ impl Engage {
                 self.off(Warning::Normal);
             }
             self.yaw_damper = !self.yaw_damper && servos.yaw_damper;
+            self.dropped &= !self.yaw_damper;
         }
         if news.pressed(Button::Disconnect) > 0 {
             self.warning = Warning::None;
             self.off(Warning::Normal);
+        }
+        if news.pressed(Button::GoAround) > 0 {
+            self.off(Warning::Normal);
+            self.yaw_damper = false;
         }
     }
 

@@ -18,39 +18,48 @@ All pictures are from the simulator.
 
 ## Where it stands
 
-**An early test version, 0.2.0.** The aim is study level, and this is not there yet. The version is meant for a flight
+**An early test version, 0.3.0.** The aim is study level, and this is not there yet. The version is meant for a flight
 from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
 
-It was flown that way in the simulator: Oberpfaffenhofen to Friedrichshafen, with the autopilot in `HDG`, `FLCH`, `ALT`,
-`VS` and `APP`, an ILS, a landing by hand and a full stop.
+It was flown that way in the simulator, with version 0.2.0: Oberpfaffenhofen to Friedrichshafen, with the sim's
+autopilot in `HDG`, `FLCH`, `ALT`, `VS` and `APP`, an ILS, a landing by hand and a full stop. The Dornier's own
+autopilot, new in 0.3.0, had its first test flights: take-off and go-around modes, `HDG`, `FLCH`, `VS`, the capture of
+an altitude, an ILS and the route of the flight management unit.
 
 What is in it:
 
 - **Outside:** the whole airframe with its gear, doors, stairs, flaps, propellers and lights; a white livery in 8K and one
   in colours of our own.
 - **Cockpit:** every switch, button and circuit breaker of the panels, lit for the night. A click on the rubber boot at
-  the foot of a control column puts the column out of sight, and brings it back.
+  the foot of a control column, or on the tablet's page Aircraft, puts the column out of sight and brings it back.
 - **Screens:** both flight displays, both multi-function displays with twelve system pages, the engine page with its
   messages, the radio units, clocks and standby instruments.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
   control, the APU, crew, ground proximity and traffic warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
   (by hand or from your SimBrief plan), a calculator for take-off and landing, more than 230 failures to choose (now,
-  at a moment of the flight or by chance), and how dirty the aircraft looks.
+  at a moment of the flight or by chance), how dirty the aircraft looks, and which autopilot flies.
+- **Two autopilots:** the sim's, which flies unless you choose otherwise, and the Dornier's own, on the tablet's page
+  Autopilot.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
 
 What does not work yet:
 
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
-  entered on its unit, and the maps draw it. The autopilot does not follow it, and there is no vertical path. Fly by
-  headings, VORs and the ILS.
-- **The aircraft's own autopilot.** The buttons drive the sim's autopilot. `VNAV`, go-around and `TCS` do nothing.
+  entered on its unit, and the maps draw it. There is no vertical path, and `DIR` cannot yet fly direct to a waypoint.
+  The sim's autopilot does not follow a route that was entered there; the Dornier's own does.
+- **With the sim's autopilot,** which is the one that flies at first, `VNAV`, go-around and `TCS` do nothing.
+- **The Dornier's own autopilot** is new and has had only a few test flights. There is no `VNAV` and no dual approach.
+  Seen in the tests: below 400 ft on an ILS it sank about 30 ft under the glideslope in a strong wind, and `ALT` pushed
+  in a fast climb goes 200 to 400 ft past and comes back.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **The voices** of the traffic warning (TCAS) and the ground proximity warning are not recorded yet. Both draw and
   decide. In the sim the traffic showed up on the display and an approach gave no false warning; no real warning has
   been flown there yet.
 - **The weather radar** has no tilt and finds no targets, for the sim does not give that.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
+- A flight that starts on a runway shows `FLAP CTRL FAIL`, `ALT FAIL` and `AC VOLT FAIL` for about a minute, until
+  the propellers are at speed. They go by themselves.
 - The performance follows the published figures, but not all of it was measured in the sim.
 
 The [issues](https://github.com/Swinir/dornier-328-msfs2024/issues) hold the rest of the list, and
@@ -68,7 +77,7 @@ To remove it, delete that folder. The sim's own King Air 350i has to be installe
 
 ## A first flight
 
-Follow the checklists in the sim's tablet. Without the flight management system:
+Follow the checklists in the sim's tablet. Without the flight management system, and with either autopilot:
 
 1. Tune the VOR or the ILS on the radio unit, and set the course on the display's panel.
 2. Take off with flaps 12, and rotate at about 110 kt.
@@ -105,7 +114,7 @@ bash tests/ci.sh
 ```
 
 The aircraft itself is made by scripts too: shapes, pictures, animations and the sim's files. A fresh clone and
-[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about ten minutes and fills `build/project/`:
+[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about half an hour and fills `build/project/`:
 
 ```bash
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraft.py -- --install

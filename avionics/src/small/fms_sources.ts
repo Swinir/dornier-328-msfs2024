@@ -29,7 +29,7 @@ const VALUES = {
   flow1: burn(1, "kilograms per hour"), flow2: burn(2, "kilograms per hour"),
   cas: ["AIRSPEED INDICATED", "knots"], mach: ["AIRSPEED MACH", "mach"], tas: ["AIRSPEED TRUE", "knots"],
   altitude: ["INDICATED ALTITUDE", "feet"], climb: ["VERTICAL SPEED", "feet per minute"],
-  wanted: ["AUTOPILOT ALTITUDE LOCK VAR", "feet"], wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
+  wanted: ["AUTOPILOT ALTITUDE LOCK VAR:1", "feet"], wantedSpeed: ["AUTOPILOT AIRSPEED HOLD VAR", "knots"],
   landing: ["L:DO328_LAND_ELEV", "number"], flaps: ["FLAPS HANDLE INDEX", "number"],
   cursor: [CURSOR.count, "number"], cursorLat: [CURSOR.lat, "number"], cursorLon: [CURSOR.lon, "number"], tail: ["ATC ID", "string"],
   sat: ["AMBIENT TEMPERATURE", "celsius"], standard: ["STANDARD ATM TEMPERATURE", "celsius"],

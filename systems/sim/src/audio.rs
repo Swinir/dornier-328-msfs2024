@@ -95,7 +95,7 @@ impl Order {
         let fresh = self.sent != Some(wanted);
         let differs = self.shown.is_some_and(|given| (vars.given_value(given) - f64::from(wanted)).abs() > 1.0 - 1e-6);
         if fresh || differs && self.wait == 0 && self.tries < TRIES {
-            vars.event(self.event, &[wanted]);
+            vars.event(self.event, &[wanted.cast_signed()]);
             self.tries = if fresh { 0 } else { self.tries + 1 };
             (self.sent, self.wait) = (Some(wanted), PATIENCE);
         }

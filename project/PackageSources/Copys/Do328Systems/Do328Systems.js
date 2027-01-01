@@ -292,16 +292,16 @@
   var LEAST = 70;
   var MOST = 100;
   var cell = (scheme, sheet2) => [sheet2.wide / scheme.columns, sheet2.high / scheme.rows];
-  function spot(scheme, sheet2, [column, row4]) {
+  function spot(scheme, sheet2, [column2, row5]) {
     const [wide, high] = cell(scheme, sheet2);
-    return [(column + 0.5) * wide, (row4 + 0.5) * high];
+    return [(column2 + 0.5) * wide, (row5 + 0.5) * high];
   }
   function box(scheme, sheet2, part4) {
     var _a;
-    const [wide, high] = cell(scheme, sheet2), [column, row4] = part4.at;
-    const [from, to] = (_a = part4.span) != null ? _a : [column - WIDE / 2, column + WIDE / 2];
+    const [wide, high] = cell(scheme, sheet2), [column2, row5] = part4.at;
+    const [from, to] = (_a = part4.span) != null ? _a : [column2 - WIDE / 2, column2 + WIDE / 2];
     const tall = Math.min(MOST, Math.max(LEAST, HIGH * high));
-    return { x: (from + 0.5) * wide, y: (row4 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
+    return { x: (from + 0.5) * wide, y: (row5 + 0.5) * high - tall / 2, wide: (to - from) * wide, high: tall };
   }
   function edge({ x: x2, y: y2, wide, high }, inside, next) {
     if (Math.abs(next[0] - inside[0]) < 1) return [inside[0], next[1] > inside[1] ? y2 + high : y2];
@@ -625,26 +625,138 @@
       rivets.map((x2) => h("circle", { cx: x2, cy: 70, r: 3.5, class: "rivet" }))
     );
   }
-  var aircraft = (now2) => h(
+  var COLUMNS = [["L", "Captain's column"], ["R", "First officer's column"]];
+  var away = (side, now2) => now2("YOKE_HIDDEN_" + side) > 0.5;
+  function column(name, now2) {
+    const one2 = COLUMNS.find(([side]) => "column-" + side === name);
+    if (!one2) return [];
+    return [{ variable: "L:DO328_YOKE_HIDDEN_" + one2[0], unit: "number", value: away(one2[0], now2) ? 0 : 1 }];
+  }
+  var aircraft = (chosen, now2) => h(
     "div",
     { class: "choices" },
     h("p", {}, "How the outside of the aircraft looks. The tablet keeps your choice for the next flights."),
-    h("div", { class: "pair" }, CHOICES.map(({ dirt, name, about }) => h("div", {
-      class: "choice" + (dirt === now2 ? " chosen" : ""),
-      role: "button",
-      "aria-pressed": String(dirt === now2),
-      "data-press": "dirt" + dirt
-    }, skin(dirt), h(
+    h("div", { class: "pair" }, CHOICES.map(({ dirt, name, about }) => h(
       "div",
-      { class: "line" },
-      h("h2", {}, name),
-      dirt === now2 && h("span", { class: "tick" }, h(
-        "svg",
-        { viewBox: "0 0 24 24", style: size(28) },
-        h("polyline", { points: "4,13 10,19 20,6" })
-      ), "Chosen")
-    ), h("p", {}, about))))
+      {
+        class: "choice" + (dirt === chosen ? " chosen" : ""),
+        role: "button",
+        "aria-pressed": String(dirt === chosen),
+        "data-press": "dirt" + dirt
+      },
+      skin(dirt),
+      h(
+        "div",
+        { class: "line" },
+        h("h2", {}, name),
+        dirt === chosen && h("span", { class: "tick" }, h(
+          "svg",
+          { viewBox: "0 0 24 24", style: size(28) },
+          h("polyline", { points: "4,13 10,19 20,6" })
+        ), "Chosen")
+      ),
+      h("p", {}, about)
+    ))),
+    h("p", { class: "columns" }, "A column can go out of the way of the screens. The controls work all the same."),
+    h("div", { class: "pair" }, COLUMNS.map(([side, name]) => h(
+      "div",
+      {
+        class: "choice" + (away(side, now2) ? " chosen" : ""),
+        role: "button",
+        "aria-pressed": String(away(side, now2)),
+        "data-press": "column-" + side
+      },
+      h(
+        "div",
+        { class: "line" },
+        h("h2", {}, name),
+        h("span", { class: "tick" }, away(side, now2) ? "Hidden" : "Shown")
+      )
+    )))
   );
+
+  // src/pages/autopilot.ts
+  var OURS = "DO328_AP_OURS";
+  var BY_EVENT = "DO328_AP_BY_EVENT";
+  var FLOWN = {
+    FLOWN_PITCH: ["PLANE PITCH DEGREES", "degrees"],
+    FLOWN_BANK: ["PLANE BANK DEGREES", "degrees"]
+  };
+  var CHOICES2 = [
+    { ours: 0, name: "The simulator's", about: "Flown in the simulator since version 0.1. It can follow the route." },
+    { ours: 1, name: "The Dornier's", about: "Modes and limits of the real one. New, and little flown yet. NAV flies the route of the flight management unit, not yet its heights." }
+  ];
+  var WAYS = [[0, "As a variable"], [1, "By an event"]];
+  var STATES = ["Off", "On", "Pilot steers"];
+  function choose(name) {
+    var _a;
+    const [, what, value2] = (_a = /^auto-(ours|way)-([01])$/.exec(name)) != null ? _a : [];
+    if (!what) return [];
+    return [{ variable: "L:" + (what === "ours" ? OURS : BY_EVENT), unit: "number", value: Number(value2) }];
+  }
+  function angle2(value2, more, less) {
+    const size2 = Math.abs(value2).toFixed(1);
+    return size2 === "0.0" ? "0.0\xB0" : `${size2}\xB0 ${value2 > 0 ? more : less}`;
+  }
+  var row = (name, asked, flown) => h(
+    "div",
+    { class: "sum" },
+    h("span", { class: "grow" }, name),
+    h("span", { class: "most" }, asked),
+    h("span", { class: "most" }, flown)
+  );
+  function autopilot(now2) {
+    var _a;
+    const ours = now2("AP_OURS") > 0.5 ? 1 : 0, way2 = now2("AP_BY_EVENT") > 0.5 ? 1 : 0;
+    const state = (_a = STATES[Math.round(now2("FGC_AP"))]) != null ? _a : STATES[0], flies = state === STATES[1];
+    const asks = (value2, more, less) => flies ? angle2(value2, more, less) : "\u2013";
+    return h(
+      "div",
+      { class: "choices" },
+      h("p", {}, "Who flies while the autopilot is on. A change takes it off. The tablet keeps your choice."),
+      h("div", { class: "pair" }, CHOICES2.map((one2) => h(
+        "div",
+        {
+          class: "choice" + (one2.ours === ours ? " chosen" : ""),
+          role: "button",
+          "aria-pressed": String(one2.ours === ours),
+          "data-press": "auto-ours-" + one2.ours
+        },
+        h(
+          "div",
+          { class: "line first" },
+          h("h2", {}, one2.name),
+          one2.ours === ours && h("span", { class: "tick" }, "Chosen")
+        ),
+        h("p", {}, one2.about)
+      ))),
+      ours === 1 && h(
+        "div",
+        { class: "follows" },
+        h(
+          "div",
+          { class: "sum head" },
+          h("span", { class: "grow" }, "Autopilot: " + state),
+          h("span", { class: "most" }, "Asked for"),
+          h("span", { class: "most" }, "Flown")
+        ),
+        row("Pitch", asks(now2("FGC_PITCH"), "up", "down"), angle2(-now2("FLOWN_PITCH"), "up", "down")),
+        row("Bank", asks(now2("FGC_BANK"), "right", "left"), angle2(-now2("FLOWN_BANK"), "right", "left")),
+        h(
+          "div",
+          { class: "chips" },
+          h("span", { class: "says wide" }, "How the simulator is told the pitch"),
+          WAYS.map(([value2, name]) => h("div", {
+            class: "chip" + (value2 === way2 ? " chosen" : ""),
+            role: "button",
+            "aria-pressed": String(value2 === way2),
+            "data-press": "auto-way-" + value2
+          }, name))
+        ),
+        h("p", {}, "Try the other way when the nose does not go where it is asked to.")
+      )
+    );
+  }
 
   // src/simbrief.ts
   var LONGEST = 8;
@@ -813,7 +925,7 @@
     const one2 = THINGS.find(({ id }) => "do-" + id === name);
     return one2 && allowed(one2, now2) ? one2.order(now2) : void 0;
   }
-  function row(one2, now2, called) {
+  function row2(one2, now2, called) {
     const { power, word: word2 } = stateOf(one2, now2, called), may = allowed(one2, now2);
     return h(
       "div",
@@ -861,9 +973,9 @@
         "div",
         { class: "things" },
         h("h3", {}, "Doors"),
-        DOORS2.map((one2) => row(one2, now2, called)),
+        DOORS2.map((one2) => row2(one2, now2, called)),
         h("h3", {}, "Vehicles"),
-        VEHICLES2.map((one2) => row(one2, now2, called))
+        VEHICLES2.map((one2) => row2(one2, now2, called))
       )
     );
   }
@@ -1070,7 +1182,7 @@
   }
   var density = (now2) => now2("LOAD_DENSITY") || DENSITY;
   var on2 = (now2, { station }) => now2("LOAD_" + station);
-  var sitting = (now2, row4) => Math.round(on2(now2, row4) / EACH);
+  var sitting = (now2, row5) => Math.round(on2(now2, row5) / EACH);
   var fuel = (now2) => TANKS.reduce((sum, { tank }) => sum + now2("LOAD_TANK_" + tank), 0) * density(now2);
   var mostFuel = (now2) => TANKS.reduce((sum, { gallons }) => sum + gallons, 0) * density(now2);
   function balance(now2) {
@@ -1106,7 +1218,7 @@
     return found2;
   }
   function seated(count2) {
-    const seats = ROWS.map((row4) => row4.seats), all = seats.map((many) => Math.floor(many * count2 / SEATS));
+    const seats = ROWS.map((row5) => row5.seats), all = seats.map((many) => Math.floor(many * count2 / SEATS));
     const rest = () => count2 - all.reduce((sum, many) => sum + many, 0);
     for (const i of [2, 1, 3, 0, 4]) while (rest() > 0 && all[i] < seats[i]) all[i]++;
     return all;
@@ -1158,7 +1270,7 @@
       return (_a = loaded[name]) != null ? _a : now2(name);
     }).dry.weight;
   }
-  function row2(name, value2, id, may) {
+  function row3(name, value2, id, may) {
     const button4 = (sign2, allowed2) => h(
       "div",
       {
@@ -1211,21 +1323,21 @@
           h("h3", {}, `Passengers: ${people} of ${SEATS}`),
           quick(["None", "Half", "Full"], "all", free, 0)
         ),
-        ROWS.map((one2) => row2(
+        ROWS.map((one2) => row3(
           one2.name,
           `${sitting(now2, one2)} of ${one2.seats}`,
           "station*" + one2.station,
           [free && sitting(now2, one2) > 0, free && sitting(now2, one2) < one2.seats]
         )),
         h("div", { class: "head" }, h("h3", {}, "Baggage")),
-        HOLDS.map((one2) => row2(
+        HOLDS.map((one2) => row3(
           one2.name.replace(" baggage", " part"),
           said(on2(now2, one2)),
           "station*" + one2.station,
           [free && on2(now2, one2) > 0, free && on2(now2, one2) < one2.most]
         )),
         h("div", { class: "head" }, h("h3", {}, "Fuel"), quick(["\xBC", "\xBD", "\xBE", "Full"], "fuel", free, 1)),
-        row2("Both wings", said(kerosene), "tank*", [free && kerosene > 0, free && kerosene < mostFuel(now2) - 1])
+        row3("Both wings", said(kerosene), "tank*", [free && kerosene > 0, free && kerosene < mostFuel(now2) - 1])
       ),
       h(
         "div",
@@ -1498,7 +1610,7 @@
       { name: "Smoke detector dead", parts: [["Lavatory", "SMOKE_LAV_DET"], ["Baggage", "SMOKE_CARGO_DET"]] }
     ] },
     { id: "autopilot", name: "Controls", rows: [
-      one("Guidance computer dead", "FGC"),
+      { name: "Guidance computer", parts: [["Dead", "FGC"], ["Tells nothing", "FGC_DATA"]] },
       { name: "Servo dead", parts: [["Aileron", "AP_SERVO_AIL"], ["Elevator", "AP_SERVO_ELEV"]] },
       one("Yaw damper servo dead", "YD_SERVO"),
       { name: "Rudder limiter", parts: [["Dead", "RUDDER_LIMIT"], ["Stuck", "RUDDER_LIMIT_STUCK"]] },
@@ -1598,7 +1710,7 @@
       h("span", {}, fails ? "failed" : plan2 ? plan2.waits : "works")
     );
   }
-  var row3 = (one2, now2) => h(
+  var row4 = (one2, now2) => h(
     "div",
     { class: "failure" },
     h("div", { class: "what" }, one2.name),
@@ -1633,15 +1745,15 @@
         }, "Repair all")
       ),
       h("div", { class: "chips groups" }, GROUPS.map((one2) => chip2(one2.name, "fail-group-" + one2.id, one2 === group, count(one2, now2)))),
-      [group.rows.slice(0, half), group.rows.slice(half)].map((rows) => rows.length > 0 && h("div", { class: "half" }, rows.map((one2) => row3(one2, now2))))
+      [group.rows.slice(0, half), group.rows.slice(half)].map((rows) => rows.length > 0 && h("div", { class: "half" }, rows.map((one2) => row4(one2, now2))))
     );
   }
 
   // src/kit/sides.ts
   var SIDES = ["LH", "RH"];
   var WORDS = ["left", "right"];
-  var mirror = (side) => (column) => side ? 4 - column : column;
-  var mirrored = (side, ...places) => places.map(([column, row4]) => [mirror(side)(column), row4]);
+  var mirror = (side) => (column2) => side ? 4 - column2 : column2;
+  var mirrored = (side, ...places) => places.map(([column2, row5]) => [mirror(side)(column2), row5]);
   var spanned = (side, from, to) => side ? [4 - to, 4 - from] : [from, to];
   var both2 = (make3) => [...make3(0), ...make3(1)];
 
@@ -1934,7 +2046,7 @@
       ["Current", (now2) => amps(now2("EXT_DC_AMPS"))]
     ]
   };
-  var STATES = ["Off", "Starts", "Runs", "Runs down"];
+  var STATES2 = ["Off", "Starts", "Runs", "Runs down"];
   var auxiliary = {
     id: "apu",
     name: "APU",
@@ -1950,7 +2062,7 @@
     rows: [
       ["The unit", (now2) => {
         var _a;
-        return (_a = STATES[now2("APU_STATE")]) != null ? _a : STATES[0];
+        return (_a = STATES2[now2("APU_STATE")]) != null ? _a : STATES2[0];
       }],
       ["Its speed", (now2) => percent(now2("APU_SPEED"))],
       ["Current", (now2) => amps(now2("GEN_APU_AMPS"))],
@@ -2000,7 +2112,7 @@
     ["Charge of the pack", (now2) => percent(now2(`PACK_${key}_CHARGE`))]
   ];
   var FEEDS = ["Nothing", "Main bus 1", "Main bus 2", "TRU"];
-  var WAYS = ["Nothing", "Bus 1", "Essential bus"];
+  var WAYS2 = ["Nothing", "Bus 1", "Essential bus"];
   var parts = [
     generator(0),
     battery(1),
@@ -2070,7 +2182,7 @@
       about: "Controls of the hydraulics.",
       more: [["Fed by", (now2) => {
         var _a;
-        return (_a = WAYS[now2("DC_HYD_SUB_FEED")]) != null ? _a : WAYS[0];
+        return (_a = WAYS2[now2("DC_HYD_SUB_FEED")]) != null ? _a : WAYS2[0];
       }]]
     }),
     bus({
@@ -3103,6 +3215,11 @@
       scheme: engines
     },
     {
+      id: "autopilot",
+      name: "Autopilot",
+      icon: ["M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4", "M4 12 L9 12", "M15 12 L20 12", "M12 12 L12 7"]
+    },
+    {
       id: "ground",
       name: "Ground",
       icon: ["M3 8 L14 8 L14 17 L3 17 Z", "M14 11 L18 11 L21 14 L21 17 L14 17", "M7 17 L7 20", "M17 17 L17 20"]
@@ -3507,7 +3624,9 @@
       else if (name.startsWith("dirt")) {
         this.dirt = name === "dirt1" ? 1 : 0;
         return [{ variable: "L:" + DIRT, unit: "number", value: this.dirt }];
-      } else if (name.startsWith("fail-")) {
+      } else if (name.startsWith("column-")) return column(name, now2);
+      else if (name.startsWith("auto-")) return choose(name);
+      else if (name.startsWith("fail-")) {
         const [choice2, orders] = pick(name, now2, this.choice);
         this.choice = choice2;
         return orders;
@@ -3568,11 +3687,12 @@
     inside(room2, now2, blind) {
       const { scheme } = this.page;
       if (this.page.id === "failures") return [failures(room2.wide > room2.high, now2, this.choice)];
+      if (this.page.id === "autopilot") return [autopilot(now2)];
       if (this.page.id === "runway") return [this.runway.view(now2)];
       if (this.page.id === "load") {
         return [sheet(room2.wide > room2.high, now2, this.brief.step === "shut" ? void 0 : this.brief.view(now2))];
       }
-      if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt)];
+      if (!scheme) return [this.page.id === "ground" ? ground(room2, now2, this.called) : aircraft(this.dirt, now2)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
@@ -3580,8 +3700,8 @@
       const one2 = subjects(scheme).find((subject) => subject.id === this.open);
       if (!one2) return void 0;
       const wire2 = scheme.wires.find(({ contact: contact2 }) => contact2 === one2);
-      const column = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part4) => part4 === one2).at[0];
-      return details(one2, now2, blind, column > (scheme.columns - 1) / 2);
+      const column2 = wire2 ? wire2.way[wire2.way.length - 1][0] : scheme.parts.find((part4) => part4 === one2).at[0];
+      return details(one2, now2, blind, column2 > (scheme.columns - 1) / 2);
     }
   };
 
@@ -3631,10 +3751,15 @@
   };
 
   // src/sim.ts
-  var KEPT = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures" };
+  var KEPT = {
+    ["L:" + DIRT]: "do328.dirt",
+    ["L:" + RATE]: "do328.failures",
+    ["L:" + OURS]: "do328.autopilot",
+    ["L:" + BY_EVENT]: "do328.pitch"
+  };
   var now = (name) => {
-    var _a, _b, _c;
-    const [variable, unit] = (_c = (_b = (_a = GIVEN[name]) != null ? _a : LOADED[name]) != null ? _b : AROUND[name]) != null ? _c : ["L:DO328_" + name, "number"];
+    var _a, _b, _c, _d;
+    const [variable, unit] = (_d = (_c = (_b = (_a = GIVEN[name]) != null ? _a : LOADED[name]) != null ? _b : AROUND[name]) != null ? _c : FLOWN[name]) != null ? _d : ["L:DO328_" + name, "number"];
     return SimVar.GetSimVarValue(variable, unit) || 0;
   };
   var storedDirt = () => GetStoredData(KEPT["L:" + DIRT]) === "1" ? 1 : 0;
@@ -3643,7 +3768,9 @@
   }
   function setKept() {
     setDirt(storedDirt());
-    void SimVar.SetSimVarValue("L:" + RATE, "number", Number(GetStoredData(KEPT["L:" + RATE])) || 0);
+    for (const one2 of [RATE, OURS, BY_EVENT]) {
+      void SimVar.SetSimVarValue("L:" + one2, "number", Number(GetStoredData(KEPT["L:" + one2])) || 0);
+    }
   }
   function give({ variable, unit, value: value2 }) {
     if (KEPT[variable]) SetStoredData(KEPT[variable], String(value2));

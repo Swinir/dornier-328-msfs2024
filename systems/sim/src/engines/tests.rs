@@ -105,6 +105,38 @@ fn a_start_from_the_cockpit() {
 }
 
 #[test]
+fn a_flight_that_begins_on_the_runway_has_its_propellers_at_speed() {
+    // the simulator starts the engines a moment after it has loaded the aircraft, with the propellers near a standstill
+    let begin = |feathered: f64, np: f64| {
+        let mut sim = sim(true);
+        (1..=2).for_each(|n| given(&mut sim, &format!("PROP RPM:{n}"), 0.0));
+        let mut running = Running::new(&mut sim);
+        for n in 1..=2 {
+            given(&mut sim, &format!("GENERAL ENG COMBUSTION:{n}"), 0.0);
+        }
+        running.update(&mut sim, 0.05);
+        for n in 1..=2 {
+            given(&mut sim, &format!("GENERAL ENG COMBUSTION:{n}"), 1.0);
+            given(&mut sim, &format!("PROP MAX RPM PERCENT:{n}"), np);
+            given(&mut sim, &format!("PROP FEATHER SWITCH:{n}"), feathered);
+        }
+        running.update(&mut sim, 0.05);
+        let first = [1, 2].map(|n| sim.given[&format!("PROP RPM:{n}")]);
+        // and no longer than a moment, if the simulator does not listen
+        for _ in 0..40 {
+            running.update(&mut sim, 0.05);
+        }
+        (1..=2).for_each(|n| given(&mut sim, &format!("PROP RPM:{n}"), 0.0));
+        running.update(&mut sim, 0.05);
+        assert_eq!(sim.given["PROP RPM:1"], 0.0, "left alone after that");
+        first
+    };
+    assert_eq!(begin(0.0, 13.0), [962.0; 2], "74 % of 1,300 rpm");
+    assert_eq!(begin(0.0, 81.0), [0.0; 2], "they turn already");
+    assert_eq!(begin(1.0, 13.0), [0.0; 2], "feathered ones stay as they are");
+}
+
+#[test]
 fn a_flight_that_begins_in_the_air_is_left_alone() {
     let mut sim = sim(true);
     // nor do the switches stand at OFF yet, or the levers where the engines are

@@ -255,9 +255,16 @@ test("the systems are told the minimum descent altitude and the decision height 
   assert.deepEqual(told([{ minimumPush: 1 }, 0.05]), [["L:DO328_DH_SET_L", "number", 200]]);
   assert.deepEqual(told([{ minimumPush: 1 }, 1], [{ minimumRing: 5 }, 0.05]), [["L:DO328_DH_SET_L", "number", 0]]);
   assert.deepEqual(fly("cruise", []).send, [["L:DO328_MDA_SET_L", "number", 0],
-    ["L:DO328_DH_SET_L", "number", 0]]);                    // nothing set at first
+    ["L:DO328_DH_SET_L", "number", 0], ["L:DO328_NAV_SOURCE_L", "number", 1]]);         // nothing set at first
   assert.deepEqual(pfd(2).step(pfd(2).samples.cruise, pfd(2).start(), 0.1).send, [["L:DO328_MDA_SET_R", "number", 0],
-    ["L:DO328_DH_SET_R", "number", 0]]);
+    ["L:DO328_DH_SET_R", "number", 0], ["L:DO328_NAV_SOURCE_R", "number", 2]]);
+});
+
+test("the flight guidance is told which radio, or the FMS, each screen shows", () => {
+  assert.deepEqual(fly("cruise", [[{ gps: 0 }, 1], [{ gps: 1 }, 0.05]]).send, [["L:DO328_NAV_SOURCE_L", "number", 3]]);
+  const right = pfd(2), memory = right.start(), keys = { ...right.samples.cruise, vlKey: 0 };
+  right.step(keys, memory, 0.1);
+  assert.deepEqual(right.step({ ...keys, vlKey: 1 }, memory, 0.1).send, [["L:DO328_NAV_SOURCE_R", "number", 1]]);
 });
 
 test("the stick pusher has its word, also in a steep attitude", () => {

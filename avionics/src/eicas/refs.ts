@@ -27,6 +27,9 @@ const SHOWN: Readonly<Record<Rating, readonly Speed[]>> = {
 
 export class Refs {
   rating?: Rating;
+  /** After a go-around, until a part of the flight is chosen: VREF alone, with the flaps as they are. */
+  missed = false;
+  flapsNow = 0;
   flapsUp = 12;
   flapsDown = 20;
   readonly speeds: Record<Speed, number> = { ...SPEEDS };
@@ -55,7 +58,7 @@ export class Refs {
    * the bugs of the flight displays, the flaps that belong to them, and the torque. FSC, the final segment's climb
    * speed, has no key of its own: that it is VSEC is an estimate. */
   told(): [string, number][] {
-    const { rating } = this, flaps = rating === "T/O" ? this.flapsUp : rating === "LDG" ? this.flapsDown : 0;
+    const { rating } = this, flaps = this.missed ? this.flapsNow : rating === "T/O" ? this.flapsUp : rating === "LDG" ? this.flapsDown : 0;
     return [...this.bugs(), ["L:DO328_VFSC", rating === "T/O" ? this.speeds.vsec : 0],
       ["L:DO328_REF_RATING", ratingNumber(rating)], ["L:DO328_REF_FLAPS", flaps],
       ["L:DO328_REF_TORQUE", this.target ?? 0]];
@@ -64,11 +67,18 @@ export class Refs {
     const shown = this.rating ? SHOWN[this.rating] : [];
     const all = RATINGS.reduce<readonly Speed[]>((some, rating) => [...some, ...SHOWN[rating]], []);
     return all.map(speed =>
-      ["L:DO328_" + speed.toUpperCase(), shown.includes(speed) ? this.speeds[speed] : 0]);
+      ["L:DO328_" + speed.toUpperCase(), shown.includes(speed) && !(this.missed && speed === "vflo") ? this.speeds[speed] : 0]);
+  }
+  /** A go-around: what was chosen goes, VREF stays in view and the torque bug moves to the one of the landing. PDF page
+   * 694. */
+  goAround(): void {
+    this.rating = "LDG";
+    this.missed = true;
   }
   /** After a landing all of it is void (PDF page 692). */
   clear(): void {
     this.rating = this.celsius = undefined;
+    this.missed = false;
     this.flapsUp = 12;
     this.flapsDown = 20;
     Object.assign(this.speeds, SPEEDS);

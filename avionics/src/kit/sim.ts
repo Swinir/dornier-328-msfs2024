@@ -21,7 +21,10 @@ declare class BaseInstrument extends HTMLElement {
 }
 declare function registerInstrument(tag: string, made: CustomElementConstructor): void;
 declare function RegisterViewListener(name: string, ready?: () => void, once?: boolean): Listener;
-declare const Coherent: { call(name: string, ...given: unknown[]): Promise<unknown> };
+declare const Coherent: {
+  call(name: string, ...given: unknown[]): Promise<unknown>;
+  on(name: string, heard: (...given: unknown[]) => void): void;
+};
 declare const SimVar: {
   GetSimVarValue(name: string, unit: string): unknown;
   SetSimVarValue(name: string, unit: string, value: number): Promise<unknown>;
@@ -47,12 +50,25 @@ const routeOf = (unit: boolean): Route => new Route([
   { number: 2, name: "GET_FLIGHTPLAN", ask: async () => read(await (await PLANS()).call("GET_FLIGHTPLAN")) },
 ]);
 
+const KEYS = listener("JS_LISTENER_KEYEVENT");
+const TOGA = "AUTO_THROTTLE_TO_GA", PRESSED = "L:DO328_GA_PRESSED";
+
+/** The player's key for take-off and go-around power. The simulator does nothing with it on an aircraft without an
+ * autothrottle (seen there on 2027-01-01), so one page listens for it and counts it as a press of the button. */
+export async function hearToga(): Promise<void> {
+  await KEYS();
+  Coherent.on("keyIntercepted", key => {
+    if (key === TOGA) void SimVar.SetSimVarValue(PRESSED, "number", figure(PRESSED, "number") + 1);
+  });
+  await Coherent.call("INTERCEPT_KEY_EVENT", TOGA, 0);                  // 0: the simulator gets it too
+}
+
 type Any = Display<any, any, any>;
 /** Supplies, failures and the places of the traffic change seldom and are many: they are read once in so many seconds,
  * estimate. */
 const SELDOM = 0.5;
 const seldom = ([name, unit]: Source): boolean => unit === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
-/** One page tells our systems of the traffic, also while its screen is dark. */
+/** One page tells our systems of the traffic and hears the take-off key, also while its screen is dark. */
 const feels = (name: string, index: number): boolean => name === "mfd" && index === 1;
 /** More seconds than this between two pictures were a pause or a load, and do not count. */
 const LONGEST = 1;
@@ -127,6 +143,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private told = "";
     private kept: Record<string, unknown> = {};             // what is read seldom, and when it was
     private keptAt = 0;
+    private hears = false;
     private readonly feeler = new Feeler(TRAFFIC);
     private scope?: Scope;
 
@@ -138,6 +155,10 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       super.Update();
       const canvas = this.querySelector("canvas"), now = Date.now() / 1000;
       if (feels(name, Number(this.urlConfig?.index) || 1)) {
+        if (!this.hears) {
+          this.hears = true;
+          void hearToga();
+        }
         void this.feeler.update(now, (...one) => figure(...one), (...one) => void SimVar.SetSimVarValue(...one));
       }
       if (!canvas) return;

@@ -110,7 +110,7 @@ impl Tell {
             waits[0] = PATIENCE;
         }
         if seen.ignition != orders.ignition && waits[1] == 0 {
-            vars.event(IGNITION_SET[i], &[u32::from(orders.ignition)]);
+            vars.event(IGNITION_SET[i], &[i32::from(orders.ignition)]);
             waits[1] = PATIENCE;
         }
         if let Some(place) = place

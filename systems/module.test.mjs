@@ -141,3 +141,36 @@ test("the crew warnings run in it: a fire has word, flash and bell until a MASTE
   own.DO328_MASTER_PRESSED = 1, run();
   assert.deepEqual([...seen(), own.DO328_MASTER_PRESSED], [1, 0, 0, 0]);
 });
+
+test("our autopilot: a nose-down pitch arrives with its sign, the bank goes out in every picture, a breaker ends it", () => {
+  const { own, given, events, init, update } = load({ "ELECTRICAL MASTER BATTERY:1": 1, "ELECTRICAL MASTER BATTERY:2": 1,
+    "SIM ON GROUND": 0, "AMBIENT TEMPERATURE": 15, "AIRSPEED INDICATED": 200, "AIRSPEED TRUE": 230,
+    "INDICATED ALTITUDE:1": 9000, "PLANE PITCH DEGREES": 5, "PLANE BANK DEGREES": 0, "AUTOPILOT HEADING LOCK DIR": 90,
+    "PLANE HEADING DEGREES MAGNETIC": 0, "AUTOPILOT MASTER": 0, "AUTOPILOT YAW DAMPER": 0,
+    "AUTOPILOT BANK HOLD REF": 0 });
+  // the simulator obeys, but writes over the bank in each picture
+  const run = (pictures, seconds = 0.05) => {
+    for (let i = 0; i < pictures; i++) {
+      given["AUTOPILOT BANK HOLD REF"] = 99;
+      update(1n, seconds);
+      assert.notEqual(own.DO328_FGC_AP === 1 && given["AUTOPILOT BANK HOLD REF"], 99);
+      for (const [name, value] of events) {
+        if (name === "AUTOPILOT_ON") given["AUTOPILOT MASTER"] = 1;
+        if (name === "AUTOPILOT_OFF") given["AUTOPILOT MASTER"] = 0;
+        if (name === "YAW_DAMPER_SET") given["AUTOPILOT YAW DAMPER"] = value;
+      }
+    }
+  };
+  init(1n, 0), own.DO328_ELEC_TRU = 1, own.DO328_AP_OURS = 1, own.DO328_AP_BY_EVENT = 1, run(60);
+  assert.equal(own.DO328_FGC_RUNS, 1);
+  own.DO328_AP_ENGAGE_PRESSED = 1, own.DO328_AP_HDG_PRESSED = 1, run(200), run(200, 0.01);
+  assert.deepEqual([own.DO328_FGC_AP, own.DO328_FGC_YD, given["AUTOPILOT MASTER"]], [1, 1, 1]);
+  assert.equal(Math.round(given["AUTOPILOT BANK HOLD REF"]), -27);
+  // 5 of 20 degrees, nose down, which the simulator counts as positive
+  assert.deepEqual(events.filter(([name]) => name === "AP_PITCH_REF_SET").map(([, value]) => value), [4096]);
+  own.DO328_PITCH_WHEEL = 20, run(200);
+  assert.equal(events.filter(([name]) => name === "AP_PITCH_REF_SET").at(-1)[1], -4096);
+  own.DO328_BREAKER_C05 = 1, run(40);
+  assert.deepEqual([own.DO328_FGC_AP, own.DO328_FGC_AP_WARNING, given["AUTOPILOT MASTER"]], [0, 2, 0]);
+  assert.equal(events.filter(([name]) => name === "AUTOPILOT_ON").length, 1);
+});
