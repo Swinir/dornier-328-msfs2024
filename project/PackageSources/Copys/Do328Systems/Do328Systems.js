@@ -3505,8 +3505,8 @@
     const level = Math.min(Math.max(field.height, 0) / 2e3, lines.length - 1), low = Math.min(Math.floor(level), 6);
     const near = read2(lines[low], tonnes), still = near + (read2(lines[low + 1], tonnes) - near) * (level - low);
     const { wind, slope } = field;
-    const blown2 = still + (wind < 0 ? read2(BEHIND[flaps], still) * -wind / 10 : -read2(AHEAD[flaps], still) * wind / 30);
-    return blown2 + (slope < 0 ? read2(DOWN, blown2) * -slope / 2 : -read2(UP, blown2) * slope / 2);
+    const blown3 = still + (wind < 0 ? read2(BEHIND[flaps], still) * -wind / 10 : -read2(AHEAD[flaps], still) * wind / 30);
+    return blown3 + (slope < 0 ? read2(DOWN, blown3) * -slope / 2 : -read2(UP, blown3) * slope / 2);
   }
   var planned = (metres2, wet, rule) => metres2 * 100 / rule * (wet ? 1.15 : 1);
   var TROUBLES = [
@@ -3583,11 +3583,11 @@
       if (given !== void 0) return given;
       const inside = (value2) => Math.min(Math.max(value2, least), most);
       const here = parked(now2), height = here ? now2("AIR_HEIGHT") : 0;
-      if (what === "weight") return inside(balance(now2).full.weight);
+      if (what === "weight") return Math.max(balance(now2).full.weight, least);
       if (what === "height") return inside(whole(height, 100));
       if (what === "celsius") return inside(here ? Math.round(now2("AIR_CELSIUS")) : 15);
       const ahead = now2("AIR_WIND") * Math.cos((now2("AIR_WIND_FROM") - now2("AIR_HEADING")) * Math.PI / 180);
-      return what === "wind" && here ? inside(whole(ahead, 1)) : 0;
+      return what === "wind" && here ? Math.min(whole(ahead, 1), most) : 0;
     }
     field(now2) {
       return {
@@ -3659,7 +3659,8 @@
     }
     leaving(weight, field) {
       const { v1, vr, v2, vsec } = speeds(weight), needs = takeOff(weight, field, this.packs);
-      const most = heaviest(field, this.packs), climb = climbs(field, this.packs), bad = [];
+      const most = heaviest(field, this.packs), climb = climbs(field, this.packs), bad = [...blown2(field)];
+      if (weight > MOST2.takeoff + 0.5) bad.push(`${said(weight - MOST2.takeoff)} over the take-off weight.`);
       if (needs > field.length) bad.push(`The runway is ${metres(needs - field.length)} too short.`);
       if (weight > climb + 0.5) bad.push(`${said(weight - climb)} too heavy to climb on one engine.`);
       return [
@@ -3677,7 +3678,8 @@
     }
     coming(weight, field) {
       var _a;
-      const trouble = TROUBLES[this.value("trouble", () => 0)], times = trouble.times[this.flaps], bad = [];
+      const trouble = TROUBLES[this.value("trouble", () => 0)], times = trouble.times[this.flaps];
+      const bad = [...blown2(field)];
       if (!times) {
         return [verdict([`With "${trouble.name.toLowerCase()}" the handbook lands with flaps 20.`], "")];
       }
@@ -3707,6 +3709,8 @@
       ];
     }
   };
+  var TAILWIND = 10;
+  var blown2 = ({ wind }) => wind < -TAILWIND ? [`${TAILWIND} kt behind is the most to take off or land with.`] : [];
   var ABOUT = h("p", {}, "For the simulator only. Take-off figures are estimates.");
   var CHART = h("p", {}, "For the simulator only. Both engines in full reverse, no ground spoilers.");
   var chip3 = (name, id, chosen = false) => h("div", {

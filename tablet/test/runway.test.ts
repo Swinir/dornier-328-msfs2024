@@ -97,3 +97,21 @@ test("a runway that is too short, and a failure that needs other flaps, are said
   assert.match(told(other, now), /Speed/);
   assert.ok(TROUBLES.every(({ times }) => times[20] >= 1 && (times[32] === 0 || times[32] >= times[20])));
 });
+
+/** The page of an aircraft that stands, headed north, with this wind and this much cargo. */
+const page = (given: Readonly<Record<string, number>>): string => {
+  const sim = { ...STANDS.loaded, ...given };
+  return words(new Runway().view(name => sim[name] ?? 0)).join("\n");
+};
+
+test("a wind from behind beyond the limit is shown as it is, and refused", () => {
+  const behind = page({ AIR_WIND: 20, AIR_WIND_FROM: 180 });
+  assert.match(behind, /20 kt behind/);
+  assert.match(behind, /10 kt behind is the most/);
+  assert.doesNotMatch(page({ AIR_WIND: 8, AIR_WIND_FROM: 180 }), /is the most/);
+});
+
+test("an aircraft loaded beyond the take-off weight is not shown as lighter", () => {
+  const heavy = page({ ...STANDS.overloaded });
+  assert.match(heavy, /over the take-off weight/);
+});
