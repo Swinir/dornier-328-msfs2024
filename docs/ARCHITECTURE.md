@@ -583,8 +583,9 @@ lever's range that sets the blades stand in `engines.cfg` and in the module; `te
 
 A flight that begins on the runway or in the air is loaded cold, and a moment later the sim sets its engines running with
 its own condition levers at 0. The module takes such engines over as they are, with their fuel valves open. Their
-propellers stand nearly still then, and took 50 s to 60 percent by themselves; the module puts them to 74 percent with
-`PROP RPM` in the first moment (not tried in the sim yet). Three things in
+propellers stand nearly still then, and take most of a minute to get to speed. The module writes 74 percent to
+`PROP RPM` in the first moment, and the sim (1.9.37.0) does not take it: on 2027-01-01 they still climbed slowly. Three
+things in
 `engines.cfg` were found in the sim (1.9.37.0) and not in its pages: without `DisableMixtureControls` the condition levers
 give no fuel, without `oil_press_max` the engines run down although they burn, and without `min_flight_beta_throttle_pos`
 the blades stay at ground idle on the ground and push backwards at any power.

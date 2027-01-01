@@ -58,6 +58,8 @@ What does not work yet:
   been flown there yet.
 - **The weather radar** has no tilt and finds no targets, for the sim does not give that.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
+- A flight that starts on a runway shows `FLAP CTRL FAIL`, `ALT FAIL` and `AC VOLT FAIL` for about a minute, until
+  the propellers are at speed. They go by themselves.
 - The performance follows the published figures, but not all of it was measured in the sim.
 
 The [issues](https://github.com/Swinir/dornier-328-msfs2024/issues) hold the rest of the list, and
