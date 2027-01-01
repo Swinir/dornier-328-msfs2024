@@ -272,6 +272,13 @@ test("SYS MAINT: the elevator's trim motor and the proximity switch unit", () =>
   assert.equal(seen("PROXI MAINT", "SYS MAINT", { switchUnit: 1 }), "green");
 });
 
+test("SYS MAINT: the pressure controller's fault in blue, its silent data bus in amber", () => {
+  assert.equal(seen("AUTO CTRL MAINT", "SYS MAINT", { cpcsDiffers: 1 }), "cyan");
+  assert.equal(seen("BACKUP INSTRUMENTS", "SYS MAINT", { cpcsDiffers: 1 }), undefined);
+  assert.equal(seen("BACKUP INSTRUMENTS", "SYS MAINT", { cpcsFail: 1 }), "amber");
+  assert.equal(seen("AUTO CTRL MAINT", "SYS MAINT", { cpcsFail: 1 }), "cyan");
+});
+
 test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
   assert.equal(system(SAMPLES.map, choices("SENSOR DATA")), undefined);
   assert.ok(system(SAMPLES.ground, choices("SENSOR DATA")));

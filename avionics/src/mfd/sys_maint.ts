@@ -31,7 +31,11 @@ export function lines(now: Now, { limiter }: Choices): readonly Told[] {
     ...amber("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter.told.text === "RUDDER LIMIT FAIL"),
     ...amber("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
     ...amber("ELECTR", "TRU FAIL", truFails(now)),
-    ...amber("CPCS", "AUTO CTRL MAINT", on(now.cpcsFail) || on(now.cpcsDiffers)),
+    // a controller that does not work sends nothing on its data bus, and the pages go by the backup instruments
+    ...amber("CPCS", "BACKUP INSTRUMENTS", on(now.cpcsFail)),
+    // blue: AOM volume 2, PDF pages 121 and 128
+    ...on(now.cpcsFail) || on(now.cpcsDiffers)
+      ? [{ group: "CPCS", text: "AUTO CTRL MAINT", colour: "cyan" } as const] : [],
     ...amber("OXYGEN", "QTY ACCURACY", on(now.oxygenBlind)),
     ...sides("ICE PROTECT", "SWDW TEMP", "sidePane", 1.5), ...sides("ICE PROTECT", "FWDW TEMP", "frontPane", 1.5),
     ...now.hydProxi > 0.5 || on(now.switchUnit) ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" } as const] : [],
