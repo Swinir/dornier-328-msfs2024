@@ -106,6 +106,11 @@ figures in SimBrief first:
 
 Seats: 32, and 189 lb (86 kg) for a passenger. Fuel burn and times then still are those of the other type.
 
+## Manual and handbook
+
+A first flight manual and a quick reference handbook (checklists, limits, speeds) are made from [manual/](manual/).
+The `build` workflow keeps both as PDFs under a run's Artifacts.
+
 ## Working on it
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [how it is built](docs/ARCHITECTURE.md). The tests need Python; those of the

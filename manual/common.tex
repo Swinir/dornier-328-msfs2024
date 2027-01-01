@@ -1,0 +1,23 @@
+% What both books share. Only plain LaTeX and packages of texlive-latex-recommended.
+\usepackage[a5paper,margin=16mm,footskip=9mm]{geometry}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\setcounter{secnumdepth}{0}
+\makeatletter
+\def\ps@simulator{\let\@mkboth\@gobbletwo
+  \def\@oddhead{}\def\@evenhead{}
+  \def\@oddfoot{\footnotesize For flight simulation only. Not for real flying or training.\hfil\thepage}
+  \let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{simulator}
+\newcommand{\cover}[1]{%
+  \thispagestyle{simulator}
+  \begin{center}
+    {\Large Dornier 328-110 for Microsoft Flight Simulator 2024}\\[6pt]
+    {\LARGE\bfseries #1}\\[6pt]
+    {\small An add-on made by volunteers. Not linked to Dornier, Deutsche Aircraft, Microsoft or Asobo.}
+  \end{center}
+  \vspace{6pt}}
