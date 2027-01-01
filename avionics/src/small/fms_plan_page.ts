@@ -80,6 +80,8 @@ export function planPage(now: Now, brain: Brain, chooser: Chooser, asked: number
       if (n === 0 && leg === 0) page.put(row - 1, 1, "ORIGIN", { small: true });
       page.keys[left] = leg === undefined ? { copy: place.ident } : { ...entries(brain, leg), copy: place.ident,
         ...(leg === 0 && { enter: (entry: string) => brain.origin(entry) }) };
+      // after DIR a line ahead is flown to straight from here: estimate of how the unit takes it
+      if (direct && n > 0 && leg !== undefined) page.keys[left]!.bare = () => brain.direct(leg);
       if (leg !== undefined && plan.legs[leg]?.hold) page.put(row, 7, "H", { inverse: true });
       if (n > 0 && leg !== undefined) {
         page.keys[right] = { ...(place.speed || place.height ? { copy: limitsOf(place, transition).replace("---/", "") } : {}),

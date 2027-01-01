@@ -47,7 +47,7 @@ What is in it:
 What does not work yet:
 
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
-  entered on its unit, and the maps draw it. There is no vertical path, and `DIR` cannot yet fly direct to a waypoint.
+  entered on its unit, and the maps draw it. There is no vertical path. Direct to a place of the plan is on the page of `DIR`.
   The sim's autopilot does not follow a route that was entered there; the Dornier's own does.
 - **With the sim's autopilot,** which is the one that flies at first, `VNAV`, go-around and `TCS` do nothing.
 - **The Dornier's own autopilot** is new and has had only a few test flights. There is no `VNAV` and no dual approach.
