@@ -133,18 +133,21 @@ as set.
 
 \subsection{Weather radar}
 
-Work it from the \texttt{RADAR} menu of either MFD; each pilot has his own settings. The picture is the simulator's,
-on the MFD arc and on the PFD arc of the same side.
+Work it from the \texttt{RADAR} menu of either MFD; each pilot has his own settings. The picture is on the MFD arc and
+on the PFD arc of the same side. The ground in it is made from real elevation data; the weather is the simulator's.
 
 \begin{itemize}
 \item It warms up for 45 seconds (\texttt{STBY}, or a flashing \texttt{WAIT}).
 \item On the ground it stays in forced standby (\texttt{FSTBY}) until both pilots have another mode than standby
 selected at the same time.
-\item \texttt{STBY TEST} and \texttt{WX GMAP} choose the mode: weather, or a map of the terrain height.
+\item \texttt{STBY TEST} and \texttt{WX GMAP} choose the mode: weather, or ground mapping. The antenna sweeps
+120$^\circ$ twelve times a minute.
+\item \texttt{GMAP} shows the ground: hills cast shadows, water is dark, and towns and slopes that face the aircraft
+are bright. \texttt{WX} shows the rain, from green over yellow and red to magenta, and the ground where the beam meets
+it.
 \item The range is that of the MFD knob. \texttt{SECTOR} narrows the scan.
-\item \texttt{GAIN PRE VAR} switches between the preset gain and your own; more gain shows lighter rain. Rain goes
-from green over yellow and red to magenta.
-\item \texttt{TILT} changes only the figure: the picture does not tilt.
+\item \texttt{TILT} points the antenna up or down. It moves the ground returns, not the rain.
+\item \texttt{GAIN PRE VAR} switches between the preset gain and your own; more gain shows weaker returns.
 \item \texttt{TGT} can be armed but never finds a target, and \texttt{RCT} changes the words and the test picture
 only.
 \end{itemize}

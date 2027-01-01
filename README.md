@@ -18,7 +18,7 @@ All pictures are from the simulator.
 
 ## Where it stands
 
-**An early test version, 0.3.0.** The aim is study level, and this is not there yet. The version is meant for a flight
+**An early test version, 0.4.0.** The aim is study level, and this is not there yet. The version is meant for a flight
 from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
 
 It was flown that way in the simulator, with version 0.2.0: Oberpfaffenhofen to Friedrichshafen, with the sim's
@@ -34,6 +34,7 @@ What is in it:
   the foot of a control column, or on the tablet's page Aircraft, puts the column out of sight and brings it back.
 - **Screens:** both flight displays, both multi-function displays with twelve system pages, the engine page with its
   messages, the radio units, clocks and standby instruments.
+- **Weather radar:** its own picture of the ground from real elevation data, with tilt and shadows; the rain is the sim's.
 - **Systems of our own:** electrics, hydraulics, fuel, bleed air and pressurisation, ice protection, oxygen, engine
   control, the APU, crew, ground proximity and traffic warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
