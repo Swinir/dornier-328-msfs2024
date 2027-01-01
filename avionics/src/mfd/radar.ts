@@ -10,7 +10,7 @@ import { type Now, on } from "./sources.ts";
 
 /** What each pilot has chosen, for the box and for the primary display of the same side. */
 const TOLD = {
-  MODE: chosen => MODES.indexOf(chosen.mode), RANGE: chosen => RANGES[chosen.range],
+  MODE: chosen => MODES.indexOf(chosen.mode), RANGE: chosen => RANGES[chosen.range], TILT: chosen => chosen.tilt,
   GAIN: chosen => chosen.fixed ? -1 : chosen.gain, SECTOR: chosen => Number(chosen.sector),
   TARGET: chosen => Number(chosen.target), REACT: chosen => Number(chosen.react),
 } as const satisfies Readonly<Record<Told, (chosen: Choices) => number>>;
@@ -68,5 +68,6 @@ export function picture(now: Now, chosen: Choices): { readonly under?: Beam; rea
   const open = sector ? SECTOR.narrow : SECTOR.wide;
   if (mode === "TEST") return { tested: { react, target, open } };
   return { under: { ground: mode === "GMAP", x: ARC.x, y: ARC.y, radius: ARC.full, miles: RANGES[chosen.range], open,
-    gain: fixed ? undefined : gain, lat: now.lat, lon: now.lon, heading: now.trueHeading } };
+    gain: fixed ? undefined : gain, lat: now.lat, lon: now.lon, heading: now.trueHeading, tilt: chosen.tilt,
+    altitude: now.trueAltitude } };
 }

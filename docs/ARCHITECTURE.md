@@ -23,6 +23,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/performance/` | The sums behind it: `air.py` (the standard atmosphere), `aircraft.py` (lift, drag, power and thrust as the files give them), `flight.py` (stall, level flight, climb, take-off), `figures.py` (one function for each figure), `seen.py` (what was read in the sim). |
 | `data/performance-targets.json` | The figures of that check, their tolerances, the ones known to be off, the assumptions, and what was read in the sim. |
 | `tools/make_package.py` | Writes the aircraft's config files from the templates and the data sheet; `--check` says whether they are up to date. See [The aircraft package](#the-aircraft-package). |
+| `tools/terrain/` | Makes the radar's terrain tiles from public data: `build.py` (downloads and runs), `tiff.py` and `shapes.py` (reading them), `tiles.py` (the format). See [The weather radar](#the-weather-radar). |
 | `tools/pack_release.py` | Packs the built package into the zip of a release. See [Packing a release](#packing-a-release). |
 | `tools/make_sounds.py` | Writes the alarm sounds, WAV files of the preset's `sound/` folder. See [The sounds](#the-sounds). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
@@ -169,7 +170,8 @@ The version stands in one place, `Version` in `project/PackageDefinitions/swinir
 `Cargo.toml` has to say the same, which a test checks. After a build in the sim, `python tools/pack_release.py` compares
 every built file with the package's `layout.json` and writes `build/release/swinir-aircraft-do328-<version>.zip`. The
 sim refuses a package whose files do not match that list, so nothing is added to the package's folder or changed in it:
-the two licence files go beside it in the zip.
+the two licence files go beside it in the zip. The radar's terrain has to be in the package: run
+`python tools/terrain/build.py` before the model's build (`--install`), or the packing is refused.
 
 ### The checklists
 
@@ -397,17 +399,42 @@ menu, `L:DO328_TEST_MFD1` or `2` at 3.
 `systems/core/src/radar.rs` is the box in the nose: its breaker F5, 45 seconds of warm-up, the forced standby on the
 ground, and its failure. It tells `L:DO328_WXR_STATE`. The pilots choose on their multifunction displays
 (`avionics/src/mfd/radar.ts`), which draw the words and the test picture (`avionics/src/kit/test_pattern.ts`) and tell
-`L:DO328_WXR_MODE_1`, `RANGE`, `GAIN`, `SECTOR`, `TARGET` and `REACT`. The arc of the primary display of the same side
-shows what these say (`avionics/src/pfd/radar.ts`).
+`L:DO328_WXR_MODE_1`, `RANGE`, `TILT`, `GAIN`, `SECTOR`, `TARGET` and `REACT`. The arc of the primary display of the
+same side shows what these say (`avionics/src/pfd/radar.ts`).
 
-The picture is the simulator's own (`avionics/src/kit/weather.ts`). It draws a map with rain, or with colours for the
-height of the ground, into an image; the image lies under the canvas, and the canvas is cut open there. So the screens
-have no black background of their own under the radar. What this cannot do:
+The picture lies under the screen's canvas, which is cut open there, so the screens have no black background of their
+own under the radar. It has two parts:
 
-- The tilt changes the figure and not the picture: the simulator's calls for a screen know no antenna. Those for a WASM
-  module do (`fsMapViewSetWeatherRadarTiltInRadians`), so a radar with a tilt would have to be drawn there.
-- It does not tell how strong an echo is. So TGT can be armed but never finds a target.
-- GMAP shows the height of the ground, not what sends much back.
+- **The weather is the simulator's** (`avionics/src/kit/weather.ts`): it draws a map with rain into an image.
+- **The ground is ours** (`avionics/src/kit/terrain/`), on a canvas between the two. In `GMAP` it takes the place of the
+  simulator's map; in `WX` it lies over the rain, as ground clutter does.
+
+| File | What it does |
+|---|---|
+| `avionics/src/kit/terrain/ground.ts` | Reads the height and the kind (water, land, town) of any place out of the tiles, loading them as the beam reaches them. |
+| `avionics/src/kit/terrain/inflate.ts` | Unpacks them: the screens have nothing that does. |
+| `avionics/src/kit/terrain/echo.ts` | What comes back along one direction: the beam's pattern, the tilt, hills that hide what is behind them, how much each surface gives back, the range. |
+| `avionics/src/kit/terrain/sweep.ts` | The antenna: 120 degrees twelve times a minute, 60 twenty-four times with `SECT`. |
+| `avionics/src/kit/terrain/paint.ts` | Paints one line of the picture. |
+| `avionics/src/kit/terrain/scope.ts` | Brings the three together on a screen. |
+
+The tiles are made by `python tools/terrain/build.py` from NOAA's ETOPO 2022 (30 arc-seconds, about 900 m) and the
+land, lakes and urban areas of Natural Earth 1:10m: 3 by 3 degrees each, heights in 8 m steps and the kind of each
+sample, deflated (`tools/terrain/tiles.py` has the format), with `index.json` to say which there are. Tiles of open sea
+are left out. They are not in git. `tools/model/install.py` copies them into `build/project/`, beside the screens'
+pages, and `tools/pack_release.py` refuses a package without them. A screen that cannot read them shows the
+simulator's ground map instead, coloured by height.
+
+From the Primus 660 pilot's manual: the colours of `GMAP` (cyan, yellow, magenta), the sweep and the tilt of 15 degrees
+up and down. Estimates, marked in `echo.ts`: the antenna (12 in, a beam of 7.9 degrees), the decibels of each surface
+and colour, the gain's range and how far the receiver makes up for the range.
+
+What this cannot do:
+
+- The weather itself is still the simulator's: the tilt does not change it, and the calls for a screen know no antenna.
+- The simulator does not tell how strong an echo is, so TGT can be armed but never finds a target.
+- Single buildings, trees and other aircraft give nothing back; the antenna's side lobes and the limits of its
+  stabilisation are left out. The data is not the simulator's scenery, so a coast can be some hundred metres off.
 
 ### The autopilot's buttons and knobs
 

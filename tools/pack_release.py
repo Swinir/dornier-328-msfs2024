@@ -14,6 +14,7 @@ NAME = "swinir-aircraft-do328"
 DEFINITION = ROOT / "project" / "PackageDefinitions" / (NAME + ".xml")
 OWN = ("layout.json", "manifest.json")   # the two that the list leaves out
 TERMS = ("LICENSE", "LICENSE-GPL-3.0")   # go into the zip beside the package's folder
+TERRAIN = "html_ui/Pages/VCockpit/Instruments/Do328/terrain/index.json"
 
 
 def version():
@@ -27,6 +28,9 @@ def problems(package, wanted):
     if missing:
         return ["%s is not there: build the package in the sim first" % name for name in missing]
     found = []
+    if not (package / TERRAIN).is_file():
+        found.append("the radar's terrain is not in the package: python tools/terrain/build.py, then the model's "
+                     "build with --install, then the sim's")
     built = json.loads((package / "manifest.json").read_text(encoding="utf-8"))["package_version"]
     if built != wanted:
         found.append("the package was built as version %s, the project says %s" % (built, wanted))

@@ -1,1 +1,5 @@
+<<<<<<< HEAD
 235dfedb89891bd0cc1cb5eebd63d038f45842b8033b181b7079d62bd1a83b17
+=======
+f7438814c7d080b6b78be402bdfae006495bee921cf5ee73a8280ecc43e1cf98
+>>>>>>> origin/claude/terrain-radar

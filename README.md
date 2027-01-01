@@ -57,7 +57,8 @@ What does not work yet:
 - **The voices** of the traffic warning (TCAS) and the ground proximity warning are not recorded yet. Both draw and
   decide. In the sim the traffic showed up on the display and an approach gave no false warning; no real warning has
   been flown there yet.
-- **The weather radar** has no tilt and finds no targets, for the sim does not give that.
+- **The weather radar** draws its own ground picture with tilt and shadows; the weather in it is the sim's, which the
+  tilt does not change, and it finds no targets.
 - About half of the real aircraft's caution and advisory messages, and some audio panel buttons.
 - A flight that starts on a runway shows `FLAP CTRL FAIL`, `ALT FAIL` and `AC VOLT FAIL` for about a minute, until
   the propellers are at speed. They go by themselves.
@@ -140,9 +141,11 @@ bash tests/ci.sh
 ```
 
 The aircraft itself is made by scripts too: shapes, pictures, animations and the sim's files. A fresh clone and
-[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about half an hour and fills `build/project/`:
+[Blender](https://www.blender.org/) 5.3 are all that is needed. It takes about an hour, and 2 GB of downloads for the
+radar's terrain the first time, and fills `build/project/`:
 
 ```bash
+python tools/terrain/build.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_aircraft.py -- --install
 ```
 

@@ -1,6 +1,8 @@
 """The aircraft's model files: the writer for big models (tools/model/document.py), the levels of detail and XML files
 of its parts (modular.py, behaviours.py, controls.py) and the checks on them all (model_files.py, model_keys.py).
 Blender is not needed: a small part made here goes through the same writer as the real ones."""
+import contextlib
+import io
 import array
 import json
 import pathlib
@@ -301,11 +303,26 @@ class InstallTest(Aircraft):
         for name in (aircraft / "common/config/engines.cfg", "Do328.xml", "Packages/big.bgl", "PackagesMetadata/a"):
             (source / name).parent.mkdir(parents=True, exist_ok=True)
             (source / name).write_text("x", encoding="utf-8")
-        with unittest.mock.patch.multiple(install, PROJECT=source, COPY=copy), \
-                unittest.mock.patch.object(modular, "AIRCRAFT", source / aircraft):
+        with unittest.mock.patch.multiple(install, PROJECT=source, COPY=copy, TILES=self.project / "none"), \
+                unittest.mock.patch.object(modular, "AIRCRAFT", source / aircraft), \
+                contextlib.redirect_stdout(io.StringIO()) as said:
             self.assertEqual(install.fresh_copy(), copy / aircraft)
         self.assertEqual({file.relative_to(copy).as_posix() for file in copy.rglob("*") if file.is_file()},
                          {(aircraft / "common/config/engines.cfg").as_posix(), "Do328.xml"})
+        self.assertIn("without the radar's terrain", said.getvalue())
+
+    def test_the_terrains_tiles_go_beside_the_screens(self):
+        source, copy, made = self.project / "project", self.project / "build/project", self.project / "tiles"
+        aircraft = modular.AIRCRAFT.relative_to(install.PROJECT)
+        (source / aircraft).mkdir(parents=True)
+        made.mkdir()
+        for name in ("index.json", "N00E000.bin"):
+            (made / name).write_text("x", encoding="utf-8")
+        with unittest.mock.patch.multiple(install, PROJECT=source, COPY=copy, TILES=made), \
+                unittest.mock.patch.object(modular, "AIRCRAFT", source / aircraft):
+            install.fresh_copy()
+        there = copy / "PackageSources/Copys/Do328-Instruments/terrain"
+        self.assertEqual(sorted(file.name for file in there.iterdir()), ["N00E000.bin", "index.json"])
 
     def test_an_empty_folder_is_not_installed(self):
         with self.assertRaisesRegex(ValueError, "holds no model"):

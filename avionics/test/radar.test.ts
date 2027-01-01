@@ -84,7 +84,7 @@ test("a scope binds one map, moves it once a second and rests when hidden", asyn
   const scope = new Scope("ONE", async () => from as never, (...all) => calls.push(all));
   const image = { src: "", style: {} as Record<string, string> };
   const beam: Beam = { ground: false, x: 100, y: 150, radius: 50, miles: 10, open: 60, gain: undefined, lat: 48, lon: 11,
-    heading: 90 };
+    heading: 90, tilt: 0, altitude: 0 };
   const show = (one: Beam | undefined, now: number) => scope.show(one, () => image as never, 200, 200, now);
   show(undefined, 0);
   assert.equal(triggered.length, 0);
@@ -146,4 +146,16 @@ test("the primary display's words for the radar", () => {
   const looks = primary({ ground: 1 }), seen = Array.from({ length: 10 }, () => looks().radar.words[0]!);
   assert.deepEqual([...new Set(seen.map(one => one.text))].sort(), ["", "TX"]);
   assert.ok(seen.every(one => one.colour === "amber"));
+});
+
+test("the radar's tilt and the height go into the picture, and the tilt to the primary display", () => {
+  const { press, turn, step } = radar(), now = { wxrState: READY, ground: 0, trueAltitude: 12000 };
+  press(WX);
+  press(4);                                                 // TILT: now the knob is the tilt
+  turn(-3);
+  const { under } = step(now);
+  assert.ok(under!.tilt < 0);
+  assert.equal(under!.altitude, 12000);
+  const main = primary({ wxrTilt: -4.5, trueAltitude: 9000 })().under;
+  assert.deepEqual([main?.tilt, main?.altitude], [-4.5, 9000]);
 });
