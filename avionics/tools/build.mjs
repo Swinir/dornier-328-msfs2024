@@ -23,7 +23,7 @@ const PAGE = { fms: `import { fms } from "./src/small/fms.ts"; import { simBrain
   register("fms", { fms: side => fms(side, () => simBrain(ROUTES)) });` };
 
 /** Pages that keep something between flights: the simulator's own script has the calls. */
-const KEEPS = ["fms", "rmu"];
+const KEEPS = ["fms", "rmu", "volts"];
 const page = (name, { size: [wide, high], sharp }) => `<!DOCTYPE html>
 <script type="text/html" id="DO328_${name.toUpperCase()}">
 	<div id="Mainframe">

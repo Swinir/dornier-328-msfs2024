@@ -11294,6 +11294,425 @@ LBL`, x, y, left3),
     }
   };
 
+  // src/kit/saved.ts
+  var SAVED = [
+    "AILERON_TRIM_RESET_GUARD",
+    "AIR_AVIONIC_FAN",
+    "AIR_BLEED_APU",
+    "AIR_CABIN",
+    "AIR_COCKPIT",
+    "AIR_EFIS_FAN",
+    "AIR_FLOW_MODE",
+    "AIR_PACK_LH",
+    "AIR_PACK_RH",
+    "AIR_RECIRC",
+    "AIR_TEMP_CABIN",
+    "AIR_TEMP_COCKPIT",
+    "AIR_XBLEED",
+    "ANNUNCIATOR_BRIGHTNESS",
+    "ANTI_SKID",
+    "APU_MASTER",
+    "ARM_REST_L_LEFT",
+    "ARM_REST_L_RIGHT",
+    "ARM_REST_R_LEFT",
+    "ARM_REST_R_RIGHT",
+    "BREAKER_A01",
+    "BREAKER_A02",
+    "BREAKER_A03",
+    "BREAKER_A04",
+    "BREAKER_A05",
+    "BREAKER_A06",
+    "BREAKER_A07",
+    "BREAKER_A08",
+    "BREAKER_A09",
+    "BREAKER_A10",
+    "BREAKER_A11",
+    "BREAKER_A12",
+    "BREAKER_A13",
+    "BREAKER_A14",
+    "BREAKER_A15",
+    "BREAKER_A16",
+    "BREAKER_A17",
+    "BREAKER_A18",
+    "BREAKER_A19",
+    "BREAKER_A20",
+    "BREAKER_A21",
+    "BREAKER_A22",
+    "BREAKER_A23",
+    "BREAKER_A24",
+    "BREAKER_A25",
+    "BREAKER_A27",
+    "BREAKER_A28",
+    "BREAKER_B01",
+    "BREAKER_B02",
+    "BREAKER_B03",
+    "BREAKER_B04",
+    "BREAKER_B05",
+    "BREAKER_B06",
+    "BREAKER_B07",
+    "BREAKER_B09",
+    "BREAKER_B10",
+    "BREAKER_B11",
+    "BREAKER_B12",
+    "BREAKER_B14",
+    "BREAKER_B18",
+    "BREAKER_B19",
+    "BREAKER_B20",
+    "BREAKER_B21",
+    "BREAKER_B22",
+    "BREAKER_B23",
+    "BREAKER_B25",
+    "BREAKER_B26",
+    "BREAKER_B27",
+    "BREAKER_B28",
+    "BREAKER_C01",
+    "BREAKER_C02",
+    "BREAKER_C03",
+    "BREAKER_C04",
+    "BREAKER_C05",
+    "BREAKER_C06",
+    "BREAKER_C07",
+    "BREAKER_C08",
+    "BREAKER_C09",
+    "BREAKER_C10",
+    "BREAKER_C11",
+    "BREAKER_C13",
+    "BREAKER_C14",
+    "BREAKER_C15",
+    "BREAKER_C16",
+    "BREAKER_C17",
+    "BREAKER_C18",
+    "BREAKER_C19",
+    "BREAKER_C20",
+    "BREAKER_C21",
+    "BREAKER_C22",
+    "BREAKER_C23",
+    "BREAKER_C24",
+    "BREAKER_C25",
+    "BREAKER_C26",
+    "BREAKER_C27",
+    "BREAKER_C28",
+    "BREAKER_D01",
+    "BREAKER_D02",
+    "BREAKER_D03",
+    "BREAKER_D05",
+    "BREAKER_D06",
+    "BREAKER_D07",
+    "BREAKER_D08",
+    "BREAKER_D09",
+    "BREAKER_D10",
+    "BREAKER_D11",
+    "BREAKER_D12",
+    "BREAKER_D13",
+    "BREAKER_D14",
+    "BREAKER_D15",
+    "BREAKER_D16",
+    "BREAKER_D17",
+    "BREAKER_D18",
+    "BREAKER_D19",
+    "BREAKER_D20",
+    "BREAKER_D21",
+    "BREAKER_D22",
+    "BREAKER_D23",
+    "BREAKER_D24",
+    "BREAKER_D25",
+    "BREAKER_D26",
+    "BREAKER_D27",
+    "BREAKER_D28",
+    "BREAKER_E01",
+    "BREAKER_E02",
+    "BREAKER_E03",
+    "BREAKER_E04",
+    "BREAKER_E05",
+    "BREAKER_E06",
+    "BREAKER_E07",
+    "BREAKER_E08",
+    "BREAKER_E09",
+    "BREAKER_E10",
+    "BREAKER_E11",
+    "BREAKER_E12",
+    "BREAKER_E13",
+    "BREAKER_E14",
+    "BREAKER_E15",
+    "BREAKER_E16",
+    "BREAKER_E17",
+    "BREAKER_E18",
+    "BREAKER_E19",
+    "BREAKER_E20",
+    "BREAKER_E21",
+    "BREAKER_E22",
+    "BREAKER_E23",
+    "BREAKER_E24",
+    "BREAKER_E25",
+    "BREAKER_E27",
+    "BREAKER_E28",
+    "BREAKER_REAR_S1",
+    "BREAKER_REAR_S2",
+    "BREAKER_REAR_S5",
+    "BREAKER_REAR_S7",
+    "BREAKER_REAR_T1",
+    "BREAKER_REAR_T2",
+    "BREAKER_REAR_T5",
+    "BREAKER_REAR_T6",
+    "BREAKER_REAR_U1",
+    "BREAKER_REAR_U2",
+    "BREAKER_REAR_U3",
+    "BREAKER_REAR_U5",
+    "BREAKER_REAR_V1",
+    "BREAKER_REAR_V2",
+    "BREAKER_REAR_V3",
+    "BREAKER_REAR_V4",
+    "BREAKER_REAR_V5",
+    "BREAKER_REAR_V7",
+    "BREAKER_REAR_V8",
+    "BREAKER_REAR_W1",
+    "BREAKER_REAR_W3",
+    "BREAKER_REAR_W5",
+    "BREAKER_REAR_W6",
+    "BREAKER_REAR_W7",
+    "BREAKER_REAR_W8",
+    "BREAKER_REAR_X1",
+    "BREAKER_REAR_X2",
+    "BREAKER_REAR_X3",
+    "BREAKER_REAR_X4",
+    "BREAKER_REAR_X5",
+    "BREAKER_REAR_X6",
+    "BREAKER_REAR_Y1",
+    "BREAKER_REAR_Y2",
+    "BREAKER_REAR_Y3",
+    "BREAKER_REAR_Y4",
+    "BREAKER_REAR_Y5",
+    "BREAKER_REAR_Y6",
+    "BREAKER_REAR_Z1",
+    "BREAKER_REAR_Z2",
+    "BREAKER_REAR_Z4",
+    "BREAKER_REAR_Z6",
+    "BREAKER_REAR_Z8",
+    "BREAKER_WALL_L_F1",
+    "BREAKER_WALL_L_F2",
+    "BREAKER_WALL_L_F5",
+    "BREAKER_WALL_L_F6",
+    "BREAKER_WALL_L_F7",
+    "BREAKER_WALL_L_G6",
+    "BREAKER_WALL_L_G9",
+    "BREAKER_WALL_L_I1",
+    "BREAKER_WALL_L_I2",
+    "BREAKER_WALL_L_K1",
+    "BREAKER_WALL_L_K2",
+    "BREAKER_WALL_L_K3",
+    "BREAKER_WALL_L_K4",
+    "BREAKER_WALL_L_K5",
+    "BREAKER_WALL_L_K6",
+    "BREAKER_WALL_L_K7",
+    "BREAKER_WALL_L_K8",
+    "BREAKER_WALL_L_K9",
+    "BREAKER_WALL_L_L1",
+    "BREAKER_WALL_L_L2",
+    "BREAKER_WALL_L_L3",
+    "BREAKER_WALL_L_L5",
+    "BREAKER_WALL_R_M7",
+    "BREAKER_WALL_R_M9",
+    "BREAKER_WALL_R_N1",
+    "BREAKER_WALL_R_N2",
+    "BREAKER_WALL_R_N3",
+    "BREAKER_WALL_R_N5",
+    "BREAKER_WALL_R_N8",
+    "BREAKER_WALL_R_N9",
+    "BREAKER_WALL_R_O2",
+    "BREAKER_WALL_R_O4",
+    "BREAKER_WALL_R_P1",
+    "BREAKER_WALL_R_P2",
+    "BREAKER_WALL_R_P3",
+    "BREAKER_WALL_R_P5",
+    "BREAKER_WALL_R_Q1",
+    "BREAKER_WALL_R_Q3",
+    "BREAKER_WALL_R_Q4",
+    "BREAKER_WALL_R_Q5",
+    "BREAKER_WALL_R_Q6",
+    "BREAKER_WALL_R_Q7",
+    "BREAKER_WALL_R_Q9",
+    "BREAKER_WALL_R_R1",
+    "BREAKER_WALL_R_R2",
+    "BREAKER_WALL_R_R3",
+    "BREAKER_WALL_R_R4",
+    "BREAKER_WALL_R_R5",
+    "BREAKER_WALL_R_R6",
+    "BREAKER_WALL_R_R7",
+    "BREAKER_WALL_R_R8",
+    "BREAKER_WALL_R_R9",
+    "COLD_CROSS",
+    "COM1_HOT",
+    "ECU_LH",
+    "ECU_RH",
+    "ELEC_AC_TIE",
+    "ELEC_ALT_LH",
+    "ELEC_ALT_RH",
+    "ELEC_DC_TIE",
+    "ELEC_GEN_APU",
+    "ELEC_INV_1",
+    "ELEC_INV_2",
+    "ELEC_NON_ESS_1",
+    "ELEC_NON_ESS_2",
+    "ELEC_TRU",
+    "ELEC_TRU_GUARD",
+    "ELEVATOR_TRIM_RESET_GUARD",
+    "EMERGENCY_LIGHTS",
+    "ENGINE_TRIM_LH",
+    "ENGINE_TRIM_RH",
+    "FEATHER_AUTO",
+    "FEATHER_LH_GUARD",
+    "FEATHER_RH_GUARD",
+    "FIRE_APU_GUARD",
+    "FIRE_LH_GUARD",
+    "FIRE_RH_GUARD",
+    "FLAPS_OVERRIDE",
+    "FUEL_ELPMP_AUTO_LH",
+    "FUEL_ELPMP_AUTO_RH",
+    "FUEL_ELPMP_LH",
+    "FUEL_ELPMP_RH",
+    "FUEL_JETPMP_LH",
+    "FUEL_JETPMP_RH",
+    "FUEL_XFEED",
+    "GEAR_LOCK_RELEASE",
+    "GS_CNCL_L",
+    "GS_CNCL_R",
+    "HEADPHONE_L",
+    "HEADPHONE_R",
+    "HYD_MAIN",
+    "HYD_STBY_PUMP",
+    "HYD_VALVE",
+    "HYD_VALVE_GUARD",
+    "ICE_BLEED_LH",
+    "ICE_BLEED_RH",
+    "ICE_HORNS_LH",
+    "ICE_HORNS_RH",
+    "ID_VOICE_L",
+    "ID_VOICE_R",
+    "MARKER_L",
+    "MARKER_MUTE_L",
+    "MARKER_MUTE_R",
+    "MARKER_R",
+    "MIC_MASK_L",
+    "MIC_MASK_R",
+    "NWS",
+    "OXY_DROP_OUT",
+    "OXY_DROP_OUT_GUARD",
+    "OXY_PAX_SUPPLY",
+    "OXY_PAX_SUPPLY_GUARD",
+    "PRESS_AUTO_MAN",
+    "PRESS_CAB_DUMP_GUARD",
+    "PROP_OVERSPEED_TEST_GUARD",
+    "RUDDER_LIMIT",
+    "SIDETONE_L",
+    "SIDETONE_R",
+    "SOURCE_ADC",
+    "SOURCE_ATT_HDG",
+    "SOURCE_DAU",
+    "SOURCE_MFD1",
+    "SOURCE_MFD2",
+    "SOURCE_SG",
+    "SPEAKER_L",
+    "SPEAKER_R",
+    "STICK_PUSHER",
+    "TEST_COVER_L",
+    "TEST_COVER_R",
+    "VOL_ADF1_R",
+    "VOL_ADF2_L",
+    "VOL_ADF2_R",
+    "VOL_AUX_L",
+    "VOL_AUX_R",
+    "VOL_DME_L",
+    "VOL_DME_R",
+    "VOL_HF_L",
+    "VOL_HF_R",
+    "VOL_INT_L",
+    "VOL_INT_R",
+    "VOL_MLS_L",
+    "VOL_MLS_R",
+    "VOL_NAV1_R",
+    "VOL_NAV2_R",
+    "VOL_VHF1_R",
+    "VOL_VHF2_R",
+    "WIPER_LH",
+    "WIPER_RH"
+  ];
+  var SWITCHED = [
+    { variable: "A:LIGHT NAV", event: "NAV_LIGHTS_SET" },
+    { variable: "A:LIGHT BEACON", event: "BEACON_LIGHTS_SET" },
+    { variable: "A:LIGHT STROBE", event: "STROBES_SET" },
+    { variable: "A:LIGHT TAXI", event: "TAXI_LIGHTS_SET" },
+    { variable: "A:LIGHT WING", event: "WING_LIGHTS_SET" },
+    { variable: "A:LIGHT LOGO", event: "LOGO_LIGHTS_SET" },
+    { variable: "A:ELECTRICAL MASTER BATTERY:1", event: "TOGGLE_MASTER_BATTERY", index: 1 },
+    { variable: "A:ELECTRICAL MASTER BATTERY:2", event: "TOGGLE_MASTER_BATTERY", index: 2 }
+  ];
+
+  // src/kit/state.ts
+  var SETTLE = 8;
+  var VERSION = 1;
+  var KEPT = [
+    ...SAVED.map((name) => ["L:DO328_" + name, "number"]),
+    ...SWITCHED.map((one) => [one.variable, "bool"])
+  ];
+  var Keeper = class {
+    constructor(sim, shelf = simShelf) {
+      this.restored = false;
+      this.saved = "";
+      this.sim = sim;
+      this.shelf = shelf;
+    }
+    number(name, unit2 = "number") {
+      return Number(this.sim.read(name, unit2)) || 0;
+    }
+    /** Once a second is often enough. */
+    step() {
+      var _a;
+      const time = this.number("E:SIMULATION TIME", "seconds");
+      (_a = this.began) != null ? _a : this.began = time;
+      const forget = this.number("L:DO328_STATE_FORGET") > 0.5, off = this.number("L:DO328_STATE_OFF") > 0.5;
+      if (!forget && (off || time - this.began < SETTLE)) return;
+      const shelf = this.shelf("DO328_STATE:" + (String(this.sim.read("A:LIVERY NAME", "string") || "") || "default"));
+      if (forget) {
+        if (this.saved !== "forgotten") shelf.write("");
+        this.saved = "forgotten";
+        return;
+      }
+      if (!this.restored) {
+        this.restored = true;
+        const cold = this.number("SIM ON GROUND", "bool") > 0.5 && [1, 2].every((n) => this.number("GENERAL ENG COMBUSTION:" + n, "bool") < 0.5);
+        if (cold) {
+          this.restore(shelf.read());
+          return;
+        }
+      }
+      const values = {};
+      for (const [name, unit2] of KEPT) values[name] = this.number(name, unit2);
+      const words3 = JSON.stringify({ version: VERSION, values });
+      if (words3 !== this.saved) shelf.write(this.saved = words3);
+    }
+    /** Puts back what the words hold; what cannot be read stays as it is. */
+    restore(words3) {
+      let all2 = {};
+      try {
+        const record = Object(JSON.parse(words3 || "{}"));
+        if (record.version === VERSION) all2 = Object(record.values);
+      } catch (e) {
+      }
+      const differs = (name, unit2) => {
+        const value3 = all2[name];
+        return typeof value3 === "number" && Number.isFinite(value3) && value3 !== this.number(name, unit2) ? value3 : void 0;
+      };
+      for (const name of SAVED) {
+        const value3 = differs("L:DO328_" + name, "number");
+        if (value3 !== void 0) this.sim.write("L:DO328_" + name, value3);
+      }
+      for (const { variable, event, index } of SWITCHED) {
+        const value3 = differs(variable, "bool");
+        if (value3 !== void 0) this.sim.write("K:" + event, index != null ? index : value3);
+      }
+    }
+  };
+
   // src/kit/terrain/inflate.ts
   var LENGTH = [
     3,
@@ -11827,6 +12246,7 @@ LBL`, x, y, left3),
   var SELDOM = 0.5;
   var seldom = ([name, unit2]) => unit2 === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
   var feels = (name, index) => name === "mfd" && index === 1;
+  var keeps = (name) => name === "volts";
   var LONGEST3 = 1;
   function clean(value3, unit2) {
     if (unit2 === "string") return typeof value3 === "string" ? value3 : "";
@@ -11879,6 +12299,7 @@ LBL`, x, y, left3),
         // what is read seldom, and when it was
         this.keptAt = 0;
         this.hears = false;
+        this.keeperAt = 0;
         this.feeler = new Feeler(TRAFFIC2);
         this.blank = "";
       }
@@ -11886,7 +12307,7 @@ LBL`, x, y, left3),
         return "DO328_" + name.toUpperCase();
       }
       Update() {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f;
         super.Update();
         const canvas = this.querySelector("canvas:not(.radar)"), now = Date.now() / 1e3;
         if (feels(name, Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1)) {
@@ -11896,8 +12317,16 @@ LBL`, x, y, left3),
           }
           void this.feeler.update(now, (...one) => figure2(...one), (...one) => void SimVar.SetSimVarValue(...one));
         }
+        if (keeps(name) && now - this.keeperAt >= 1) {
+          this.keeperAt = now;
+          (_b = this.keeper) != null ? _b : this.keeper = new Keeper({
+            read: (variable, unit2) => clean(SimVar.GetSimVarValue(variable, unit2), unit2),
+            write: (variable, value3) => void SimVar.SetSimVarValue(variable, "number", value3)
+          });
+          this.keeper.step();
+        }
         if (!canvas) return;
-        const own11 = (_c = this.own) != null ? _c : this.own = all2[name](Number((_b = this.urlConfig) == null ? void 0 : _b.index) || 1), gone2 = now - this.last;
+        const own11 = (_d = this.own) != null ? _d : this.own = all2[name](Number((_c = this.urlConfig) == null ? void 0 : _c.index) || 1), gone2 = now - this.last;
         if (gone2 >= 0 && gone2 < 1 / own11.rate) return;
         this.last = now;
         const shown4 = this.choose(own11);
@@ -11908,10 +12337,10 @@ LBL`, x, y, left3),
           this.radar(canvas, shown4, void 0, seconds);
           paint2(canvas, shown4, void 0, 0);
           show(canvas);
-          (_d = this.mirror) == null ? void 0 : _d.show(this.blank, now);
+          (_e = this.mirror) == null ? void 0 : _e.show(this.blank, now);
           return;
         }
-        (_e = this.memory) != null ? _e : this.memory = shown4.start();
+        (_f = this.memory) != null ? _f : this.memory = shown4.start();
         const picture2 = shown4.step(this.values(shown4, seconds), this.memory, seconds);
         const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);

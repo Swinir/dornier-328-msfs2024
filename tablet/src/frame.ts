@@ -5,7 +5,7 @@ import { details } from "./kit/details.ts";
 import { mark, picture, size } from "./kit/draw.ts";
 import { type Now, type Scheme, subjects } from "./kit/scheme.ts";
 import { h, type Node } from "./kit/tree.ts";
-import { aircraft, column, DIRT, type Dirt, pedals } from "./pages/aircraft.ts";
+import { aircraft, column, DIRT, type Dirt, pedals, state } from "./pages/aircraft.ts";
 import { autopilot, choose } from "./pages/autopilot.ts";
 import { Brief, type Desk, NOBODY } from "./pages/brief.ts";
 import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
@@ -37,6 +37,8 @@ export class Frame {
   dirt: Dirt = 0;
   /** The page Aircraft shows the calibration of the levers. */
   private calibrating = false;
+  /** The reset of a livery has been tapped once, and waits for the second tap. */
+  private asked = false;
   private page: Page = PAGES[0];
   private open?: string;
   private choice: Choice = FIRST;
@@ -50,6 +52,10 @@ export class Frame {
 
   /** Takes a tap on what is called `name`. Gives what the simulator is to be told. */
   press(name: string, now: Now): readonly Order[] {
+    const sure = this.asked;
+    this.asked = name === "forget" && !sure;
+    if (name === "state" || name === "forget" && sure) return state(name, now);
+    if (name === "forget") return [];
     const page = PAGES.find(one => "page-" + one.id === name);
     if (page) [this.page, this.open] = [page, undefined];
     else if (name.startsWith("dirt")) {
@@ -104,7 +110,7 @@ export class Frame {
       return [sheet(room.wide > room.high, now, this.brief.step === "shut" ? undefined : this.brief.view(now))];
     }
     if (this.page.id === "ground") return [ground(room, now, this.called)];
-    if (!scheme) return [this.calibrating ? levers(now) : aircraft(this.dirt, now)];
+    if (!scheme) return [this.calibrating ? levers(now) : aircraft(this.dirt, now, this.asked)];
     return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
   }
 
