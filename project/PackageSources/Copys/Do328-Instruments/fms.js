@@ -194,41 +194,41 @@ return places.forEach((place3,n)=>{if(place3.gap&&n>0&&place3.leg!==void 0){let 
 null?speed:"---"}/${levelOf(height3,transition)}${height3===void 0?"":letterOf(limit2)}`;function placeLine(page,i,place3,colour2,time,transition){let row=3+i*2;
 page.put(row,0,place3.ident,{colour:colour2}),place3.course!==void 0&&(place3.gap||(page.put(row-1,1,heading(place3.course)+"\xB0",{small:!0,colour:"green"}),page.
 put(row-1,8,`${milesOf(place3.miles)} NM`,{small:!0,colour:"green"})),page.right(row,limitsOf(place3,transition),{colour:"blue"})),time!==null&&page.put(row,9,clockOf(
-time)+"Z",{small:!0,colour:"green"})}function planPage(now,brain,chooser,asked,direct,passed){var _a,_b;let{plan,perf}=brain,{transition}=perf.set,flown2=placesOf(
+time)+"Z",{small:!0,colour:"green"})}function planPage(now,brain,chooser,asked,direct2,passed){var _a,_b;let{plan,perf}=brain,{transition}=perf.set,flown2=placesOf(
 now),first=plan.legs[0],places=flown2.length||!(first!=null&&first.at)?flown2:[{ident:first.ident,leg:0}],ahead=perf.ahead(now,places),lines=linesOf(places,brain),
-sheets=Math.max(1,Math.ceil(lines.length/3)),sheet=clamp(asked,1,sheets),page=new Page(direct?"ACTIVE FLIGHT PLAN":"ACTIVE FLT PLAN",sheet,sheets);if(!places.length)
+sheets=Math.max(1,Math.ceil(lines.length/3)),sheet=clamp(asked,1,sheets),page=new Page(direct2?"ACTIVE FLIGHT PLAN":"ACTIVE FLT PLAN",sheet,sheets);if(!places.length)
 return emptyPlan(page,brain);if(lines.slice(sheet*3-3,sheet*3).forEach((line2,i)=>{var _a2,_b2;let row=3+i*2,[left,right]=[`LINE_L${i+1}`,`LINE_R${i+1}`];if("op\
 en"in line2)openLine(page,row,left,right,line2.open,brain);else if("alternate"in line2)alternateLine(page,row,left,right,brain);else if("gap"in line2)page.put(row-
 1,1,"DISCONTINUITY",{small:!0}).put(row,0,DASHES,{colour:"amber"}),page.keys[left]=entries(brain,line2.gap);else{let{place:place3,n}=line2,{leg:leg2}=place3,start=n===
 0&&leg2===0&&plan.takeoff,colour2=n===0?"yellow":n===1?"magenta":"green";placeLine(page,i,start?__spreadProps(__spreadValues({},place3),{ident:`${start.name} ${place3.
 ident}`}):place3,colour2,start?null:n===0?passed:after(now.ground>.5?place3.wait:(_a2=ahead[n])==null?void 0:_a2.seconds,now),transition),n===0&&leg2===0&&page.
 put(row-1,1,"ORIGIN",{small:!0}),page.keys[left]=leg2===void 0?{copy:place3.ident}:__spreadValues(__spreadProps(__spreadValues({},entries(brain,leg2)),{copy:place3.
-ident}),leg2===0&&{enter:entry=>brain.origin(entry)}),leg2!==void 0&&((_b2=plan.legs[leg2])!=null&&_b2.hold)&&page.put(row,7,"H",{inverse:!0}),n>0&&leg2!==void 0&&
-(page.keys[right]=__spreadProps(__spreadValues({},place3.speed||place3.height?{copy:limitsOf(place3,transition).replace("---/","")}:{}),{enter:entry=>brain.limits(
-leg2,entry),erase:()=>brain.limits(leg2,void 0)}))}}),direct){page.put(2,8,"DIRECT",{inverse:!0}).right(2,"DEST ",{small:!0});let end=(_b=(_a=plan.destination)==
-null?void 0:_a.ident)!=null?_b:places[places.length-1].ident;return page.right(3,end,{colour:"green"}),page.keys.LINE_R1={copy:end,enter:entry=>brain.destination(
-entry)},page.prompt(8,"LINE_L4","PATTERN",{go:"patterns"}).prompt(8,"LINE_R4","INTERCEPT",{})}if(sheet===1){let asked2=perf.asks(now,places),typed=perf.typed!==
-void 0;page.right(2,typed?"SPD INTV":"SPD CMD",{small:!0}),page.right(3,asked2===void 0?"---":String(asked2),{colour:"blue"}),page.keys.LINE_R1={copy:asked2===void 0?
-"---":String(asked2),erase:()=>{perf.typed=void 0},enter:entry=>{let speed=/^\d{2,3}$/.test(entry)?Number(entry):0;if(speed<80||speed>MOST.cas)return Promise.resolve(
-"INVALID ENTRY");perf.typed=speed}}}let way2=sheet===sheets&&sheets>1?"arrival":"departure";page.prompt(8,"LINE_L4",way2.toUpperCase(),chooser.prompt(way2));let exit=brain.
-holds.exit(plan,brain.found);return exit?page.prompt(8,"LINE_R4",exit,{run:()=>brain.holds.press()?brain.held(plan.active,void 0):void 0}):page.prompt(8,"LINE_R\
-4","PERF INIT",{go:"weights"})}var entries=(brain,leg2)=>({enter:entry=>entry===HOLD?brain.hold(leg2):brain.enter(leg2,entry),erase:()=>brain.plan.legs[leg2].hold?
-brain.held(leg2,void 0):brain.erase(leg2)});function openLine(page,row,left,right,index,brain){var _a;let goal=(_a=brain.plan.destination)==null?void 0:_a.ident;
-page.label(row-1,"VIA.TO","DEST").put(row,0,DASHES,{colour:"amber"}),page.right(row,goal!=null?goal:SQUARES,{colour:"green"}),page.keys[left]={enter:entry=>brain.
-enter(index,entry)},page.keys[right]=__spreadProps(__spreadValues({},goal&&{copy:goal}),{enter:entry=>brain.destination(entry)})}function alternateLine(page,row,left,right,brain){
-var _a;let goal=(_a=brain.plan.alternate)==null?void 0:_a.ident;page.label(row-1,"ALTERNATE").put(row,0,goal!=null?goal:DASHES,{colour:goal?"green":"amber"}),page.
-keys[left]=__spreadValues(__spreadProps(__spreadValues({},goal&&{copy:goal}),{enter:entry=>brain.alternate(entry)}),goal&&{erase:()=>brain.alternate(void 0)}),brain.
-diverts?page.prompt(row,right,"ALTERNATE",{run:()=>brain.toAlternate(),go:"plan"}):brain.stores&&(page.right(row-1,"SAVE FPL AS",{small:!0}).right(row,"--------\
---",{colour:"orange"}),page.keys[right]={enter:entry=>brain.store(entry)})}function emptyPlan(page,brain){var _a,_b;return page.label(2,"ORIGIN/ETD","DEST").put(
-3,0,SQUARES,{colour:"green"}),page.right(3,(_b=(_a=brain.plan.destination)==null?void 0:_a.ident)!=null?_b:SQUARES,{colour:"green"}),page.label(4,"RECALL OR CRE\
-ATE").label(5,"FPL NAMED").put(6,0,"----------",{colour:"amber"}),page.keys.LINE_L1={enter:entry=>brain.origin(entry)},page.keys.LINE_R1={enter:entry=>brain.destination(
-entry)},page.keys.LINE_L2=page.keys.LINE_L3={enter:entry=>brain.recall(entry)},page.prompt(8,"LINE_L4","FPL LIST",{go:"list"}).prompt(8,"LINE_R4","PERF INIT",{go:"\
-weights"})}function choicePage(brain,near){let{found,answer}=brain.choice,page=new Page("WAYPOINT SELECT"),kinds={A:"AIRPORT",V:"VOR",N:"NDB",W:"INTERSECTION",U:"\
-PILOT"};return found.slice(0,3).forEach((one,i)=>{var _a;let{type,region,ident}=one.icaoStruct,{bearing,distance}=course(near,one);page.label(2+i*2,`${(_a=kinds[type])!=
-null?_a:""} ${region}`.trim(),`${Math.round(distance)}NM ${heading(bearing)}T`),page.put(3+i*2,0,ident.trim(),{colour:"green"}).right(3+i*2,written(one),{colour:"\
-green"}),page.keys[`LINE_L${i+1}`]={run:()=>answer(one)}}),page.prompt(8,"LINE_R4","RETURN",{run:()=>answer()})}function changePage(brain){let answer=yes=>({run:()=>brain.
-confirm(yes),go:"plan"});return new Page("ACTIVE FLT PLAN").put(4,24-brain.question.length>>1,brain.question,{colour:"amber"}).prompt(8,"LINE_L4","NO",answer(!1)).
-prompt(8,"LINE_R4","YES",answer(!0))}var AIRWAY=120,FEET=3.28084,KINDS=["","GPS","VOR","NDB","ILS","LOC","SDF","LDA","VORDME","NDBDME","RNAV","BLOC"],list=value3=>Array.isArray(value3)?value3:[],text=value3=>String(
+ident}),leg2===0&&{enter:entry=>brain.origin(entry)}),direct2&&n>0&&leg2!==void 0&&(page.keys[left].bare=()=>brain.direct(leg2)),leg2!==void 0&&((_b2=plan.legs[leg2])!=
+null&&_b2.hold)&&page.put(row,7,"H",{inverse:!0}),n>0&&leg2!==void 0&&(page.keys[right]=__spreadProps(__spreadValues({},place3.speed||place3.height?{copy:limitsOf(
+place3,transition).replace("---/","")}:{}),{enter:entry=>brain.limits(leg2,entry),erase:()=>brain.limits(leg2,void 0)}))}}),direct2){page.put(2,8,"DIRECT",{inverse:!0}).
+right(2,"DEST ",{small:!0});let end=(_b=(_a=plan.destination)==null?void 0:_a.ident)!=null?_b:places[places.length-1].ident;return page.right(3,end,{colour:"gre\
+en"}),page.keys.LINE_R1={copy:end,enter:entry=>brain.destination(entry)},page.prompt(8,"LINE_L4","PATTERN",{go:"patterns"}).prompt(8,"LINE_R4","INTERCEPT",{})}if(sheet===
+1){let asked2=perf.asks(now,places),typed=perf.typed!==void 0;page.right(2,typed?"SPD INTV":"SPD CMD",{small:!0}),page.right(3,asked2===void 0?"---":String(asked2),
+{colour:"blue"}),page.keys.LINE_R1={copy:asked2===void 0?"---":String(asked2),erase:()=>{perf.typed=void 0},enter:entry=>{let speed=/^\d{2,3}$/.test(entry)?Number(
+entry):0;if(speed<80||speed>MOST.cas)return Promise.resolve("INVALID ENTRY");perf.typed=speed}}}let way2=sheet===sheets&&sheets>1?"arrival":"departure";page.prompt(
+8,"LINE_L4",way2.toUpperCase(),chooser.prompt(way2));let exit=brain.holds.exit(plan,brain.found);return exit?page.prompt(8,"LINE_R4",exit,{run:()=>brain.holds.press()?
+brain.held(plan.active,void 0):void 0}):page.prompt(8,"LINE_R4","PERF INIT",{go:"weights"})}var entries=(brain,leg2)=>({enter:entry=>entry===HOLD?brain.hold(leg2):
+brain.enter(leg2,entry),erase:()=>brain.plan.legs[leg2].hold?brain.held(leg2,void 0):brain.erase(leg2)});function openLine(page,row,left,right,index,brain){var _a;
+let goal=(_a=brain.plan.destination)==null?void 0:_a.ident;page.label(row-1,"VIA.TO","DEST").put(row,0,DASHES,{colour:"amber"}),page.right(row,goal!=null?goal:SQUARES,
+{colour:"green"}),page.keys[left]={enter:entry=>brain.enter(index,entry)},page.keys[right]=__spreadProps(__spreadValues({},goal&&{copy:goal}),{enter:entry=>brain.
+destination(entry)})}function alternateLine(page,row,left,right,brain){var _a;let goal=(_a=brain.plan.alternate)==null?void 0:_a.ident;page.label(row-1,"ALTERNA\
+TE").put(row,0,goal!=null?goal:DASHES,{colour:goal?"green":"amber"}),page.keys[left]=__spreadValues(__spreadProps(__spreadValues({},goal&&{copy:goal}),{enter:entry=>brain.
+alternate(entry)}),goal&&{erase:()=>brain.alternate(void 0)}),brain.diverts?page.prompt(row,right,"ALTERNATE",{run:()=>brain.toAlternate(),go:"plan"}):brain.stores&&
+(page.right(row-1,"SAVE FPL AS",{small:!0}).right(row,"----------",{colour:"orange"}),page.keys[right]={enter:entry=>brain.store(entry)})}function emptyPlan(page,brain){
+var _a,_b;return page.label(2,"ORIGIN/ETD","DEST").put(3,0,SQUARES,{colour:"green"}),page.right(3,(_b=(_a=brain.plan.destination)==null?void 0:_a.ident)!=null?_b:
+SQUARES,{colour:"green"}),page.label(4,"RECALL OR CREATE").label(5,"FPL NAMED").put(6,0,"----------",{colour:"amber"}),page.keys.LINE_L1={enter:entry=>brain.origin(
+entry)},page.keys.LINE_R1={enter:entry=>brain.destination(entry)},page.keys.LINE_L2=page.keys.LINE_L3={enter:entry=>brain.recall(entry)},page.prompt(8,"LINE_L4",
+"FPL LIST",{go:"list"}).prompt(8,"LINE_R4","PERF INIT",{go:"weights"})}function choicePage(brain,near){let{found,answer}=brain.choice,page=new Page("WAYPOINT SE\
+LECT"),kinds={A:"AIRPORT",V:"VOR",N:"NDB",W:"INTERSECTION",U:"PILOT"};return found.slice(0,3).forEach((one,i)=>{var _a;let{type,region,ident}=one.icaoStruct,{bearing,
+distance}=course(near,one);page.label(2+i*2,`${(_a=kinds[type])!=null?_a:""} ${region}`.trim(),`${Math.round(distance)}NM ${heading(bearing)}T`),page.put(3+i*2,
+0,ident.trim(),{colour:"green"}).right(3+i*2,written(one),{colour:"green"}),page.keys[`LINE_L${i+1}`]={run:()=>answer(one)}}),page.prompt(8,"LINE_R4","RETURN",{
+run:()=>answer()})}function changePage(brain){let answer=yes=>({run:()=>brain.confirm(yes),go:"plan"});return new Page("ACTIVE FLT PLAN").put(4,24-brain.question.
+length>>1,brain.question,{colour:"amber"}).prompt(8,"LINE_L4","NO",answer(!1)).prompt(8,"LINE_R4","YES",answer(!0))}var AIRWAY=120,FEET=3.28084,KINDS=["","GPS","VOR","NDB","ILS","LOC","SDF","LDA","VORDME","NDBDME","RNAV","BLOC"],list=value3=>Array.isArray(value3)?value3:[],text=value3=>String(
 value3!=null?value3:"").trim(),named=(all,name)=>text(name)?list(all).find(one=>text(one==null?void 0:one.name)===text(name)):void 0,placed=one=>Number.isFinite(
 one==null?void 0:one.lat)&&Number.isFinite(one==null?void 0:one.lon)&&Math.abs(one.lat)<=90&&Math.abs(one.lon)<=180&&(one.lat!==0||one.lon!==0),LETTERS2=["","L",
 "R","C","W","A","B"],letter=value3=>{var _a;return(_a=LETTERS2[Number(text(value3)||0)])!=null?_a:text(value3).toUpperCase().replace("NONE","").charAt(0)};function runs(one,runway){
@@ -308,11 +308,14 @@ findIndex(leg2=>same(leg2,end));if(again>=0)return renew(plan,[...before,...adde
 index)})),...rest.slice(again)]);if(destination&&((_b=end.icao)==null?void 0:_b.type)==="A"&&end.icao.ident===destination.ident&&!closed(plan))return renew(plan,
 [...before,...added.slice(0,-1),__spreadProps(__spreadValues({},end),{part:"destination"})]);let part=partAt(legs2,index),after2=rest[0]&&__spreadProps(__spreadValues(
 {},rest[0]),{via:void 0});if(before.length&&same(before[before.length-1],added[0]))throw new Refused("INVALID ENTRY");return renew(plan,[...before,...added.map(
-leg2=>__spreadProps(__spreadValues({},leg2),{part})),...after2&&rest[0].via?[after2,...rest.slice(1)]:rest])}function remove(plan,index){if(!plan.legs[index])throw new Refused(
-"INVALID DELETE");if(index===0)return EMPTY;let legs2=plan.legs.filter((_,i)=>i!==index),next=legs2[index];return next!=null&&next.via&&(legs2[index]=__spreadProps(
-__spreadValues({},next),{via:void 0})),renew(plan,legs2)}function limit(plan,index,more){return __spreadProps(__spreadValues({},plan),{legs:plan.legs.map((leg2,i)=>i===
-index?__spreadValues(__spreadValues({},leg2),more):leg2)})}function setDeparture(plan,takeoff,departure,legs2,gaps=!0){var _a;let rest=plan.legs.filter(one=>order(
-one)>1);(_a=rest[0])!=null&&_a.gap&&rest.shift();let way2=departure?legs2:[];return renew(plan,join([only(plan,"origin"),way2,rest],gaps),{takeoff,departure})}function setLanding(plan,end,_a,gaps=!0){
+leg2=>__spreadProps(__spreadValues({},leg2),{part})),...after2&&rest[0].via?[after2,...rest.slice(1)]:rest])}var HERE="PPOS";function direct(plan,index,here){let to=plan.
+legs[index];if(index<1||!flown(to))throw new Refused("INVALID ENTRY");let behind=plan.legs.slice(0,Math.max(1,Math.min(plan.active,index))).filter(leg2=>leg2.ident!==
+HERE);return __spreadProps(__spreadValues({},plan),{active:behind.length+1,legs:[...behind,__spreadProps(__spreadValues({},here),{part:to.part}),__spreadProps(__spreadValues(
+{},to),{via:void 0}),...plan.legs.slice(index+1)]})}function remove(plan,index){if(!plan.legs[index])throw new Refused("INVALID DELETE");if(index===0)return EMPTY;
+let legs2=plan.legs.filter((_,i)=>i!==index),next=legs2[index];return next!=null&&next.via&&(legs2[index]=__spreadProps(__spreadValues({},next),{via:void 0})),renew(
+plan,legs2)}function limit(plan,index,more){return __spreadProps(__spreadValues({},plan),{legs:plan.legs.map((leg2,i)=>i===index?__spreadValues(__spreadValues({},
+leg2),more):leg2)})}function setDeparture(plan,takeoff,departure,legs2,gaps=!0){var _a;let rest=plan.legs.filter(one=>order(one)>1);(_a=rest[0])!=null&&_a.gap&&
+rest.shift();let way2=departure?legs2:[];return renew(plan,join([only(plan,"origin"),way2,rest],gaps),{takeoff,departure})}function setLanding(plan,end,_a,gaps=!0){
 var _b=_a,{landing,arrival,approach}=_b,ways2=__objRest(_b,["landing","arrival","approach"]);let{arrivalLegs:arrivalLegs2,approachLegs:approachLegs2,missedLegs}=ways2,
 start=plan.legs.filter(one=>order(one)<=2),down2=approachLegs2.some(leg2=>{var _a2;return((_a2=leg2.icao)==null?void 0:_a2.type)==="R"}),way2=join([start,arrivalLegs2,
 approachLegs2,down2?[]:[__spreadProps(__spreadValues({},end),{part:"destination"})]],gaps);return renew(plan,[...way2,...missedLegs],{landing,arrival,approach})}
@@ -411,8 +414,8 @@ function progress2(now,brain){let page=new Page("PROGRESS",2,3),{speed,wanted,wa
 een"}),page.right(5,kilos(now.fuel),{colour:"green"}),page.label(6,"TOD","GROSS WT").put(7,0,both(start),{colour:"green"}),page.right(7,kilos(now.weight),{colour:"\
 green"}),page.prompt(8,"LINE_L4","AIR DATA",{go:"air"}).prompt(8,"LINE_R4","FLT SUM",{go:"summary"})}function progress3(now,brain){var _a;let page=new Page("PRO\
 GRESS",3,3),aside=(_a=activeOf(now))==null?void 0:_a.aside;page.label(2,"CROSS TRACK","LAT OFFSET");let side=aside===void 0||Math.abs(aside)<.05?"":aside>0?"R":
-"L";page.put(3,0,aside===void 0?"---":`${side}${Math.abs(clamp(aside,-99,99)).toFixed(1)}NM`,{colour:"green"});let beside=offsetOf(brain.offset.miles);return page.
-right(3,beside||"---",{colour:"green"}),page.keys.LINE_R1=__spreadProps(__spreadValues({},beside&&{copy:beside,erase:()=>{brain.offset.miles=0}}),{enter:entry=>brain.
+"L";page.put(3,0,aside===void 0?"---":`${side}${Math.abs(clamp(aside,-99,99)).toFixed(1)}NM`,{colour:"green"});let beside2=offsetOf(brain.offset.miles);return page.
+right(3,beside2||"---",{colour:"green"}),page.keys.LINE_R1=__spreadProps(__spreadValues({},beside2&&{copy:beside2,erase:()=>{brain.offset.miles=0}}),{enter:entry=>brain.
 offset.enter(entry,brain.plan,brain.found,now)}),page.prompt(8,"LINE_L4","POS SENSORS",{go:"sensors"}).prompt(8,"LINE_R4","FLT SUM",{go:"summary"})}var windOf=now=>`${heading(
 now.wind-now.magvar)}\xB0/${Math.round(clamp(now.windSpeed,0,999))}`;function placeOf(now){let write2=(value3,wide,letters)=>{let tenths=Math.round(Math.abs(clamp(
 value3,-180,180))*600),whole2=Math.floor(tenths/600);return letters[value3<0?1:0]+String(whole2).padStart(wide,"0")+"\xB0"+((tenths-whole2*600)/10).toFixed(1).padStart(
@@ -565,16 +568,17 @@ slice(first,first+PLACES),whole2=JSON.stringify(seen);seen.forEach(({ident,lat,l
 one,say=(name,value3)=>values.push([LED[name],value3]);say("GPS WP NEXT ID",pack(to.ident)),say("GPS WP PREV ID",pack(places[index-1].ident)),say("GPS WP NEXT L\
 AT",to.lat),say("GPS WP NEXT LON",to.lon),say("GPS WP NEXT ALT",(_a2=to.feet)!=null?_a2:0),say("GPS WP DISTANCE",round2(now.distance,100)),say("GPS WP ETE",Math.
 round(now.seconds)),say("GPS WP DESIRED TRACK",round2(now.track,10)),say("GPS WP BEARING",round2(now.bearing,10)),say("GPS WP CROSS TRK",round2(now.aside,1e3)),
-say("GPS CDI NEEDLE",round2(now.needle,10)),values.push([COUNT,seen.length],[ACTIVE,1],[LEADS,leads2?1:0],[PLAN,this.serial])}};var MOVES2=40,TURN5=11.26*Math.tan(23*Math.PI/180)*6076,WIDEST=120,fullScale=(left,start)=>left<=10?.3:left<=30||start<=30?1:2;function steer(plan,now,offset=0,holds=!1){
+say("GPS CDI NEEDLE",round2(now.needle,10)),values.push([COUNT,seen.length],[ACTIVE,1],[LEADS,leads2?1:0],[PLAN,this.serial])}};var MOVES2=40,TURN5=11.26*Math.tan(23*Math.PI/180)*6076,WIDEST=120,fullScale=(left,start)=>left<=10?.3:left<=30||start<=30?1:2;function beside(from,bearing,here){
+let out=course(from,here),far=Math.sin(out.distance/60*Math.PI/180);return Math.asin(far*Math.sin(between(bearing,out.bearing)*Math.PI/180))*180/Math.PI*60}function steer(plan,now,offset=0,holds=!1){
 let places=shown(plan);if(places.length<2)return;let found=places.findIndex(one=>one.leg>=plan.active),index=clamp(found<0?places.length:found,1,places.length-1),
 [from,to,next]=[places[index-1],places[index],places[index+1]],here={lat:now.lat,lon:now.lon},leg2=course(from,to),left=course(here,to),inbound=holds&&to.hold?to.
-hold.course:circle(course(to,from).bearing+180),off=between(inbound,left.bearing)*Math.PI/180,along=left.distance*Math.cos(off),aside=left.distance*Math.sin(off)*
--1,turn=next&&!next.gap&&!to.hold?Math.min(WIDEST,Math.abs(between(inbound,course(to,next).bearing))):0,lead=Math.min(now.speed**2/TURN5*Math.tan(turn/2*Math.PI/
-180),leg2.distance/2),air=!(now.ground>.5),moves=now.speed>MOVES2,rest=left.distance;for(let i=index+1;i<places.length;i++)rest+=course(places[i-1],places[i]).distance;
-let abeam=beyond(from,leg2.bearing,clamp(leg2.distance-along,0,leg2.distance)),track=along>.5&&!holds?course(abeam,to).bearing:inbound,scale=fullScale(rest,course(
-places[0],here).distance);return{places,index,distance:left.distance,along,rest,aside,bearing:circle(left.bearing-now.magvar),track:circle(track-now.magvar),seconds:moves?
-left.distance/now.speed*3600:0,needle:clamp((offset-aside)/scale*127,-127,127),passed:air&&moves&&(!!next||!!to.hold)&&along<=(Math.abs(aside-offset)<5?Math.max(
-0,lead):0)}}var paperShelf=(words=null)=>({read:()=>words,write:more=>{words=more}}),MOST4=255,NAME=/^[A-Z0-9-]{6,10}$/,ROWS2=6;function parse2(words){try{let all=JSON.parse(
+hold.course:circle(course(to,from).bearing+180),off=between(inbound,left.bearing)*Math.PI/180,along=left.distance*Math.cos(off),aside=holds&&to.hold?left.distance*
+Math.sin(off)*-1:beside(from,leg2.bearing,here),turn=next&&!next.gap&&!to.hold?Math.min(WIDEST,Math.abs(between(inbound,course(to,next).bearing))):0,lead=Math.min(
+now.speed**2/TURN5*Math.tan(turn/2*Math.PI/180),leg2.distance/2),air=!(now.ground>.5),moves=now.speed>MOVES2,rest=left.distance;for(let i=index+1;i<places.length;i++)
+rest+=course(places[i-1],places[i]).distance;let abeam=beyond(from,leg2.bearing,clamp(leg2.distance-along,0,leg2.distance)),track=along>.5&&!holds?course(abeam,
+to).bearing:inbound,scale=fullScale(rest,course(places[0],here).distance);return{places,index,distance:left.distance,along,rest,aside,bearing:circle(left.bearing-
+now.magvar),track:circle(track-now.magvar),seconds:moves?left.distance/now.speed*3600:0,needle:clamp((offset-aside)/scale*127,-127,127),passed:air&&moves&&(!!next||
+!!to.hold)&&along<=(Math.abs(aside-offset)<5?Math.max(0,lead):0)}}var paperShelf=(words=null)=>({read:()=>words,write:more=>{words=more}}),MOST4=255,NAME=/^[A-Z0-9-]{6,10}$/,ROWS2=6;function parse2(words){try{let all=JSON.parse(
 words||"[]");return Array.isArray(all)?all.filter(one=>{var _a;return NAME.test(one==null?void 0:one.name)&&((_a=one.legs)==null?void 0:_a.length)>1&&one.legs.every(
 leg2=>{var _a2,_b;return leg2.ident&&leg2.icao&&Number.isFinite((_a2=leg2.at)==null?void 0:_a2.lat)&&Number.isFinite((_b=leg2.at)==null?void 0:_b.lon)})}):[]}catch(e){
 return[]}}var Library=class{constructor(shelf){this.shelf=shelf}get plans(){var _a;return(_a=this.all)!=null?_a:this.all=parse2(this.shelf.read())}get names(){return this.
@@ -596,7 +600,7 @@ select"})}function selectPage(brain){let{stored,wanted}=brain,page=new Page("FLT
 orange"}),page.keys.LINE_L1=__spreadProps(__spreadValues({},wanted&&{copy:wanted}),{erase:()=>{brain.wanted=""},enter:name=>{if(!stored.names.includes(name))return Promise.
 resolve("NOT IN DATA BASE");brain.wanted=name}}),wanted&&(page.label(4,"DIST").put(5,0,`${Math.round(stored.miles(wanted))}NM`,{colour:"green"}),page.prompt(3,"\
 LINE_R1","ACTIVATE",{run:()=>brain.recall(wanted),go:"plan"}),page.prompt(5,"LINE_R2","INVERT/ACTIVATE",{run:()=>brain.recall(wanted,!0),go:"plan"})),page.prompt(
-8,"LINE_L4","FPL LIST",{go:"list"}).prompt(8,"LINE_R4","NAV INDEX",{go:"index"})}var HERE=3,TRIES=3,PATIENCE2=20,NEAR2=25,placesOf2=plan=>shown(plan).map(one=>{var _a;return`${one.ident} ${(_a=one.gap)!=null?_a:""}`}).join(),Brain=class{constructor(base,keeper,tablet,shelf=paperShelf()){
+8,"LINE_L4","FPL LIST",{go:"list"}).prompt(8,"LINE_R4","NAV INDEX",{go:"index"})}var HERE2=3,TRIES=3,PATIENCE2=20,NEAR2=25,placesOf2=plan=>shown(plan).map(one=>{var _a;return`${one.ident} ${(_a=one.gap)!=null?_a:""}`}).join(),Brain=class{constructor(base,keeper,tablet,shelf=paperShelf()){
 this.question="";this.told=[];this.wanted="";this.offset=new Offset;this.holds=new Holds;this.marked=[0,0];this.since=1;this.busy=!1;this.touched=!1;this.plan=EMPTY;
 this.perf=new Perf;this.leads=!1;this.sender=new Sender;this.known="";this.taken="";this.tries=0;this.loading=!1;this.looked="";this.base=base,this.keeper=keeper,
 this.tablet=tablet,this.stored=new Library(shelf),this.finder=new Finder(base,found=>new Promise((take,leave)=>{if(this.loading)return take(found[0]);this.choice=
@@ -615,41 +619,43 @@ __spreadValues({},this.plan),{alternate:entry===void 0?void 0:(await this.finder
 let airport=this.plan.alternate&&await this.base.load(this.plan.alternate);if(!airport)throw new Refused("NOT IN DATA BASE");return divert(this.plan,legOf(airport))})}enter(index,entry){
 return this.attempt(async()=>{let{plan}=this,before=plan.legs.slice(0,index).filter(leg2=>leg2.at).pop();if(index<plan.active&&this.flying)throw new Refused("IN\
 VALID ENTRY");return insert(plan,index,await this.finder.legs(entry,before))})}erase(index){return this.attempt(async()=>{if(this.flying&&index<this.plan.active)
-throw new Refused("INVALID DELETE");return remove(this.plan,index)})}limits(index,entry){return this.attempt(async()=>{if(entry===void 0)return limit(this.plan,
-index,{feet:void 0,limit:void 0,speed:void 0});let found=limits(entry);if(!found)throw new Refused("INVALID ENTRY");return limit(this.plan,index,found)})}recall(name,back=!1){
-return this.attempt(async()=>{let plan=this.stored.plan(name,back),{now}=this;if(!plan)throw new Refused("NOT IN DATA BASE");return this.flying&&now?caught(plan,
-now,this.track(now)):plan},"REPLACE ACTIVE PLAN?")}async store(name){return this.keeping(()=>{if(this.flying)throw new Refused("NOT AVAILABLE");this.stored.store(
-name,this.plan)})}async forget(name){return this.keeping(()=>{this.stored.drop(name),this.wanted===name&&(this.wanted="")})}keeping(work){try{work();return}catch(wrong){
-return wrong instanceof Refused||console.error("DO328 FMS:",wrong),wrong instanceof Refused?wrong.words:"NOT AVAILABLE"}}async hold(leg2){return this.now&&this.
-holds.open(this.plan,leg2,this.now)?"hold":"INVALID ENTRY"}held(leg2,hold){return this.holds.draft=void 0,hold||(this.holds.on=!1),this.attempt(async()=>limit(this.
-plan,leg2,{hold}))}get openEnd(){return closed(this.plan)?void 0:open(this.plan)}get stores(){return!this.flying&&!!this.plan.origin&&closed(this.plan)}get diverts(){
-if(!this.plan.alternate||!this.found||!this.flying)return!1;let{places,index}=this.found;return index===places.length-1&&this.found.distance<NEAR2}seen(now){if(!this.
-plan.legs.length)return now;let{found}=this;if(!found)return __spreadProps(__spreadValues({},now),{route:[],plan:0,next:"",previous:""});let{places,index,distance,
-track,aside}=found,[previous,next]=[places[index-1],places[index]];return this.leads?__spreadProps(__spreadValues({},now),{route:places,plan:1,index,next:next.ident,
-previous:previous.ident,distance,track,aside,height:0}):__spreadProps(__spreadValues({},now),{route:places,index})}ends(now){let{altitude,climb,speed,wanted}=now,
-start=this.perf.descent(now,placesOf(now),leg2=>{var _a;return["arrival","approach"].includes((_a=this.plan.legs[leg2])==null?void 0:_a.part)});return __spreadValues(
-{start},climb>200&&wanted>altitude+100&&{top:(wanted-altitude)/climb/60*speed})}marks(now,seconds){if(this.since+=seconds,this.since<1)return this.marked;this.since=
-0;let{top=0,start=0}=this.found&&this.flying?this.ends(this.seen(now)):{},told=miles=>miles>0&&miles<this.found.rest?Math.round(miles*10)/10:0;return this.marked=
-[top&&told(top),start&&told(start)]}follow(now,seconds,messages){var _a,_b;this.now=now,this.tablet.update(seconds),this.take(now),this.tablet.answer(()=>shown(
-this.plan).length>1?toRoute(this.plan):void 0);let beside=this.offset.miles!==0||this.plan.legs.some((leg2,i)=>leg2.hold&&i>=this.plan.active);this.leads=beside||
-placesOf2(this.plan)!==this.taken||!(now.plan>.5)||!this.agrees(now),this.found=this.steered(now),this.offset.miles&&!check(this.plan,this.found,now)&&(this.offset.
-miles=0,this.told.push("OFFSET CANCEL"));let next=(_a=this.found)==null?void 0:_a.places[this.found.index+1];return this.leads&&this.found&&!this.busy&&!this.pending&&
-this.holds.passes(this.plan,this.found)&&next&&(this.keep(__spreadProps(__spreadValues({},this.plan),{active:next.leg})),this.found=this.steered(now)),this.perf.
-follow(now,(_b=this.found)==null?void 0:_b.rest),this.sender.orders(this.found,this.leads,messages,this.offset.miles,this.marks(now,seconds),this.holds.on)}steered(now){
-return steer(this.plan,now,this.offset.miles,this.holds.on)}agrees(now){let places=shown(this.plan),at=places.map((one,i)=>one.ident===now.next?i:-1).filter(i=>i>
-0).sort((a,b)=>Math.abs(a-now.index)-Math.abs(b-now.index))[0];if(at===void 0)return!1;let{leg:leg2}=places[at];return leg2!==this.plan.active&&!this.busy&&!this.
-pending&&this.keep(__spreadProps(__spreadValues({},this.plan),{active:leg2})),!0}take(now){if(this.loading||this.busy||this.pending)return;let sent=this.tablet.
-sent();if(useful(sent))return this.load(sent,now,!0);if(this.touched)return;let{route}=this.tablet,found=useful(route)?route:now.route;if(found===this.last)return this.
-nearby(now);if(this.last=found,useful(route)){let said=JSON.stringify(route);said!==this.known&&(this.tries=0),(said!==this.known||this.tries>0&&this.tries<TRIES)&&
-this.load(route,now,!1);return}if(route===void 0&&now.route.length<2)return this.nearby(now);let told=JSON.stringify(now.route);now.route.length>1&&told!==this.
-known?(this.known=told,this.adopt(caught(fromFixes(now.route,this.base),now,this.track(now)))):now.route.length<2&&this.nearby(now)}track(now){return now.speed>
-40?now.course+now.magvar:void 0}load(route,now,sent){this.known=JSON.stringify(route),this.loading=!0,fromRoute(route,this.base,this.finder).then(({plan,whole:whole2})=>{
-if(this.busy||this.pending||this.touched&&!sent){this.touched||([this.known,this.last]=["",void 0]);return}this.touched=!1,this.tries=whole2?0:this.tries+1;let{
-alternate}=this.plan;if(shown(plan).length>1){let mine=__spreadValues(__spreadValues({},plan),alternate&&{alternate});this.adopt(now.ground>.5?mine:caught(mine,
-now,this.track(now)))}}).catch(wrong=>{console.error("DO328 FMS:",wrong)}).then(()=>{this.loading=!1})}nearby(now){let place3=`${now.lat.toFixed(2)} ${now.lon.toFixed(
-2)}`;place3===this.looked||!(now.ground>.5)||this.plan.legs.length||now.lat===0&&now.lon===0||(this.looked=place3,this.base.airport({lat:now.lat,lon:now.lon},HERE).
-then(found=>{if(!found||this.plan.legs.length||this.touched)return;let leg2=__spreadProps(__spreadValues({},legOf(found)),{part:"origin"});this.keep(__spreadProps(
-__spreadValues({},EMPTY),{origin:leg2.icao,legs:[leg2]}))},()=>{this.looked=""}))}};var SILENT={route:void 0,update:()=>{},sent:()=>{},answer:()=>{}},Planned=class{constructor(made){this.asked=[];this.wait=0;this.busy=!1;this.heard=!1;this.made=
+throw new Refused("INVALID DELETE");return remove(this.plan,index)})}async direct(index){let{now}=this;if(!now||this.busy)return"NOT AVAILABLE";let at={lat:now.
+lat,lon:now.lon};return this.keeping(()=>{let plan=direct(this.plan,index,{ident:HERE,at,icao:this.base.own(HERE,at)});[this.holds.on,this.holds.draft,this.pending]=
+[!1,void 0,void 0],this.keep(plan),this.touched=!0})}limits(index,entry){return this.attempt(async()=>{if(entry===void 0)return limit(this.plan,index,{feet:void 0,
+limit:void 0,speed:void 0});let found=limits(entry);if(!found)throw new Refused("INVALID ENTRY");return limit(this.plan,index,found)})}recall(name,back=!1){return this.
+attempt(async()=>{let plan=this.stored.plan(name,back),{now}=this;if(!plan)throw new Refused("NOT IN DATA BASE");return this.flying&&now?caught(plan,now,this.track(
+now)):plan},"REPLACE ACTIVE PLAN?")}async store(name){return this.keeping(()=>{if(this.flying)throw new Refused("NOT AVAILABLE");this.stored.store(name,this.plan)})}async forget(name){
+return this.keeping(()=>{this.stored.drop(name),this.wanted===name&&(this.wanted="")})}keeping(work){try{work();return}catch(wrong){return wrong instanceof Refused||
+console.error("DO328 FMS:",wrong),wrong instanceof Refused?wrong.words:"NOT AVAILABLE"}}async hold(leg2){return this.now&&this.holds.open(this.plan,leg2,this.now)?
+"hold":"INVALID ENTRY"}held(leg2,hold){return this.holds.draft=void 0,hold||(this.holds.on=!1),this.attempt(async()=>limit(this.plan,leg2,{hold}))}get openEnd(){
+return closed(this.plan)?void 0:open(this.plan)}get stores(){return!this.flying&&!!this.plan.origin&&closed(this.plan)}get diverts(){if(!this.plan.alternate||!this.
+found||!this.flying)return!1;let{places,index}=this.found;return index===places.length-1&&this.found.distance<NEAR2}seen(now){if(!this.plan.legs.length)return now;
+let{found}=this;if(!found)return __spreadProps(__spreadValues({},now),{route:[],plan:0,next:"",previous:""});let{places,index,distance,track,aside}=found,[previous,
+next]=[places[index-1],places[index]];return this.leads?__spreadProps(__spreadValues({},now),{route:places,plan:1,index,next:next.ident,previous:previous.ident,
+distance,track,aside,height:0}):__spreadProps(__spreadValues({},now),{route:places,index})}ends(now){let{altitude,climb,speed,wanted}=now,start=this.perf.descent(
+now,placesOf(now),leg2=>{var _a;return["arrival","approach"].includes((_a=this.plan.legs[leg2])==null?void 0:_a.part)});return __spreadValues({start},climb>200&&
+wanted>altitude+100&&{top:(wanted-altitude)/climb/60*speed})}marks(now,seconds){if(this.since+=seconds,this.since<1)return this.marked;this.since=0;let{top=0,start=0}=this.
+found&&this.flying?this.ends(this.seen(now)):{},told=miles=>miles>0&&miles<this.found.rest?Math.round(miles*10)/10:0;return this.marked=[top&&told(top),start&&told(
+start)]}follow(now,seconds,messages){var _a,_b;this.now=now,this.tablet.update(seconds),this.take(now),this.tablet.answer(()=>shown(this.plan).length>1?toRoute(
+this.plan):void 0);let beside2=this.offset.miles!==0||this.plan.legs.some((leg2,i)=>leg2.hold&&i>=this.plan.active);this.leads=beside2||placesOf2(this.plan)!==this.
+taken||!(now.plan>.5)||!this.agrees(now),this.found=this.steered(now),this.offset.miles&&!check(this.plan,this.found,now)&&(this.offset.miles=0,this.told.push("\
+OFFSET CANCEL"));let next=(_a=this.found)==null?void 0:_a.places[this.found.index+1];return this.leads&&this.found&&!this.busy&&!this.pending&&this.holds.passes(
+this.plan,this.found)&&next&&(this.keep(__spreadProps(__spreadValues({},this.plan),{active:next.leg})),this.found=this.steered(now)),this.perf.follow(now,(_b=this.
+found)==null?void 0:_b.rest),this.sender.orders(this.found,this.leads,messages,this.offset.miles,this.marks(now,seconds),this.holds.on)}steered(now){return steer(
+this.plan,now,this.offset.miles,this.holds.on)}agrees(now){let places=shown(this.plan),at=places.map((one,i)=>one.ident===now.next?i:-1).filter(i=>i>0).sort((a,b)=>Math.
+abs(a-now.index)-Math.abs(b-now.index))[0];if(at===void 0)return!1;let{leg:leg2}=places[at];return leg2!==this.plan.active&&!this.busy&&!this.pending&&this.keep(
+__spreadProps(__spreadValues({},this.plan),{active:leg2})),!0}take(now){if(this.loading||this.busy||this.pending)return;let sent=this.tablet.sent();if(useful(sent))
+return this.load(sent,now,!0);if(this.touched)return;let{route}=this.tablet,found=useful(route)?route:now.route;if(found===this.last)return this.nearby(now);if(this.
+last=found,useful(route)){let said=JSON.stringify(route);said!==this.known&&(this.tries=0),(said!==this.known||this.tries>0&&this.tries<TRIES)&&this.load(route,
+now,!1);return}if(route===void 0&&now.route.length<2)return this.nearby(now);let told=JSON.stringify(now.route);now.route.length>1&&told!==this.known?(this.known=
+told,this.adopt(caught(fromFixes(now.route,this.base),now,this.track(now)))):now.route.length<2&&this.nearby(now)}track(now){return now.speed>40?now.course+now.
+magvar:void 0}load(route,now,sent){this.known=JSON.stringify(route),this.loading=!0,fromRoute(route,this.base,this.finder).then(({plan,whole:whole2})=>{if(this.
+busy||this.pending||this.touched&&!sent){this.touched||([this.known,this.last]=["",void 0]);return}this.touched=!1,this.tries=whole2?0:this.tries+1;let{alternate}=this.
+plan;if(shown(plan).length>1){let mine=__spreadValues(__spreadValues({},plan),alternate&&{alternate});this.adopt(now.ground>.5?mine:caught(mine,now,this.track(now)))}}).
+catch(wrong=>{console.error("DO328 FMS:",wrong)}).then(()=>{this.loading=!1})}nearby(now){let place3=`${now.lat.toFixed(2)} ${now.lon.toFixed(2)}`;place3===this.
+looked||!(now.ground>.5)||this.plan.legs.length||now.lat===0&&now.lon===0||(this.looked=place3,this.base.airport({lat:now.lat,lon:now.lon},HERE2).then(found=>{if(!found||
+this.plan.legs.length||this.touched)return;let leg2=__spreadProps(__spreadValues({},legOf(found)),{part:"origin"});this.keep(__spreadProps(__spreadValues({},EMPTY),
+{origin:leg2.icao,legs:[leg2]}))},()=>{this.looked=""}))}};var SILENT={route:void 0,update:()=>{},sent:()=>{},answer:()=>{}},Planned=class{constructor(made){this.asked=[];this.wait=0;this.busy=!1;this.heard=!1;this.made=
 made}update(seconds){this.wait-=seconds,!(this.wait>0||this.busy)&&(this.wait=5,this.busy=!0,this.look().catch(()=>{var _a;(_a=this.route)!=null||(this.route=null)}).
 then(()=>{this.busy=!1}))}async look(){var _a;let listener2=await this.made();this.heard||(this.heard=!0,listener2.on("AvionicsRouteSync",route=>{this.pushed=route}),
 listener2.on("AvionicsRouteRequested",question=>{this.asked.push(question)})),this.route=(_a=await listener2.call("GET_EFB_ROUTE"))!=null?_a:null}sent(){let{pushed}=this;
@@ -754,24 +760,24 @@ brain,sheet);case"cruise":return dataPage(now,brain,chooser,sheet);case"fuel":re
 brain);case"patterns":return patternsPage(brain);case"hold":return holdPage(now,brain)}}function wait(said,memory,done){let end=words=>{if(memory.waits=!1,words!==
 "left"){if(words&&words!=="asks"&&words!=="hold")return memory.pad.say(words);done(),words&&memory.open(words==="asks"?"change":"hold")}};if(!said)return end();
 memory.waits=!0,said.then(end,()=>end("NOT AVAILABLE"))}function choose(action,memory){var _a,_b,_c;let{pad}=memory,{go}=action,open2=()=>{go&&memory.open(go,action.
-sheet)};if(action.run)return wait(action.run(),memory,open2),[];if(go)return open2(),[];if(pad.message)return[];let{entry}=pad,looks=(_a=action.enter)!=null?_a:
-action.erase;if(!entry)return action.copy&&!action.copy.includes("--")?pad.entry=action.copy:!action.copy&&!looks&&pad.say("NOT AVAILABLE"),[];if(looks)return entry===
-DELETE&&!action.erase?pad.say("INVALID DELETE"):wait(entry===DELETE?action.erase():(_b=action.enter)==null?void 0:_b.call(action,entry),memory,()=>{pad.entry=""}),
-[];let orders=entry===DELETE||(_c=action.take)==null?void 0:_c.call(action,entry);return orders?pad.entry="":pad.say(action.take?"INVALID ENTRY":"NOT AVAILABLE"),
-orders!=null?orders:[]}function push(key,now,memory,brain){var _a,_b,_c;let{pad}=memory,letter2=WRITES.get(key),name=OPENS[key];if(letter2)pad.write(letter2);else if(key===
-"DEL")pad.delete();else if(key==="CLR")pad.clear();else if(name)memory.open(name);else if(key==="NEXT"||key==="PREV"){let{sheet,sheets}=pageOf(now,memory,brain);
-memory.sheet=key==="NEXT"?sheet%sheets+1:(sheet+sheets-2)%sheets+1}else if(brain.choice)(_b=(_a=pageOf(now,memory,brain).keys[key])==null?void 0:_a.run)==null||
-_b.call(_a);else if(!memory.waits){let action=pageOf(now,memory,brain).keys[key];if(action)return choose(action,memory)}return name&&((_c=brain.choice)==null||_c.
-answer()),name&&brain.pending&&brain.confirm(!1),[]}function fms(_side,made=""){let brain=typeof made=="string"?paperBrain():made();return{width:800,height:528,
-rate:10,sources:fmsSources(),samples:SAMPLES2,dimmer:"L:DO328_FMS1_BRT",power:["BUS_1:B04","supply"],start:()=>new Memory(brain,typeof made=="string"?keysOf(made):
-[]),dark:(now,seconds)=>brain.follow(now,seconds,!1),step(simulated,memory,seconds){let{pad}=memory,send=[...brain.follow(simulated,seconds,pad.message!=="")],now=brain.
-seen(simulated);memory.flight.follow(now,seconds),now.next!==memory.next&&(memory.passed=memory.next&&now.next&&!(now.ground>.5)?now.time:void 0,memory.next=now.
-next);for(let words2 of brain.told.splice(0))pad.say(words2);memory.cursor!==void 0&&now.cursor>memory.cursor&&!pad.entry&&(pad.entry=written({lat:now.cursorLat,
-lon:now.cursorLon})),memory.cursor=now.cursor;let pushed=ALL.filter(key=>memory.pressed(now,key)),rank=key=>LINES2.includes(key)?2:key==="NEXT"||key==="PREV"?1:
-0;pushed.sort((a,b)=>rank(a)-rank(b)),memory.script.length&&!memory.waits&&pushed.push(memory.script.shift());for(let key of pushed)send.push(...push(key,now,memory,
-brain));pad.hold(down(now,"CLR")>.5,seconds);for(let[name,,hertz2]of send){let radio=/^K:NAV([12])_RADIO_SET_HZ$/.exec(name);radio&&(memory.tuned[Number(radio[1])-
-1]=Number(hertz2)/1e6)}let page=pageOf(now,memory,brain);memory.sheet=page.sheet;let words=pad.message||pad.entry,alert=pad.message!=="",mirror={url:CDU,words:screen(
-page,words,alert),dark:DARK};return{page,pad:words,alert,send,mirror}},draw:drawFms}}var BasicConsumer=class _BasicConsumer{constructor(subscribe,state={},currentHandler){this.subscribe=subscribe,this.state=state,this.currentHandler=currentHandler,
+sheet)};if(action.bare&&!pad.entry&&!pad.message)return wait(action.bare(),memory,()=>memory.open("plan")),[];if(action.run)return wait(action.run(),memory,open2),
+[];if(go)return open2(),[];if(pad.message)return[];let{entry}=pad,looks=(_a=action.enter)!=null?_a:action.erase;if(!entry)return action.copy&&!action.copy.includes(
+"--")?pad.entry=action.copy:!action.copy&&!looks&&pad.say("NOT AVAILABLE"),[];if(looks)return entry===DELETE&&!action.erase?pad.say("INVALID DELETE"):wait(entry===
+DELETE?action.erase():(_b=action.enter)==null?void 0:_b.call(action,entry),memory,()=>{pad.entry=""}),[];let orders=entry===DELETE||(_c=action.take)==null?void 0:
+_c.call(action,entry);return orders?pad.entry="":pad.say(action.take?"INVALID ENTRY":"NOT AVAILABLE"),orders!=null?orders:[]}function push(key,now,memory,brain){
+var _a,_b,_c;let{pad}=memory,letter2=WRITES.get(key),name=OPENS[key];if(letter2)pad.write(letter2);else if(key==="DEL")pad.delete();else if(key==="CLR")pad.clear();else if(name)
+memory.open(name);else if(key==="NEXT"||key==="PREV"){let{sheet,sheets}=pageOf(now,memory,brain);memory.sheet=key==="NEXT"?sheet%sheets+1:(sheet+sheets-2)%sheets+
+1}else if(brain.choice)(_b=(_a=pageOf(now,memory,brain).keys[key])==null?void 0:_a.run)==null||_b.call(_a);else if(!memory.waits){let action=pageOf(now,memory,brain).
+keys[key];if(action)return choose(action,memory)}return name&&((_c=brain.choice)==null||_c.answer()),name&&brain.pending&&brain.confirm(!1),[]}function fms(_side,made=""){
+let brain=typeof made=="string"?paperBrain():made();return{width:800,height:528,rate:10,sources:fmsSources(),samples:SAMPLES2,dimmer:"L:DO328_FMS1_BRT",power:["\
+BUS_1:B04","supply"],start:()=>new Memory(brain,typeof made=="string"?keysOf(made):[]),dark:(now,seconds)=>brain.follow(now,seconds,!1),step(simulated,memory,seconds){
+let{pad}=memory,send=[...brain.follow(simulated,seconds,pad.message!=="")],now=brain.seen(simulated);memory.flight.follow(now,seconds),now.next!==memory.next&&(memory.
+passed=memory.next&&now.next&&!(now.ground>.5)?now.time:void 0,memory.next=now.next);for(let words2 of brain.told.splice(0))pad.say(words2);memory.cursor!==void 0&&
+now.cursor>memory.cursor&&!pad.entry&&(pad.entry=written({lat:now.cursorLat,lon:now.cursorLon})),memory.cursor=now.cursor;let pushed=ALL.filter(key=>memory.pressed(
+now,key)),rank=key=>LINES2.includes(key)?2:key==="NEXT"||key==="PREV"?1:0;pushed.sort((a,b)=>rank(a)-rank(b)),memory.script.length&&!memory.waits&&pushed.push(memory.
+script.shift());for(let key of pushed)send.push(...push(key,now,memory,brain));pad.hold(down(now,"CLR")>.5,seconds);for(let[name,,hertz2]of send){let radio=/^K:NAV([12])_RADIO_SET_HZ$/.
+exec(name);radio&&(memory.tuned[Number(radio[1])-1]=Number(hertz2)/1e6)}let page=pageOf(now,memory,brain);memory.sheet=page.sheet;let words=pad.message||pad.entry,
+alert=pad.message!=="",mirror={url:CDU,words:screen(page,words,alert),dark:DARK};return{page,pad:words,alert,send,mirror}},draw:drawFms}}var BasicConsumer=class _BasicConsumer{constructor(subscribe,state={},currentHandler){this.subscribe=subscribe,this.state=state,this.currentHandler=currentHandler,
 this.isConsumer=!0}handle(handler,paused=!1){let activeHandler;return this.currentHandler!==void 0?activeHandler=data=>{this.currentHandler(data,this.state,handler)}:
 activeHandler=handler,new ConsumerSubscription(this.subscribe(activeHandler,paused))}atFrequency(frequency,immediateFirstPublish=!0){let initialState={previousTime:Date.
 now(),firstRun:immediateFirstPublish};return new _BasicConsumer(this.subscribe,initialState,this.getAtFrequencyHandler(frequency))}getAtFrequencyHandler(frequency){
