@@ -150,6 +150,8 @@ limits. `tests/tanks_test.py` compares the tanks with the data sheet and does th
 Besides the wheels, the nose and the tail, `flight_model.cfg` has scrape points at the propeller tips, the wing tips
 and the belly between the main wheels, so that a leg that is up or a wing dipped too far ends on something.
 `tests/scrape_points_test.py` tips the aircraft about its wheels and holds the order of touching to the handbook.
+`tests/gear_test.py` holds the wheels themselves to the data sheet: how far apart they are, the tyres, the attitude
+the legs stand at and the propellers' clearance.
 
 ### Building it
 
