@@ -2,7 +2,7 @@
 use super::beam::Beam;
 use super::feel::Feel;
 use super::glide::Glide;
-use super::inputs::{Button, Inputs, Source};
+use super::inputs::{Button, Inputs, Radio, Source};
 use super::lateral::{self, Lateral};
 use super::panel::News;
 use super::vertical::{self, Vertical};
@@ -48,6 +48,31 @@ impl Modes {
             lateral::Mode::VorApproach if self.beam.station => "*OS",
             mode => mode.word(),
         }
+    }
+
+    /// The dual approach track mode: localizer and glideslope are tracked, both receivers have the same frequency and
+    /// a valid signal, both PFDs show a localizer and each is drawn by its own symbol generator (AOM volume 2, PDF
+    /// page 165). That it begins only once both are tracked is an estimate.
+    pub fn dual(&self, inputs: &Inputs) -> bool {
+        let [left, right] = inputs.radios;
+        let valid = |it: Radio| it.source == Source::Localizer && it.received && it.glide.is_some();
+        self.lateral.mode == lateral::Mode::Ils
+            && self.vertical.mode == vertical::Mode::Glide
+            && !inputs.one_generator
+            && valid(left)
+            && valid(right)
+            && (left.frequency - right.frequency).abs() < 0.005
+    }
+
+    /// The radio that is flown: that of the coupled side, and on a dual approach the mean of both.
+    pub(super) fn flown(&self, inputs: &Inputs) -> Radio {
+        let mut radio = inputs.radios[usize::from(self.right)];
+        if self.dual(inputs) {
+            let other = inputs.radios[usize::from(!self.right)];
+            radio.deviation = (radio.deviation + other.deviation) / 2.0;
+            radio.glide = radio.glide.zip(other.glide).map(|(one, two)| (one + two) / 2.0);
+        }
+        radio
     }
 
     /// NAV, APP or BC: arms what goes with the source of the coupled side, or takes it off.
@@ -142,7 +167,7 @@ impl Modes {
 
     /// Looks at the beams: what is armed is captured when its time has come.
     fn listen(&mut self, inputs: &Inputs, seconds: f64) {
-        let radio = inputs.radios[usize::from(self.right)];
+        let radio = self.flown(inputs);
         if let Some(mode) = self.lateral.armed.or(self.lateral.mode.source().map(|_| self.lateral.mode)) {
             self.beam.step(inputs, &radio, mode, seconds);
             if self.lateral.armed.is_some() && self.beam.trips(inputs, &radio, mode) {
@@ -253,7 +278,7 @@ impl Modes {
             self.wanted = Attitude { pitch: inputs.pitch, bank: inputs.bank };
             return;
         }
-        let radio = inputs.radios[usize::from(self.right)];
+        let radio = self.flown(inputs);
         if self.vertical.mode.launches() {
             self.lateral.follow(0.0); // wings level, whatever the heading
         }

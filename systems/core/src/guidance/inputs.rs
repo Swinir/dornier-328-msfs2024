@@ -148,6 +148,8 @@ pub struct Inputs {
     pub speed_knob: f64,
     /// The radio of each side.
     pub radios: [Radio; 2],
+    /// The SG knob of the reversionary panel is off NORM: one symbol generator draws both PFDs.
+    pub one_generator: bool,
     /// Feet of the radio altimeter. None: too high for it, or it does not work.
     pub radio_altitude: Option<f64>,
     /// Which units tell all this.

@@ -289,6 +289,16 @@ fn the_radio_is_the_one_on_the_pfd_of_the_coupled_side() {
     assert_eq!((right.0.own("FGC_COUPLED"), right.press("AP_NAV").words()[1]), (1.0, "LOC"));
 }
 
+/// 2 in `COUPLED` is both sides: the PFD's couple arrow points both ways and both CPL lamps are lit.
+#[test]
+fn a_dual_approach_is_told_as_both_sides_coupled() {
+    let flight = Flight::ours().set("SOURCE_SG", 1.0).press("AP_APP").run(20.0);
+    assert_eq!((flight.words()[0], flight.words()[2], flight.0.own("FGC_COUPLED")), ("LOC", "GS", 2.0));
+    // one symbol generator now draws both PFDs
+    let flight = flight.set("SOURCE_SG", 2.0).run(1.0);
+    assert_eq!(flight.0.own("FGC_COUPLED"), 0.0);
+}
+
 /// The unit's three variables: `avionics/src/small/fms_send.ts`. The heading is 90 and the line runs that way, half a
 /// mile to the left of the aircraft.
 #[test]

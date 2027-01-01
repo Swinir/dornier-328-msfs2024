@@ -134,7 +134,8 @@ impl Results {
             is(now.engage.yaw_damper),
             is(modes.low_bank),
             is(now.alive && modes.standby()),
-            is(modes.right),
+            // 2 is both: the dual approach
+            if modes.dual(inputs) { 2.0 } else { is(modes.right) },
             number(&words::LATERAL, roll),
             number(&words::LATERAL, self.roll.armed),
             number(&words::VERTICAL, pitch),

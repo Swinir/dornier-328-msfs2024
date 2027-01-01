@@ -67,6 +67,8 @@ pub struct Reads {
     radios: [[Option<Given>; NAV.len()]; 2],
     /// The knobs of the reversionary panel, for attitude and for air data: 0 is unit 1, 1 NORM, 2 unit 2.
     reversion: [Own; 2],
+    /// Its knob for the symbol generators, likewise.
+    generator: Own,
     /// How far aileron and elevator are out, and the elevator's trim.
     surfaces: [Option<Given>; 2],
     trim: Option<Given>,
@@ -103,6 +105,7 @@ impl Reads {
             selected: own("ALT_SELECT"),
             sources: ["NAV_SOURCE_L", "NAV_SOURCE_R"].map(&mut own),
             reversion: ["SOURCE_ATT_HDG", "SOURCE_ADC"].map(&mut own),
+            generator: own("SOURCE_SG"),
             open: ["AIL_DISCONNECT", "ELEV_DISCONNECT"].map(&mut own),
             master: own("MASTER_PRESSED"),
             route: ["FMS_STEER", "FMS_STEER_TRK", "FMS_STEER_XTK"].map(&mut own),
@@ -168,6 +171,8 @@ impl Reads {
             selected: vars.own_value(self.selected),
             speed_knob: speed,
             radios: [0, 1].map(|side| self.radio(vars, side, faults)),
+            // a reversionary panel that has failed leaves both on their own
+            one_generator: !faults.has(Fault::Reversion) && vars.own_value(self.generator).round() != 1.0,
             radio_altitude: (!sensors.no_height && height < RADIO).then_some(height),
             sensors,
             acknowledged: self.acknowledged,
