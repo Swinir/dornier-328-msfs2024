@@ -2013,17 +2013,39 @@ OUT_GUARD","OXY_PAX_SUPPLY","OXY_PAX_SUPPLY_GUARD","PRESS_AUTO_MAN","PRESS_CAB_D
 "VOL_NAV2_R","VOL_VHF1_R","VOL_VHF2_R","WIPER_LH","WIPER_RH"],SWITCHED=[{variable:"A:LIGHT NAV",event:"NAV_LIGHTS_SET"},{variable:"A:LIGHT BEACON",event:"BEACON\
 _LIGHTS_SET"},{variable:"A:LIGHT STROBE",event:"STROBES_SET"},{variable:"A:LIGHT TAXI",event:"TAXI_LIGHTS_SET"},{variable:"A:LIGHT WING",event:"WING_LIGHTS_SET"},
 {variable:"A:LIGHT LOGO",event:"LOGO_LIGHTS_SET"},{variable:"A:ELECTRICAL MASTER BATTERY:1",event:"TOGGLE_MASTER_BATTERY",index:1},{variable:"A:ELECTRICAL MASTE\
-R BATTERY:2",event:"TOGGLE_MASTER_BATTERY",index:2}];var SETTLE=8,VERSION=1,KEPT=[...SAVED.map(name=>["L:DO328_"+name,"number"]),...SWITCHED.map(one=>[one.variable,"bool"])],Keeper=class{constructor(sim,shelf=simShelf){
-this.restored=!1;this.saved="";this.sim=sim,this.shelf=shelf}number(name,unit="number"){return Number(this.sim.read(name,unit))||0}step(){var _a;let time=this.number(
-"E:SIMULATION TIME","seconds");(_a=this.began)!=null||(this.began=time);let forget=this.number("L:DO328_STATE_FORGET")>.5,off=this.number("L:DO328_STATE_OFF")>.5;
-if(!forget&&(off||time-this.began<SETTLE))return;let shelf=this.shelf("DO328_STATE:"+(String(this.sim.read("A:LIVERY NAME","string")||"")||"default"));if(forget){
-this.saved!=="forgotten"&&shelf.write(""),this.saved="forgotten";return}if(!this.restored&&(this.restored=!0,this.number("SIM ON GROUND","bool")>.5&&[1,2].every(
-n=>this.number("GENERAL ENG COMBUSTION:"+n,"bool")<.5))){this.restore(shelf.read());return}let values={};for(let[name,unit]of KEPT)values[name]=this.number(name,
-unit);let words=JSON.stringify({version:VERSION,values});words!==this.saved&&shelf.write(this.saved=words)}restore(words){let all={};try{let record=Object(JSON.
-parse(words||"{}"));record.version===VERSION&&(all=Object(record.values))}catch(e){}let differs=(name,unit)=>{let value3=all[name];return typeof value3=="number"&&
-Number.isFinite(value3)&&value3!==this.number(name,unit)?value3:void 0};for(let name of SAVED){let value3=differs("L:DO328_"+name,"number");value3!==void 0&&this.
-sim.write("L:DO328_"+name,value3)}for(let{variable,event,index}of SWITCHED){let value3=differs(variable,"bool");value3!==void 0&&this.sim.write("K:"+event,index!=
-null?index:value3)}}};var LENGTH=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LENGTH_EXTRA=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,
+R BATTERY:2",event:"TOGGLE_MASTER_BATTERY",index:2}],FAULTS2=["GEN_LH","GEN_RH","GCU_LH","GCU_RH","GEN_HOT_LH","GEN_HOT_RH","BAT_1","BAT_2","BAT_HOT_1","BAT_HOT\
+_2","ALT_LH","ALT_RH","INV_1","INV_2","TRU","SHORT_MAIN_1","SHORT_MAIN_2","SHORT_BUS_1","SHORT_BUS_2","SHORT_ESS","ESS_FEED","DC_TIE","HYD_MAIN_PUMP","HYD_STBY_\
+PUMP","HYD_REGULATOR","HYD_SENSOR","HYD_LEAK","HYD_AUX_LEAK","HYD_PRIO_VALVE","HYD_PRIO_CLOSES","PROXI_A","PROXI_B","PROXI_C","PROXI_LOCK","PROXI_WOW","PROXI_BY\
+PASS","PSEU","WOW_1","WOW_2","GEAR_VALVE","GEAR_UPLOCK","FLAP_JAM","FLAP_CTRL","ANTI_SKID","NWS","NWS_BYPASS","NWS_PWR_UP","BRAKE_PROBE_1","BRAKE_PROBE_2","BRAK\
+E_PROBE_3","BRAKE_PROBE_4","PARK_BRAKE_LEAK","ENG_FLAMEOUT_LH","ENG_FLAMEOUT_RH","ENG_HOT_START_LH","ENG_HOT_START_RH","ENG_HUNG_START_LH","ENG_HUNG_START_RH","\
+ECU_LH","ECU_RH","ENG_OIL_LH","ENG_OIL_RH","PROP_FEATHER_LH","PROP_FEATHER_RH","PROP_LEVER_LH","PROP_LEVER_RH","PROP_FEATHERS_LH","PROP_FEATHERS_RH","ENG_SURGE_\
+LH","ENG_SURGE_RH","PROP_OIL_LH","PROP_OIL_RH","PROP_OVERSPEED_LH","PROP_OVERSPEED_RH","PROP_LOW_PITCH_LH","PROP_LOW_PITCH_RH","JETPMP_LH","JETPMP_RH","ELPMP_LH",
+"ELPMP_RH","ELPMP_AUTO_LH","ELPMP_AUTO_RH","FUEL_TRANSFER_LH","FUEL_TRANSFER_RH","FUEL_QTY_LH","FUEL_QTY_RH","FUEL_SENSOR_LH","FUEL_SENSOR_RH","FUEL_LOW_LH","FU\
+EL_LOW_RH","FUEL_SOV_LH","FUEL_SOV_RH","FUEL_XFEED","ELPMP_ON_LH","ELPMP_ON_RH","JETPMP_ON_LH","JETPMP_ON_RH","FUEL_LEAK_WING_LH","FUEL_LEAK_WING_RH","FUEL_LEAK\
+_ENG_LH","FUEL_LEAK_ENG_RH","FUEL_CONTAMIN_LH","FUEL_CONTAMIN_RH","FUEL_FILTER_LH","FUEL_FILTER_RH","BLEED_HP_LH","BLEED_HP_RH","BLEED_SOV_LH","BLEED_SOV_RH","B\
+LEED_REG_LH","BLEED_REG_RH","BLEED_LEAK_LH","BLEED_LEAK_RH","BLEED_CROSS","PACK_LH","PACK_RH","FAN_EFIS","FAN_AVIONIC","CPCS_AUTO","OUTFLOW_REAR","OUTFLOW_FRONT",
+"HULL","BOOT_WING","BOOT_INTAKE_LH","BOOT_INTAKE_RH","HEAT_PROP_LH","HEAT_PROP_RH","HEAT_HORN_LH","HEAT_HORN_RH","HEAT_WINDSHIELD_LH","HEAT_WINDSHIELD_RH","HEAT\
+_PITOT_LH","HEAT_PITOT_RH","HEAT_PITOT_STBY","ICE_DETECTOR","OXYGEN_LEAK","MASK_SWITCH","GPWS","TCAS","FGC","FGC_DATA","AP_SERVO_AIL","AP_SERVO_ELEV","YD_SERVO",
+"RUDDER_LIMIT","RUDDER_LIMIT_STUCK","DOOR_SWITCH","APU_OIL","APU_OVERSPEED","APU_HOT_START","APU_NO_LIGHT","APU_FIRE","FIRE_ENG_LH","FIRE_ENG_RH","FIRE_SHORT_LH",
+"FIRE_SHORT_RH","FIRE_SHORT_APU","FIRE_OPEN_LH","FIRE_OPEN_RH","FIRE_OPEN_APU","BOTTLE_LH_1","BOTTLE_LH_2","BOTTLE_RH_1","BOTTLE_RH_2","BOTTLE_APU","FUEL_SOV_AP\
+U","GEN_APU","GEN_APU_HOT","BLEED_SOV_APU","BLEED_LEAK_APU","SMOKE_LAV","SMOKE_CARGO","FIRE_LAV","FIRE_CARGO","SMOKE_LAV_DET","SMOKE_CARGO_DET","ADC_1","ADC_2",
+"PITOT_LH","PITOT_RH","PITOT_STBY","STATIC_LH","STATIC_RH","STATIC_STBY","ADC_WRONG_1","ADC_WRONG_2","AHRS_1","AHRS_2","AHRS_WRONG_1","AHRS_WRONG_2","RAD_ALT_1",
+"RAD_ALT_2","RAD_ALT_WRONG_1","RAD_ALT_WRONG_2","NAV_WRONG_1","NAV_WRONG_2","DAU_1A","DAU_1B","DAU_2A","DAU_2B","DAU_DIFF_ENG_LH","DAU_DIFF_ENG_RH","DAU_DIFF_FU\
+EL_LH","DAU_DIFF_FUEL_RH","DAU_DIFF_TRIM","DAU_DIFF_AIR","TAT_PROBE_1","TAT_PROBE_2","WXR","IAC_1","IAC_2","SG_1","SG_2","FWC_1","FWC_2","FWC_DIFF","DISP_CTRL_1",
+"DISP_CTRL_2","REV_CTRL","JAM_AILERON","JAM_ELEVATOR","JAM_RUDDER","TRIM_AILERON","TRIM_ELEVATOR","TRIM_RUDDER","TRIM_ELEV_ASYM","TRIM_SPEED","SPOILER_RUN_LH","\
+SPOILER_RUN_RH","SPOILER_JAM_LH","SPOILER_JAM_RH","AOA_LH","AOA_RH","SHAKER_LH","SHAKER_RH","PUSHER","COM_1","COM_2","NAV_1","NAV_2","ADF_1","ADF_2","DME_1","DM\
+E_2","ATC_1","ATC_2","RMU_1","RMU_2","AUDIO_1","AUDIO_2"];var SETTLE=8,VERSION=1,gone=value3=>value3===1||value3===2,KEPT=[...SAVED.map(name=>["L:DO328_"+name,"number"]),...SWITCHED.map(one=>[one.variable,"bool"])],Keeper=class{constructor(sim,shelf=simShelf){
+this.restored=!1;this.saved="";this.sim=sim,this.shelf=shelf}number(name,unit="number"){return Number(this.sim.read(name,unit))||0}failures(){return this.number(
+"L:DO328_STATE_FAILURES")>.5}step(){var _a;let time=this.number("E:SIMULATION TIME","seconds");(_a=this.began)!=null||(this.began=time);let forget=this.number("\
+L:DO328_STATE_FORGET")>.5,off=this.number("L:DO328_STATE_OFF")>.5;if(!forget&&(off||time-this.began<SETTLE))return;let shelf=this.shelf("DO328_STATE:"+(String(this.
+sim.read("A:LIVERY NAME","string")||"")||"default"));if(forget){this.saved!=="forgotten"&&shelf.write(""),this.saved="forgotten";return}if(!this.restored&&(this.
+restored=!0,this.number("SIM ON GROUND","bool")>.5&&[1,2].every(n=>this.number("GENERAL ENG COMBUSTION:"+n,"bool")<.5))){this.restore(shelf.read());return}let values={};
+for(let[name,unit]of KEPT)values[name]=this.number(name,unit);if(this.failures())for(let name of FAULTS2){let value3=this.number("L:DO328_FAIL_"+name);gone(value3)&&
+(values["L:DO328_FAIL_"+name]=value3)}let words=JSON.stringify({version:VERSION,values});words!==this.saved&&shelf.write(this.saved=words)}restore(words){let all={};
+try{let record=Object(JSON.parse(words||"{}"));record.version===VERSION&&(all=Object(record.values))}catch(e){}let differs=(name,unit)=>{let value3=all[name];return typeof value3==
+"number"&&Number.isFinite(value3)&&value3!==this.number(name,unit)?value3:void 0};for(let name of SAVED){let value3=differs("L:DO328_"+name,"number");value3!==void 0&&
+this.sim.write("L:DO328_"+name,value3)}if(this.failures())for(let name of FAULTS2){let value3=all["L:DO328_FAIL_"+name];gone(value3)&&this.sim.write("L:DO328_FA\
+IL_"+name,value3)}for(let{variable,event,index}of SWITCHED){let value3=differs(variable,"bool");value3!==void 0&&this.sim.write("K:"+event,index!=null?index:value3)}}};var LENGTH=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LENGTH_EXTRA=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,
 5,5,5,5,0],DISTANCE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DISTANCE_EXTRA=[0,0,0,0,1,
 1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],ORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];function code(lengths){let count=new Array(16).
 fill(0),next=new Array(16).fill(0),bits=0;for(let i=0;i<lengths.length;i++)count[lengths[i]]++,bits=Math.max(bits,lengths[i]);count[0]=0;for(let long=1;long<=bits;long++)
@@ -2084,8 +2106,8 @@ absolute",left:share(x-radius,wide),top:share(y-radius,high),width:share(radius*
 for(let{angle,sweep}of this.sweep.next(seconds,open2)){let levels=echo(this.ground,from,heading2+angle,miles*METRES3,{tilt,gain,weather},sweep*512+Math.round(angle));
 levels&&paintLine(on,middle2,middle2,angle,levels,weather?WEATHER:GROUND,weather?void 0:COLOURS.black)}return sheet.style.opacity=sheet.style.opacity==="1"?"0.9\
 99":"1",!weather}};var MOST5=12,OFTEN=1,GIVEN_UP=5,FAR=40,HIGH4=1e4,US=.02,OVER2=100,FEET3=1/.3048,Feeler=class{constructor(made){this.asked=-1/0;this.busy=!1;this.places=Array.from(
-{length:MOST5},()=>{});this.count=0;this.made=made}async update(now,read3,send){let gone=now-this.asked;if(!(gone>=0&&gone<(this.busy?GIVEN_UP:OFTEN))){[this.asked,
-this.busy]=[now,!0];try{let found=await(await this.made()).call("GET_AIR_TRAFFIC");this.asked===now&&Array.isArray(found)&&this.pass(found,read3,send)}catch(e){}
+{length:MOST5},()=>{});this.count=0;this.made=made}async update(now,read3,send){let gone2=now-this.asked;if(!(gone2>=0&&gone2<(this.busy?GIVEN_UP:OFTEN))){[this.
+asked,this.busy]=[now,!0];try{let found=await(await this.made()).call("GET_AIR_TRAFFIC");this.asked===now&&Array.isArray(found)&&this.pass(found,read3,send)}catch(e){}
 this.asked===now&&(this.busy=!1)}}pass(found,read3,send){let here={lat:read3("PLANE LATITUDE","degrees"),lon:read3("PLANE LONGITUDE","degrees")},altitude=read3(
 "PLANE ALTITUDE","feet"),near=found.filter(one=>one&&[one.uId,one.lat,one.lon,one.alt].every(Number.isFinite)).map(one=>({one,distance:course(here,one).distance,
 above:Math.abs(one.alt*FEET3-altitude)})).filter(({distance,above})=>distance<=FAR&&above<=HIGH4&&(distance>US||above>OVER2)).sort((a,b)=>a.distance-b.distance).
@@ -2131,12 +2153,12 @@ querySelector("canvas:not(.radar)"),now=Date.now()/1e3;if(feels(name,Number((_a=
 this.feeler.update(now,(...one)=>figure(...one),(...one)=>{SimVar.SetSimVarValue(...one)})),keeps(name)&&now-this.keeperAt>=1&&(this.keeperAt=now,(_b=this.keeper)!=
 null||(this.keeper=new Keeper({read:(variable,unit)=>clean(SimVar.GetSimVarValue(variable,unit),unit),write:(variable,value3)=>{SimVar.SetSimVarValue(variable,"\
 number",value3)}})),this.keeper.step()),!canvas)return;let own3=(_d=this.own)!=null?_d:this.own=all[name](Number((_c=this.urlConfig)==null?void 0:_c.index)||1),
-gone=now-this.last;if(gone>=0&&gone<1/own3.rate)return;this.last=now;let shown2=this.choose(own3),seconds=gone>0&&gone<LONGEST2?gone:0;if(own3.power&&!ask(own3.
-power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),this.radar(canvas,shown2,void 0,seconds),paint(canvas,shown2,void 0,
-0),show(canvas),(_e=this.mirror)==null||_e.show(this.blank,now);return}(_f=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(this.values(
-shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(canvas,shown2,
-picture==null?void 0:picture.under,seconds),this.outside(picture==null?void 0:picture.mirror,now);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):HALF;
-paint(canvas,shown2,picture,brightness(dimmer,figure(...SENSOR))),show(canvas)}outside(shown2,now){var _a;shown2&&((_a=this.mirror)!=null||(this.mirror=new Mirror(
+gone2=now-this.last;if(gone2>=0&&gone2<1/own3.rate)return;this.last=now;let shown2=this.choose(own3),seconds=gone2>0&&gone2<LONGEST2?gone2:0;if(own3.power&&!ask(
+own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),this.radar(canvas,shown2,void 0,seconds),paint(canvas,shown2,
+void 0,0),show(canvas),(_e=this.mirror)==null||_e.show(this.blank,now);return}(_f=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(this.
+values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(canvas,
+shown2,picture==null?void 0:picture.under,seconds),this.outside(picture==null?void 0:picture.mirror,now);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):
+HALF;paint(canvas,shown2,picture,brightness(dimmer,figure(...SENSOR))),show(canvas)}outside(shown2,now){var _a;shown2&&((_a=this.mirror)!=null||(this.mirror=new Mirror(
 shown2.url,url=>new WebSocket(url))),this.blank=shown2.dark,this.mirror.show(shown2.words,now))}radar(canvas,{width,height:height3},beam,seconds){var _a,_b,_c,_d;
 let place3=(made,before)=>canvas.parentNode.insertBefore(made,before);beam&&((_a=this.terrain)!=null||(this.terrain=new TerrainScope(ground!=null?ground:ground=
 new Ground(file))));let map=((_b=this.terrain)==null?void 0:_b.show(beam,()=>{let sheet=document.createElement("canvas");return sheet.className="radar",place3(sheet,

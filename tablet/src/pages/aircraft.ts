@@ -13,6 +13,8 @@ export type Dirt = 0 | 1;
 export const PEDALS = "DO328_PEDALS_REAL";
 /** Without "L:". 1: nothing is kept for the next flight. */
 export const STATE_OFF = "DO328_STATE_OFF";
+/** Without "L:". 1: a part that has failed stays failed in the next flight. */
+export const STATE_FAILURES = "DO328_STATE_FAILURES";
 
 const CHOICES = [{ dirt: 0, name: "Clean", about: "Washed not long ago" },
   { dirt: 1, name: "Dirty", about: "Soot, oil and dust from daily work" }] as const;
@@ -50,17 +52,23 @@ export function column(name: string, now: Now): readonly Order[] {
 export const pedals = (now: Now): readonly Order[] =>
   [{ variable: "L:" + PEDALS, unit: "number", value: now("PEDALS_REAL") > 0.5 ? 0 : 1 }];
 
-/** What a tap tells the simulator of the state that is kept: `state` switches it, `forget` drops this livery's. */
-export const state = (name: "state" | "forget", now: Now): readonly Order[] => name === "forget"
-  ? [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }]
-  : [{ variable: "L:" + STATE_OFF, unit: "number", value: now("STATE_OFF") > 0.5 ? 0 : 1 }];
+/** What a tap tells the simulator of the state that is kept: `state` switches it, `state-failures` the failed parts,
+ * `forget` drops this livery's. */
+export function state(name: "state" | "state-failures" | "forget", now: Now): readonly Order[] {
+  if (name === "forget") return [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }];
+  const [variable, short] = name === "state" ? [STATE_OFF, "STATE_OFF"] : [STATE_FAILURES, "STATE_FAILURES"];
+  return [{ variable: "L:" + variable, unit: "number", value: now(short) > 0.5 ? 0 : 1 }];
+}
 
 function kept(now: Now, asked: boolean): Node {
-  const on = !(now("STATE_OFF") > 0.5), forgotten = now("STATE_FORGET") > 0.5;
+  const on = !(now("STATE_OFF") > 0.5), broken = now("STATE_FAILURES") > 0.5, forgotten = now("STATE_FORGET") > 0.5;
   return h("div", { class: "pair" },
     h("div", { class: "choice" + (on ? " chosen" : ""), role: "button", "aria-pressed": String(on), "data-press": "state" },
       h("div", { class: "line" }, h("h2", {}, "Keep switches and breakers"), h("span", { class: "tick" },
         on ? "On" : "Off"))),
+    h("div", { class: "choice" + (broken ? " chosen" : ""), role: "button", "aria-pressed": String(broken),
+      "data-press": "state-failures" },
+    h("div", { class: "line" }, h("h2", {}, "Keep failed parts"), h("span", { class: "tick" }, broken ? "On" : "Off"))),
     h("div", { class: "choice", role: "button", "data-press": "forget" },
       h("div", { class: "line" }, h("h2", {}, "Reset this livery"), h("span", { class: "tick" },
         forgotten ? "Done: the next flight starts as new" : asked ? "Tap again to reset" : "Reset"))));

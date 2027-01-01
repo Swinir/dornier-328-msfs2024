@@ -54,7 +54,7 @@ export class Frame {
   press(name: string, now: Now): readonly Order[] {
     const sure = this.asked;
     this.asked = name === "forget" && !sure;
-    if (name === "state" || name === "forget" && sure) return state(name, now);
+    if (name === "state" || name === "state-failures" || name === "forget" && sure) return state(name, now);
     if (name === "forget") return [];
     const page = PAGES.find(one => "page-" + one.id === name);
     if (page) [this.page, this.open] = [page, undefined];

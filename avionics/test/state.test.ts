@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { paperShelf, type Shelf } from "../src/kit/shelf.ts";
-import { SAVED, SWITCHED } from "../src/kit/saved.ts";
+import { FAULTS, SAVED, SWITCHED } from "../src/kit/saved.ts";
 import { Keeper, SETTLE } from "../src/kit/state.ts";
 
 const { controls, sim } = JSON.parse(readFileSync(new URL("../../data/cockpit-controls.json", import.meta.url), "utf8"));
@@ -111,4 +111,37 @@ test("a record that cannot be read, or from another version, restores nothing", 
     next.fly(SETTLE + 1);
     assert.deepEqual(next.sent, [], words);
   }
+});
+
+test("failed parts are kept only when that is switched on, and never a plan", () => {
+  const source = readFileSync(new URL("../../systems/core/src/faults.rs", import.meta.url), "utf8");
+  assert.deepEqual([...FAULTS], [...source.matchAll(/^ {4}\w+ = "([A-Z0-9_]+)",$/gm)].map(found => found[1]));
+  const failed = { "L:DO328_FAIL_GEN_LH": 1, "L:DO328_FAIL_INV_1": 2, "L:DO328_FAIL_PACK_LH": 4 };
+  const without = world();
+  without.fly(SETTLE + 1);
+  Object.assign(without.now, failed);
+  without.fly(2);
+  const clean = world({ "L:DO328_STATE_FAILURES": 1 }, without.shelves);
+  clean.fly(SETTLE + 3);
+  assert.deepEqual(clean.sent, [], "nothing was kept without the switch");
+
+  const first = world({ "L:DO328_STATE_FAILURES": 1 });
+  first.fly(SETTLE + 1);
+  Object.assign(first.now, failed);
+  first.fly(2);
+  const next = world({ "L:DO328_STATE_FAILURES": 1 }, first.shelves);
+  next.fly(SETTLE + 3);
+  assert.equal(next.now["L:DO328_FAIL_GEN_LH"], 1);
+  assert.equal(next.now["L:DO328_FAIL_INV_1"], 2);
+  assert.equal(next.now["L:DO328_FAIL_PACK_LH"] ?? 0, 0, "a plan belongs to its flight");
+});
+
+test("kept failures stay away when the switch is off again", () => {
+  const first = world({ "L:DO328_STATE_FAILURES": 1 });
+  first.fly(SETTLE + 1);
+  first.now["L:DO328_FAIL_GEN_LH"] = 1;
+  first.fly(2);
+  const next = world({}, first.shelves);
+  next.fly(SETTLE + 3);
+  assert.equal(next.now["L:DO328_FAIL_GEN_LH"] ?? 0, 0);
 });

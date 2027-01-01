@@ -594,6 +594,7 @@
   var DIRT = "DO328_DIRT";
   var PEDALS = "DO328_PEDALS_REAL";
   var STATE_OFF = "DO328_STATE_OFF";
+  var STATE_FAILURES = "DO328_STATE_FAILURES";
   var CHOICES = [
     { dirt: 0, name: "Clean", about: "Washed not long ago" },
     { dirt: 1, name: "Dirty", about: "Soot, oil and dust from daily work" }
@@ -635,9 +636,13 @@
     return [{ variable: "L:DO328_YOKE_HIDDEN_" + one2[0], unit: "number", value: away(one2[0], now2) ? 0 : 1 }];
   }
   var pedals = (now2) => [{ variable: "L:" + PEDALS, unit: "number", value: now2("PEDALS_REAL") > 0.5 ? 0 : 1 }];
-  var state = (name, now2) => name === "forget" ? [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }] : [{ variable: "L:" + STATE_OFF, unit: "number", value: now2("STATE_OFF") > 0.5 ? 0 : 1 }];
+  function state(name, now2) {
+    if (name === "forget") return [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }];
+    const [variable, short2] = name === "state" ? [STATE_OFF, "STATE_OFF"] : [STATE_FAILURES, "STATE_FAILURES"];
+    return [{ variable: "L:" + variable, unit: "number", value: now2(short2) > 0.5 ? 0 : 1 }];
+  }
   function kept(now2, asked) {
-    const on3 = !(now2("STATE_OFF") > 0.5), forgotten = now2("STATE_FORGET") > 0.5;
+    const on3 = !(now2("STATE_OFF") > 0.5), broken2 = now2("STATE_FAILURES") > 0.5, forgotten = now2("STATE_FORGET") > 0.5;
     return h(
       "div",
       { class: "pair" },
@@ -649,6 +654,16 @@
           { class: "tick" },
           on3 ? "On" : "Off"
         ))
+      ),
+      h(
+        "div",
+        {
+          class: "choice" + (broken2 ? " chosen" : ""),
+          role: "button",
+          "aria-pressed": String(broken2),
+          "data-press": "state-failures"
+        },
+        h("div", { class: "line" }, h("h2", {}, "Keep failed parts"), h("span", { class: "tick" }, broken2 ? "On" : "Off"))
       ),
       h(
         "div",
@@ -3755,7 +3770,7 @@
     press(name, now2) {
       const sure = this.asked;
       this.asked = name === "forget" && !sure;
-      if (name === "state" || name === "forget" && sure) return state(name, now2);
+      if (name === "state" || name === "state-failures" || name === "forget" && sure) return state(name, now2);
       if (name === "forget") return [];
       const page = PAGES.find((one2) => "page-" + one2.id === name);
       if (page) [this.page, this.open] = [page, void 0];
@@ -3899,7 +3914,8 @@
     ["L:" + OURS]: "do328.autopilot",
     ["L:" + BY_EVENT]: "do328.pitch",
     ["L:" + PEDALS]: "do328.pedals",
-    ["L:" + STATE_OFF]: "do328.state"
+    ["L:" + STATE_OFF]: "do328.state",
+    ["L:" + STATE_FAILURES]: "do328.state-failures"
   }, KEPT_LEVERS);
   var now = (name) => {
     var _a, _b, _c, _d, _e;
@@ -3918,6 +3934,7 @@
       "L:" + BY_EVENT,
       "L:" + PEDALS,
       "L:" + STATE_OFF,
+      "L:" + STATE_FAILURES,
       ...Object.keys(KEPT_LEVERS)
     ]) {
       void SimVar.SetSimVarValue(one2, "number", Number(GetStoredData(KEPT[one2])) || 0);

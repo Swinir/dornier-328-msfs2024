@@ -1,7 +1,7 @@
 /** What the app reads from the simulator and writes to it: our variables L:DO328_..., those of its own that the page
  * for the ground names, orders, and the settings that the simulator stores for apps. */
 import type { Now } from "./kit/scheme.ts";
-import { DIRT, type Dirt, PEDALS, STATE_OFF } from "./pages/aircraft.ts";
+import { DIRT, type Dirt, PEDALS, STATE_FAILURES, STATE_OFF } from "./pages/aircraft.ts";
 import { KEPT_LEVERS, LEVERS_GIVEN } from "./pages/levers.ts";
 import { BY_EVENT, FLOWN, OURS } from "./pages/autopilot.ts";
 import { RATE } from "./pages/failures.ts";
@@ -21,7 +21,7 @@ declare function SetStoredData(key: string, value: string): unknown;
 /** What the simulator stores for the next flights, by variable: clean or dirty, the failures by chance, and who flies. */
 const KEPT: Readonly<Record<string, string>> = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures",
   ["L:" + OURS]: "do328.autopilot", ["L:" + BY_EVENT]: "do328.pitch", ["L:" + PEDALS]: "do328.pedals",
-  ["L:" + STATE_OFF]: "do328.state", ...KEPT_LEVERS };
+  ["L:" + STATE_OFF]: "do328.state", ["L:" + STATE_FAILURES]: "do328.state-failures", ...KEPT_LEVERS };
 
 export const now: Now = name => {
   const [variable, unit] = GIVEN[name] ?? LOADED[name] ?? AROUND[name] ?? FLOWN[name] ?? LEVERS_GIVEN[name] ?? ["L:DO328_" + name, "number"];
@@ -36,7 +36,7 @@ export function setDirt(dirt: Dirt): void {
 export function setKept(): void {
   setDirt(storedDirt());
   for (const one of ["L:" + RATE, "L:" + OURS, "L:" + BY_EVENT, "L:" + PEDALS, "L:" + STATE_OFF,
-    ...Object.keys(KEPT_LEVERS)]) {
+    "L:" + STATE_FAILURES, ...Object.keys(KEPT_LEVERS)]) {
     void SimVar.SetSimVarValue(one, "number", Number(GetStoredData(KEPT[one])) || 0);
   }
 }

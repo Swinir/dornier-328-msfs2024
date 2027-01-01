@@ -1,14 +1,16 @@
 /** The cockpit comes back as its livery was left. One screen of the cockpit holds a keeper: once the flight has
  * settled, and if it began cold on the ground, it puts the switches where they were, and from then on it keeps where
- * they are in the simulator's store. The tablet switches it off (L:DO328_STATE_OFF) and forgets a livery
- * (L:DO328_STATE_FORGET). */
-import { SAVED, SWITCHED } from "./saved.ts";
+ * they are in the simulator's store. The tablet switches it off (L:DO328_STATE_OFF), has failed parts kept too
+ * (L:DO328_STATE_FAILURES) and forgets a livery (L:DO328_STATE_FORGET). */
+import { FAULTS, SAVED, SWITCHED } from "./saved.ts";
 import { type Shelf, simShelf } from "./shelf.ts";
 
 /** Seconds of the flight before anything is restored: a flight that begins on the runway has its engines running only
  * a moment after the aircraft is loaded, and the systems put the switches of a parked one first. Estimate. */
 export const SETTLE = 8;
 const VERSION = 1;
+/** A `L:DO328_FAIL_<NAME>` of a part that has failed now: for good, or until a reset. From 3 it is a plan. */
+const gone = (value: unknown): value is number => value === 1 || value === 2;
 
 export interface Sim { read(name: string, unit: string): number | string; write(name: string, value: number): void }
 
@@ -30,6 +32,11 @@ export class Keeper {
 
   private number(name: string, unit = "number"): number {
     return Number(this.sim.read(name, unit)) || 0;
+  }
+
+  /** Whether the player wants failed parts to stay failed. */
+  private failures(): boolean {
+    return this.number("L:DO328_STATE_FAILURES") > 0.5;
   }
 
   /** Once a second is often enough. */
@@ -55,6 +62,10 @@ export class Keeper {
     }
     const values: Record<string, number> = {};
     for (const [name, unit] of KEPT) values[name] = this.number(name, unit);
+    if (this.failures()) for (const name of FAULTS) {
+      const value = this.number("L:DO328_FAIL_" + name);
+      if (gone(value)) values["L:DO328_FAIL_" + name] = value;
+    }
     const words = JSON.stringify({ version: VERSION, values });
     if (words !== this.saved) shelf.write(this.saved = words);
   }
@@ -74,6 +85,10 @@ export class Keeper {
     for (const name of SAVED) {
       const value = differs("L:DO328_" + name, "number");
       if (value !== undefined) this.sim.write("L:DO328_" + name, value);
+    }
+    if (this.failures()) for (const name of FAULTS) {
+      const value = all["L:DO328_FAIL_" + name];
+      if (gone(value)) this.sim.write("L:DO328_FAIL_" + name, value);
     }
     for (const { variable, event, index } of SWITCHED) {
       const value = differs(variable, "bool");

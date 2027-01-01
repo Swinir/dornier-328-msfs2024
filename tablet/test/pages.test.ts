@@ -272,3 +272,16 @@ test("state saving: on until switched off, and a livery is reset by a second tap
   assert.deepEqual(frame.press("forget", none), [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }]);
   assert.match(shown(frame, forgotten, "forget"), /next flight starts as new/);
 });
+
+test("failures are kept for the next flight only when the player switches it on", () => {
+  const on = (name: string) => name === "STATE_FAILURES" ? 1 : 0, none = () => 0;
+  const frame = new Frame();
+  frame.press("page-aircraft", none);
+  const shown = (now: (name: string) => number) =>
+    words(pressable(frame.view(1400, 900, now, "live"), "state-failures")).join(" ");
+  assert.match(shown(none), /Off$/);
+  assert.match(shown(on), /On$/);
+  assert.deepEqual([frame.press("state-failures", none), frame.press("state-failures", on)], [
+    [{ variable: "L:DO328_STATE_FAILURES", unit: "number", value: 1 }],
+    [{ variable: "L:DO328_STATE_FAILURES", unit: "number", value: 0 }]]);
+});
