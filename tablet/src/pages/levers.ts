@@ -54,7 +54,7 @@ const button = (name: string, words: string, set: boolean): Node =>
 
 export function levers(now: Now): Node {
   const on = now("LEVER_CAL") > 0.5;
-  return h("div", { class: "choices" },
+  return h("div", { class: "choices levers" },
     h("div", { class: "chips" }, button("lever-close", "Back", false), button("lever-on",
       on ? "Calibration on" : "Calibration off", on), button("lever-reset", "Reset", false)),
     h("p", {}, "For hardware power levers. Hold your lever at a place and tap it; without reverse leave that one "
