@@ -31,6 +31,8 @@ export interface Action {
   sheet?: number;
   copy?: string;
   take?: (entry: string) => Orders | undefined;
+  /** What the key does with nothing in the pad, then the plan is shown: a line of the page of the key DIR. */
+  bare?: () => Said;
   enter?: (entry: string) => Said | void;
   erase?: () => Said | void;
   run?: () => Said | void;

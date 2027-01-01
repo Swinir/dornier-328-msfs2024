@@ -102,6 +102,10 @@ function wait(said: ReturnType<NonNullable<Action["run"]>>, memory: Memory, done
 function choose(action: Action, memory: Memory): Orders {
   const { pad } = memory, { go } = action;
   const open = () => { if (go) memory.open(go, action.sheet); };
+  if (action.bare && !pad.entry && !pad.message) {
+    wait(action.bare(), memory, () => memory.open("plan"));
+    return [];
+  }
   if (action.run) {
     wait(action.run(), memory, open);
     return [];

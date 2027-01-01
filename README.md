@@ -47,7 +47,7 @@ What is in it:
 What does not work yet:
 
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
-  entered on its unit, and the maps draw it. There is no vertical path, and `DIR` cannot yet fly direct to a waypoint.
+  entered on its unit, and the maps draw it. There is no vertical path. Direct to a place of the plan is on the page of `DIR`.
   The sim's autopilot does not follow a route that was entered there; the Dornier's own does.
 - **With the sim's autopilot,** which is the one that flies at first, `VNAV`, go-around and `TCS` do nothing.
 - **The Dornier's own autopilot** is new and has had only a few test flights. There is no `VNAV` and no dual approach.
@@ -104,6 +104,13 @@ figures in SimBrief first:
 | Fuel at most | 7,596 | 3,445 |
 
 Seats: 32, and 189 lb (86 kg) for a passenger. Fuel burn and times then still are those of the other type.
+
+## Hardware power levers
+
+The sim's own control settings set your levers, as on any aircraft. If your throttle quadrant does not match the
+aircraft's places, calibrate it: on the tablet's page Aircraft, **Calibrate**, hold each lever at full reverse, ground
+idle, flight idle and full power and tap the place, then turn the calibration on. Keep the axes bound in the sim. It is
+off unless you turn it on, and not yet tried with real hardware.
 
 ## A CDU on your desk
 
