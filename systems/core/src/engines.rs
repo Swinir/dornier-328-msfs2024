@@ -10,6 +10,7 @@ use crate::electrics::breakers::Pulled;
 use crate::faults::{Fault, Faults};
 
 pub mod autofeather;
+pub mod calibration;
 pub mod control;
 pub mod gauges;
 pub mod levers;

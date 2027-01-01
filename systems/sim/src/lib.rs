@@ -22,6 +22,7 @@ mod fuel;
 mod guidance;
 mod gust_lock;
 mod hydraulics;
+mod levers;
 mod lines;
 mod places;
 mod probes;
@@ -71,6 +72,7 @@ struct Running {
     trims: trims::Trims,
     probes: probes::Probes,
     guidance: guidance::Link,
+    levers: levers::Levers,
     gust_lock: gust_lock::GustLock,
     controls: controls::Controls,
 }
@@ -107,6 +109,7 @@ impl Running {
             trims: trims::Trims::new(vars),
             probes: probes::Probes::new(vars),
             guidance: guidance::Link::new(vars),
+            levers: levers::Levers::new(vars),
             gust_lock: gust_lock::GustLock::new(vars),
             controls: controls::Controls::new(vars),
         }
@@ -120,6 +123,7 @@ impl Running {
             self.guidance.hold(vars);
             // not before the first step, which puts the levers where the flight begins
             if self.steps > 0.0 {
+                self.levers.hold(vars, stick::levers());
                 self.gust_lock.hold(vars);
                 self.controls.hold(vars, seconds);
             }
@@ -132,6 +136,7 @@ impl Running {
         if self.places.step(vars, found) {
             self.air.land();
         }
+        self.levers.hold(vars, stick::levers());
         self.gust_lock.hold(vars);
         self.resets.step(vars);
         self.failures.step(vars, due);

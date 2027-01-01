@@ -65,4 +65,6 @@ export const aircraft = (chosen: Dirt, now: Now): Node => h("div", { class: "cho
   h("div", { class: "pair" }, h("div", { class: "choice" + (now("PEDALS_REAL") > 0.5 ? "" : " chosen"),
     role: "button", "aria-pressed": String(!(now("PEDALS_REAL") > 0.5)), "data-press": "pedals" },
   h("div", { class: "line" }, h("h2", {}, "Rudder pedals work the tiller"),
-    h("span", { class: "tick" }, now("PEDALS_REAL") > 0.5 ? "Off: 10 degrees" : "On: 60 degrees")))));
+    h("span", { class: "tick" }, now("PEDALS_REAL") > 0.5 ? "Off: 10 degrees" : "On: 60 degrees"))),
+  h("div", { class: "choice", role: "button", "data-press": "lever-open" },
+    h("div", { class: "line" }, h("h2", {}, "Hardware power levers"), h("span", { class: "tick" }, "Calibrate")))));

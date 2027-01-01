@@ -105,6 +105,13 @@ figures in SimBrief first:
 
 Seats: 32, and 189 lb (86 kg) for a passenger. Fuel burn and times then still are those of the other type.
 
+## Hardware power levers
+
+The sim's own control settings set your levers, as on any aircraft. If your throttle quadrant does not match the
+aircraft's places, calibrate it: on the tablet's page Aircraft, **Calibrate**, hold each lever at full reverse, ground
+idle, flight idle and full power and tap the place, then turn the calibration on. Keep the axes bound in the sim. It is
+off unless you turn it on, and not yet tried with real hardware.
+
 ## A CDU on your desk
 
 The flight management unit shows its page on a WinCtrl (WinWing) CDU through [MobiFlight](https://www.mobiflight.com):
