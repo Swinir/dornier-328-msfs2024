@@ -91,6 +91,7 @@ export function sources(side: number) {
     ...both("adf", "ADF RADIAL MAG", "degrees"), ...both("adfSignal", "ADF SIGNAL", "number"),
     ...told(side), lat: ["PLANE LATITUDE", "degrees"], lon: ["PLANE LONGITUDE", "degrees"],
     trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"],
+    trueAltitude: ["PLANE ALTITUDE", "feet"],
     ...UNITS,                                               // with the source knobs of the pedestal
     selHeading: guided(`HDG_BUG_${place}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
     // the other pilot's, for when the own display controller has failed

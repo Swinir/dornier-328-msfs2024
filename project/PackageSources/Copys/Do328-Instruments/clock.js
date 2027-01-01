@@ -615,8 +615,8 @@
   var CALL = "L:DO328_PAGE_CALL";
   var SHADES = ["cyan", "amber", "red"];
   var coded = ({ page, colour: colour2 }, count2) => count2 % 1e3 * 1e3 + SHADES.indexOf(colour2) * 100 + PAGES.indexOf(page) + 1;
-  function read(code2) {
-    const page = PAGES[Math.round(code2) % 100 - 1], colour2 = SHADES[Math.floor(Math.round(code2) % 1e3 / 100)];
+  function read(code3) {
+    const page = PAGES[Math.round(code3) % 100 - 1], colour2 = SHADES[Math.floor(Math.round(code3) % 1e3 / 100)];
     return page && colour2 && { page, colour: colour2 };
   }
   var Calls = class {
@@ -1429,28 +1429,28 @@
       const arrive = [acquired(seen2, 1), acquired(seen2, 2)];
       const sides3 = [__spreadValues(__spreadValues({}, side(seen2, 1)), differs[0].values), __spreadValues(__spreadValues({}, side(seen2, 2)), differs[1].values)];
       const [left5, right3] = sides3, from = unit(turned(seen2, "sourceSg"), 1);
-      const ground4 = stands(seen2), stopped = left5.nh < RUNS && right3.nh < RUNS;
-      this.air = ground4 ? 0 : this.air + seconds;
-      this.wheels = ground4 ? this.wheels + seconds : 0;
-      if (ground4) this.field = seen2.altitude;
-      const low = ground4 || this.air < LONG && seen2.altitude < this.field + CLIMBED;
-      const landed = ground4 && this.flown && left5.np < 70 && right3.np < 70;
-      this.flown = !ground4 || this.flown && !landed;
+      const ground5 = stands(seen2), stopped = left5.nh < RUNS && right3.nh < RUNS;
+      this.air = ground5 ? 0 : this.air + seconds;
+      this.wheels = ground5 ? this.wheels + seconds : 0;
+      if (ground5) this.field = seen2.altitude;
+      const low = ground5 || this.air < LONG && seen2.altitude < this.field + CLIMBED;
+      const landed = ground5 && this.flown && left5.np < 70 && right3.np < 70;
+      this.flown = !ground5 || this.flown && !landed;
       const down3 = Math.min(seen2.gearLeft, seen2.gearNose, seen2.gearRight) > 99;
-      if (left5.tq < 51 && right3.tq < 51 && down3 && seen2.height < 300 && !ground4) this.landing = true;
-      if (left5.tq >= 51 || right3.tq >= 51 || !down3 || seen2.height >= 310 || this.wheels >= 5 || ground4 && seen2.speed <= 70) this.landing = false;
+      if (left5.tq < 51 && right3.tq < 51 && down3 && seen2.height < 300 && !ground5) this.landing = true;
+      if (left5.tq >= 51 || right3.tq >= 51 || !down3 || seen2.height >= 310 || this.wheels >= 5 || ground5 && seen2.speed <= 70) this.landing = false;
       const failed3 = sides3.map((one, i) => {
         if (one.condition < 10) this.ran[i] = false;
         else if (one.nh > RUNS) this.ran[i] = true;
-        return (this.ran[i] || !ground4) && one.condition >= 10 && one.nh < 40;
+        return (this.ran[i] || !ground5) && one.condition >= 10 && one.nh < 40;
       });
       return __spreadProps(__spreadValues({}, seen2), {
-        ground: Number(ground4),
+        ground: Number(ground5),
         sides: sides3,
         stopped,
         low,
         landed,
-        phases: [ground4 && stopped, seen2.takeoffPhase > 0.5, this.landing],
+        phases: [ground5 && stopped, seen2.takeoffPhase > 0.5, this.landing],
         failed: [failed3[0], failed3[1]],
         limiter: this.limiter.step(seen2, seen2.speed),
         differs,
@@ -1480,8 +1480,8 @@
   var ALTERNATING = 98;
   var gas = (one) => one.nh < RUNS;
   var turns = (one) => one.np < RUNS;
-  var land = ({ ground: ground4 }) => on(ground4);
-  var air = ({ ground: ground4 }) => !on(ground4);
+  var land = ({ ground: ground5 }) => on(ground5);
+  var air = ({ ground: ground5 }) => !on(ground5);
   var all = ({ sides: sides3 }, test2) => sides3.every(test2);
   var both2 = (name, when, words3) => [0, 1].map((i) => ({
     name: `${name} ${i + 1}`,
@@ -2307,8 +2307,8 @@
     const rows = [];
     for (const part of parts) {
       for (let i = 0, rest = Math.max(0, Math.round(part)); i < EACH2; i++, rest = Math.floor(rest / BITS)) {
-        const code2 = rest % BITS, entry = ENTRIES[Math.floor(code2 / 4) - 1];
-        if (entry) rows.push({ text: wording(entry, code2 % 4), colour: entry.level });
+        const code3 = rest % BITS, entry = ENTRIES[Math.floor(code3 / 4) - 1];
+        if (entry) rows.push({ text: wording(entry, code3 % 4), colour: entry.level });
       }
     }
     return rows;
@@ -2926,13 +2926,13 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         return { title: page, knob, words: [chosen2(2, "1\u21922", copied === 1), chosen2(4, "2\u21921", copied === 2)] };
       }
       if (page === "AHRS") {
-        const [one, two2] = this.free;
+        const [one, two3] = this.free;
         const title2 = "AHRS1" + " ".repeat(16) + "AHRS2";
         return { title: title2, knob, words: [
           chosen2(1, "NORM", !one),
           chosen2(2, "DG\nSET", one),
-          chosen2(4, "NORM", !two2),
-          chosen2(5, "DG\nSET", two2)
+          chosen2(4, "NORM", !two3),
+          chosen2(5, "DG\nSET", two3)
         ] };
       }
       const words3 = ((_a = VALUES[page]) != null ? _a : []).map((row2, i) => row2 ? {
@@ -3761,6 +3761,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       wxrState: ["L:DO328_WXR_STATE", "number"],
       wxrMode: one("MODE"),
       wxrRange: one("RANGE"),
+      wxrTilt: one("TILT"),
       wxrGain: one("GAIN"),
       wxrSector: one("SECTOR"),
       wxrTarget: one("TARGET"),
@@ -3796,7 +3797,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         return;
       }
       if (!this.asked) this.bind();
-      const { x, y, radius: radius2, ground: ground4, heading: heading2 } = beam, share2 = (part, all2) => `${part / all2 * 100}%`;
+      const { x, y, radius: radius2, ground: ground5, heading: heading2 } = beam, share2 = (part, all2) => `${part / all2 * 100}%`;
       Object.assign(style, {
         display: "",
         position: "absolute",
@@ -3805,7 +3806,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
         width: share2(radius2 * 2, wide),
         height: share2(radius2 * 2, high2),
         // the rain comes with the nose up, the ground with north up
-        transform: ground4 ? `rotate(${-heading2}deg)` : ""
+        transform: ground5 ? `rotate(${-heading2}deg)` : ""
       });
       if (this.map === void 0) return;
       this.choose(beam);
@@ -3838,15 +3839,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       });
     }
     /** What is to be seen, told when it changes. */
-    choose({ ground: ground4, gain, open: open3, miles }) {
-      const wanted = [ground4, gain, open3, miles].join();
+    choose({ ground: ground5, gain, open: open3, miles }) {
+      const wanted = [ground5, gain, open3, miles].join();
       if (wanted === this.told) return;
       this.told = wanted;
       this.at = -AGAIN;
-      this.tell("SET_MAP_HEIGHT_COLORS", ground4 ? GROUND2.map(colour) : [0, 0]);
+      this.tell("SET_MAP_HEIGHT_COLORS", ground5 ? GROUND2.map(colour) : [0, 0]);
       this.tell("SET_MAP_ALTITUDE_RANGE", -STEP4, STEP4 * (GROUND2.length - 1));
       this.tell("SET_MAP_WEATHER_RADAR_COLORS", RAIN.map(([hex]) => colour(hex)), rates(gain));
-      this.tell("SHOW_MAP_WEATHER", ground4 ? LOOKS.off : LOOKS.ahead, open3 * Math.PI / 90);
+      this.tell("SHOW_MAP_WEATHER", ground5 ? LOOKS.off : LOOKS.ahead, open3 * Math.PI / 90);
     }
   };
   var LOOKS = { off: "Off", ahead: "Horizontal" };
@@ -4266,10 +4267,10 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       }).filter(({ x, y }) => inside(x, y));
     }
     const all2 = SLOTS.map((at) => {
-      const code2 = Math.round(now[`otherSeen${at}`]);
+      const code3 = Math.round(now[`otherSeen${at}`]);
       return {
-        seen: code2 % 10,
-        way: Math.floor(code2 / 10) - 1,
+        seen: code3 % 10,
+        way: Math.floor(code3 / 10) - 1,
         above: now[`otherAlt${at}`] - now.trueAltitude,
         lat: now[`otherLat${at}`],
         lon: now[`otherLon${at}`]
@@ -5446,6 +5447,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var TOLD = {
     MODE: (chosen2) => MODES.indexOf(chosen2.mode),
     RANGE: (chosen2) => RANGES[chosen2.range],
+    TILT: (chosen2) => chosen2.tilt,
     GAIN: (chosen2) => chosen2.fixed ? -1 : chosen2.gain,
     SECTOR: (chosen2) => Number(chosen2.sector),
     TARGET: (chosen2) => Number(chosen2.target),
@@ -5463,7 +5465,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   var SECTOR = { wide: 60, narrow: 30 };
   var cyan = (text2) => ({ text: text2, colour: "cyan" });
   var amber = (text2) => ({ text: text2, colour: "amber" });
-  function mode({ wxrState, ground: ground4 }, { mode: mode3 }, lit2) {
+  function mode({ wxrState, ground: ground5 }, { mode: mode3 }, lit2) {
     const blinking = (text2) => amber(lit2 ? text2 : "");
     switch (wxrState) {
       case RADAR.failed:
@@ -5473,7 +5475,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       case RADAR.warming:
         return mode3 === "STBY" ? cyan("STBY") : blinking("WAIT");
       case RADAR.ready:
-        return mode3 !== "STBY" && on2(ground4) ? blinking(mode3) : cyan(mode3);
+        return mode3 !== "STBY" && on2(ground5) ? blinking(mode3) : cyan(mode3);
       default:
         return amber("WX");
     }
@@ -5503,7 +5505,9 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       gain: fixed ? void 0 : gain,
       lat: now.lat,
       lon: now.lon,
-      heading: now.trueHeading
+      heading: now.trueHeading,
+      tilt: chosen2.tilt,
+      altitude: now.trueAltitude
     } };
   }
 
@@ -5600,6 +5604,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     wxrState: 3,
     wxrMode: 0,
     wxrRange: 50,
+    wxrTilt: 0,
     wxrGain: -1,
     wxrSector: 0,
     wxrTarget: 0,
@@ -6897,7 +6902,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
   var bits = (value3) => Math.min(65535, Math.max(0, Math.round(value3))).toString(2).padStart(16, "0").replace(/(.{4})(?=.)/g, "$1 ");
   function sensors(now) {
     var _a, _b;
-    const [one, two2] = [(_a = tanks(now, 1)) != null ? _a : split(0), (_b = tanks(now, 2)) != null ? _b : split(0)];
+    const [one, two3] = [(_a = tanks(now, 1)) != null ? _a : split(0), (_b = tanks(now, 2)) != null ? _b : split(0)];
     const shut = (way2) => way2 > 1 ? 0 : 1;
     const doors2 = [now.door0, now.door1, now.door2, now.exit1, now.exit2].reduce((sum, way2, i) => sum + shut(way2) * 2 ** i, 0);
     const boxes = (labels, first) => labels.split(" ").map((label2, i) => [label2, i ? 1 : first]);
@@ -6921,10 +6926,10 @@ LBL`, x, y, left3),
         ["275", 1]
       ]),
       list2("R FUEL QTY", 380, 52, [
-        ["256", two2.inner],
-        ["257", two2.outer],
-        ["260", two2.feeder],
-        ["264", two2.inner + two2.outer + two2.feeder],
+        ["256", two3.inner],
+        ["257", two3.outer],
+        ["260", two3.feeder],
+        ["264", two3.inner + two3.outer + two3.feeder],
         ["270", 1],
         ["271", 1]
       ]),
@@ -7094,10 +7099,10 @@ LBL`, x, y, left3),
       this.known = false;
     }
     /** `heard`: a display controller works. Without one nothing chosen is known: page 614. */
-    read(value3, ground4, heard = true) {
+    read(value3, ground5, heard = true) {
       if (this.first === void 0) {
         this.first = value3;
-        this.known = !ground4;
+        this.known = !ground5;
       }
       this.known || (this.known = value3 !== this.first);
       return this.known && heard ? value3 : void 0;
@@ -7866,9 +7871,9 @@ LBL`, x, y, left3),
       const engaged = on5(now.ap);
       this.sinceOff = this.engaged && !engaged ? 0 : this.sinceOff + seconds;
       this.engaged = engaged;
-      const one = radio(now, 1), two2 = radio(now, 2);
+      const one = radio(now, 1), two3 = radio(now, 2);
       const shows = !on5(now.directorOff) || shown4.vertical === "T/O" || shown4.vertical === "GA";
-      const dual2 = shown4.lateral === "LOC" && shown4.vertical === "GS" && two2.ok && two2.loc && one.ident === two2.ident;
+      const dual2 = shown4.lateral === "LOC" && shown4.vertical === "GS" && two3.ok && two3.loc && one.ident === two3.ident;
       return __spreadProps(__spreadValues({}, shown4), {
         lateral: lit2[0] ? shown4.lateral : "",
         vertical: lit2[1] ? shown4.vertical : "",
@@ -7927,7 +7932,9 @@ LBL`, x, y, left3),
         gain: now.wxrGain < 0 ? void 0 : now.wxrGain,
         lat: now.lat,
         lon: now.lon,
-        heading: now.trueHeading
+        heading: now.trueHeading,
+        tilt: now.wxrTilt,
+        altitude: now.trueAltitude
       } };
     }
   };
@@ -8194,9 +8201,11 @@ LBL`, x, y, left3),
     lat: 48,
     lon: 11,
     trueHeading: 0,
+    trueAltitude: 21e3,
     wxrState: 3,
     wxrMode: 0,
     wxrRange: 50,
+    wxrTilt: 0,
     wxrGain: -1,
     wxrSector: 0,
     wxrTarget: 0,
@@ -8739,7 +8748,8 @@ LBL`, x, y, left3),
     return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), SPEEDS2), GPS), both4("altitude", "INDICATED ALTITUDE", "feet")), both4("baro", "KOHLSMAN SETTING MB", "millibars")), both4("has", "NAV HAS NAV", "bool")), both4("loc", "NAV HAS LOCALIZER", "bool")), both4("slope", "NAV HAS GLIDE SLOPE", "bool")), both4("flag", "NAV GS FLAG", "bool")), both4("cdi", "NAV CDI", "number")), both4("gsi", "NAV GSI", "number")), both4("obs", "NAV OBS", "degrees")), both4("radial", "NAV RADIAL", "degrees")), both4("to", "NAV TOFROM", "enum")), both4("hasDme", "NAV HAS DME", "bool")), both4("dme", "NAV DME", "nautical miles")), both4("ident", "NAV IDENT", "string")), both4("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both4("adf", "ADF RADIAL MAG", "degrees")), both4("adfSignal", "ADF SIGNAL", "number")), told3(side2)), {
       lat: ["PLANE LATITUDE", "degrees"],
       lon: ["PLANE LONGITUDE", "degrees"],
-      trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"]
+      trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"],
+      trueAltitude: ["PLANE ALTITUDE", "feet"]
     }), UNITS2), {
       // with the source knobs of the pedestal
       selHeading: guided(`HDG_BUG_${place2}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
@@ -8816,26 +8826,26 @@ LBL`, x, y, left3),
       this.setting = new Setting();
     }
     update(now, seconds, declutter, limiting = false, heard = true) {
-      const ground4 = now.ground > 0.5, ias = clamp(now.ias, LOWEST, 500);
+      const ground5 = now.ground > 0.5, ias = clamp(now.ias, LOWEST, 500);
       const fail = now.failSpeed > 0.5 || now.failPitot > 0.5;
       if (seconds > 0 && this.last !== void 0) {
         this.rate = follow(this.rate, (ias - this.last) / seconds, seconds, 1.5);
       }
       this.last = ias;
-      const lost = !ground4 && Number.isNaN(now.mach);
+      const lost = !ground5 && Number.isNaN(now.mach);
       this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
-      const guess = ground4 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
+      const guess = ground5 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
       this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
       const limit2 = highest(ias, now.mach, now.gear, starved(now)), low = this.low;
       const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;
       const colour2 = ias >= limit2 || ias <= low ? "red" : ias + trend > limit2 + 1 || ias + trend < low - 1 ? "amber" : "white";
       const up = (speed) => (speed - ias) * SPEED.knot, seen2 = TAPE.half / SPEED.knot;
-      const chosen2 = this.setting.read(now.selSpeed, ground4, heard), rating2 = Math.round(now.rating);
-      this.air = ground4 ? 0 : this.air + seconds;
-      if (!ground4 && rating2 === TAKEOFF) this.kept = { v2: now.v2, vfsc: now.vfsc };
-      else if (ground4 || now.radio >= CLIMBED2 || rating2 !== CLIMB2) this.kept = void 0;
+      const chosen2 = this.setting.read(now.selSpeed, ground5, heard), rating2 = Math.round(now.rating);
+      this.air = ground5 ? 0 : this.air + seconds;
+      if (!ground5 && rating2 === TAKEOFF) this.kept = { v2: now.v2, vfsc: now.vfsc };
+      else if (ground5 || now.radio >= CLIMBED2 || rating2 !== CLIMB2) this.kept = void 0;
       const wrong2 = Math.abs(now.flaps - now.flapsWanted) > 0.5;
-      const early = ground4 || this.air < LONG4 && now.radio < CLIMBED2;
+      const early = ground5 || this.air < LONG4 && now.radio < CLIMBED2;
       const speeds = rating2 === TAKEOFF && early && wrong2 ? "amber" : "green";
       return {
         fail,
@@ -8858,7 +8868,7 @@ LBL`, x, y, left3),
         bugColour: speeds,
         reference: !declutter && !fail && now.vref > 0 && Math.abs(up(now.vref)) < TAPE.half ? up(now.vref) : void 0,
         referenceColour: rating2 === LANDING && wrong2 ? "amber" : "green",
-        foot: foot(now, ias + seen2, ground4, this.machShown, fail || lost, colour2, speeds)
+        foot: foot(now, ias + seen2, ground5, this.machShown, fail || lost, colour2, speeds)
       };
     }
   };
@@ -8869,10 +8879,10 @@ LBL`, x, y, left3),
     }
     return found2;
   }
-  function foot(now, top4, ground4, mach, fail, colour2, speeds) {
+  function foot(now, top4, ground5, mach, fail, colour2, speeds) {
     if (fail) return { text: "-.--", colour: "amber" };
     if (mach) return { text: now.mach.toFixed(2), colour: colour2 };
-    if (!ground4) return { text: "", colour: colour2 };
+    if (!ground5) return { text: "", colour: colour2 };
     if (!(now.v1 > 0 && now.vr > 0 && now.v2 > 0)) return { text: "VSPD", colour: "amber" };
     return { text: now.v1 > top4 ? `V1=${Math.round(now.v1)}` : "", colour: speeds };
   }
@@ -9155,12 +9165,12 @@ LBL`, x, y, left3),
     const place2 = Math.round((start - ADF.low + outer * ADF.outer) / ADF.inner) + inner;
     return ADF.low + round(place2, count2) * ADF.inner;
   }
-  function codeAfter(code2, outer, inner) {
+  function codeAfter(code3, outer, inner) {
     const pair3 = (value3, clicks) => {
       const n = round(Math.floor(value3 / 10) % 8 * 8 + value3 % 10 % 8 + clicks, 64);
       return Math.floor(n / 8) * 10 + n % 8;
     };
-    const now = Math.min(7777, Math.max(0, Math.round(code2)));
+    const now = Math.min(7777, Math.max(0, Math.round(code3)));
     return pair3(Math.floor(now / 100), outer) * 100 + pair3(now % 100, inner);
   }
   var packed2 = (value3) => parseInt(String(Math.max(0, Math.round(value3))), 16);
@@ -10269,14 +10279,14 @@ LBL`, x, y, left3),
     return { name, left: write(left5), right: write(right3), leftColour: colours[0], rightColour: colours[1] };
   }
   function fuel2(now) {
-    const known = row("FQ", now, "fuel", 0, 10), [one, two2] = BOTH2.map((n) => of2(now, "fuelShown", n));
+    const known = row("FQ", now, "fuel", 0, 10), [one, two3] = BOTH2.map((n) => of2(now, "fuelShown", n));
     const told4 = (text2, shown4) => shown4 === NOTHING ? "----" : text2 + (shown4 ? "C" : "");
     const colour2 = (shown4) => shown4 ? "amber" : "white";
     return __spreadProps(__spreadValues({}, known), {
       left: told4(known.left, one),
-      right: told4(known.right, two2),
+      right: told4(known.right, two3),
       leftColour: colour2(one),
-      rightColour: colour2(two2)
+      rightColour: colour2(two3)
     });
   }
   function enginesOf(now, sheet, watch = new Watch().step(now, 0), clock2 = 0) {
@@ -11129,6 +11139,489 @@ LBL`, x, y, left3),
   // src/displays.ts
   var TOGETHER = { altimeter, clearance, clock, eicas, landing, mfd, pfd, rmu, standby, volts: volts2 };
 
+  // src/kit/terrain/inflate.ts
+  var LENGTH = [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    13,
+    15,
+    17,
+    19,
+    23,
+    27,
+    31,
+    35,
+    43,
+    51,
+    59,
+    67,
+    83,
+    99,
+    115,
+    131,
+    163,
+    195,
+    227,
+    258
+  ];
+  var LENGTH_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  var DISTANCE = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    9,
+    13,
+    17,
+    25,
+    33,
+    49,
+    65,
+    97,
+    129,
+    193,
+    257,
+    385,
+    513,
+    769,
+    1025,
+    1537,
+    2049,
+    3073,
+    4097,
+    6145,
+    8193,
+    12289,
+    16385,
+    24577
+  ];
+  var DISTANCE_EXTRA = [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8,
+    9,
+    9,
+    10,
+    10,
+    11,
+    11,
+    12,
+    12,
+    13,
+    13
+  ];
+  var ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  function code2(lengths) {
+    const count2 = new Array(16).fill(0), next = new Array(16).fill(0);
+    let bits2 = 0;
+    for (let i = 0; i < lengths.length; i++) {
+      count2[lengths[i]]++;
+      bits2 = Math.max(bits2, lengths[i]);
+    }
+    count2[0] = 0;
+    for (let long2 = 1; long2 <= bits2; long2++) next[long2] = next[long2 - 1] + count2[long2 - 1] << 1;
+    const map2 = new Int32Array(1 << bits2);
+    for (let symbol = 0; symbol < lengths.length; symbol++) {
+      const long2 = lengths[symbol];
+      if (!long2) continue;
+      let forward = next[long2]++, back = 0;
+      for (let i = 0; i < long2; i++, forward >>= 1) back = back << 1 | forward & 1;
+      for (let at = back; at < map2.length; at += 1 << long2) map2[at] = symbol << 4 | long2;
+    }
+    return { bits: bits2, map: map2 };
+  }
+  var FIXED = code2(Array.from({ length: 288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8));
+  var FIXED_DISTANCE = code2(new Array(30).fill(5));
+  function inflate(data, size) {
+    const out = new Uint8Array(size);
+    let at = 0, held2 = 0, bits2 = 0, made2 = 0;
+    const wrong2 = () => new Error("deflate: the file is damaged");
+    const fill = (wanted) => {
+      for (; bits2 < wanted && at < data.length; bits2 += 8) held2 |= data[at++] << bits2;
+    };
+    const take = (wanted) => {
+      fill(wanted);
+      if (bits2 < wanted) throw wrong2();
+      const value3 = held2 & (1 << wanted) - 1;
+      held2 >>>= wanted;
+      bits2 -= wanted;
+      return value3;
+    };
+    const decode = ({ bits: most, map: map2 }) => {
+      fill(most);
+      const entry = map2[held2 & (1 << most) - 1], long2 = entry & 15;
+      if (!long2 || long2 > bits2) throw wrong2();
+      held2 >>>= long2;
+      bits2 -= long2;
+      return entry >> 4;
+    };
+    const put = (value3) => {
+      if (made2 >= size) throw wrong2();
+      out[made2++] = value3;
+    };
+    const own11 = () => {
+      const symbols = take(5) + 257, distances = take(5) + 1, named4 = take(4) + 4, of3 = new Array(19).fill(0);
+      for (let i = 0; i < named4; i++) of3[ORDER[i]] = take(3);
+      const namer = code2(of3), lengths = [];
+      while (lengths.length < symbols + distances) {
+        const one = decode(namer);
+        if (one < 16) lengths.push(one);
+        else {
+          const value3 = one === 16 ? lengths[lengths.length - 1] : 0;
+          const times = one === 16 ? 3 + take(2) : one === 17 ? 3 + take(3) : 11 + take(7);
+          for (let i = 0; i < times; i++) lengths.push(value3);
+        }
+      }
+      return [code2(lengths.slice(0, symbols)), code2(lengths.slice(symbols))];
+    };
+    for (let last = 0; !last; ) {
+      last = take(1);
+      const kind = take(2);
+      if (kind === 0) {
+        at -= bits2 >> 3;
+        held2 = bits2 = 0;
+        const long2 = data[at] | data[at + 1] << 8;
+        if (at + 4 + long2 > data.length || made2 + long2 > size) throw wrong2();
+        out.set(data.subarray(at + 4, at + 4 + long2), made2);
+        at += 4 + long2;
+        made2 += long2;
+        continue;
+      }
+      if (kind === 3) throw wrong2();
+      const [symbols, distances] = kind === 1 ? [FIXED, FIXED_DISTANCE] : own11();
+      for (; ; ) {
+        const symbol = decode(symbols);
+        if (symbol < 256) put(symbol);
+        else if (symbol === 256) break;
+        else {
+          const long2 = LENGTH[symbol - 257] + take(LENGTH_EXTRA[symbol - 257]), far2 = decode(distances);
+          const back = made2 - DISTANCE[far2] - take(DISTANCE_EXTRA[far2]);
+          if (back < 0 || made2 + long2 > size) throw wrong2();
+          for (let i = 0; i < long2; i++) out[made2 + i] = out[back + i];
+          made2 += long2;
+        }
+      }
+    }
+    if (made2 !== size) throw wrong2();
+    return out;
+  }
+
+  // src/kit/terrain/ground.ts
+  var AT_ONCE = 2;
+  var TRIES = 3;
+  function unpack2(data, wide) {
+    const size = wide * wide, plain2 = inflate(data, 3 * size), heights2 = new Int16Array(size);
+    for (let at = 0, height2 = 0; at < size; at++) {
+      if (at % wide === 0) height2 = 0;
+      height2 += plain2[at] << 8 | plain2[size + at];
+      heights2[at] = height2;
+    }
+    return { heights: heights2, kinds: plain2.slice(2 * size), used: 0 };
+  }
+  var two2 = (value3, digits2) => String(Math.abs(value3)).padStart(digits2, "0");
+  var Ground = class {
+    constructor(load, most = 48) {
+      // null: there is none
+      this.asked = false;
+      this.kept = /* @__PURE__ */ new Map();
+      // null: asked for, not there yet
+      this.refused = /* @__PURE__ */ new Map();
+      // tries that failed, by tile
+      this.coming = 0;
+      this.clock = 0;
+      this.load = load;
+      this.most = most;
+    }
+    /** Whether the terrain is there: unknown until the index has come or not. */
+    get there() {
+      return this.index === void 0 ? void 0 : this.index !== null;
+    }
+    /** What is at a place; undefined while that is not yet loaded. */
+    at(lat, lon) {
+      const index = this.index;
+      if (!index) {
+        this.ask();
+        return void 0;
+      }
+      const per = index.samples / index.side, round2 = 360 * per, last = 180 * per - 1;
+      const x = ((lon + 180) % 360 + 360) % 360 * per - 0.5, y = (90 - lat) * per - 0.5;
+      const left5 = Math.floor(x), top4 = Math.floor(y), right3 = x - left5, down3 = y - top4;
+      let height2 = 0, land2 = 0, water = 0, town = 0, missing = false;
+      for (let corner2 = 0; corner2 < 4; corner2++) {
+        const share2 = (corner2 & 1 ? right3 : 1 - right3) * (corner2 & 2 ? down3 : 1 - down3);
+        if (share2 <= 0) continue;
+        const column = (left5 + (corner2 & 1) + round2) % round2, row2 = Math.min(last, Math.max(0, top4 + (corner2 >> 1)));
+        const across = Math.floor(column / index.samples), from = 180 / index.side - 1 - Math.floor(row2 / index.samples);
+        const key = from * (360 / index.side) + across;
+        if (index.tiles[key] !== "1") {
+          water += share2;
+          continue;
+        }
+        const tile = this.tile(key, from, across, index);
+        if (!tile) {
+          missing = true;
+          continue;
+        }
+        const at = row2 % index.samples * index.samples + column % index.samples, kind = tile.kinds[at];
+        if (kind === 0) {
+          water += share2;
+          continue;
+        }
+        height2 += share2 * tile.heights[at] * index.step;
+        land2 += share2;
+        if (kind === 2) town += share2;
+      }
+      return missing ? void 0 : { height: land2 ? height2 / land2 : 0, water, town };
+    }
+    tile(key, row2, column, { side: side2, samples }) {
+      const kept = this.kept.get(key);
+      if (kept) {
+        kept.used = ++this.clock;
+        return kept;
+      }
+      if (kept === null || this.coming >= AT_ONCE) return void 0;
+      const lat = row2 * side2 - 90, lon = column * side2 - 180;
+      const file2 = `${lat < 0 ? "S" : "N"}${two2(lat, 2)}${lon < 0 ? "W" : "E"}${two2(lon, 3)}.bin`;
+      this.kept.set(key, null);
+      this.coming++;
+      this.load(file2).then((data) => {
+        const tile = unpack2(data, samples);
+        tile.used = ++this.clock;
+        this.keep(key, tile);
+      }).catch((wrong2) => {
+        var _a;
+        console.warn(`DO328 radar: ${file2}: ${wrong2}`);
+        const tries = ((_a = this.refused.get(key)) != null ? _a : 0) + 1;
+        this.refused.set(key, tries);
+        if (tries < TRIES) this.kept.delete(key);
+        else this.index = null;
+      }).then(() => {
+        this.coming--;
+      });
+      return void 0;
+    }
+    keep(key, tile) {
+      const held2 = [...this.kept].filter((one) => one[1] !== null);
+      if (held2.length >= this.most) {
+        this.kept.delete(held2.reduce((old, one) => one[1].used < old[1].used ? one : old)[0]);
+      }
+      this.kept.set(key, tile);
+    }
+    ask() {
+      if (this.asked || this.index === null) return;
+      this.asked = true;
+      this.load("index.json").then((data) => {
+        let text2 = "";
+        for (let i = 0; i < data.length; i++) text2 += String.fromCharCode(data[i]);
+        this.index = JSON.parse(text2);
+      }).catch((wrong2) => {
+        this.index = null;
+        console.warn("DO328 radar: no terrain, so the simulator's map: " + wrong2);
+      });
+    }
+  };
+
+  // src/kit/terrain/echo.ts
+  var BINS = 160;
+  var BEAM2 = 7.9;
+  var EARTH = 6371e3 * 4 / 3;
+  var LAND = -16;
+  var ROUGH = 10;
+  var TOWN = -3;
+  var WATER = -35;
+  var SHOWN3 = { ground: { from: [-33, -24, -15], even: 60 }, weather: { from: [-28, -20, -13], even: 30 } };
+  var GAIN3 = 20;
+  var RAYS = [[-BEAM2 / 4, 0.25], [0, 0.5], [BEAM2 / 4, 0.25]];
+  var METRES2 = 1852;
+  var TURN5 = Math.PI / 180;
+  var ratio = (decibels) => 10 ** (decibels / 10);
+  function grain(step, seed) {
+    let mixed = Math.imul(step + 1, 2654435761) ^ Math.imul(seed + 7, 2246822507);
+    mixed = Math.imul(mixed ^ mixed >>> 15, 739982445);
+    return ((mixed ^ mixed >>> 13) >>> 0) / 2147483648 - 1;
+  }
+  function ray(ground5, from, bearing3, step, tilt, weight, power) {
+    const north = Math.cos(bearing3 * TURN5) / (60 * METRES2), east = Math.sin(bearing3 * TURN5) / (60 * METRES2);
+    let horizon = -Math.PI / 2, before, whole = true;
+    for (let bin = 0; bin < BINS; bin++) {
+      const far2 = (bin + 0.5) * step, lat = from.lat + far2 * north;
+      const spot2 = ground5.at(lat, from.lon + far2 * east / Math.max(0.05, Math.cos((from.lat + lat) / 2 * TURN5)));
+      if (!spot2) {
+        whole = false;
+        continue;
+      }
+      const { water, town } = spot2, wet = water >= 0.5;
+      const height2 = wet ? before != null ? before : 0 : spot2.height, slope3 = Math.atan((height2 - (before != null ? before : height2)) / step);
+      if (!wet) before = height2;
+      const angle2 = Math.atan((height2 - far2 * far2 / (2 * EARTH) - from.altitude) / far2);
+      if (angle2 <= horizon) continue;
+      horizon = angle2;
+      const grazing = slope3 - angle2 - far2 / EARTH;
+      if (grazing <= 0) continue;
+      const off = (angle2 / TURN5 - tilt) / BEAM2;
+      const land2 = (1 - town) * ratio(LAND + Math.min(ROUGH, Math.abs(slope3) / TURN5)) + town * ratio(TOWN);
+      power[bin] += weight * ((1 - water) * land2 + water * ratio(WATER)) * Math.sin(grazing) * ratio(-24.08 * off * off);
+    }
+    return whole;
+  }
+  function echo(ground5, from, bearing3, range2, antenna, seed) {
+    const power = new Float32Array(BINS), step = range2 / BINS;
+    let whole = true;
+    for (const [aside, weight] of RAYS) {
+      whole = ray(ground5, from, bearing3 + aside, step, antenna.tilt, weight, power) && whole;
+    }
+    if (!whole) return void 0;
+    const { from: colours, even } = antenna.weather ? SHOWN3.weather : SHOWN3.ground;
+    const gain = antenna.gain === void 0 ? 0 : (antenna.gain - 50) / 50 * GAIN3;
+    return Uint8Array.from(power, (value3, bin) => {
+      if (value3 <= 0) return 0;
+      const miles = (bin + 0.5) * step / METRES2;
+      const level2 = 10 * Math.log10(value3) + gain - (miles > even ? 30 * Math.log10(miles / even) : 0) + (seed === void 0 ? 0 : 3 * grain(bin, seed));
+      return level2 >= colours[2] ? 3 : level2 >= colours[1] ? 2 : level2 >= colours[0] ? 1 : 0;
+    });
+  }
+
+  // src/kit/terrain/sweep.ts
+  var LINE2 = 1;
+  var RATE = 24;
+  var Sweep = class {
+    constructor() {
+      this.step = 0;
+      // the next line, from the left edge
+      this.way = 1;
+      this.sweep = 0;
+      this.part = 0;
+    }
+    // of a line, left over from the last time
+    /** The lines that the antenna has passed in so many seconds, `open` degrees to each side. */
+    next(seconds, open3) {
+      const lines2 = 2 * open3 / LINE2, due = [];
+      this.part += seconds * RATE / LINE2;
+      this.step = Math.min(this.step, lines2 - 1);
+      for (; this.part >= 1 - 1e-9; this.part--) {
+        due.push({ angle: (this.step + 0.5) * LINE2 - open3, sweep: this.sweep });
+        this.step += this.way;
+        if (this.step < 0 || this.step >= lines2) {
+          this.way = -this.way;
+          this.step += this.way;
+          this.sweep++;
+        }
+      }
+      return due;
+    }
+  };
+
+  // src/kit/terrain/paint.ts
+  var OVER2 = 0.15;
+  var TURN6 = Math.PI / 180;
+  function paintLine(on6, middle, radius2, angle2, levels, colours, ground5) {
+    const from = (angle2 - LINE2 / 2 - OVER2 - 90) * TURN6, to = (angle2 + LINE2 / 2 + OVER2 - 90) * TURN6;
+    const slice = (near, far2) => {
+      on6.beginPath();
+      on6.arc(middle, middle, far2, from, to);
+      on6.arc(middle, middle, near, to, from, true);
+      on6.closePath();
+      on6.fill();
+    };
+    if (ground5 === void 0) on6.globalCompositeOperation = "destination-out";
+    on6.fillStyle = ground5 != null ? ground5 : "#000000";
+    slice(0, radius2);
+    on6.globalCompositeOperation = "source-over";
+    for (let start = 0, at = 1; at <= levels.length; at++) {
+      if (at < levels.length && levels[at] === levels[start]) continue;
+      if (levels[start]) {
+        on6.fillStyle = colours[levels[start] - 1];
+        slice(start * radius2 / levels.length, at * radius2 / levels.length);
+      }
+      start = at;
+    }
+  }
+
+  // src/kit/terrain/scope.ts
+  var GROUND3 = [COLOURS.cyan, COLOURS.yellow, COLOURS.magenta];
+  var WEATHER = [COLOURS.green, COLOURS.yellow, COLOURS.red];
+  var METRES3 = 1852;
+  var FEET3 = 0.3048;
+  var TerrainScope = class {
+    constructor(ground5) {
+      this.sweep = new Sweep();
+      this.told = "";
+      this.ground = ground5;
+    }
+    /** Brings the picture `seconds` further, or hides it. The screen's size is in its drawing units. True when our
+     * picture stands for the simulator's. */
+    show(beam, make, wide, high2, seconds) {
+      var _a;
+      if (beam && this.ground.there !== true) this.ground.at(beam.lat, beam.lon);
+      if (!beam || this.ground.there !== true) {
+        if (this.sheet) this.sheet.style.display = "none";
+        this.told = "";
+        return !!(beam == null ? void 0 : beam.ground) && this.ground.there === void 0;
+      }
+      const { x, y, radius: radius2, miles, open: open3, lat, lon, heading: heading2, gain, tilt, altitude } = beam, weather = !beam.ground;
+      const sheet = (_a = this.sheet) != null ? _a : this.sheet = make(), on6 = sheet.getContext("2d");
+      if (!on6) return false;
+      const wanted = [weather, miles, open3, radius2].join();
+      if (wanted !== this.told) {
+        this.told = wanted;
+        sheet.width = sheet.height = Math.round(radius2 * 2);
+        on6.clearRect(0, 0, radius2 * 2, radius2 * 2);
+        this.sweep = new Sweep();
+      }
+      const share2 = (part, all2) => `${part / all2 * 100}%`;
+      Object.assign(sheet.style, {
+        display: "",
+        position: "absolute",
+        left: share2(x - radius2, wide),
+        top: share2(y - radius2, high2),
+        width: share2(radius2 * 2, wide),
+        height: share2(radius2 * 2, high2)
+      });
+      const from = { lat, lon, altitude: altitude * FEET3 };
+      for (const { angle: angle2, sweep } of this.sweep.next(seconds, open3)) {
+        const levels = echo(
+          this.ground,
+          from,
+          heading2 + angle2,
+          miles * METRES3,
+          { tilt, gain, weather },
+          sweep * 512 + Math.round(angle2)
+        );
+        if (levels) {
+          paintLine(on6, radius2, radius2, angle2, levels, weather ? WEATHER : GROUND3, weather ? void 0 : COLOURS.black);
+        }
+      }
+      sheet.style.opacity = sheet.style.opacity === "1" ? "0.999" : "1";
+      return !weather;
+    }
+  };
+
   // src/kit/sim.ts
   function listener(name) {
     let made2;
@@ -11160,6 +11653,21 @@ LBL`, x, y, left3),
     });
     await Coherent.call("INTERCEPT_KEY_EVENT", TOGA, 0);
   }
+  var TERRAIN = "/Pages/VCockpit/Instruments/Do328/terrain/";
+  function file(name) {
+    return new Promise((done, failed3) => {
+      const asked = new XMLHttpRequest(), none = () => failed3(new Error("not read: " + name));
+      asked.open("GET", TERRAIN + name);
+      asked.responseType = "arraybuffer";
+      asked.onload = () => {
+        var _a;
+        return ((_a = asked.response) == null ? void 0 : _a.byteLength) && asked.status !== 404 ? done(new Uint8Array(asked.response)) : none();
+      };
+      asked.onerror = none;
+      asked.send();
+    });
+  }
+  var ground4;
   var SELDOM = 0.5;
   var seldom = ([name, unit2]) => unit2 === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
   var feels = (name, index) => name === "mfd" && index === 1;
@@ -11223,7 +11731,7 @@ LBL`, x, y, left3),
       Update() {
         var _a, _b, _c, _d;
         super.Update();
-        const canvas = this.querySelector("canvas"), now = Date.now() / 1e3;
+        const canvas = this.querySelector("canvas:not(.radar)"), now = Date.now() / 1e3;
         if (feels(name, Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1)) {
           if (!this.hears) {
             this.hears = true;
@@ -11240,7 +11748,7 @@ LBL`, x, y, left3),
         if (own11.power && !ask(own11.power)) {
           this.memory = void 0;
           if (own11.dark) this.order(own11.dark(this.values(own11, seconds), seconds));
-          this.radar(canvas, shown4, void 0);
+          this.radar(canvas, shown4, void 0, seconds);
           paint2(canvas, shown4, void 0, 0);
           show(canvas);
           return;
@@ -11249,23 +11757,35 @@ LBL`, x, y, left3),
         const picture2 = shown4.step(this.values(shown4, seconds), this.memory, seconds);
         const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);
-        this.radar(canvas, shown4, picture2 == null ? void 0 : picture2.under);
+        this.radar(canvas, shown4, picture2 == null ? void 0 : picture2.under, seconds);
         const dimmer = own11.dimmer ? Number(ask([own11.dimmer, "number"])) : HALF2;
         paint2(canvas, shown4, picture2, brightness(dimmer, figure2(...SENSOR)));
         show(canvas);
       }
-      /** The simulator's radar picture, in an image beneath the canvas. */
-      radar(canvas, { width, height: height2 }, beam) {
-        var _a, _b;
-        if (!beam && !this.scope) return;
-        (_b = this.scope) != null ? _b : this.scope = new Scope(
-          `DO328_${name.toUpperCase()}_${Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1}`,
+      /** The radar's picture, beneath the canvas: our terrain on a canvas of its own, and the simulator's map in an
+       * image beneath that, for its rain, or for the ground where we have no terrain. */
+      radar(canvas, { width, height: height2 }, beam, seconds) {
+        var _a, _b, _c, _d;
+        const place2 = (made2, before) => canvas.parentNode.insertBefore(made2, before);
+        if (beam) (_a = this.terrain) != null ? _a : this.terrain = new TerrainScope(ground4 != null ? ground4 : ground4 = new Ground(file));
+        const ours2 = (_b = this.terrain) == null ? void 0 : _b.show(beam, () => {
+          const sheet = document.createElement("canvas");
+          sheet.className = "radar";
+          return place2(sheet, canvas);
+        }, width, height2, seconds);
+        const map2 = ours2 ? void 0 : beam;
+        if (!map2 && !this.scope) return;
+        (_d = this.scope) != null ? _d : this.scope = new Scope(
+          `DO328_${name.toUpperCase()}_${Number((_c = this.urlConfig) == null ? void 0 : _c.index) || 1}`,
           MAPS,
           (...all3) => Coherent.call(...all3)
         );
         this.scope.show(
-          beam,
-          () => canvas.parentNode.insertBefore(document.createElement("img"), canvas),
+          map2,
+          () => {
+            var _a2;
+            return place2(document.createElement("img"), (_a2 = canvas.parentNode.firstChild) != null ? _a2 : canvas);
+          },
           width,
           height2,
           this.last

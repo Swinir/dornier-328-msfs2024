@@ -17,7 +17,7 @@ const FLOWN = {
   lat: 47.9, lon: 9.4, heading: 312, trueHeading: 315, track: 318, groundSpeed: 286, ias: 205, tas: 298, windFrom: 235,
   wind: 34, outside: -21, altitude: 21000, vertical: 0, ground: 0, flight: "DO328", tail: "DO328", selHeading: 335,
   selAltitude: 25000, ...WHOLE, failHeading: 0, failNav: 0,
-  wxrState: 3, wxrMode: 0, wxrRange: 50, wxrGain: -1, wxrSector: 0, wxrTarget: 0, wxrReact: 1,
+  wxrState: 3, wxrMode: 0, wxrRange: 50, wxrTilt: 0, wxrGain: -1, wxrSector: 0, wxrTarget: 0, wxrReact: 1,
 };
 const LEGS = {
   route: [

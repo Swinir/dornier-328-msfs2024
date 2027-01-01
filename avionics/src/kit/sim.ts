@@ -10,6 +10,8 @@ import { planned } from "./planned.ts";
 import { failed } from "./limiter.ts";
 import { type Fix, read, Route } from "./route.ts";
 import { fed, GUIDES, running } from "./supply.ts";
+import { Ground } from "./terrain/ground.ts";
+import { TerrainScope } from "./terrain/scope.ts";
 import { Feeler } from "./traffic.ts";
 import { type Beam, Scope } from "./weather.ts";
 
@@ -62,6 +64,21 @@ export async function hearToga(): Promise<void> {
   });
   await Coherent.call("INTERCEPT_KEY_EVENT", TOGA, 0);                  // 0: the simulator gets it too
 }
+
+/** The terrain's tiles lie beside the screens' pages: tools/terrain/. */
+const TERRAIN = "/Pages/VCockpit/Instruments/Do328/terrain/";
+function file(name: string): Promise<Uint8Array> {
+  return new Promise((done, failed) => {
+    const asked = new XMLHttpRequest(), none = () => failed(new Error("not read: " + name));
+    asked.open("GET", TERRAIN + name);
+    asked.responseType = "arraybuffer";
+    // a file of the package's own may answer with the status 0, so what came tells
+    asked.onload = () => asked.response?.byteLength && asked.status !== 404 ? done(new Uint8Array(asked.response)) : none();
+    asked.onerror = none;
+    asked.send();
+  });
+}
+let ground: Ground | undefined;
 
 type Any = Display<any, any, any>;
 /** Supplies, failures and the places of the traffic change seldom and are many: they are read once in so many seconds,
@@ -146,6 +163,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private hears = false;
     private readonly feeler = new Feeler(TRAFFIC);
     private scope?: Scope;
+    private terrain?: TerrainScope;
 
     get templateID(): string {
       return "DO328_" + name.toUpperCase();
@@ -153,7 +171,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
 
     Update(): void {
       super.Update();
-      const canvas = this.querySelector("canvas"), now = Date.now() / 1000;
+      const canvas = this.querySelector<HTMLCanvasElement>("canvas:not(.radar)"), now = Date.now() / 1000;
       if (feels(name, Number(this.urlConfig?.index) || 1)) {
         if (!this.hears) {
           this.hears = true;
@@ -170,7 +188,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       if (own.power && !ask(own.power)) {
         this.memory = undefined;                            // a unit that comes back on starts afresh
         if (own.dark) this.order(own.dark(this.values(own, seconds), seconds));
-        this.radar(canvas, shown, undefined);
+        this.radar(canvas, shown, undefined, seconds);
         paint(canvas, shown, undefined, 0);
         show(canvas);
         return;
@@ -180,19 +198,28 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       const { send = [] } = (picture ?? {}) as { send?: Orders };
       // the screen that this one stands in for gives its orders itself while it has power
       if (shown === own || (shown.power && !ask(shown.power))) this.order(send);
-      this.radar(canvas, shown, (picture as { under?: Beam } | undefined)?.under);
+      this.radar(canvas, shown, (picture as { under?: Beam } | undefined)?.under, seconds);
       const dimmer = own.dimmer ? Number(ask([own.dimmer, "number"])) : HALF;
       paint(canvas, shown, picture, brightness(dimmer, figure(...SENSOR)));
       show(canvas);
     }
 
-    /** The simulator's radar picture, in an image beneath the canvas. */
-    private radar(canvas: HTMLCanvasElement, { width, height }: Any, beam: Beam | undefined): void {
-      if (!beam && !this.scope) return;
+    /** The radar's picture, beneath the canvas: our terrain on a canvas of its own, and the simulator's map in an
+     * image beneath that, for its rain, or for the ground where we have no terrain. */
+    private radar(canvas: HTMLCanvasElement, { width, height }: Any, beam: Beam | undefined, seconds: number): void {
+      const place = <E extends Node>(made: E, before: Node | null) => canvas.parentNode!.insertBefore(made, before);
+      if (beam) this.terrain ??= new TerrainScope(ground ??= new Ground(file));
+      const ours = this.terrain?.show(beam, () => {
+        const sheet = document.createElement("canvas");
+        sheet.className = "radar";
+        return place(sheet, canvas);
+      }, width, height, seconds);
+      const map = ours ? undefined : beam;
+      if (!map && !this.scope) return;
       this.scope ??= new Scope(`DO328_${name.toUpperCase()}_${Number(this.urlConfig?.index) || 1}`, MAPS,
         (...all) => Coherent.call(...all));
-      this.scope.show(beam, () => canvas.parentNode!.insertBefore(document.createElement("img"), canvas), width, height,
-        this.last);
+      this.scope.show(map, () => place(document.createElement("img"), canvas.parentNode!.firstChild ?? canvas), width,
+        height, this.last);
     }
 
     private values(shown: Any, seconds: number): Values<any> {

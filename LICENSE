@@ -61,6 +61,9 @@ The source is at https://github.com/Swinir/dornier-328-msfs2024
 3. What belongs to others
 -------------------------
 
+The radar's terrain, in the released package, is made from ETOPO 2022 by NOAA's National Centers for Environmental
+Information (CC0 1.0, doi:10.25921/fd45-gt74) and from Natural Earth (public domain).
+
 The cockpit's click sounds are CC0 1.0 recordings: see LICENSE.txt beside them, in the preset's sound folder.
 
 The script of the flight management unit's page (Do328-Instruments/fms.js) holds parts of the Microsoft Flight
