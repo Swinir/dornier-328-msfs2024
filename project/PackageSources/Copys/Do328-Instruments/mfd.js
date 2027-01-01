@@ -3839,24 +3839,15 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       });
     }
     /** What is to be seen, told when it changes. */
-<<<<<<< HEAD
-    choose({ ground: ground4, gain, open: open4, miles }) {
-      const wanted = [ground4, gain, open4, miles].join();
-=======
-    choose({ ground: ground5, gain, open: open3, miles }) {
-      const wanted = [ground5, gain, open3, miles].join();
->>>>>>> origin/claude/terrain-radar
+    choose({ ground: ground5, gain, open: open4, miles }) {
+      const wanted = [ground5, gain, open4, miles].join();
       if (wanted === this.told) return;
       this.told = wanted;
       this.at = -AGAIN;
       this.tell("SET_MAP_HEIGHT_COLORS", ground5 ? GROUND2.map(colour) : [0, 0]);
       this.tell("SET_MAP_ALTITUDE_RANGE", -STEP4, STEP4 * (GROUND2.length - 1));
       this.tell("SET_MAP_WEATHER_RADAR_COLORS", RAIN.map(([hex]) => colour(hex)), rates(gain));
-<<<<<<< HEAD
-      this.tell("SHOW_MAP_WEATHER", ground4 ? LOOKS.off : LOOKS.ahead, open4 * Math.PI / 90);
-=======
-      this.tell("SHOW_MAP_WEATHER", ground5 ? LOOKS.off : LOOKS.ahead, open3 * Math.PI / 90);
->>>>>>> origin/claude/terrain-radar
+      this.tell("SHOW_MAP_WEATHER", ground5 ? LOOKS.off : LOOKS.ahead, open4 * Math.PI / 90);
     }
   };
   var LOOKS = { off: "Off", ahead: "Horizontal" };
@@ -11236,7 +11227,6 @@ LBL`, x, y, left3),
   // src/displays.ts
   var TOGETHER = { altimeter, clearance, clock, eicas, landing, mfd, pfd, rmu, standby, volts: volts2 };
 
-<<<<<<< HEAD
   // src/kit/mirror.ts
   var WAIT2 = 5;
   var Mirror = class {
@@ -11261,7 +11251,9 @@ LBL`, x, y, left3),
       if (this.socket.readyState !== 1 || words3 === this.sent) return;
       this.socket.send(words3);
       this.sent = words3;
-=======
+    }
+  };
+
   // src/kit/terrain/inflate.ts
   var LENGTH = [
     3,
@@ -11643,12 +11635,12 @@ LBL`, x, y, left3),
     }
     // of a line, left over from the last time
     /** The lines that the antenna has passed in so many seconds, `open` degrees to each side. */
-    next(seconds, open3) {
-      const lines2 = 2 * open3 / LINE2, due = [];
+    next(seconds, open4) {
+      const lines2 = 2 * open4 / LINE2, due = [];
       this.part += seconds * RATE / LINE2;
       this.step = Math.min(this.step, lines2 - 1);
       for (; this.part >= 1 - 1e-9; this.part--) {
-        due.push({ angle: (this.step + 0.5) * LINE2 - open3, sweep: this.sweep });
+        due.push({ angle: (this.step + 0.5) * LINE2 - open4, sweep: this.sweep });
         this.step += this.way;
         if (this.step < 0 || this.step >= lines2) {
           this.way = -this.way;
@@ -11708,10 +11700,10 @@ LBL`, x, y, left3),
         this.told = "";
         return !!(beam == null ? void 0 : beam.ground) && this.ground.there === void 0;
       }
-      const { x, y, radius: radius2, miles, open: open3, lat, lon, heading: heading2, gain, tilt, altitude } = beam, weather = !beam.ground;
+      const { x, y, radius: radius2, miles, open: open4, lat, lon, heading: heading2, gain, tilt, altitude } = beam, weather = !beam.ground;
       const sheet = (_a = this.sheet) != null ? _a : this.sheet = make(), on6 = sheet.getContext("2d");
       if (!on6) return false;
-      const wanted = [weather, miles, open3, radius2, dots3].join(), middle = Math.round(radius2 * dots3);
+      const wanted = [weather, miles, open4, radius2, dots3].join(), middle = Math.round(radius2 * dots3);
       if (wanted !== this.told) {
         this.told = wanted;
         sheet.width = sheet.height = middle * 2;
@@ -11728,7 +11720,7 @@ LBL`, x, y, left3),
         height: share2(radius2 * 2, high2)
       });
       const from = { lat, lon, altitude: altitude * FEET3 };
-      for (const { angle: angle2, sweep } of this.sweep.next(seconds, open3)) {
+      for (const { angle: angle2, sweep } of this.sweep.next(seconds, open4)) {
         const levels = echo(
           this.ground,
           from,
@@ -11743,7 +11735,6 @@ LBL`, x, y, left3),
       }
       sheet.style.opacity = sheet.style.opacity === "1" ? "0.999" : "1";
       return !weather;
->>>>>>> origin/claude/terrain-radar
     }
   };
 
@@ -11884,17 +11875,12 @@ LBL`, x, y, left3),
         const picture2 = shown4.step(this.values(shown4, seconds), this.memory, seconds);
         const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);
-<<<<<<< HEAD
-        this.radar(canvas, shown4, picture2 == null ? void 0 : picture2.under);
-        this.outside(picture2 == null ? void 0 : picture2.mirror, now);
-=======
         this.radar(canvas, shown4, picture2 == null ? void 0 : picture2.under, seconds);
->>>>>>> origin/claude/terrain-radar
+        this.outside(picture2 == null ? void 0 : picture2.mirror, now);
         const dimmer = own11.dimmer ? Number(ask([own11.dimmer, "number"])) : HALF2;
         paint2(canvas, shown4, picture2, brightness(dimmer, figure2(...SENSOR)));
         show(canvas);
       }
-<<<<<<< HEAD
       /** The same screen on a device of the player's desk. */
       outside(shown4, now) {
         var _a;
@@ -11903,13 +11889,6 @@ LBL`, x, y, left3),
         this.blank = shown4.dark;
         this.mirror.show(shown4.words, now);
       }
-      /** The simulator's radar picture, in an image beneath the canvas. */
-      radar(canvas, { width, height: height2 }, beam) {
-        var _a, _b;
-        if (!beam && !this.scope) return;
-        (_b = this.scope) != null ? _b : this.scope = new Scope(
-          `DO328_${name.toUpperCase()}_${Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1}`,
-=======
       /** The radar's picture, beneath the canvas: our terrain on a canvas of its own, and the simulator's map in an
        * image beneath that, for its rain, or for the ground where we have no terrain. */
       radar(canvas, { width, height: height2 }, beam, seconds) {
@@ -11925,7 +11904,6 @@ LBL`, x, y, left3),
         if (!map2 && !this.scope) return;
         (_d = this.scope) != null ? _d : this.scope = new Scope(
           `DO328_${name.toUpperCase()}_${Number((_c = this.urlConfig) == null ? void 0 : _c.index) || 1}`,
->>>>>>> origin/claude/terrain-radar
           MAPS,
           (...all3) => Coherent.call(...all3)
         );
