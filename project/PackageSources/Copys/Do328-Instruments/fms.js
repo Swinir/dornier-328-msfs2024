@@ -156,7 +156,7 @@ let miles=/^\d{1,2}(\.\d)?$|^\.\d$/.test(entry)?Number(entry)*each2:0;if(miles<1
 page.keys.LINE_R3={enter:long(1)};let end=(words,key,kept)=>page.prompt(8,key,words,{run:()=>brain.held(draft.leg,kept),go:"plan"});return draft.there?end("DELE\
 TE","LINE_L4"):page.prompt(8,"LINE_L4","CLEAR",{run:()=>{brain.holds.draft=void 0},go:"patterns"}),end("ACTIVATE","LINE_R4",hold)}var cold=feet=>1-687559e-11*feet,thin=feet=>cold(feet)**5.25588,machOf=(cas,feet)=>Math.sqrt(5*((((1+.2*(cas/661.479)**2)**3.5-1)/thin(feet)+1)**.2857142857142857-
 1)),casOf=(mach,feet)=>661.479*Math.sqrt(5*((((1+.2*mach**2)**3.5-1)*thin(feet)+1)**.2857142857142857-1)),trueOf=(mach,feet,warmer=0)=>mach*661.479*Math.sqrt(Math.
-max(.5,cold(feet)+warmer/288.15));var POUND=.45359237,LEVELS=[{feet:17e3,minutes:[103,283],light:[2380,6250],heavy:[2430,6370]},{feet:25e3,minutes:[105,285],light:[2040,5120],heavy:[2140,5340]},
+max(.5,cold(feet)+warmer/288.15));var vref=(kilos2,flaps)=>Math.round(Math.max(101,109+(kilos2-13200)*8/2200)+(flaps===20?8:0));var POUND=.45359237,LEVELS=[{feet:17e3,minutes:[103,283],light:[2380,6250],heavy:[2430,6370]},{feet:25e3,minutes:[105,285],light:[2040,5120],heavy:[2140,5340]},
 {feet:31e3,minutes:[107,287],light:[1900,4590],heavy:[2040,4910]}],SHORT=500,LONG=1400,LIGHT=24e3,HEAVY=28e3,CRUISE=(LONG-SHORT)/(LEVELS[0].minutes[1]-LEVELS[0].
 minutes[0])*60,MOST={cas:270,mach:.59,feet:31e3},EMPTY_WEIGHT=9160,CLIMBING=2.4,RESERVE=45,NEAR={cas:200,up:2500,out:4,home:15};function table(feet,kilos2){let row=one2=>{
 let share2=(kilos2/POUND-LIGHT)/(HEAVY-LIGHT),[short,long]=[0,1].map(i=>one2.light[i]+(one2.heavy[i]-one2.light[i])*share2),mile=(long-short)/(LONG-SHORT);return{
@@ -174,22 +174,23 @@ now.wanted);let down2=now.wanted<now.altitude-300&&now.climb<-300;left!==void 0&
 imb"||now.flaps>.5&&(before==="descent"||before==="cruise")?this.phase="approach":before==="departure"?(now.altitude>field.feet+NEAR.up||course(field,now).distance>
 NEAR.out)&&(this.phase="climb"):before==="climb"||before==="cruise"?down2?this.phase="descent":now.altitude>=level-200?this.phase="cruise":now.climb>300&&(this.
 phase="climb"):now.climb>300&&now.wanted>now.altitude+300&&(this.phase="climb",this.typed=void 0)}asks(now,places){var _a,_b;if(this.typed!==void 0)return this.
-typed;if(!this.ready||now.flaps>1.5)return;let{set,phase}=this,feet=now.altitude,own3=phase==="departure"||phase==="approach"?NEAR.cas:phase==="climb"?indicated(
-set.climb,feet):phase==="cruise"?this.cruising(feet).cas:indicated(set.descent,feet),place3=phase==="departure"||phase==="climb"?(_a=places.slice(1).find(one=>one.
-speed))==null?void 0:_a.speed:(_b=places[0])==null?void 0:_b.speed,low=set.limit&&feet<set.limit.feet?set.limit.cas:1/0;return Math.round(Math.min(own3,low,phase===
-"cruise"?1/0:place3!=null?place3:1/0))}cruising(feet){let{cruise,warmer}=this.set;if(!cruise)return{cas:casOf(CRUISE/trueOf(1,feet),feet),true:CRUISE};let cas=indicated(
-cruise,feet);return{cas,true:trueOf(machOf(cas,feet),feet,warmer)}}flow(now){let{flow,level=now.altitude}=this.set;return flow!=null?flow:table(level,this.weights(
-now).gross).flow}ahead(now,places){let{level}=this.set,burn2=now.flow1+now.flow2;if(this.current||!this.ready||level===void 0)return places.map(({far})=>far===void 0||
-now.speed<40?void 0:{seconds:far/now.speed*3600,fuel:burn2*far/now.speed});let flies=!(now.ground>.5),{gross}=this.weights(now),speed=this.cruising(level).true,
-flow=this.flow(now),whole2=table(level,gross),done=table(flies?now.altitude:0,gross),climbs=this.phase==="departure"||this.phase==="climb",[surplus,minutes]=climbs?
-[Math.max(0,whole2.surplus-done.surplus),Math.max(0,whole2.minutes-done.minutes)]:[0,0],top=Math.max(1,(level-(flies?now.altitude:0))/1e3*CLIMBING),wind=this.phase===
-"cruise"||flies&&!this.set.wind?{from:now.wind-now.magvar,knots:now.windSpeed}:this.set.wind,hours=0;return places.map(({course:course2,miles,far},i)=>{if(i===0||
-far===void 0||miles===void 0||course2===void 0)return;let against=wind?wind.knots*Math.cos((wind.from-course2)*Math.PI/180):0;hours+=miles/Math.max(80,speed-against);
-let part=Math.min(1,far/top);return{seconds:hours*3600+minutes*part*60,fuel:hours*flow+surplus*part}})}diversion(now,miles,gross){let level=this.set.level,{surplus}=table(
-level,gross);return miles/this.cruising(level).true*this.flow(now)+surplus*Math.min(1,miles/(level/1e3*CLIMBING))}get slope(){return 6076.1*Math.tan(this.set.angle*
-Math.PI/180)}descent(now,places,ends){var _a;let last2=places[places.length-1],high=Math.max(this.ready&&(_a=this.set.level)!=null?_a:0,now.altitude,now.climb>200&&
-now.wanted<6e4?now.wanted:0);if(places.length<2||last2.far===void 0)return;let tops=places.slice(1).filter(one=>one.height&&one.limit!=="above"&&one.leg!==void 0&&
-ends(one.leg)&&one.height<high).map(one=>one.far-(high-one.height)/this.slope);return Math.min(last2.far-(high-now.landing)/this.slope,...tops)}};var SQUARES="\u25A1\u25A1\u25A1\u25A1",DASHES="-----",after=(seconds,now)=>seconds===void 0?void 0:now.time+seconds;function linesOf(places,{plan,openEnd}){let lines=[];
+typed;if(!this.ready)return;if(now.flaps>1.5)return this.phase==="approach"?vref(this.weights(now).gross,now.flaps>2.5?32:20):void 0;let{set,phase}=this,feet=now.
+altitude,own3=phase==="departure"||phase==="approach"?NEAR.cas:phase==="climb"?indicated(set.climb,feet):phase==="cruise"?this.cruising(feet).cas:indicated(set.
+descent,feet),place3=phase==="departure"||phase==="climb"?(_a=places.slice(1).find(one=>one.speed))==null?void 0:_a.speed:(_b=places[0])==null?void 0:_b.speed,low=set.
+limit&&feet<set.limit.feet?set.limit.cas:1/0;return Math.round(Math.min(own3,low,phase==="cruise"?1/0:place3!=null?place3:1/0))}cruising(feet){let{cruise,warmer}=this.
+set;if(!cruise)return{cas:casOf(CRUISE/trueOf(1,feet),feet),true:CRUISE};let cas=indicated(cruise,feet);return{cas,true:trueOf(machOf(cas,feet),feet,warmer)}}flow(now){
+let{flow,level=now.altitude}=this.set;return flow!=null?flow:table(level,this.weights(now).gross).flow}ahead(now,places){let{level}=this.set,burn2=now.flow1+now.
+flow2;if(this.current||!this.ready||level===void 0)return places.map(({far})=>far===void 0||now.speed<40?void 0:{seconds:far/now.speed*3600,fuel:burn2*far/now.speed});
+let flies=!(now.ground>.5),{gross}=this.weights(now),speed=this.cruising(level).true,flow=this.flow(now),whole2=table(level,gross),done=table(flies?now.altitude:
+0,gross),climbs=this.phase==="departure"||this.phase==="climb",[surplus,minutes]=climbs?[Math.max(0,whole2.surplus-done.surplus),Math.max(0,whole2.minutes-done.
+minutes)]:[0,0],top=Math.max(1,(level-(flies?now.altitude:0))/1e3*CLIMBING),wind=this.phase==="cruise"||flies&&!this.set.wind?{from:now.wind-now.magvar,knots:now.
+windSpeed}:this.set.wind,hours=0;return places.map(({course:course2,miles,far},i)=>{if(i===0||far===void 0||miles===void 0||course2===void 0)return;let against=wind?
+wind.knots*Math.cos((wind.from-course2)*Math.PI/180):0;hours+=miles/Math.max(80,speed-against);let part=Math.min(1,far/top);return{seconds:hours*3600+minutes*part*
+60,fuel:hours*flow+surplus*part}})}diversion(now,miles,gross){let level=this.set.level,{surplus}=table(level,gross);return miles/this.cruising(level).true*this.
+flow(now)+surplus*Math.min(1,miles/(level/1e3*CLIMBING))}get slope(){return 6076.1*Math.tan(this.set.angle*Math.PI/180)}descent(now,places,ends){var _a;let last2=places[places.
+length-1],high=Math.max(this.ready&&(_a=this.set.level)!=null?_a:0,now.altitude,now.climb>200&&now.wanted<6e4?now.wanted:0);if(places.length<2||last2.far===void 0)
+return;let tops=places.slice(1).filter(one=>one.height&&one.limit!=="above"&&one.leg!==void 0&&ends(one.leg)&&one.height<high).map(one=>one.far-(high-one.height)/
+this.slope);return Math.min(last2.far-(high-now.landing)/this.slope,...tops)}};var SQUARES="\u25A1\u25A1\u25A1\u25A1",DASHES="-----",after=(seconds,now)=>seconds===void 0?void 0:now.time+seconds;function linesOf(places,{plan,openEnd}){let lines=[];
 return places.forEach((place3,n)=>{if(place3.gap&&n>0&&place3.leg!==void 0){let gap=place3.leg;for(;gap>0&&!plan.legs[gap].gap;)gap--;lines.push({gap})}lines.push(
 {place:place3,n})}),plan.legs.length&&lines.push(openEnd===void 0?{alternate:!0}:{open:openEnd}),lines}var limitsOf=({speed,height:height3,limit:limit2},transition)=>`${speed!=
 null?speed:"---"}/${levelOf(height3,transition)}${height3===void 0?"":letterOf(limit2)}`;function placeLine(page,i,place3,colour2,time,transition){let row=3+i*2;

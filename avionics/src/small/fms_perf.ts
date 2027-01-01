@@ -6,6 +6,7 @@
 import { casOf, machOf, trueOf } from "../kit/airspeed.ts";
 import { course, type Spot } from "../kit/geo.ts";
 import { clamp } from "../kit/numbers.ts";
+import { vref } from "../kit/vref.ts";
 import type { Place } from "./fms_plan.ts";
 import type { Now } from "./fms_sources.ts";
 
@@ -122,11 +123,15 @@ export class Perf {
     }
   }
 
-  /** Knots that the unit asks for. None with the flaps farther out than their first step: then the speeds of the
-   * landing count, which the unit does not have. */
+  /** Knots that the unit asks for. With the flaps farther out than their first step, on the approach, the VREF of that
+   * setting; none in another part of the flight. A typed speed comes before both. */
   asks(now: Now, places: readonly Place[]): number | undefined {
     if (this.typed !== undefined) return this.typed;
-    if (!this.ready || now.flaps > 1.5) return undefined;
+    if (!this.ready) return undefined;
+    // the flap lever's places are 0, 12, 20 and 32 degrees
+    if (now.flaps > 1.5) {
+      return this.phase === "approach" ? vref(this.weights(now).gross, now.flaps > 2.5 ? 32 : 20) : undefined;
+    }
     const { set, phase } = this, feet = now.altitude;
     const own = phase === "departure" || phase === "approach" ? NEAR.cas : phase === "climb" ? indicated(set.climb, feet)
       : phase === "cruise" ? this.cruising(feet).cas : indicated(set.descent, feet);

@@ -76,7 +76,7 @@ test("the unit asks for the speed of each part of the flight", () => {
   assert.deepEqual(fly({ altitude: 9000, wanted: 5000 }), ["descent", 180]);
   perf.typed = undefined;
   assert.deepEqual(fly({ altitude: 4000, wanted: 4000 }, 14), ["approach", 200]);
-  assert.deepEqual(fly({ altitude: 3000, wanted: 3000, flaps: 2 }, 8), ["approach", undefined]);
+  assert.deepEqual(fly({ altitude: 3000, wanted: 3000, flaps: 2 }, 8), ["approach", 115], "VREF of flaps 20");
   assert.deepEqual(fly({ altitude: 3500, wanted: 6000, climb: 1500 }, 60), ["climb", 200], "gone around");
 });
 
@@ -184,4 +184,16 @@ test("with an alternate its fuel is required, and what is left there is shown", 
   const diversion = last(4) - required;
   assert.ok(diversion > 100, `required ${last(4)}, was ${required}`);
   assert.ok(Math.abs(atDestination - diversion - Number(left)) <= 1, `${atDestination} - ${diversion}, not ${left}`);
+});
+
+test("on the approach with flaps for landing the unit asks for their VREF", () => {
+  const perf = ready(20000), at = (flaps: number, weight: number) => perf.asks({ ...AIR, flaps, weight }, []);
+  perf.phase = "approach";
+  assert.deepEqual([at(3, 13200), at(3, 11000), at(2, 13200), at(2, 11000)], [109, 101, 117, 109]);
+  assert.equal(at(1, 13200), 200, "with flaps 12 still the speed of the approach");
+  perf.typed = 130;
+  assert.equal(at(3, 13200), 130, "a typed speed comes first");
+  perf.typed = undefined;
+  perf.phase = "climb";
+  assert.equal(at(3, 13200), undefined, "only on the approach");
 });

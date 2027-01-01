@@ -3358,6 +3358,11 @@
     return Math.min(all * (packs ? 1 : PACKS), 100);
   }
 
+  // ../avionics/src/kit/vref.ts
+  var SLOWEST = 101;
+  var FLAPS_20 = 8;
+  var vref = (kilos2, flaps) => Math.round(Math.max(SLOWEST, 109 + (kilos2 - 13200) * 8 / 2200) + (flaps === 20 ? FLAPS_20 : 0));
+
   // src/runway.ts
   var POUNDS3 = 2.20462;
   var MOST2 = { takeoff: 30843, landing: 29167, least: 20723 };
@@ -3368,11 +3373,9 @@
     const [[a, low], [b, high]] = [line5[i - 1], line5[i]];
     return low + (high - low) * (at - a) / (b - a);
   }
-  var SLOWEST = 101;
-  var FLAPS_20 = 8;
   var FLAPLESS = 25;
   var SAFE = 116;
-  var reference = (pounds, flaps) => Math.round(Math.max(SLOWEST, 109 + (pounds / POUNDS3 - 13200) * 8 / 2200) + (flaps === 20 ? FLAPS_20 : 0));
+  var reference = (pounds, flaps) => vref(pounds / POUNDS3, flaps);
   var flapless = (pounds) => reference(pounds, 20) + FLAPLESS;
   function speeds(pounds) {
     const kilos2 = pounds / POUNDS3, v2 = Math.round(Math.max(SAFE, 119 + (kilos2 - 11710) * 14 / 2280));
