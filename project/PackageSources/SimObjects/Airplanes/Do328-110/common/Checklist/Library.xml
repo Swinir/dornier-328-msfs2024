@@ -38,7 +38,7 @@
       <Instrument Id="DO328_BRAKE"/>
       <Test>
         <TestValue>
-          <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 2 =="/>
+          <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 0.66 =="/>
         </TestValue>
       </Test>
     </Checkpoint>
@@ -1131,7 +1131,7 @@
       <Instrument Id="DO328_BRAKE"/>
       <Test>
         <TestValue>
-          <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 2 =="/>
+          <Val Code="(A:BRAKE PARKING POSITION, bool) if{ 2 } els{ (L:DO328_BRAKE) 1 min } 0.66 =="/>
         </TestValue>
       </Test>
     </Checkpoint>

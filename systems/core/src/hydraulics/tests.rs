@@ -37,7 +37,7 @@ impl Scene {
         let inputs = Inputs {
             main: true,
             lever_down: true,
-            brake: 2,
+            brake: 2.0,
             skid: true,
             steering: true,
             on_ground: true,
@@ -52,7 +52,7 @@ impl Scene {
     fn ready() -> Self {
         let mut scene = Scene::cold();
         scene.supply = powered();
-        scene.inputs.brake = 0;
+        scene.inputs.brake = 0.0;
         scene.run(30.0)
     }
 
@@ -448,25 +448,52 @@ fn the_emergency_brake_works_six_times_from_its_accumulator() {
     // nothing is left that could fill it again
     (scene.now.line.oil, scene.now.main.oil) = (0.0, 0.0);
     for used in 1..=6 {
-        scene = scene.with(|i| i.brake = 2).run(0.5);
+        scene = scene.with(|i| i.brake = 2.0).run(0.5);
         assert!(scene.now.brakes.lever > 0.99, "use {used}: {}", scene.now.brakes.lever);
         // the first one shows ACCU PRSS LOW, with five left: AOM volume 2, PDF page 723
         assert!(scene.now.notes.accumulator_low, "use {used}");
-        scene = scene.with(|i| i.brake = 0).run(0.5);
+        scene = scene.with(|i| i.brake = 0.0).run(0.5);
     }
 }
 
 #[test]
+fn the_emergency_brake_brakes_as_far_as_its_lever_is_pulled() {
+    // AOM volume 2, PDF page 723: the braking is in proportion to how far the handle is pulled
+    let pulled = |scene: Scene, to: f64| scene.with(|i| i.brake = to).run(1.0);
+    let scene = pulled(Scene::ready(), 0.33);
+    assert!((scene.now.brakes.lever - 0.33).abs() < 0.01, "{}", scene.now.brakes.lever);
+    let scene = pulled(scene, 1.0);
+    assert!(scene.now.brakes.lever > 0.99, "{}", scene.now.brakes.lever);
+    // eased again, it brakes less
+    let scene = pulled(scene, 0.33);
+    assert!((scene.now.brakes.lever - 0.33).abs() < 0.01, "{}", scene.now.brakes.lever);
+}
+
+#[test]
+fn a_hard_pull_of_the_emergency_brake_locks_the_wheels_of_a_rolling_aircraft() {
+    // the same page: no anti-skid on this system, so the crew pulls with care
+    let braked = |speed: f64, to: f64| Scene::ready().with(|i| (i.rolling, i.brake) = (speed, to)).run(1.0).now.brakes;
+    assert_eq!(braked(100.0, 0.33).locked, [false; 2]);
+    assert_eq!(braked(100.0, 0.66).locked, [true; 2]);
+    assert_eq!(braked(60.0, 0.66).locked, [false; 2]);
+    assert_eq!(braked(60.0, 1.0).locked, [true; 2]);
+    // a wheel that slides brakes less than was asked
+    assert!(braked(60.0, 1.0).lever < 0.6, "{}", braked(60.0, 1.0).lever);
+    // parked or nearly standing, nothing slides
+    assert_eq!(braked(5.0, 1.0).locked, [false; 2]);
+}
+
+#[test]
 fn the_accumulator_of_the_parking_brake_fills_slowly_or_quickly() {
-    let empty = |brake: u8, psi: f64| {
+    let empty = |brake: f64, psi: f64| {
         let mut scene = Scene::ready();
         scene.now.brakes.park = Store::new(798.0, 0.75, 2e-5).at(psi);
         scene.inputs.brake = brake;
         scene.until(3600.0, |now| now.brakes.park.psi() > 2800.0).1
     };
-    let (slow, quick, stuck) = (empty(0, 1200.0), empty(1, 1200.0), empty(1, 700.0));
+    let (slow, quick, stuck) = (empty(0.0, 1200.0), empty(1.0, 1200.0), empty(1.0, 700.0));
     assert!((120.0..1800.0).contains(&slow) && quick < 20.0 && stuck > 60.0, "{slow} {quick} {stuck}");
-    assert!(empty(2, 1200.0) < 60.0, "QRH, PDF page 162: at PARK for 60 s at the most");
+    assert!(empty(2.0, 1200.0) < 60.0, "QRH, PDF page 162: at PARK for 60 s at the most");
 }
 
 #[test]

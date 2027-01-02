@@ -37,8 +37,8 @@ pub struct Inputs {
     pub flaps: usize,
     /// How far each pedal is pushed for braking, 0 to 1.
     pub pedals: [f64; 2],
-    /// The E/P BRAKE lever: 0 off, 1 MAX, 2 PARK.
-    pub brake: u8,
+    /// The E/P BRAKE lever: 0 off, between 0 and 1 how far it is pulled toward MAX, 1 MAX, 2 PARK.
+    pub brake: f64,
     /// The ANTI SKID button is in.
     pub skid: bool,
     /// The NWS button is in.

@@ -184,6 +184,14 @@ fn max_brakes_and_off_lets_go() {
 }
 
 #[test]
+fn a_part_pull_of_the_emergency_brake_brakes_in_part() {
+    let flight = Flight::new(true, &[]).run(20.0).own("BRAKE", 0.66).run(1.0);
+    assert!((flight.sim.given["BRAKE RIGHT POSITION"] - 0.66).abs() < 0.02);
+    let flight = flight.own("BRAKE", 0.33).run(1.0);
+    assert!((flight.sim.given["BRAKE LEFT POSITION"] - 0.33).abs() < 0.02);
+}
+
+#[test]
 fn a_leaking_accumulator_lets_the_parking_brake_go_and_a_full_one_sets_it_again() {
     let mut flight = Flight::new(true, &[("BRAKE", 2.0)]).dead().given("BRAKE PARKING POSITION", 1.0);
     flight.faults.set(do328_core::faults::Fault::ParkLeak, true);

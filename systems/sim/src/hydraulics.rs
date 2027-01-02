@@ -165,7 +165,7 @@ impl Link {
 
     /// The simulator brakes by the pedals and by its parking brake. The lever at MAX brakes too, which it does not know.
     fn brakes(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
-        let max = inputs.brake == 1;
+        let max = inputs.brake > 0.0 && inputs.brake <= 1.0;
         let (press, limits) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limits());
         for (pedal, limit) in self.reads.outside.pedals.into_iter().zip(limits) {
             let Some(pedal) = pedal else { continue };
@@ -177,7 +177,7 @@ impl Link {
         }
         self.pressing = max;
         let asked = vars.own_value(self.reads.switches.brake) > 1.5;
-        if inputs.brake == 2 && now.brakes.lever < 0.3 && !self.let_go {
+        if inputs.brake >= 2.0 && now.brakes.lever < 0.3 && !self.let_go {
             self.let_go = true;
             vars.park(false);
         } else if self.let_go && (!asked || now.brakes.lever > 0.5) {
