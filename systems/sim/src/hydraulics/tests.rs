@@ -203,14 +203,28 @@ fn the_simulator_is_given_degrees_whatever_it_said_before() {
     assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 60.0).abs() < 0.1);
 }
 
+/// QRH, PDF pages 208 and 210. 180 is the simulator's number for a wheel that turns freely: its documentation,
+/// "Notes On Free Castering".
 #[test]
-fn a_nose_wheel_without_steering_stays_straight() {
+fn a_nose_wheel_without_steering_turns_freely() {
+    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"];
     let flight = Flight::new(true, &[]).run(20.0);
-    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 60.0).abs() < 1.0);
+    assert!((angle(&flight) - 60.0).abs() < 1.0);
     let flight = flight.own("NWS", 1.0).run(1.0);
-    assert_eq!(flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"], 0.0);
+    assert_eq!(angle(&flight), 180.0);
     let flight = flight.own("NWS", 0.0).run(3.0);
-    assert!((flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"] - 60.0).abs() < 1.0);
+    assert!((angle(&flight) - 60.0).abs() < 1.0);
+    let mut flight = flight;
+    flight.faults.set(do328_core::faults::Fault::Steering, true);
+    assert_eq!(angle(&flight.run(1.0)), 180.0);
+}
+
+/// Steering that works acts half a second after the nose wheel's touchdown: until then the wheel is straight.
+#[test]
+fn a_nose_wheel_with_steering_is_not_free_while_it_waits() {
+    let flight = Flight::new(true, &[]).run(20.0).given("SIM ON GROUND", 0.0).run(1.0);
+    let flight = flight.given("SIM ON GROUND", 1.0).run(0.2);
+    assert_eq!(flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"], 0.0);
 }
 
 /// AOM volume 2, PDF page 727.
@@ -221,8 +235,9 @@ fn above_high_taxi_only_the_pedals_steer() {
     assert!((angle(&flight) - 60.0).abs() < 1.0);
     let flight = flight.own("CONDITION_R", 100.0).run(1.0);
     assert!((angle(&flight) - 10.0).abs() < 1.0, "one lever is enough");
+    // with the steering off the pedals turn nothing either: the wheel is free
     let flight = flight.own("NWS", 1.0).run(1.0);
-    assert_eq!(angle(&flight), 0.0);
+    assert_eq!(angle(&flight), 180.0);
 }
 
 /// The button on the tiller, same page: the wheel hears the tiller alone.

@@ -30,6 +30,8 @@ const TOUCHED: f64 = 0.02;
 const RELEASED: f64 = 10.0;
 /// The same by the pedals alone: `gear.nose_steering_pedals`.
 const PEDALS: f64 = 10.0;
+/// The simulator's angle for a wheel that turns freely: its documentation, "Notes On Free Castering".
+const FREE: f64 = 180.0;
 
 /// The hydraulics with their variables.
 pub struct Link {
@@ -192,7 +194,8 @@ impl Link {
     /// only the pedals steer, so that angle is theirs, and with the button on the tiller held and both condition levers at MIN they
     /// do not steer at all: AOM volume 2, PDF pages 703 and 727. Else the pedals work the tiller too, for those without a tiller axis, unless the
     /// tablet's option keeps them to their own angle until the tiller is turned.
-    /// Without steering the wheel stays straight: whether the simulator can let it turn freely is not documented.
+    /// With the steering off or failed the wheel turns freely (QRH, PDF pages 208 and 210). Steering that only waits for
+    /// its moment after a touchdown holds it straight.
     fn steer(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
         let (Some(steer), Some(stands)) = (self.reads.outside.steer, self.reads.outside.steer_degrees) else { return };
         let whole = match inputs.above_taxi {
@@ -201,7 +204,13 @@ impl Link {
             false if inputs.pedals_real && inputs.tiller < TOUCHED => PEDALS,
             false => TILLER,
         };
-        let want = if inputs.on_ground { whole * now.gear.steering } else { TILLER };
+        let gear = &now.gear;
+        let lost = !inputs.steering || gear.steering_failed || gear.start_failed;
+        let want = match inputs.on_ground {
+            false => TILLER,
+            true if lost && gear.steering == 0.0 => FREE,
+            true => whole * gear.steering,
+        };
         if (vars.given_value(stands) - want).abs() > 0.1 {
             vars.set_given(steer, want);
         }
