@@ -69,6 +69,9 @@ const FIRST = {
   cargo: undefined as number | undefined, fuel: undefined as number | undefined,
 };
 export type Settings = typeof FIRST;
+
+/** Feet, feet a minute and knots. */
+export interface Profile { climb: number; fall: number; path: number; sink: number; speed: number }
 export const settings = (): Settings => ({ ...FIRST });
 
 export class Perf {
@@ -192,6 +195,26 @@ export class Perf {
   /** Feet that the path of the descent loses in a mile. */
   get slope(): number {
     return 6076.1 * Math.tan(this.set.angle * Math.PI / 180);
+  }
+
+  /** What the flight guidance flies in VNAV: the height to climb to, the one the descent goes down to, the height of its
+   * path where we are, the feet a minute that the path asks for, and the speed. Nothing on the ground, before PERF INIT
+   * is confirmed or without a plan. `places` from the one behind us on. */
+  profile(now: Now, places: readonly Place[], ends: (leg: number) => boolean): Profile | undefined {
+    const { level } = this.set, last = places[places.length - 1];
+    if (now.ground > 0.5 || !this.ready || level === undefined || places.length < 2 || last.far === undefined) {
+      return undefined;
+    }
+    const ahead = places.slice(1).filter(one => one.height && one.limit !== "above" && one.leg !== undefined);
+    const down = ahead.filter(one => ends(one.leg!));
+    const climb = ahead.find(one => !ends(one.leg!) && one.height! < level && one.height! > now.altitude - 100)?.height;
+    return {
+      climb: climb ?? level,
+      fall: down[0]?.height ?? now.landing,
+      path: Math.min(now.landing + this.slope * last.far, ...down.map(one => one.height! + this.slope * one.far!)),
+      sink: now.speed / 60 * this.slope,
+      speed: this.asks(now, places) ?? 0,
+    };
   }
 
   /** Miles from here to the top of the descent; behind us below nothing. The path ends at the destination and passes the

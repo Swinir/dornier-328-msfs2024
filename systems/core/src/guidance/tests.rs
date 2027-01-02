@@ -19,6 +19,8 @@ mod losses;
 mod radio;
 #[path = "tests/route.rs"]
 mod route;
+#[path = "tests/vnav.rs"]
+mod vnav;
 
 /// An aircraft that takes the attitude it is told, as fast as `FOLLOWS` degrees a second, and turns with its bank.
 struct Scene {
@@ -352,6 +354,7 @@ fn every_mode_has_its_number_and_every_button_its_place() {
         vertical::Mode::Altitude,
         vertical::Mode::TakeOff,
         vertical::Mode::GoAround,
+        vertical::Mode::Path,
     ] {
         assert!(words::number(&words::VERTICAL, mode.word()).is_some());
     }
