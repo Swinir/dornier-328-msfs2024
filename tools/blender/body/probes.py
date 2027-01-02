@@ -14,7 +14,7 @@ TEMPERATURE = (-0.430, -1.200, -0.060)                      # a black T, left on
 STATICS = ((2.980, -1.050), (4.600, -1.240))               # both sides: three aircraft left, one right
 POWER = (2.525, -0.825)                                    # the lid of the external power socket, left only: 005
 PORTS = ((-1, 4.65, -0.530), (-1, 10.945, -0.480), (1, 12.025, -0.555))  # round flush sockets
-VENTS = ((9.61, -0.94), (9.63, -1.02), (9.75, -0.96), (9.99, -1.01), (10.01, -1.09))  # 005, on the left fairing
+VENTS = ((9.61, -0.995), (9.63, -1.075), (9.75, -1.015), (9.99, -1.065), (10.01, -1.145))  # 005, on the left fairing
 DOTS = ((3.07, -0.32), (11.33, -0.41), (11.40, -0.41), (11.34, -0.545), (11.41, -0.545))  # tiny dark heads, both sides
 
 
