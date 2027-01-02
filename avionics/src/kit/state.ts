@@ -12,7 +12,12 @@ const VERSION = 1;
 /** A `L:DO328_FAIL_<NAME>` of a part that has failed now: for good, or until a reset. From 3 it is a plan. */
 const gone = (value: unknown): value is number => value === 1 || value === 2;
 
-export interface Sim { read(name: string, unit: string): number | string; write(name: string, value: number): void }
+export interface Sim {
+  read(name: string, unit: string): number | string;
+  write(name: string, value: number): void;
+  /** Whether the flight runs: not while it loads or waits at "Ready to fly". */
+  flying(): boolean;
+}
 
 /** Every variable that is kept, with its unit. */
 const KEPT: readonly (readonly [string, string])[] = [...SAVED.map(name => ["L:DO328_" + name, "number"] as const),
@@ -41,6 +46,8 @@ export class Keeper {
 
   /** Once a second is often enough. */
   step(): void {
+    // before the flight runs a parked aircraft is not yet on the ground: nothing is to be kept or judged
+    if (!this.sim.flying()) return;
     const time = this.number("E:SIMULATION TIME", "seconds");
     this.began ??= time;
     const forget = this.number("L:DO328_STATE_FORGET") > 0.5, off = this.number("L:DO328_STATE_OFF") > 0.5;

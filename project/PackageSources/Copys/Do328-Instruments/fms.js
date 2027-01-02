@@ -2044,17 +2044,17 @@ EL_LH","DAU_DIFF_FUEL_RH","DAU_DIFF_TRIM","DAU_DIFF_AIR","TAT_PROBE_1","TAT_PROB
 SPOILER_RUN_RH","SPOILER_JAM_LH","SPOILER_JAM_RH","AOA_LH","AOA_RH","SHAKER_LH","SHAKER_RH","PUSHER","PUSHER_RESET","PUSHER_ICE","AOA_DIFF","COM_1","COM_2","NAV\
 _1","NAV_2","ADF_1","ADF_2","DME_1","DME_2","ATC_1","ATC_2","RMU_1","RMU_2","AUDIO_1","AUDIO_2"];var SETTLE=8,VERSION=1,gone=value3=>value3===1||value3===2,KEPT=[...SAVED.map(name=>["L:DO328_"+name,"number"]),...SWITCHED.map(one=>[one.variable,"bool"])],Keeper=class{constructor(sim,shelf=simShelf){
 this.restored=!1;this.saved="";this.sim=sim,this.shelf=shelf}number(name,unit="number"){return Number(this.sim.read(name,unit))||0}failures(){return this.number(
-"L:DO328_STATE_FAILURES")>.5}step(){var _a;let time=this.number("E:SIMULATION TIME","seconds");(_a=this.began)!=null||(this.began=time);let forget=this.number("\
-L:DO328_STATE_FORGET")>.5,off=this.number("L:DO328_STATE_OFF")>.5;if(!forget&&(off||time-this.began<SETTLE))return;let shelf=this.shelf("DO328_STATE:"+(String(this.
-sim.read("A:LIVERY NAME","string")||"")||"default"));if(forget){this.saved!=="forgotten"&&shelf.write(""),this.saved="forgotten";return}if(!this.restored&&(this.
-restored=!0,this.number("SIM ON GROUND","bool")>.5&&[1,2].every(n=>this.number("GENERAL ENG COMBUSTION:"+n,"bool")<.5))){this.restore(shelf.read());return}let values={};
-for(let[name,unit]of KEPT)values[name]=this.number(name,unit);if(this.failures())for(let name of FAULTS2){let value3=this.number("L:DO328_FAIL_"+name);gone(value3)&&
-(values["L:DO328_FAIL_"+name]=value3)}let words=JSON.stringify({version:VERSION,values});words!==this.saved&&shelf.write(this.saved=words)}restore(words){let all={};
-try{let record=Object(JSON.parse(words||"{}"));record.version===VERSION&&(all=Object(record.values))}catch(e){}let differs=(name,unit)=>{let value3=all[name];return typeof value3==
-"number"&&Number.isFinite(value3)&&value3!==this.number(name,unit)?value3:void 0};for(let name of SAVED){let value3=differs("L:DO328_"+name,"number");value3!==void 0&&
-this.sim.write("L:DO328_"+name,value3)}if(this.failures())for(let name of FAULTS2){let value3=all["L:DO328_FAIL_"+name];gone(value3)&&this.sim.write("L:DO328_FA\
-IL_"+name,value3)}for(let{variable,event,index}of SWITCHED){let value3=differs(variable,"bool");value3!==void 0&&this.sim.write(event?"K:"+event:variable,event&&
-index!=null?index:value3)}}};var LENGTH=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LENGTH_EXTRA=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,
+"L:DO328_STATE_FAILURES")>.5}step(){var _a;if(!this.sim.flying())return;let time=this.number("E:SIMULATION TIME","seconds");(_a=this.began)!=null||(this.began=time);
+let forget=this.number("L:DO328_STATE_FORGET")>.5,off=this.number("L:DO328_STATE_OFF")>.5;if(!forget&&(off||time-this.began<SETTLE))return;let shelf=this.shelf(
+"DO328_STATE:"+(String(this.sim.read("A:LIVERY NAME","string")||"")||"default"));if(forget){this.saved!=="forgotten"&&shelf.write(""),this.saved="forgotten";return}
+if(!this.restored&&(this.restored=!0,this.number("SIM ON GROUND","bool")>.5&&[1,2].every(n=>this.number("GENERAL ENG COMBUSTION:"+n,"bool")<.5))){this.restore(shelf.
+read());return}let values={};for(let[name,unit]of KEPT)values[name]=this.number(name,unit);if(this.failures())for(let name of FAULTS2){let value3=this.number("L\
+:DO328_FAIL_"+name);gone(value3)&&(values["L:DO328_FAIL_"+name]=value3)}let words=JSON.stringify({version:VERSION,values});words!==this.saved&&shelf.write(this.
+saved=words)}restore(words){let all={};try{let record=Object(JSON.parse(words||"{}"));record.version===VERSION&&(all=Object(record.values))}catch(e){}let differs=(name,unit)=>{
+let value3=all[name];return typeof value3=="number"&&Number.isFinite(value3)&&value3!==this.number(name,unit)?value3:void 0};for(let name of SAVED){let value3=differs(
+"L:DO328_"+name,"number");value3!==void 0&&this.sim.write("L:DO328_"+name,value3)}if(this.failures())for(let name of FAULTS2){let value3=all["L:DO328_FAIL_"+name];
+gone(value3)&&this.sim.write("L:DO328_FAIL_"+name,value3)}for(let{variable,event,index}of SWITCHED){let value3=differs(variable,"bool");value3!==void 0&&this.sim.
+write(event?"K:"+event:variable,event&&index!=null?index:value3)}}};var LENGTH=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LENGTH_EXTRA=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,
 5,5,5,5,0],DISTANCE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DISTANCE_EXTRA=[0,0,0,0,1,
 1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],ORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];function code(lengths){let count=new Array(16).
 fill(0),next=new Array(16).fill(0),bits=0;for(let i=0;i<lengths.length;i++)count[lengths[i]]++,bits=Math.max(bits,lengths[i]);count[0]=0;for(let long=1;long<=bits;long++)
@@ -2161,26 +2161,26 @@ keeperAt=0;this.feeler=new Feeler(TRAFFIC);this.blank=""}get templateID(){return
 querySelector("canvas:not(.radar)"),now=Date.now()/1e3;if(feels(name,Number((_a=this.urlConfig)==null?void 0:_a.index)||1)&&(this.hears||(this.hears=!0,hearToga()),
 this.feeler.update(now,(...one)=>figure(...one),(...one)=>{SimVar.SetSimVarValue(...one)})),keeps(name)&&now-this.keeperAt>=1&&(this.keeperAt=now,(_b=this.keeper)!=
 null||(this.keeper=new Keeper({read:(variable,unit)=>clean(SimVar.GetSimVarValue(variable,unit),unit),write:(variable,value3)=>{SimVar.SetSimVarValue(variable,"\
-number",value3)}})),this.keeper.step()),!canvas)return;let own3=(_d=this.own)!=null?_d:this.own=all[name](Number((_c=this.urlConfig)==null?void 0:_c.index)||1),
-gone2=now-this.last;if(gone2>=0&&gone2<1/own3.rate)return;this.last=now;let shown2=this.choose(own3),seconds=gone2>0&&gone2<LONGEST2?gone2:0;if(own3.power&&!ask(
-own3.power)){this.memory=void 0,own3.dark&&this.order(own3.dark(this.values(own3,seconds),seconds)),this.radar(canvas,shown2,void 0,seconds),paint(canvas,shown2,
-void 0,0),show(canvas),(_e=this.mirror)==null||_e.show(this.blank,now);return}(_f=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(this.
-values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(canvas,
-shown2,picture==null?void 0:picture.under,seconds),this.outside(picture==null?void 0:picture.mirror,now);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):
-HALF;paint(canvas,shown2,picture,brightness(dimmer,figure(...SENSOR))),show(canvas)}outside(shown2,now){var _a;shown2&&((_a=this.mirror)!=null||(this.mirror=new Mirror(
-shown2.url,url=>new WebSocket(url))),this.blank=shown2.dark,this.mirror.show(shown2.words,now))}radar(canvas,{width,height:height3},beam,seconds){var _a,_b,_c,_d;
-let place3=(made,before)=>canvas.parentNode.insertBefore(made,before);beam&&((_a=this.terrain)!=null||(this.terrain=new TerrainScope(ground!=null?ground:ground=
-new Ground(file))));let map=((_b=this.terrain)==null?void 0:_b.show(beam,()=>{let sheet=document.createElement("canvas");return sheet.className="radar",place3(sheet,
-canvas)},width,height3,seconds,canvas.width/width))?void 0:beam;!map&&!this.scope||((_d=this.scope)!=null||(this.scope=new Scope(`DO328_${name.toUpperCase()}_${Number(
-(_c=this.urlConfig)==null?void 0:_c.index)||1}`,MAPS,(...all2)=>Coherent.call(...all2))),this.scope.show(map,()=>{var _a2;return place3(document.createElement("\
-img"),(_a2=canvas.parentNode.firstChild)!=null?_a2:canvas)},width,height3,this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(
-figure);Math.abs(this.last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];
-values[key]=source[1]==="route"?this.plan(seconds,!!shown2.dark):seldom(source)?(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){
-for(let[order2,unit,value3]of send)SimVar.SetSimVarValue(order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?
-_a:this.shown=own3;let place3=failed(figure("L:DO328_FAIL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.shown&&place3===this.
-place)return this.shown;let[other,side]=(_b=own3.stands.places[place3])!=null?_b:[];return this.place=place3,this.memory=void 0,this.shown=other&&side?all[other](
-side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?void 0:this.flown.read(figure),own3=(_a=this.route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"\
-flight management unit",source:3}:own3,fixes=flown2!=null?flown2:own3.update(seconds),said=`${asked.name}, ${fixes.length} places`;if(said!==this.told){let screen2=`${name.
-toUpperCase()}_${Number((_b=this.urlConfig)==null?void 0:_b.index)||1}`;this.told=said,console.info(`DO328 ${screen2} flight plan: ${said}`),SimVar.SetSimVarValue(
-"L:DO328_ROUTE_SOURCE_"+screen2,"number",asked.source),SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_"+screen2,"number",fixes.length)}return fixes}}registerInstrument(
-"do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();
+number",value3)},flying:()=>{var _a2;return((_a2=document.body.getAttribute("gamestate"))!=null?_a2:"ingame")==="ingame"}})),this.keeper.step()),!canvas)return;
+let own3=(_d=this.own)!=null?_d:this.own=all[name](Number((_c=this.urlConfig)==null?void 0:_c.index)||1),gone2=now-this.last;if(gone2>=0&&gone2<1/own3.rate)return;
+this.last=now;let shown2=this.choose(own3),seconds=gone2>0&&gone2<LONGEST2?gone2:0;if(own3.power&&!ask(own3.power)){this.memory=void 0,own3.dark&&this.order(own3.
+dark(this.values(own3,seconds),seconds)),this.radar(canvas,shown2,void 0,seconds),paint(canvas,shown2,void 0,0),show(canvas),(_e=this.mirror)==null||_e.show(this.
+blank,now);return}(_f=this.memory)!=null||(this.memory=shown2.start());let picture=shown2.step(this.values(shown2,seconds),this.memory,seconds),{send=[]}=picture!=
+null?picture:{};(shown2===own3||shown2.power&&!ask(shown2.power))&&this.order(send),this.radar(canvas,shown2,picture==null?void 0:picture.under,seconds),this.outside(
+picture==null?void 0:picture.mirror,now);let dimmer=own3.dimmer?Number(ask([own3.dimmer,"number"])):HALF;paint(canvas,shown2,picture,brightness(dimmer,figure(...SENSOR))),
+show(canvas)}outside(shown2,now){var _a;shown2&&((_a=this.mirror)!=null||(this.mirror=new Mirror(shown2.url,url=>new WebSocket(url))),this.blank=shown2.dark,this.
+mirror.show(shown2.words,now))}radar(canvas,{width,height:height3},beam,seconds){var _a,_b,_c,_d;let place3=(made,before)=>canvas.parentNode.insertBefore(made,before);
+beam&&((_a=this.terrain)!=null||(this.terrain=new TerrainScope(ground!=null?ground:ground=new Ground(file))));let map=((_b=this.terrain)==null?void 0:_b.show(beam,
+()=>{let sheet=document.createElement("canvas");return sheet.className="radar",place3(sheet,canvas)},width,height3,seconds,canvas.width/width))?void 0:beam;!map&&
+!this.scope||((_d=this.scope)!=null||(this.scope=new Scope(`DO328_${name.toUpperCase()}_${Number((_c=this.urlConfig)==null?void 0:_c.index)||1}`,MAPS,(...all2)=>Coherent.
+call(...all2))),this.scope.show(map,()=>{var _a2;return place3(document.createElement("img"),(_a2=canvas.parentNode.firstChild)!=null?_a2:canvas)},width,height3,
+this.last))}values(shown2,seconds){var _a,_b,_c;let values={},led=!shown2.dark&&leads(figure);Math.abs(this.last-this.keptAt)>=SELDOM&&(this.kept={},this.keptAt=
+this.last);for(let key of Object.keys(shown2.sources)){let source=shown2.sources[key];values[key]=source[1]==="route"?this.plan(seconds,!!shown2.dark):seldom(source)?
+(_c=(_a=this.kept)[_b=source[0]])!=null?_c:_a[_b]=ask(source):ask(source,led)}return values}order(send){for(let[order2,unit,value3]of send)SimVar.SetSimVarValue(
+order2,unit,value3)}choose(own3){var _a,_b;if(!own3.stands||!running(figure))return(_a=this.shown)!=null?_a:this.shown=own3;let place3=failed(figure("L:DO328_FA\
+IL_REV_CTRL","number"))?1:Math.round(figure(own3.stands.variable,"number"));if(this.shown&&place3===this.place)return this.shown;let[other,side]=(_b=own3.stands.
+places[place3])!=null?_b:[];return this.place=place3,this.memory=void 0,this.shown=other&&side?all[other](side):own3}plan(seconds,unit){var _a,_b;let flown2=unit?
+void 0:this.flown.read(figure),own3=(_a=this.route)!=null?_a:this.route=routeOf(unit),asked=flown2?{name:"flight management unit",source:3}:own3,fixes=flown2!=null?
+flown2:own3.update(seconds),said=`${asked.name}, ${fixes.length} places`;if(said!==this.told){let screen2=`${name.toUpperCase()}_${Number((_b=this.urlConfig)==null?
+void 0:_b.index)||1}`;this.told=said,console.info(`DO328 ${screen2} flight plan: ${said}`),SimVar.SetSimVarValue("L:DO328_ROUTE_SOURCE_"+screen2,"number",asked.
+source),SimVar.SetSimVarValue("L:DO328_ROUTE_PLACES_"+screen2,"number",fixes.length)}return fixes}}registerInstrument("do328-"+name,Screen)}register("fms",{fms:side=>fms(side,()=>simBrain(ROUTES))});})();

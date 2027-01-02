@@ -12032,6 +12032,7 @@ LBL`, x, y, left3),
     /** Once a second is often enough. */
     step() {
       var _a;
+      if (!this.sim.flying()) return;
       const time = this.number("E:SIMULATION TIME", "seconds");
       (_a = this.began) != null ? _a : this.began = time;
       const forget = this.number("L:DO328_STATE_FORGET") > 0.5, off = this.number("L:DO328_STATE_OFF") > 0.5;
@@ -12694,7 +12695,12 @@ LBL`, x, y, left3),
           this.keeperAt = now;
           (_b = this.keeper) != null ? _b : this.keeper = new Keeper({
             read: (variable, unit2) => clean(SimVar.GetSimVarValue(variable, unit2), unit2),
-            write: (variable, value3) => void SimVar.SetSimVarValue(variable, "number", value3)
+            write: (variable, value3) => void SimVar.SetSimVarValue(variable, "number", value3),
+            // the simulator marks the page "loading", then "briefing", then "ingame"
+            flying: () => {
+              var _a2;
+              return ((_a2 = document.body.getAttribute("gamestate")) != null ? _a2 : "ingame") === "ingame";
+            }
           });
           this.keeper.step();
         }
