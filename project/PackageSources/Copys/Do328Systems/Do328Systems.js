@@ -835,7 +835,7 @@
       from: word(part2(answer, "origin").icao_code),
       to: word(part2(answer, "destination").icao_code),
       type: word((_c = part2(answer, "aircraft").icaocode) != null ? _c : part2(answer, "aircraft").icao_code),
-      made: made > 0 ? made : 0,
+      made: made > 0 && made < 1e11 ? made : 0,
       people: Math.round(people),
       cargo,
       fuel: fuel3,
@@ -3939,13 +3939,14 @@
     keep: (pilot) => {
       SetStoredData(PILOT, pilot);
     },
-    // an unknown number comes with status 400, and its reason in the answer as always
-    ask: (pilot) => Promise.race([
-      fetch(address(pilot)).then((answer) => answer.json()),
-      new Promise((_, late) => {
-        setTimeout(() => late(new Error("late")), PATIENCE2);
-      })
-    ])
+    // an unknown number comes with status 400, and its reason in the answer as always. An answer that is no JSON is
+    // an answer all the same: it says nothing this page can read, and is not a lost network
+    ask: (pilot) => new Promise((found2, failed) => {
+      const late = setTimeout(() => failed(new Error("late")), PATIENCE2);
+      void fetch(address(pilot)).then((answer) => answer.json().catch(() => ({}))).then(found2, failed).then(() => {
+        clearTimeout(late);
+      });
+    })
   };
 
   // src/app.ts

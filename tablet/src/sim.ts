@@ -51,7 +51,11 @@ const PATIENCE = 20000, PILOT = "do328.simbrief";
 export const desk: Desk = {
   pilot: () => (GetStoredData(PILOT) || "").replace(/\D/g, ""),
   keep: pilot => { SetStoredData(PILOT, pilot); },
-  // an unknown number comes with status 400, and its reason in the answer as always
-  ask: pilot => Promise.race([fetch(address(pilot)).then(answer => answer.json() as Promise<unknown>),
-    new Promise((_, late) => { setTimeout(() => late(new Error("late")), PATIENCE); })]),
+  // an unknown number comes with status 400, and its reason in the answer as always. An answer that is no JSON is
+  // an answer all the same: it says nothing this page can read, and is not a lost network
+  ask: pilot => new Promise((found, failed) => {
+    const late = setTimeout(() => failed(new Error("late")), PATIENCE);
+    void fetch(address(pilot)).then(answer => answer.json().catch(() => ({})) as Promise<unknown>)
+      .then(found, failed).then(() => { clearTimeout(late); });
+  }),
 };

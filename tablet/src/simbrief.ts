@@ -44,5 +44,5 @@ export function read(answer: unknown): Plan | string {
   return { flight: word(general.icao_airline) + word(general.flight_number),
     from: word(part(answer, "origin").icao_code), to: word(part(answer, "destination").icao_code),
     type: word(part(answer, "aircraft").icaocode ?? part(answer, "aircraft").icao_code),
-    made: made > 0 ? made : 0, people: Math.round(people), cargo, fuel, dry: dry > 0 ? dry * pounds : 0 };
+    made: made > 0 && made < 1e11 ? made : 0, people: Math.round(people), cargo, fuel, dry: dry > 0 ? dry * pounds : 0 };
 }
