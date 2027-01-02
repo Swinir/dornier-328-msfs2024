@@ -11749,7 +11749,6 @@ LBL`, x, y, left3),
     { variable: "A:ELECTRICAL GENERATOR SWITCH:1" },
     { variable: "A:ELECTRICAL GENERATOR SWITCH:2" }
   ];
-  var TANKS2 = [1, 2, 3, 4, 5, 6].map((n) => "A:FUELSYSTEM TANK QUANTITY:" + n);
   var FAULTS2 = [
     "GEN_LH",
     "GEN_RH",
@@ -12014,8 +12013,7 @@ LBL`, x, y, left3),
   var gone2 = (value3) => value3 === 1 || value3 === 2;
   var KEPT = [
     ...SAVED.map((name) => ["L:DO328_" + name, "number"]),
-    ...SWITCHED.map((one) => [one.variable, "bool"]),
-    ...TANKS2.map((name) => [name, "gallons"])
+    ...SWITCHED.map((one) => [one.variable, "bool"])
   ];
   var Keeper = class {
     constructor(sim, shelf = simShelf) {
@@ -12034,6 +12032,7 @@ LBL`, x, y, left3),
     /** Once a second is often enough. */
     step() {
       var _a;
+      if (!this.sim.flying()) return;
       const time = this.number("E:SIMULATION TIME", "seconds");
       (_a = this.began) != null ? _a : this.began = time;
       const forget = this.number("L:DO328_STATE_FORGET") > 0.5, off = this.number("L:DO328_STATE_OFF") > 0.5;
@@ -12080,10 +12079,6 @@ LBL`, x, y, left3),
       if (this.failures()) for (const name of FAULTS2) {
         const value3 = all2["L:DO328_FAIL_" + name];
         if (gone2(value3)) this.sim.write("L:DO328_FAIL_" + name, value3);
-      }
-      for (const name of TANKS2) {
-        const value3 = differs(name, "gallons");
-        if (value3 !== void 0) this.sim.write(name, value3, "gallons");
       }
       for (const { variable, event, index } of SWITCHED) {
         const value3 = differs(variable, "bool");
@@ -12700,7 +12695,12 @@ LBL`, x, y, left3),
           this.keeperAt = now;
           (_b = this.keeper) != null ? _b : this.keeper = new Keeper({
             read: (variable, unit2) => clean(SimVar.GetSimVarValue(variable, unit2), unit2),
-            write: (variable, value3, unit2 = "number") => void SimVar.SetSimVarValue(variable, unit2, value3)
+            write: (variable, value3) => void SimVar.SetSimVarValue(variable, "number", value3),
+            // the simulator marks the page "loading", then "briefing", then "ingame"
+            flying: () => {
+              var _a2;
+              return ((_a2 = document.body.getAttribute("gamestate")) != null ? _a2 : "ingame") === "ingame";
+            }
           });
           this.keeper.step();
         }
