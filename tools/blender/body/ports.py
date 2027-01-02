@@ -4,7 +4,7 @@ import math
 
 from mathutils import Vector
 
-from blender.body import openings, sheets, surface
+from blender.body import grid, openings, sheets, surface
 from blender.body.shapes import Pieces
 
 # name: (metres behind the nose, height, side, length, height of the hole, tilt in degrees: front end up)
@@ -15,6 +15,8 @@ OVALS = {
     "TAIL_ROUND": (18.70, -0.040, 1, 0.150, 0.150, 0.0),  # 080; round and its size by eye from 8634856
     "OUTLET_L": (10.55, -1.410, -1, 0.200, 0.100, 0.0),  # 005: a grille low behind the gear doors
 }
+# The landing lamp and its recess, metres. The recess is deep enough for the whole lamp; no photo shows the depth.
+LAMP_DEEP, LAMP_ALONG, LAMP_UP, LAMP_FOOT = 0.125, 0.060, -0.009, 0.090
 EXITS = ("ENTRANCE", "SERVICE", "EXIT_LEFT", "EXIT_RIGHT")  # the emergency exits, all doors but the baggage one
 SLOTS = {"TAIL_SLOT": (19.05, 0.115, 1, 0.115, 0.250)}  # 080, 8634856: rounded rectangle, length and height
 # name: (front end, height of its middle, side, length, width)
@@ -79,21 +81,44 @@ def _hole(name, outline, deep, walls, floor, into):
 
 
 def _landing(name, outline, into):
-    """Two lamps side by side behind one clear cover (photos 005 and 090 show one oval glass)."""
+    """One lamp behind a clear cover in each fairing (photos 042 and 043 show one lit lamp a side; 005 and 090 the
+    oval glass)."""
     back, z, side, long, high, tilt = OVALS[name]
-    _hole(name, outline, 0.110, "PAINT_GREY", "PAINT_GREY", into)
+    _hole(name, outline, LAMP_DEEP, "PAINT_GREY", "PAINT_GREY", into)
     inner = oval(back, z, side, long - 0.012, high - 0.012, tilt)
     sheets.lay("BODY_%s_GLASS" % name, sheets.panel(inner, step=0.12), "LAMP_GLASS", into, 0.002)
     sheets.rim("BODY_%s_SEAL" % name, outline, [(0.0010, 0.0020, 0), (0.0075, 0.0025, 0)], "RUBBER", into)
-    lamps = Pieces()
-    for along in (-0.105, 0.095):
-        foot, out = sheets.spot(patch(back, z, side, [(along, 0.0)])[0], 0.100)
-        beam = (out * 0.45 + Vector((0.0, 1.0, -0.12))).normalized()
-        lamps.turned([(0.066, 0.062), (0.060, 0.062), (0.052, 0.040), (0.034, 0.018), (0.012, 0.008), (0.0, 0.008)],
-                     foot, beam, "REFLECTOR", 20)
-        lamps.turned([(0.0, 0.0), (0.030, 0.004), (0.058, 0.036), (0.066, 0.062)], foot, beam, "BLACK", 20)
-        lamps.turned([(0.011, 0.009), (0.011, 0.026), (0.006, 0.032), (0.0, 0.032)], foot, beam, "LIGHT_WHITE", 10)
-    lamps.made("BODY_%s_LAMPS" % name, into, detail=1)
+    lamp = _lamp(name, LAMP_ALONG, LAMP_UP, LAMP_FOOT)
+    _inside_recess(name, lamp.points, LAMP_DEEP)
+    lamp.made("BODY_%s_LAMPS" % name, into, detail=1)
+
+
+def _lamp(name, along, up, depth):
+    """The sealed-beam lamp that looks forwards: its foot `along` metres behind the oval's middle, `up` metres above
+    it and `depth` metres under the skin. Its 116 mm across is an estimate, about a PAR 36 lamp."""
+    back, z, side = OVALS[name][:3]
+    lamp = Pieces()
+    foot, out = sheets.spot(patch(back, z, side, [(along, up)])[0], depth)
+    beam = (out * 0.45 + Vector((0.0, 1.0, -0.12))).normalized()
+    lamp.turned([(0.058, 0.055), (0.053, 0.055), (0.046, 0.035), (0.030, 0.016), (0.011, 0.007), (0.0, 0.007)],
+                foot, beam, "REFLECTOR", 20)
+    lamp.turned([(0.0, 0.0), (0.026, 0.004), (0.051, 0.032), (0.058, 0.055)], foot, beam, "BLACK", 20)
+    lamp.turned([(0.010, 0.008), (0.010, 0.023), (0.005, 0.028), (0.0, 0.028)], foot, beam, "LIGHT_WHITE", 10)
+    return lamp
+
+
+def _inside_recess(name, points, deep):
+    """A lamp that reaches out of its recess fails the build: every point of it lies behind the glass, above the
+    floor `deep` metres under the skin, and clear of the walls."""
+    back, z, side, long, high, tilt = OVALS[name]
+    inner = oval(back, z, side, long - 0.008, high - 0.008, tilt)
+    for point in points:
+        near, out = surface.onto(point)
+        depth = (near - point).dot(out)
+        place, around = surface.sheet(near)
+        if not (0.006 <= depth <= deep - 0.002 and grid.inside((place, around % 2.0), inner)):
+            raise ValueError("%s: the lamp reaches out of its recess, %.2f m behind the nose, %.2f m below the "
+                             "windows, %.0f mm under the skin" % (name, place, -near.z, depth * 1000))
 
 
 def _inspect(name, outline, into):
