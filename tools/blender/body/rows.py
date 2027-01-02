@@ -4,6 +4,7 @@ hollow, they are lifted by as much as the mesh stands out."""
 import math
 
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -14,6 +15,7 @@ FINE = 0.010     # metres between the places that are looked at
 SAG = 0.00025    # how far a strip's straight pieces may run under the round skin
 CLEAR = 0.012    # how far a row stays away from an opening
 SHORTEST = 0.040
+LEVEL = 0.04     # metres from one height of a line along the body to the next that is found on the skin
 NOSE, NOSE_STEPS = -3.35, 2  # round the flat panes the skin folds: ahead of here a strip has a point every 20 mm
 
 
@@ -112,6 +114,23 @@ def _runs(line, ground):
     return [run for run in runs if len(run) * FINE > SHORTEST]
 
 
+def wobble(line, ground, first, last, half=0.15):
+    """How far in metres the strip drawn along a flat line strays sideways from a smooth curve: the worst of its places
+    between `first` and `last` metres behind the nose, each against a parabola through `half` metres on both sides.
+    What goes straight out from the skin does not count: a strip is lifted there where the mesh stands out."""
+    worst = 0.0
+    for run in _runs(line, ground):
+        spots = np.array(run)
+        back = -spots[:, 1]
+        for i, at in enumerate(back):
+            near = np.abs(back - at) <= half
+            if first < at < last and back.min() <= at - half + FINE and back.max() >= at + half - FINE:
+                off = Vector([spots[i, k] - np.polyfit(back[near] - at, spots[near, k], 2)[2] for k in range(3)])
+                out = surface.onto(spots[i])[1]
+                worst = max(worst, (off - out * off.dot(out)).length)
+    return worst
+
+
 def _raise(points, faces, outs, tree, passes=3):
     """Lifts the strips' corners where the ground stands out between them, as in a hollow fillet."""
     shares = [(a / 4, b / 4) for a in range(5) for b in range(5)]
@@ -172,7 +191,7 @@ def level(knots, side):
     """A line along the body through (metres behind the nose, height). It runs so that a lap's step faces down."""
     places = []
     for (one, low), (other, high) in zip(knots, knots[1:]):
-        parts = max(1, math.ceil(abs(other - one) / 0.3))
+        parts = max(1, math.ceil(abs(other - one) / LEVEL))
         places += [(one + (other - one) * i / parts, low + (high - low) * i / parts) for i in range(parts)]
     line = [(back, surface.at_height(back, z, side)[1] % 2.0) for back, z in places + [knots[-1]]]
     return line if side < 0 else line[::-1]

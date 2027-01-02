@@ -21,6 +21,11 @@ STEP = 0.01      # metres between the sections that are worked out; places betwe
 ANGLES = np.linspace(0.0, math.pi, 481)
 FILLET = 5       # the radius is evened out over this many angles each way (33 mrad, about 40 mm), because the fitted
                  # gear fairing starts with a jump of up to 55 mm at 6.6 to 8 m, where its shoulder is radial
+# What the fillet leaves of that jump still ripples by up to 4 mm along the gear fairing's joint, and the joint drawn
+# there zigzags (#164). So round the joint the radius is evened out along it as well.
+ALONG = np.arange(-0.24, 0.25, 0.02)  # metres ahead and behind of the sections that are looked at
+EVENED = (6.25, 6.40, 12.30, 12.45)   # behind the nose: the evening out comes in and goes out again
+BAND = (0.06, 0.12)                   # radians from the joint: all of it, and none of it
 # The height of the line the livery is unrolled round. In the middle it is what paint.py takes by itself; towards the
 # nose and the tail it follows the body, or the sheet would fold over there.
 PAINT_LINE = ((0.0, -0.92), (0.6, -0.71), (1.5, -0.48), (3.0, -0.28), (4.0, -0.24), (15.0, -0.24), (17.0, 0.0),
@@ -96,21 +101,57 @@ def _even_jumps(back, section, far):
     return far
 
 
+def _fit():
+    """The weights of the sections ALONG for the value at the middle of a parabola through them, near ones counting
+    more."""
+    weight = np.sqrt((1 - np.abs(ALONG / (ALONG[-1] + 0.02)) ** 3) ** 3)
+    return np.linalg.pinv(np.vander(ALONG, 3) * weight[:, None])[2] * weight
+
+
+ALONG_FIT = _fit()
+
+
 @functools.lru_cache(maxsize=None)
-def _section(back):
-    """One section: its points from top to belly (right half) and `round` at each of them."""
+def _radius(back):
+    """The skin's distance from the middle of a section at ANGLES, with the fillet."""
     s = BODY.section(back)
     far = _even_jumps(back, s, np.array([BODY.radius(back, angle, s) for angle in ANGLES]))
     weights = np.hanning(2 * FILLET + 3)[1:-1]
     padded = np.concatenate((far[FILLET:0:-1], far, far[-2:-FILLET - 2:-1]))
-    far = np.convolve(padded, weights / weights.sum(), "valid")
-    far += [flats.drawn_in(back, angle, _fitted) for angle in ANGLES] if 0.75 < back < 3.35 else 0.0
-    x, z = far * np.sin(ANGLES), s["widest at"] + far * np.cos(ANGLES)
+    return np.convolve(padded, weights / weights.sum(), "valid")
+
+
+def _evened(back):
+    """_radius(), and round the gear fairing's joint the mean along lines beside that joint."""
+    far = _radius(round(back, 4))
+    first, full, last, gone = EVENED
+    share = min((back - first) / (full - first), (gone - back) / (gone - last), 1.0)
+    if share <= 0:
+        return far
+    edge = between(LOWER_EDGE, back)
+    beside = [np.interp(ANGLES + between(LOWER_EDGE, back + d) - edge, ANGLES, _radius(round(back + d, 4)))
+              for d in ALONG]
+    near = np.clip((BAND[1] - np.abs(ANGLES - edge)) / (BAND[1] - BAND[0]), 0.0, 1.0)
+    return far + share * near * near * (3 - 2 * near) * (ALONG_FIT @ beside - far)
+
+
+@functools.lru_cache(maxsize=None)
+def _section(back):
+    """One section: its points from top to belly (right half), `round` and the angle from the top at each of them.
+    The joints' angles are among the points: `round` turns a corner there, and a point between two others would
+    wander from the joint (#164)."""
+    s = BODY.section(back)
+    far = _evened(back)
+    far = far + ([flats.drawn_in(back, angle, _fitted) for angle in ANGLES] if 0.75 < back < 3.35 else 0.0)
+    edges = [between(UPPER_EDGE, back), between(LOWER_EDGE, back)]
+    turns = np.sort(np.concatenate((ANGLES, edges)))
+    far = np.interp(turns, ANGLES, far)
+    x, z = far * np.sin(turns), s["widest at"] + far * np.cos(turns)
     x[-1] = 0.0
     run = np.concatenate(([0.0], np.cumsum(np.hypot(np.diff(x), np.diff(z)))))
-    marks = np.interp([between(UPPER_EDGE, back), between(LOWER_EDGE, back)], ANGLES, run)
+    marks = np.interp(edges, turns, run)
     around = np.interp(run, [0.0, *marks, max(run[-1], 1e-9)], [0.0, UPPER, LOWER, 1.0])
-    return x, z, around, s["widest at"]
+    return x, z, around, s["widest at"], turns
 
 
 def _beside(back):
@@ -130,7 +171,7 @@ def place(back, around):
     low, high, share = _beside(back)
     spots = []
     for one in (low, high):
-        x, z, rounds, _ = _section(one)
+        x, z, rounds = _section(one)[:3]
         spots.append((np.interp(abs(around), rounds, x), np.interp(abs(around), rounds, z)))
     x, z = (a + (b - a) * share for a, b in zip(*spots))
     return Vector((math.copysign(x, around), -back, z))
@@ -163,8 +204,8 @@ def sheet(point):
     low, high, share = _beside(back)
     found = []
     for one in (low, high):
-        _, _, rounds, middle = _section(one)
-        found.append(float(np.interp(math.atan2(abs(x), z - middle), ANGLES, rounds)))
+        _, _, rounds, middle, turns = _section(one)
+        found.append(float(np.interp(math.atan2(abs(x), z - middle), turns, rounds)))
     return back, math.copysign(found[0] + (found[1] - found[0]) * share, x)
 
 

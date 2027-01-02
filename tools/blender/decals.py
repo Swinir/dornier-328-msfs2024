@@ -29,7 +29,7 @@ ROWS = {
     "sealant": (8, 0.012, 0.32),          # a bead of sealant round glass and fairings
     "hinge": (9, 0.020, 0.16),            # a piano hinge
     "weld": (10, 0.010, 0.16),
-    "bolts": (11, 0.030, 0.32),           # hexagon heads 80 mm apart
+    "bolts": (11, 0.030, 0.32),           # low round heads 160 mm apart, as on the ice plates (005)
 }
 SHEET_ROWS = 16
 

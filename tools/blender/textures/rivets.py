@@ -14,7 +14,7 @@ from blender.textures.tile import mix
 
 SIZE = 2048
 FILLED = 0.96    # share of a row's height that a strip shows: see decals.strip
-SHADOW, SHARE = (0.010, 0.010, 0.010), 0.55    # colour of the gaps in the second material, and how much of it shows
+SHADOW, SHARE = (0.010, 0.010, 0.010), 0.40    # colour of the gaps in the second material, and how much of it shows
 DIRT, PAINT, STEEL = (0.035, 0.032, 0.028), (0.60, 0.60, 0.60), (0.46, 0.46, 0.47)
 
 
@@ -24,8 +24,9 @@ def gap(y, wide, deep, soft):
 
 
 def seam(x, y, random):
-    """A butt joint: a gap of 1 mm whose edges the paint has rounded."""
-    high = gap(y, 0.0013, 0.0006, 0.0009) + gap(y, 0.0030, 0.00006, 0.0016)
+    """A butt joint: a gap of 1 mm whose edges the paint has rounded and half filled. In side views (005, 015) such a
+    joint is a faint thin line or not seen at all; the depth is an estimate."""
+    high = gap(y, 0.0013, 0.00035, 0.0009) + gap(y, 0.0030, 0.00003, 0.0016)
     return dict(height=high, cover=near(np.abs(y), 0.0026, 0.0016), dark=near(np.abs(y), 0.0004, 0.0007))
 
 
@@ -39,7 +40,8 @@ def seam_riveted(x, y, random):
 def lap(x, y, random):
     """A lap joint: the upper sheet ends 14 mm below the middle, with two staggered rows above its edge."""
     edge = y + 0.014
-    high = 0.0011 * noise.step(edge, -0.0006, 0.0006) + gap(edge + 0.0007, 0.0010, 0.0002, 0.0008)
+    # the step is the upper sheet's thickness, about 1 mm, softened by the paint: 0.7 mm is an estimate
+    high = 0.0007 * noise.step(edge, -0.0006, 0.0006) + gap(edge + 0.0007, 0.0010, 0.00012, 0.0008)
     look = dict(height=high, cover=near(np.abs(edge), 0.0022, 0.0016), dark=near(np.abs(edge + 0.0007), 0.0002, 0.0008))
     heads.row(look, x, y + 0.004, RIVETS, heads.flush, random)
     heads.row(look, x, y - 0.012, RIVETS, heads.flush, random, RIVETS / 2)
@@ -47,10 +49,11 @@ def lap(x, y, random):
 
 
 def sealant(x, y, random):
-    """A bead of sealant smoothed with a finger: uneven edges, small sags, dust on its flanks."""
+    """A bead of sealant smoothed with a finger: slightly uneven edges, small sags, dust on its flanks. More uneven
+    made the long joint along the gear fairing look wavy (#164): how uneven is an estimate."""
     way = 2 * np.pi * x / ROWS["sealant"][2]
-    wander = sum(np.sin(way * turns + random.random() * 7) / turns ** 0.5 for turns in (2, 5, 9, 17)) * 0.00018
-    half = 0.0033 + sum(np.sin(way * turns + random.random() * 7) for turns in (3, 7, 13)) * 0.00016
+    wander = sum(np.sin(way * turns + random.random() * 7) / turns ** 0.5 for turns in (2, 5, 9, 17)) * 0.00008
+    half = 0.0033 + sum(np.sin(way * turns + random.random() * 7) for turns in (3, 7, 13)) * 0.00008
     far = np.abs(y - wander) / half
     high = 0.0009 * np.sqrt(np.clip(1 - far ** 2.6, 0, 1)) * (1 + 0.05 * np.sin(way * 23))
     inside = near(far, 0.96, 0.10)
@@ -103,7 +106,7 @@ PATTERNS = {
     "screws": heads_only(heads.screw, 0.040, (0, 0)),
     "fasteners": heads_only(heads.quarter_turn, 0.100, (0, 0)),
     "seam": seam, "seam riveted": seam_riveted, "lap": lap, "sealant": sealant, "hinge": hinge, "weld": weld,
-    "bolts": heads_only(heads.bolt, 0.080, (0, 0)),
+    "bolts": heads_only(heads.bolt, 0.160, (0, 0)),
 }
 
 

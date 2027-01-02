@@ -13,7 +13,7 @@ from blender.textures import noise
 
 # how much dirt a row lets out, and how far apart the sources are taken, in metres
 LEAKS = {"seam": (0.55, 0.012), "seam riveted": (0.55, 0.012), "lap": (0.60, 0.012), "hinge": (0.8, 0.02),
-         "fasteners": (0.9, 0.10), "screws": (0.7, 0.04), "bolts": (0.8, 0.08), "dome": (0.35, 0.02),
+         "fasteners": (0.9, 0.10), "screws": (0.7, 0.04), "bolts": (0.35, 0.16), "dome": (0.35, 0.02),
          "sealant": (0.35, 0.02)}
 TURNING = ("AILERON", "ELEVATOR", "RUDDER", "FLAPS", "SPOILER")
 # The air leaves grey dirt behind these vents on the right flank of both nacelles: photo 8634859. Place behind the
