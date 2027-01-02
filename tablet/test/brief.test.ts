@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Brief, type Desk } from "../src/pages/brief.ts";
 import { carry, dryWith, unfit } from "../src/pages/load.ts";
+import { desk as real } from "../src/sim.ts";
 import { address, type Plan, read } from "../src/simbrief.ts";
 import { ANSWER, desk, UNKNOWN } from "./answers.ts";
 import { STANDS } from "./stands.ts";
@@ -104,4 +105,24 @@ test("a plan that reckons with another empty weight gets a word", async () => {
   await tap(brief, "open");
   assert.match(seen(brief), /lighter than in the plan/);
   assert.match(seen(brief), /brief-load/);
+});
+
+test("a time of making that no date can hold is left out, and the page still shows", async () => {
+  const odd = { ...ANSWER, params: { units: "kgs", time_generated: "1e20" } };
+  assert.equal((read(odd) as Plan).made, 0);
+  const brief = new Brief({ ...desk, pilot: () => "1", ask: () => Promise.resolve(odd) });
+  await tap(brief, "open");
+  assert.match(seen(brief), /EDMO to EDNY/);
+});
+
+test("an answer that is not in SimBrief's form is not taken for a computer without network", async () => {
+  const { fetch } = globalThis;
+  try {
+    globalThis.fetch = () => Promise.resolve(new Response("<html>Down for maintenance</html>", { status: 503 }));
+    assert.match(read(await real.ask("1")) as string, /can read/);
+    globalThis.fetch = () => Promise.reject(new TypeError("no network"));
+    await assert.rejects(real.ask("1"));
+  } finally {
+    globalThis.fetch = fetch;
+  }
 });
