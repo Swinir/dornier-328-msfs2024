@@ -64,7 +64,7 @@ function kept(now: Now, asked: boolean): Node {
   const on = !(now("STATE_OFF") > 0.5), broken = now("STATE_FAILURES") > 0.5, forgotten = now("STATE_FORGET") > 0.5;
   return h("div", { class: "pair" },
     h("div", { class: "choice" + (on ? " chosen" : ""), role: "button", "aria-pressed": String(on), "data-press": "state" },
-      h("div", { class: "line" }, h("h2", {}, "Keep switches and breakers"), h("span", { class: "tick" },
+      h("div", { class: "line" }, h("h2", {}, "Keep switches and fuel"), h("span", { class: "tick" },
         on ? "On" : "Off"))),
     h("div", { class: "choice" + (broken ? " chosen" : ""), role: "button", "aria-pressed": String(broken),
       "data-press": "state-failures" },

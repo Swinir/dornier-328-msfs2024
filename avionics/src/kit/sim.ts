@@ -192,7 +192,7 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
       if (keeps(name) && now - this.keeperAt >= 1) {
         this.keeperAt = now;
         this.keeper ??= new Keeper({ read: (variable, unit) => clean(SimVar.GetSimVarValue(variable, unit), unit),
-          write: (variable, value) => void SimVar.SetSimVarValue(variable, "number", value) });
+          write: (variable, value, unit = "number") => void SimVar.SetSimVarValue(variable, unit, value) });
         this.keeper.step();
       }
       if (!canvas) return;

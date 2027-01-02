@@ -43,7 +43,7 @@ What is in it:
   rudder pedals work the nose wheel's tiller.
 - **Autopilot:** the Dornier's own flight guidance, with the modes and limits of the real one. The tablet's page
   Autopilot shows what it asks for.
-- **State saving:** a flight that starts cold on the ground finds the switches and breakers as this livery left them.
+- **State saving:** a flight that starts cold on the ground finds the switches, breakers and fuel as this livery left them.
   Failed parts are kept only when you switch that on.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
 
