@@ -1651,6 +1651,10 @@
       "value": "Ailerons and rudder have servo tabs.", "unit": "text", "source": "jetav", "confidence": "secondary",
       "note": "Described for the 328-120."
     },
+    "controls.rudder_tab_helps_below": {
+      "value": 155, "unit": "kt", "source": "aom-2", "confidence": "manufacturer",
+      "note": "Below this the rudder's spring tab helps the pilot. PDF page 355."
+    },
     "controls.rudder_limiter_speed": {
       "value": 160, "unit": "kt", "source": "aom-2", "confidence": "manufacturer",
       "note": "Above this the rudder's spring tab is locked: the pilot moves the rudder without help and gets less of it. No stop comes in. Below 155 kt the tab helps. PDF page 355."
