@@ -33,6 +33,11 @@ class RollSpoilers(Flight):
         self.assertEqual(self.number("spoiler_limit"), datasheet.get("controls.roll_spoiler_max"))
         self.assertEqual(self.number("spoilerons_available"), 1)
 
+    def test_they_need_no_leading_edge_flap(self):
+        # MSFS 2024 measures the minimum on a leading-edge flap, which the aircraft does not have: unless it is said to
+        # be 0, the spoilerons never move (seen in the simulator on 2027-01-02).
+        self.assertEqual(self.number("min_flaps_for_spoilerons"), 0)
+
     def test_they_start_past_the_real_aileron_angle(self):
         threshold = math.radians(datasheet.get("controls.roll_spoiler_aileron_threshold"))
         self.assertAlmostEqual(self.number("min_ailerons_for_spoilerons"), threshold, places=3)
