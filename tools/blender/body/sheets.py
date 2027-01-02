@@ -163,9 +163,9 @@ def at(back, z, side):
     return back, surface.at_height(back, z, side)[1] % 2.0
 
 
-def raised(name, outline, height, material, into, parent=None, origin=None, holes=(), edge=0.0015):
+def raised(name, outline, height, material, into, parent=None, origin=None, holes=(), edge=0.0015, step=0.07):
     """A cover lying on the skin, `height` metres thick, with a small round edge; PAINT_BODY gives it the livery."""
-    top = lay(name, panel(outline, holes, step=0.07), material, into, -height, parent=parent, origin=origin)
+    top = lay(name, panel(outline, holes, step=step), material, into, -height, parent=parent, origin=origin)
     for i, line in enumerate((outline, *holes)):
         way = edge if i else -edge
         profile = [(0.0, -height, 0), (way, -height * 0.6, 80), (way, 0.002, 90)]

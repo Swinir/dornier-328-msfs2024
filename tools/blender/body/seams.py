@@ -1,10 +1,11 @@
 """All joints, rivet rows and fastener rows of the body's skin. Places were measured through the solved cameras of the
 photos named; "drawing" is the Dornier test cell drawing in NASA CP-10103, page 36."""
 from blender.body import grid, ice_plates, openings, ports, sheets, surface, trims
-from blender.body.rows import Ground, across, closed, level, ring, row
+from blender.body.rows import Ground, across, closed, level, ring, row, wobble
 
 FRAME, FRAME_23 = 0.395, 8.035  # frame pitch and one frame, drawing
 RING_JOINT = 7.680              # drawing: 0.19 m behind window 4; not made out in photos
+STRAIGHT = 0.0008               # the most a joint along the side may stray from a smooth curve, in metres
 LAP = ((2.95, -0.645), (8.60, -0.645), (13.80, -0.655), (14.84, -0.600), (16.40, -0.590))  # 005, 006, 008, 009, 013
 UPPER_JOINT = ((3.35, 0.410), (13.60, 0.410))  # drawing
 DORSAL_EDGE = ((12.60, 0.940), (16.90, 0.720), (18.30, 0.640))  # foot of the dorsal fin and the fin: 005, 019
@@ -40,9 +41,11 @@ PANELS = {
 
 
 def _frames():
-    """One flush row on every frame of the cabin and the rear body, where no fairing covers it."""
+    """One flush row on every second frame of the cabin and the rear body, where no fairing covers it. The aircraft
+    is riveted on every frame, but no side view here shows those rows, and one on each made it look patched (#164):
+    how many to draw is an estimate."""
     lines = []
-    for number in range(-12, 25):
+    for number in range(-12, 25, 2):
         back = FRAME_23 + FRAME * number
         if abs(back - RING_JOINT) < 0.1 or 12.7 < back < 13.3:
             continue
@@ -106,6 +109,8 @@ def _skin(ground, into):
     inner.append(ports.oval(2.205, -0.140, -1, 0.146, 0.146, steps=20))
     cover = ports.oval(2.205, -0.140, -1, 0.190, 0.190, steps=20)  # a round cover, left: 005, 008, 010, 013, 015
     hatch = roof_hatch()
+    gear = [across([(back, low + 0.007) for back in grid.steps([(GEAR_JOINTS[0], 0.1), (GEAR_JOINTS[-1], None)])], side)
+            for side in sides]
     lines = {
         "flush": _frames() + [closed(grid.flat(openings.door(name, grow=0.066))) for name in openings.DOORS]
         + [closed(roof_hatch(-0.025))],
@@ -113,9 +118,7 @@ def _skin(ground, into):
         "seam riveted": [across(ring(RING_JOINT, openings.fairing_edge(RING_JOINT, -0.030), low - 0.035), side)
                          for side in sides] + [across(ring(CONE_RING, 0.140, 1.0), side) for side in sides],
         "lap": [level(LAP, side) for side in sides],
-        "sealant": [_fairing_edge(side) for side in sides]
-        + [across([(back, low + 0.007) for back in grid.steps([(GEAR_JOINTS[0], 0.1), (GEAR_JOINTS[-1], None)])], side)
-           for side in sides],
+        "sealant": [_fairing_edge(side) for side in sides] + gear,
         "fasteners": [_fairing_edge(side, 0.045) for side in sides],
         "seam": _fairing_joints() + [closed(outline) for outline in (*panels, cover, hatch)]
         + [across(ring(back, low + 0.007, 1.0), side) for back in GEAR_JOINTS for side in sides]
@@ -126,8 +129,17 @@ def _skin(ground, into):
         + [closed(grid.flat(openings.pane(name, side, grow=0.026))) for name in ("FRONT", "SIDE") for side in sides]
         + [across([(back + 0.030, v) for back, v in RADOME], side) for side in sides],
     }
+    _straight({"gear fairing": gear, "lap": lines["lap"]}, ground)
     for kind, some in lines.items():
         row("BODY_ROWS_" + kind.upper().replace(" ", "_"), some, kind, ground, into)
+
+
+def _straight(lines, ground):
+    """The joints along the side must run smoothly: a skin whose shape ripples there makes them zigzag (#164)."""
+    for name, some in lines.items():
+        worst = max(wobble(line, ground, 6.4, 12.3) for line in some)
+        if worst > STRAIGHT:
+            raise ValueError("the joint along the %s wavers %.1f mm" % (name, worst * 1000))
 
 
 def roof_hatch(grow=0.0):
@@ -139,7 +151,8 @@ def roof_hatch(grow=0.0):
 
 
 def _plates(into, things):
-    """The bolts of the ice plates: along the edge and in rows across, 005 (heights -0.24, -0.47, -0.70, -0.96)."""
+    """The fasteners of the ice plates: along the edge and in rows across, 005 (heights -0.24, -0.47, -0.70,
+    -0.96)."""
     for side, letter, window in ((-1, "L", openings.WINDOWS_LEFT[1]), (1, "R", openings.WINDOWS_RIGHT[1])):
         hole = grid.flat(openings.window(window, side, grow=0.030))
         ground = Ground([things["BODY_ICE_PLATE_" + letter]], [hole], ice_plates.THICK)

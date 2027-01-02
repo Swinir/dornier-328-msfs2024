@@ -18,13 +18,14 @@ def ring(far, radius, wide):
 
 def flush(x, y, turn, luck):
     """A countersunk rivet under paint: a fine ring, the head a hair proud or sunk and never quite level. So shallow
-    that only slanting light shows it: photo 7751434 has faint dots, D-CSNC at 1.6 mm per pixel nothing."""
+    that only slanting light shows it: photo 7751434 has faint dots, D-CSNC at 1.6 mm per pixel nothing, nor do the
+    side views of D-CMHB and D-CREW (005, 015) on the cabin's frames. How faint exactly is an estimate."""
     far = np.hypot(x, y)
     inside = near(far, 0.0030, 0.0006)
-    level = (luck - 0.35) * 0.000015 + 0.003 * (x * np.cos(turn) + y * np.sin(turn))
-    dish = -0.00001 * np.clip(1 - (far / 0.0030) ** 2, 0, 1)
-    return dict(height=inside * (level + dish) - 0.00002 * ring(far, 0.0034, 0.0012), cover=near(far, 0.0040, 0.0008),
-                dark=(0.02 + 0.07 * luck) * ring(far, 0.0034, 0.0009))
+    level = (luck - 0.35) * 0.000007 + 0.0015 * (x * np.cos(turn) + y * np.sin(turn))
+    dish = -0.000005 * np.clip(1 - (far / 0.0030) ** 2, 0, 1)
+    return dict(height=inside * (level + dish) - 0.00001 * ring(far, 0.0034, 0.0012), cover=near(far, 0.0040, 0.0008),
+                dark=(0.01 + 0.04 * luck) * ring(far, 0.0034, 0.0009))
 
 
 def dome(x, y, turn, luck):
@@ -71,16 +72,11 @@ def quarter_turn(x, y, turn, luck):
 
 
 def bolt(x, y, turn, luck):
-    """A hexagon head of 11 mm on a washer of 18 mm, its corners rounded off by the chamfer."""
+    """A low round head 10 mm wide on the ice plates: D-CMHB (005, 11 mm per pixel) shows them as single small dots.
+    Size, the 0.6 mm it stands out and its shape are estimates."""
     far = np.hypot(x, y)
-    angle = (np.arctan2(y, x) - turn) % (np.pi / 3) - np.pi / 6
-    flat = far * np.cos(angle)
-    head = 0.0036 * near(flat, 0.0050, 0.0007)
-    chamfer = 0.0036 - 0.55 * np.clip(far - 0.0047, 0, 1)
-    washer = 0.0010 * near(far, 0.0086, 0.0005)
-    height = np.maximum(np.minimum(head, np.maximum(chamfer, 0)), washer) - 0.0003 * near(far, 0.0022, 0.0004)
-    return dict(height=height, cover=near(far, 0.0096, 0.0007), metal=near(far, 0.0090, 0.0004),
-                dark=np.maximum(0.55 * ring(far, 0.0094, 0.0014), 0.5 * ring(flat, 0.0058, 0.0012)))
+    high = 0.0006 * np.sqrt(np.clip(1 - (far / 0.0050) ** 2, 0, 1))
+    return dict(height=high, cover=near(far, 0.0054, 0.0007), dark=(0.20 + 0.15 * luck) * ring(far, 0.0052, 0.0011))
 
 
 def row(look, x, y, pitch, kind, random, shift=0.0):
