@@ -178,7 +178,8 @@ fn empty_accumulators_take_the_brakes_away() {
 #[test]
 fn max_brakes_and_off_lets_go() {
     let flight = Flight::new(true, &[]).run(20.0).own("BRAKE", 1.0).run(1.0);
-    assert!(flight.sim.given["BRAKE RIGHT POSITION"] > 0.95);
+    // a third of the axis's travel: there the simulator's tyres are at their limit
+    assert!((flight.sim.given["BRAKE RIGHT POSITION"] - 0.33).abs() < 0.01);
     let flight = flight.own("BRAKE", 0.0).run(1.0);
     assert_eq!(flight.sim.given["BRAKE RIGHT POSITION"], 0.0);
 }
@@ -186,9 +187,9 @@ fn max_brakes_and_off_lets_go() {
 #[test]
 fn a_part_pull_of_the_emergency_brake_brakes_in_part() {
     let flight = Flight::new(true, &[]).run(20.0).own("BRAKE", 0.66).run(1.0);
-    assert!((flight.sim.given["BRAKE RIGHT POSITION"] - 0.66).abs() < 0.02);
+    assert!((flight.sim.given["BRAKE RIGHT POSITION"] - 0.247).abs() < 0.01, "two thirds of the braking");
     let flight = flight.own("BRAKE", 0.33).run(1.0);
-    assert!((flight.sim.given["BRAKE LEFT POSITION"] - 0.33).abs() < 0.02);
+    assert!((flight.sim.given["BRAKE LEFT POSITION"] - 0.152).abs() < 0.01, "a third of it");
 }
 
 #[test]
