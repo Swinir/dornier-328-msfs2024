@@ -71,7 +71,7 @@ WHAT IS HERE
 
 THE SHEETS
   PAINT_BODY   the fuselage unrolled. The front half is the lower one, the rear half the upper one; they meet
-               10.45 m behind the nose, so a stripe along the body continues from one to the other.
+               10.65 m behind the nose, so a stripe along the body continues from one to the other.
                The nose is to the left. The right side of the aircraft stands upside down on the sheet:
                turn lettering for it by 180 degrees.
   PAINT_WINGS  wings, tailplane, fin, dorsal fin and engines, each in its own box with its name.

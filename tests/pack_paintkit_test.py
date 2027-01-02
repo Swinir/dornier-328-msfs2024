@@ -1,5 +1,6 @@
 """The paint kit's ZIP: the sheets, the terms, a guide and a livery project that a painter fills in."""
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -35,6 +36,11 @@ class PaintKitTest(unittest.TestCase):
 
     def pack(self):
         return pack_paintkit.pack(self.drawn, self.textures, self.aircraft, self.top / "out")
+
+    def test_the_guide_cuts_the_body_where_the_drawing_does(self):
+        drawn = (ROOT / "tools" / "blender" / "paint.py").read_text(encoding="utf-8")
+        half = re.search(r"^HALF = ([0-9.]+)", drawn, re.MULTILINE).group(1)
+        self.assertIn("%s m behind the nose" % half, pack_paintkit.GUIDE)
 
     def test_what_is_in_it(self):
         path = self.pack()
