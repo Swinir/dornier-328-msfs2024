@@ -216,14 +216,21 @@ use. \\
 A lost heading or air data source drops the mode that needs it after 2 seconds, a lost radio beam after 30 seconds, and
 a lost route in \texttt{LNAV} after 2 seconds. The reversion knobs \texttt{ATT/HDG} and \texttt{ADC} can bring the working unit to the flown side.
 
+\subsection{Dual approach}
+With both NAV radios on the same ILS, both flight displays showing it and the \texttt{SG} knob at \texttt{NORM}, the
+autopilot flies the mean of the two receivers once \texttt{LOC} and \texttt{GS} are captured. The couple arrow then
+points both ways and both \texttt{CPL} lamps are lit.
+
 \subsection{Limits}
 \begin{itemize}
 \item Bank: 35$^\circ$ at most; 27$^\circ$ in \texttt{HDG}, or 17$^\circ$ with \texttt{BANK}.
 \item Pitch: 20$^\circ$ up or down, 30$^\circ$ if you set it with \texttt{TCS}.
 \item Speed protection: 270 kt, Mach 0.59, or 200 kt with the gear down. It acts from 5 kt below the limit, in every
   pitch mode that follows a path or a speed, but not in \texttt{PIT}.
+\item With a fuel low level sensor failed and that side's feeder tank low, the limits are 225 kt and Mach 0.49.
+\item A selected speed over the limit is moved down to it.
 \item Circuit breakers: computer \texttt{A14}, panel \texttt{A16}, servos \texttt{C5} and \texttt{C6}.
 \end{itemize}
 
 \subsection{What is missing}
-There is no \texttt{VNAV}, no dual approach, no ILS category 2, no autothrottle and no automatic landing.
+There is no \texttt{VNAV}, no ILS category 2, no autothrottle and no automatic landing.
