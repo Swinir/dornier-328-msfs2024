@@ -193,18 +193,16 @@ test("control columns: each is marked by what the cockpit shows, and a tap turns
   assert.deepEqual(frame.press("column-X", hidden), []);
 });
 
-test("autopilot: the one that flies is marked, and ours shows what it asks for and what comes of it", () => {
-  const sim = view("cold", ["page-autopilot"]), ours = view("steered", ["page-autopilot"]);
-  const chosen = (glass: Node) => [0, 1].map(one => pressable(glass, "auto-ours-" + one).attributes["aria-pressed"]);
-  assert.deepEqual([chosen(sim), chosen(ours)], [["true", "false"], ["false", "true"]]);
-  assert.ok(!words(sim).includes("Flown"));
-  const said = words(ours);
+test("autopilot: there is ours only, with what it asks for and what comes of it", () => {
+  const glass = view("steered", ["page-autopilot"]);
+  const said = words(glass);
   assert.deepEqual(said.slice(said.indexOf("Pitch"), said.indexOf("Bank") + 3),
     ["Pitch", "4.5\u00B0 up", "4.2\u00B0 up", "Bank", "27.0\u00B0 left", "25.6\u00B0 left"]);
+  assert.ok(words(view("cold", ["page-autopilot"])).includes("Flown"));
+  assert.ok(![...all(glass)].some(one => one.attributes["data-press"]?.startsWith("auto-ours")));
   const press = (name: string) => new Frame().press(name, () => 0);
-  assert.deepEqual([...press("auto-ours-1"), ...press("auto-way-1"), ...press("auto-ours-7")], [
-    { variable: "L:DO328_AP_OURS", unit: "number", value: 1 },
-    { variable: "L:DO328_AP_BY_EVENT", unit: "number", value: 1 }]);
+  assert.deepEqual([...press("auto-ours-1"), ...press("auto-way-1")],
+    [{ variable: "L:DO328_AP_BY_EVENT", unit: "number", value: 1 }]);
 });
 
 /** A row of the page about the ground: the state's word and the button, with a mark when it is off. */

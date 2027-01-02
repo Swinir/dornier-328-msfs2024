@@ -103,8 +103,8 @@ project/
   PackageSources/Copys/Do328-Instruments/  the screens' pages, copied as they are to html_ui/ (see "The screens")
 ```
 
-The autopilot is the sim's own (`[AUTOPILOT]` in `systems.cfg`), or it is our flight guidance, for which the sim's only
-moves the surfaces: the pilots choose on the tablet, see "Who flies". The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
+The autopilot is our flight guidance, for which the sim's own (`[AUTOPILOT]` in `systems.cfg`) only moves the surfaces:
+see "Who flies". The sim itself moves the gear and the flaps without hydraulics: our module adds them, see "The systems".
 
 Seen in the sim on 2026-12-31: without a circuit of its own type (`CIRCUIT_AUTOPILOT`, `CIRCUIT_COM`, …) the autopilot
 or a radio has no power, and nothing says so: `tools/checks.py` looks for that. The sim's autopilot steers the pitch by
@@ -459,7 +459,7 @@ their code.
 | `PITCH_WHEEL` | Clicks of the wheel, counted up for nose up. |
 | `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`, as they tell the ground proximity warning the decision height in `DH_SET_L` and `DH_SET_R`. A selected speed over VMO (MMO counted in knots) is moved down to it by the PFDs, and stays there: `pulled` in `avionics/src/pfd/speed.ts`. |
 
-While `L:DO328_FGC_RUNS` is 0, which is as long as the sim's own autopilot is chosen, the buttons also send the sim's events and
+While `L:DO328_FGC_RUNS` is 0, which is until the module runs, the buttons also send the sim's events and
 the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also
 brings the flight director when it is off, `BANK` changes between the two bank limits of `systems.cfg`, and `STBY` takes
 the modes off. `VNAV`, `TCS` and go-around do nothing then. Estimates: one push of a wheel's trim switch is one step of the sim's elevator trim, the place
@@ -467,9 +467,9 @@ of the TCS button (where the jet has it) and the buttons' travel.
 
 ### Who flies
 
-`L:DO328_AP_OURS`, set on the tablet's page "Autopilot" and kept for the next flights, chooses: 0 the sim's own
-autopilot, which is what a new user gets; 1 our flight guidance, which is new: it had its first test flights in the sim on
-2027-01-01. A change takes the autopilot off. `systems/sim/src/guidance.rs` is the link:
+Our flight guidance, which is new: it had its first test flights in the sim on 2027-01-01. It takes the sim's autopilot
+over in the module's first step, which takes it off, and from then on the sim's only moves the surfaces. There is no
+choice between the two any more. `systems/sim/src/guidance.rs` is the link:
 
 | File | What it does |
 |---|---|
@@ -979,7 +979,8 @@ simulator.
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
 variables `L:DO328_FGC_...` and those of the knobs. `L:DO328_FGC_RUNS` is the switch. As long as it is 0, all of them
-show the sim's own autopilot. `systems/sim/src/guidance/results.rs` writes them. `pfd/ours.ts`
+show the sim's own autopilot, as
+before the module runs. `systems/sim/src/guidance/results.rs` writes them. `pfd/ours.ts`
 reads our guidance, `pfd/modes.ts` the sim's, and `pfd/words.ts` has the words by their number; a test compares them with
 `systems/core/src/guidance/words.rs`.
 

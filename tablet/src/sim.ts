@@ -3,7 +3,7 @@
 import type { Now } from "./kit/scheme.ts";
 import { DIRT, type Dirt, PEDALS, STATE_FAILURES, STATE_OFF } from "./pages/aircraft.ts";
 import { KEPT_LEVERS, LEVERS_GIVEN } from "./pages/levers.ts";
-import { BY_EVENT, FLOWN, OURS } from "./pages/autopilot.ts";
+import { BY_EVENT, FLOWN } from "./pages/autopilot.ts";
 import { RATE } from "./pages/failures.ts";
 import type { Desk } from "./pages/brief.ts";
 import { GIVEN, type Order } from "./pages/ground.ts";
@@ -18,9 +18,9 @@ declare const SimVar: {
 declare function GetStoredData(key: string): string | null;
 declare function SetStoredData(key: string, value: string): unknown;
 
-/** What the simulator stores for the next flights, by variable: clean or dirty, the failures by chance, and who flies. */
+/** What the simulator stores for the next flights, by variable: clean or dirty, the failures by chance, how the pitch is told. */
 const KEPT: Readonly<Record<string, string>> = { ["L:" + DIRT]: "do328.dirt", ["L:" + RATE]: "do328.failures",
-  ["L:" + OURS]: "do328.autopilot", ["L:" + BY_EVENT]: "do328.pitch", ["L:" + PEDALS]: "do328.pedals",
+  ["L:" + BY_EVENT]: "do328.pitch", ["L:" + PEDALS]: "do328.pedals",
   ["L:" + STATE_OFF]: "do328.state", ["L:" + STATE_FAILURES]: "do328.state-failures", ...KEPT_LEVERS };
 
 export const now: Now = name => {
@@ -35,7 +35,7 @@ export function setDirt(dirt: Dirt): void {
 /** Sets what was kept from the last flight, also when nobody opens the app. */
 export function setKept(): void {
   setDirt(storedDirt());
-  for (const one of ["L:" + RATE, "L:" + OURS, "L:" + BY_EVENT, "L:" + PEDALS, "L:" + STATE_OFF,
+  for (const one of ["L:" + RATE, "L:" + BY_EVENT, "L:" + PEDALS, "L:" + STATE_OFF,
     "L:" + STATE_FAILURES, ...Object.keys(KEPT_LEVERS)]) {
     void SimVar.SetSimVarValue(one, "number", Number(GetStoredData(KEPT[one])) || 0);
   }
