@@ -23,15 +23,6 @@ type Pair<T> = [T; 2];
 /// Where our lever goes when somebody moves the simulator's: FUEL OFF, MIN, MAX.
 const PLACES: [f64; 3] = [0.0, 39.5, 100.0];
 
-/// Where a propeller turns with the levers at idle and MAX, percent NP, and the 100 percent of it: AOM volume 2, PDF page
-/// 992, and the type certificate.
-const TURNS: f64 = 74.0;
-const RATED: f64 = 1300.0;
-/// Percent NP under which a propeller of a running engine is too slow for that. Estimate.
-const SLOW: f64 = 60.0;
-/// How many pictures long its speed is put there, for the simulator may put its own once more. Estimate.
-const TRIES: u32 = 10;
-
 /// Variables of the simulator's that are read, in the order of [`Link::read`].
 const GIVEN: [(&str, &str); 13] = [
     ("GENERAL ENG STARTER", "bool"),
@@ -72,8 +63,6 @@ pub struct Link {
     rested: [bool; HELD.len()],
     begun: bool,
     burned: [bool; 2],
-    rpm: Pair<Option<Given>>,
-    spins: Pair<u32>,
     synced: bool,
     sync_waits: u32,
     writes: Vec<Own>,
@@ -106,8 +95,6 @@ impl Link {
             rested: Default::default(),
             begun: false,
             burned: [false; 2],
-            rpm: [1, 2].map(|n| vars.given("PROP RPM", "rpm", Some(n))),
-            spins: [0; 2],
             synced: false,
             sync_waits: 0,
             writes: names.iter().map(|(name, _)| vars.own(&format!("DO328_{name}"))).collect(),
@@ -122,25 +109,14 @@ impl Link {
         for i in 0..2 {
             let value = |n: usize| self.given[i][n].map_or(0.0, |given| vars.given_value(given));
             let (starter, burns, nh) = (value(0) > 0.5, value(4) > 0.5, value(6));
-            let slow = value(3) < 0.5 && value(7) < SLOW;
             if burns && !self.burned[i] && !starter && nh > RUNS && !self.tell[i].feeds() {
                 self.now.take_over(i);
                 if vars.own_value(self.condition[i]) <= CUT_OFF {
                     vars.set_own(self.condition[i], PLACES[2]);
                 }
-                (found, self.spins[i]) = (true, TRIES);
+                found = true;
             }
             self.burned[i] = burns;
-            // it starts them with the propellers near a standstill; by themselves they need most of a minute, and the
-            // alternators on their gearboxes, with all that hangs on them, as long
-            self.spins[i] = self.spins[i].saturating_sub(1);
-            if self.spins[i] > 0
-                && burns
-                && slow
-                && let Some(rpm) = self.rpm[i]
-            {
-                vars.set_given(rpm, TURNS / 100.0 * RATED);
-            }
         }
         found
     }

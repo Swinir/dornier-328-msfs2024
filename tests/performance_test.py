@@ -282,9 +282,14 @@ class RealFiles(Near):
             self.assertTrue(callable(getattr(seen, entry["name"], None)), entry["name"])
 
     def test_tolerances_are_those_agreed_in_the_issue(self):
+        # the later ones, of the comment of 2026-12-30: distances worked out with guessed braking, and a ceiling that
+        # only has to leave 100 to 500 ft/min
+        later = {"landing_12000kg": 15, "landing_13600kg": 15, "one_engine_ceiling_12000kg": 66.7,
+                 "one_engine_ceiling_14000kg": 66.7}
         for figure in self.targets["figures"]:
             if figure["target"]:
-                self.assertEqual(figure["tolerance"], 5 if figure["unit"] == "kt" else 10, figure["name"])
+                wanted = later.get(figure["name"], 5 if figure["unit"] == "kt" else 10)
+                self.assertEqual(figure["tolerance"], wanted, figure["name"])
 
 
 if __name__ == "__main__":

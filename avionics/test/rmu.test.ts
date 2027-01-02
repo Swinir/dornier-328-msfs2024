@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { paperShelf, type Shelf } from "../src/kit/shelf.ts";
 import { rmu } from "../src/small/rmu.ts";
 import { enginesOf } from "../src/small/rmu_engine.ts";
 import { SAMPLES } from "../src/small/rmu_sources.ts";
 import { shows } from "./fake.ts";
 
 /** A unit that is on, with hands for its keys: `press` pushes and lets go, `turn` clicks a knob. */
-function start(side = 1, changed: object = {}) {
-  const shown = rmu(side), memory = shown.start();
+function start(side = 1, changed: object = {}, shelf: Shelf = paperShelf()) {
+  const shown = rmu(side, shelf), memory = shown.start();
   let now: any = { ...shown.samples.flight, ...changed };
   shown.step(now, memory, 0);
   const step = (more: object = {}, seconds = 0.1): any => shown.step({ ...now, ...more }, memory, seconds);
@@ -326,4 +327,30 @@ test("a failed fuel gauge shows on the engine page", () => {
   assert.deepEqual([fuel({})?.left, fuel({})?.leftColour], ["1450", "white"]);
   assert.deepEqual([fuel({ fuelShown1: 1 })?.left, fuel({ fuelShown1: 1 })?.leftColour], ["1450C", "amber"]);
   assert.equal(fuel({ fuelShown2: 2 })?.right, "----");
+});
+
+test("the stored frequencies and code are there in the next flight, and after a failure", () => {
+  const shelf = paperShelf(), first = start(1, {}, shelf);
+  first.press("STO");                                       // the preset COM frequency, as memory 1
+  const kept = first.memory.stored.com[0];
+  assert.ok(kept);
+  first.press("L3");
+  first.step({ STO: 1 }, 1);
+  first.step({ STO: 1 }, 1.1);                              // the code
+  const next = start(1, {}, shelf);
+  assert.equal(next.memory.stored.com[0], kept);
+  assert.equal(next.memory.code, first.memory.code);
+  assert.ok(next.memory.code !== undefined);
+  next.step({ broken: 1 });
+  next.step();
+  assert.equal(next.memory.stored.com[0], kept, "a failure does not empty them");
+});
+
+test("words on the shelf that cannot be read are an empty memory", () => {
+  for (const words of ["nonsense", "null", "[1]", '{"com":["x",1e9,120.5],"nav":7}']) {
+    const { memory } = start(1, {}, paperShelf(words));
+    assert.deepEqual(memory.stored.com.filter(one => one !== undefined), words.includes("120.5") ? [120.5] : [], words);
+    assert.deepEqual(memory.stored.nav, [], words);
+    assert.equal(memory.code, undefined);
+  }
 });

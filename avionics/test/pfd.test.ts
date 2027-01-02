@@ -8,6 +8,7 @@ import { unit } from "../src/kit/health.ts";
 import { pfd } from "../src/pfd/pfd.ts";
 import { localizer } from "../src/pfd/radio.ts";
 import { highest, shaker } from "../src/pfd/speed.ts";
+import { SPEED } from "../src/pfd/layout.ts";
 import { shows } from "./fake.ts";
 
 type Change = Partial<ReturnType<typeof pfd>["samples"]["cruise"]>;
@@ -52,6 +53,18 @@ test("speed limits", () => {
   assert.equal(fly("cruise", [[{ ias: 272 }, 9]]).speed.colour, "red");
   assert.equal(fly("cruise", [[{ ias: 265, mach: 0.45 }, 9]]).speed.colour, "white");
   assert.equal(fly("ground").speed.under, undefined);       // no shaker on the ground
+});
+
+test("a selected speed over VMO is moved down to it, by the knob of the autopilot that flies", () => {
+  const moved = (change: Change) => fly("cruise", [[change, 1]]).send.filter(([name]) => /IAS|SPD/.test(name));
+  assert.deepEqual(moved({ selSpeed: 280, guided: 1 }), [["L:DO328_IAS_SELECT", "number", 270]]);
+  assert.deepEqual(moved({ selSpeed: 280 }), [["K:AP_SPD_VAR_SET", "number", 270]]);
+  assert.deepEqual(moved({ selSpeed: 270 }), []);
+  assert.deepEqual(moved({ selSpeed: 240, ias: 220, mach: 0.56 }), [["K:AP_SPD_VAR_SET", "number", 231]]);
+  assert.deepEqual(moved({ selSpeed: 240, gear: 1 }), []);  // the gear's limit is not VMO
+  assert.deepEqual(moved({ selSpeed: 280, failSpeed: 1 }), []);
+  // the test of the air data computers shows a made-up airspeed
+  assert.deepEqual(moved({ selSpeed: 200, ias: 220, mach: 0.4, test1: 2 }), []);
 });
 
 test("the speed trend looks ten seconds ahead and warns early", () => {
@@ -267,7 +280,25 @@ test("the flight guidance is told which radio, or the FMS, each screen shows", (
   assert.deepEqual(right.step({ ...keys, vlKey: 1 }, memory, 0.1).send, [["L:DO328_NAV_SOURCE_R", "number", 1]]);
 });
 
+// PDF page 166: the guidance has captured what was previewed
+test("a captured preview becomes the source, and the guidance is told what is previewed", () => {
+  const right = pfd(2), memory = right.start(), keys = { ...right.samples.cruise, vlKey: 0, fmsKey: 0 };
+  const step = (more: Change) => right.step({ ...keys, ...more }, memory, 0.1).send;
+  step({});
+  assert.deepEqual(step({ fmsKey: 1 }), [["L:DO328_NAV_SOURCE_R", "number", 3]]);
+  assert.deepEqual(step({ fmsKey: 1, vlKey: 1 }), [["L:DO328_NAV_PREVIEW_R", "number", 1]]);
+  assert.deepEqual(step({ fmsKey: 1, vlKey: 1, takeover: 1 }), []);          // the captain's side
+  assert.deepEqual(step({ fmsKey: 1, vlKey: 1, takeover: 2 }),
+    [["L:DO328_NAV_SOURCE_R", "number", 2], ["L:DO328_NAV_PREVIEW_R", "number", 0]]);
+});
+
 test("the stick pusher has its word, also in a steep attitude", () => {
   assert.ok(!shows(SHOWN[0], "cruise").includes("PUSHER"));
   assert.ok(shows(SHOWN[0], "cruise", { pushes: 1, pitch: -40 }).includes("PUSHER"));
+});
+
+// AOM volume 2, PDF page 363: with the elevator horns heated the shaker comes sooner, by 10 kt in the data sheet
+test("the shaker's speed rises with the horns heated", () => {
+  const under = (more: Change) => fly("cruise", [[{ ias: 130, alpha: 8, ...more }, 20]]).speed.under!;
+  close(under({ hornLeft: 1 }) - under({}), 10 * SPEED.knot, 2);
 });

@@ -9,7 +9,7 @@ const number = <T extends string>(words: readonly T[], word: T): number => words
 /** Everything at rest: no signal, nothing set, no failure. */
 const IDLE: Now = {
   pitch: 0, bank: 0, slip: 0, heading: 0, track: 0, groundSpeed: 0, ias: 0, mach: 0, vertical: 0, radio: 0, ground: 1,
-  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, feeder1: 187, feeder2: 187, lowFail1: 0, lowFail2: 0,
+  gear: 1, alpha: 0, stall: 16, flaps: 0, marker: 0, feeder1: 187, feeder2: 187, hornLeft: 0, hornRight: 0, lowFail1: 0, lowFail2: 0,
   failSpeed: 0, failPitot: 0, failAltitude: 0, failVertical: 0,
   failAttitude: 0, failHeading: 0, failNav: 0, failAdf: 0,
   ap: 0, fd: 0, fdPitch: 0, fdBank: 0, hdgMode: 0, navMode: 0, appMode: 0, bcMode: 0, takeoff: 0, flchMode: 0,
@@ -25,7 +25,7 @@ const IDLE: Now = {
   hasDme1: 0, hasDme2: 0, dme1: 0, dme2: 0, ident1: "", ident2: "", frequency1: 113.2, frequency2: 114.7,
   adf1: 0, adf2: 0, adfSignal1: 0, adfSignal2: 0,
   ...WHOLE, crossHeading: 0, minimumRing: 0, minimumKnob: 0, minimumPush: 0, baroRing: 0, format: 0,
-  bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, test1: 0, test2: 0, groundWarning: 0, pushes: 0, belowGlide: 0,
+  bearing1: 0, bearing2: 0, vlKey: 0, fmsKey: 0, takeover: 0, test1: 0, test2: 0, groundWarning: 0, pushes: 0, belowGlide: 0,
   warningsApart: 0,
   trafficState: 2, redLow: 0, redHigh: 0, greenLow: 0, greenHigh: 0, lat: 48, lon: 11, trueHeading: 0, trueAltitude: 21000,
   wxrState: 3, wxrMode: 0, wxrRange: 50, wxrTilt: 0, wxrGain: -1, wxrSector: 0, wxrTarget: 0, wxrReact: 1,

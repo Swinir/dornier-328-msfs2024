@@ -44,6 +44,7 @@ pub struct Reads {
     torque: Pair<Own>,
     /// The five fires, BAT1 OVHT, BAT2 OVHT, OXYGEN and CAB ALT, which their systems write.
     words: [(Word, Own); 9],
+    door_switch: Own,
     panel: Own,
     pressed: Own,
     caution: Own,
@@ -88,6 +89,7 @@ impl Reads {
         Reads {
             outside,
             oil,
+            door_switch: own("FAIL_DOOR_SWITCH"),
             torque,
             horns,
             stall_test,
@@ -171,6 +173,7 @@ impl Reads {
                 shakers: [true; 2],
                 button: !lit(self.pusher_off),
                 pusher: power.fed("N8") && power.fed("N9"),
+                sticks: false,
                 column: value(outside.column),
             },
         }
@@ -185,7 +188,9 @@ impl Reads {
         for (word, own) in self.words {
             causes[word as usize] = vars.own_value(own) > 0.5;
         }
-        causes[Word::Doors as usize] = self.outside.doors.iter().any(|&door| value(door) > SHUT);
+        // a door that is not shut, or a switch that cannot tell: AOM volume 2, PDF page 77
+        causes[Word::Doors as usize] =
+            self.outside.doors.iter().any(|&door| value(door) > SHUT) || vars.own_value(self.door_switch) > 0.5;
         // CHECK DU on both sides. Without failures of their own: both breakers out while the buses live, an estimate
         let dark = [(Bus::Essential, "A11"), (Bus::Bus2, "A27")];
         causes[Word::Displays as usize] =

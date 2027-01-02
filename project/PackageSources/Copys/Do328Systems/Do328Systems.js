@@ -348,11 +348,11 @@
     return into;
   }
   function h(tag, attributes = {}, ...children) {
-    const kept3 = {};
+    const kept4 = {};
     for (const [name, value2] of Object.entries(attributes)) {
-      if (value2 !== void 0 && value2 !== false) kept3[name] = String(value2);
+      if (value2 !== void 0 && value2 !== false) kept4[name] = String(value2);
     }
-    return { tag, attributes: kept3, children: flat(children) };
+    return { tag, attributes: kept4, children: flat(children) };
   }
   var SVG = "http://www.w3.org/2000/svg";
   function make(node, inside) {
@@ -471,8 +471,8 @@
       );
     }
     const broken2 = (_c = (_b = one2.fault) == null ? void 0 : _b.call(one2, now2)) != null ? _c : one2.kind === "fuse" && !closed;
-    const state = `${closed ? "passes" : "stops"} ${broken2 ? "fault" : closed ? power : ""}`.trim();
-    const kind = `contact ${one2.kind} ${state}${picked ? " picked" : ""}`;
+    const state2 = `${closed ? "passes" : "stops"} ${broken2 ? "fault" : closed ? power : ""}`.trim();
+    const kind = `contact ${one2.kind} ${state2}${picked ? " picked" : ""}`;
     const size2 = (long3, thick) => level ? { width: long3, height: thick } : { width: thick, height: long3 };
     const [left, top] = level ? [x2 - HALF, y2 - 9] : [x2 - 9, y2 - HALF];
     return h(
@@ -505,8 +505,8 @@
     if (flows) {
       const full = (end) => end === "dead" ? "dead" : "ready";
       if (!passes) return [full(from), full(to)];
-      const state = from === "live" && to === "live" ? "live" : full(from);
-      return [state, state];
+      const state2 = from === "live" && to === "live" ? "live" : full(from);
+      return [state2, state2];
     }
     const better = from === "live" || to === "live" ? "live" : "dead";
     return !one2.contact ? [from, from] : passes ? [better, better] : [from, to];
@@ -517,9 +517,9 @@
     const closed = one2.contact ? !blind && one2.contact.passes(now2) : true;
     const [first, second] = halves(ends, one2, closed, scheme.flows);
     const leg = (_b = (_a = one2.contact) == null ? void 0 : _a.leg) != null ? _b : 0, at = middle(corners, leg).at;
-    const half = (spots, state) => h(
+    const half = (spots, state2) => h(
       "polyline",
-      { points: points(spots), class: "wire " + state }
+      { points: points(spots), class: "wire " + state2 }
     );
     const lines = !one2.contact ? [half(corners, first)] : [half([...corners.slice(0, leg + 1), at], first), half([at, ...corners.slice(leg + 1)], second)];
     return { live: closed && first === "live", lines: h("g", {}, lines), contact: one2.contact && contact(one2.contact, corners, first, now2, blind, open2 === one2.contact.id) };
@@ -593,6 +593,8 @@
   // src/pages/aircraft.ts
   var DIRT = "DO328_DIRT";
   var PEDALS = "DO328_PEDALS_REAL";
+  var STATE_OFF = "DO328_STATE_OFF";
+  var STATE_FAILURES = "DO328_STATE_FAILURES";
   var CHOICES = [
     { dirt: 0, name: "Clean", about: "Washed not long ago" },
     { dirt: 1, name: "Dirty", about: "Soot, oil and dust from daily work" }
@@ -634,7 +636,47 @@
     return [{ variable: "L:DO328_YOKE_HIDDEN_" + one2[0], unit: "number", value: away(one2[0], now2) ? 0 : 1 }];
   }
   var pedals = (now2) => [{ variable: "L:" + PEDALS, unit: "number", value: now2("PEDALS_REAL") > 0.5 ? 0 : 1 }];
-  var aircraft = (chosen, now2) => h(
+  function state(name, now2) {
+    if (name === "forget") return [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }];
+    const [variable, short2] = name === "state" ? [STATE_OFF, "STATE_OFF"] : [STATE_FAILURES, "STATE_FAILURES"];
+    return [{ variable: "L:" + variable, unit: "number", value: now2(short2) > 0.5 ? 0 : 1 }];
+  }
+  function kept(now2, asked) {
+    const on3 = !(now2("STATE_OFF") > 0.5), broken2 = now2("STATE_FAILURES") > 0.5, forgotten = now2("STATE_FORGET") > 0.5;
+    return h(
+      "div",
+      { class: "pair" },
+      h(
+        "div",
+        { class: "choice" + (on3 ? " chosen" : ""), role: "button", "aria-pressed": String(on3), "data-press": "state" },
+        h("div", { class: "line" }, h("h2", {}, "Keep switches and breakers"), h(
+          "span",
+          { class: "tick" },
+          on3 ? "On" : "Off"
+        ))
+      ),
+      h(
+        "div",
+        {
+          class: "choice" + (broken2 ? " chosen" : ""),
+          role: "button",
+          "aria-pressed": String(broken2),
+          "data-press": "state-failures"
+        },
+        h("div", { class: "line" }, h("h2", {}, "Keep failed parts"), h("span", { class: "tick" }, broken2 ? "On" : "Off"))
+      ),
+      h(
+        "div",
+        { class: "choice", role: "button", "data-press": "forget" },
+        h("div", { class: "line" }, h("h2", {}, "Reset this livery"), h(
+          "span",
+          { class: "tick" },
+          forgotten ? "Done: the next flight starts as new" : asked ? "Tap again to reset" : "Reset"
+        ))
+      )
+    );
+  }
+  var aircraft = (chosen, now2, asked = false) => h(
     "div",
     { class: "choices" },
     h("p", {}, "How the outside of the aircraft looks. The tablet keeps your choice for the next flights."),
@@ -699,7 +741,9 @@
         { class: "choice", role: "button", "data-press": "lever-open" },
         h("div", { class: "line" }, h("h2", {}, "Hardware power levers"), h("span", { class: "tick" }, "Calibrate"))
       )
-    )
+    ),
+    h("p", { class: "columns" }, "A flight that starts cold on the ground has the cockpit as this livery left it."),
+    kept(now2, asked)
   );
 
   // src/pages/autopilot.ts
@@ -735,7 +779,7 @@
   function autopilot(now2) {
     var _a;
     const ours = now2("AP_OURS") > 0.5 ? 1 : 0, way2 = now2("AP_BY_EVENT") > 0.5 ? 1 : 0;
-    const state = (_a = STATES[Math.round(now2("FGC_AP"))]) != null ? _a : STATES[0], flies = state === STATES[1];
+    const state2 = (_a = STATES[Math.round(now2("FGC_AP"))]) != null ? _a : STATES[0], flies = state2 === STATES[1];
     const asks = (value2, more, less) => flies ? angle2(value2, more, less) : "\u2013";
     return h(
       "div",
@@ -763,7 +807,7 @@
         h(
           "div",
           { class: "sum head" },
-          h("span", { class: "grow" }, "Autopilot: " + state),
+          h("span", { class: "grow" }, "Autopilot: " + state2),
           h("span", { class: "most" }, "Asked for"),
           h("span", { class: "most" }, "Flown")
         ),
@@ -837,7 +881,7 @@
     ["catering", 46, 126, 50, 20, [[21, 126], [13, 126]]],
     ["tug", 0, -16, 16, 18, [[0, -7], [0, 16]]]
   ];
-  function plan(state, high) {
+  function plan(state2, high) {
     return h(
       "svg",
       {
@@ -856,7 +900,7 @@
       )),
       h("path", { d: "M-7 19 Q0 13 7 19 L6 24 Q0 20 -6 24 Z", class: "glass" }),
       VEHICLES.map(([id, x2, y2, wide, long2, [from, to]]) => {
-        const { power } = state(id);
+        const { power } = state2(id);
         return h(
           "g",
           { class: "vehicle " + power },
@@ -865,7 +909,7 @@
         );
       }),
       DOORS.map(([id, side, back, long2]) => {
-        const { power } = state(id), out = side * (power === "dead" ? 11 : 15);
+        const { power } = state2(id), out = side * (power === "dead" ? 11 : 15);
         return h("rect", {
           x: Math.min(out, out + side * 3),
           y: back - long2 / 2,
@@ -911,8 +955,8 @@
     };
   }
   var AWAY = { power: "dead", word: "Not called" };
-  function vehicle(id, name, about, event, state = () => AWAY, button5 = () => "Call") {
-    return { id, name, about, state, button: button5, order: () => ({ variable: "K:" + event, unit: "number", value: 1 }) };
+  function vehicle(id, name, about, event, state2 = () => AWAY, button5 = () => "Call") {
+    return { id, name, about, state: state2, button: button5, order: () => ({ variable: "K:" + event, unit: "number", value: 1 }) };
   }
   var DOORS2 = [
     door(0, "Passenger door", "Front left, with its own stairs"),
@@ -941,8 +985,8 @@
   ];
   var THINGS = [...DOORS2, ...VEHICLES2];
   function stateOf(one2, now2, called) {
-    const state = one2.state(now2), gone = now2("GROUND_TIME") - called[one2.id];
-    return state.power === "dead" && gone >= 0 && gone < FADES ? { power: "ready", word: "Called" } : state;
+    const state2 = one2.state(now2), gone = now2("GROUND_TIME") - called[one2.id];
+    return state2.power === "dead" && gone >= 0 && gone < FADES ? { power: "ready", word: "Called" } : state2;
   }
   function allowed(one2, now2) {
     if (one2.id === "power" && now2("GROUND_POWER_THERE")) return false;
@@ -981,14 +1025,14 @@
     ];
   }
   function ground(room2, now2, called) {
-    const state = (id) => stateOf(THINGS.find((one2) => one2.id === id), now2, called);
+    const state2 = (id) => stateOf(THINGS.find((one2) => one2.id === id), now2, called);
     return h(
       "div",
       { class: "ground" },
       h(
         "div",
         { class: "apron" },
-        plan(state, room2.wide > room2.high ? 560 : 500),
+        plan(state2, room2.wide > room2.high ? 560 : 500),
         h("div", { class: "notes" }, notes(now2).map(([text, warns]) => h(
           "div",
           {},
@@ -1159,8 +1203,8 @@
   var POUNDS2 = [19e3, 32e3];
   var x = (at) => LEFT + (at - PERCENT[0]) / (PERCENT[1] - PERCENT[0]) * (WIDE3 - LEFT - RIGHT);
   var y = (weight) => HIGH3 - FOOT - (weight - POUNDS2[0]) / (POUNDS2[1] - POUNDS2[0]) * (HIGH3 - FOOT - TOP);
-  var kept = (value2, low, high) => Math.min(Math.max(value2, low), high);
-  var spot2 = ({ weight, at }) => [x(kept(at, ...PERCENT)), y(kept(weight, ...POUNDS2))].map((value2) => Math.round(value2 * 10) / 10);
+  var kept2 = (value2, low, high) => Math.min(Math.max(value2, low), high);
+  var spot2 = ({ weight, at }) => [x(kept2(at, ...PERCENT)), y(kept2(weight, ...POUNDS2))].map((value2) => Math.round(value2 * 10) / 10);
   function envelope(dry, full, high) {
     const { forward: forward2, aft, limits } = loading_default, takeoff = limits.takeoff;
     const inside = forward2.filter(([pounds]) => pounds <= takeoff);
@@ -1537,6 +1581,7 @@
       sides("Shut-off valve stuck", "FUEL_SOV"),
       sides("Water in the fuel", "FUEL_CONTAMIN"),
       sides("Fuel filter blocked", "FUEL_FILTER"),
+      sides("LP fuel filter blocked", "FUEL_LP_FILTER"),
       one("Crossfeed valve stuck", "FUEL_XFEED"),
       sides("Leak in the wing", "FUEL_LEAK_WING"),
       sides("Leak at the engine", "FUEL_LEAK_ENG")
@@ -1651,8 +1696,11 @@
       sides("Roll spoiler runs out", "SPOILER_RUN"),
       sides("Roll spoiler stuck", "SPOILER_JAM"),
       sides("Angle of attack vane dead", "AOA"),
+      one("Angle of attack vanes disagree", "AOA_DIFF"),
       sides("Stick shaker dead", "SHAKER"),
       one("Stick pusher dead", "PUSHER"),
+      one("Stick pusher does not reset", "PUSHER_RESET"),
+      one("Stick pusher keeps clean angle", "PUSHER_ICE"),
       one("Ground proximity dead", "GPWS"),
       one("Traffic warning dead", "TCAS")
     ] },
@@ -1792,8 +1840,8 @@
     LEVER_1_IS: ["GENERAL ENG THROTTLE LEVER POSITION:1", "percent"],
     LEVER_2_IS: ["GENERAL ENG THROTTLE LEVER POSITION:2", "percent"]
   };
-  var KEPT_LEVERS = kept2();
-  function kept2() {
+  var KEPT_LEVERS = kept3();
+  function kept3() {
     const all = { "L:DO328_LEVER_CAL": "do328.lever.on" };
     for (const [n] of SIDES) {
       for (const what of ["HAS", "REV", "GI", "FI", "MAX"]) all[`L:DO328_LEVER_${n}_${what}`] = `do328.lever.${n}.${what}`;
@@ -1987,10 +2035,10 @@
       at: [2, 0],
       about: "The auxiliary power unit in the tail: a small turbine that gives air and electricity while the engines stand.",
       read: (now2) => {
-        const state = is(now2("APU_STATE")), ready = on(now2("APU_START_READY"));
+        const state2 = is(now2("APU_STATE")), ready = on(now2("APU_START_READY"));
         return {
           power: on(now2("BLEED_APU")) ? "live" : ready ? "ready" : "dead",
-          values: [percent(now2("APU_SPEED")), ...state ? [degrees(now2("APU_EGT"))] : []],
+          values: [percent(now2("APU_SPEED")), ...state2 ? [degrees(now2("APU_EGT"))] : []],
           fault: on(now2("APU_BURNS")) ? "Fire" : on(now2("APU_MASTER_FAIL")) ? "Shut itself down" : void 0
         };
       },
@@ -2911,12 +2959,13 @@
         read: (now2) => ({
           power: now2(burn) > BURNS ? "live" : now2(`FUEL_PRSS_${name}`) > PUSH2 ? "ready" : "dead",
           values: [now2(burn) > BURNS ? hourly(now2(burn)) : "Off"],
-          fault: on(now2(`FUEL_FLOW_${name}_BAR`)) && on(now2("FUEL_PRSS_LOW_" + name)) ? "Low pressure" : on(now2("FUEL_FILTER_" + name)) ? "Filter blocked" : void 0
+          fault: on(now2(`FUEL_FLOW_${name}_BAR`)) && on(now2("FUEL_PRSS_LOW_" + name)) ? "Low pressure" : on(now2("FUEL_FILTER_" + name)) || on(now2("FUEL_LP_FILTER_" + name)) ? "Filter blocked" : void 0
         }),
         rows: [
           ["Burns", (now2) => hourly(now2(burn))],
           ["Pressure at the inlet", (now2) => fine(now2("FUEL_PRSS_" + name))],
-          ["Filter", (now2) => on(now2("FUEL_FILTER_" + name)) ? "Blocked, passed by" : "Clear"]
+          ["HP filter", (now2) => on(now2("FUEL_FILTER_" + name)) ? "Blocked, passed by" : "Clear"],
+          ["LP filter", (now2) => on(now2("FUEL_LP_FILTER_" + name)) ? "Blocked" : "Clear"]
         ]
       }
     ];
@@ -3358,6 +3407,11 @@
     return Math.min(all * (packs ? 1 : PACKS), 100);
   }
 
+  // ../avionics/src/kit/vref.ts
+  var SLOWEST = 101;
+  var FLAPS_20 = 8;
+  var vref = (kilos2, flaps) => Math.round(Math.max(SLOWEST, 109 + (kilos2 - 13200) * 8 / 2200) + (flaps === 20 ? FLAPS_20 : 0));
+
   // src/runway.ts
   var POUNDS3 = 2.20462;
   var MOST2 = { takeoff: 30843, landing: 29167, least: 20723 };
@@ -3368,11 +3422,9 @@
     const [[a, low], [b, high]] = [line5[i - 1], line5[i]];
     return low + (high - low) * (at - a) / (b - a);
   }
-  var SLOWEST = 101;
-  var FLAPS_20 = 8;
   var FLAPLESS = 25;
   var SAFE = 116;
-  var reference = (pounds, flaps) => Math.round(Math.max(SLOWEST, 109 + (pounds / POUNDS3 - 13200) * 8 / 2200) + (flaps === 20 ? FLAPS_20 : 0));
+  var reference = (pounds, flaps) => vref(pounds / POUNDS3, flaps);
   var flapless = (pounds) => reference(pounds, 20) + FLAPLESS;
   function speeds(pounds) {
     const kilos2 = pounds / POUNDS3, v2 = Math.round(Math.max(SAFE, 119 + (kilos2 - 11710) * 14 / 2280));
@@ -3458,8 +3510,8 @@
     const level = Math.min(Math.max(field.height, 0) / 2e3, lines.length - 1), low = Math.min(Math.floor(level), 6);
     const near = read2(lines[low], tonnes), still = near + (read2(lines[low + 1], tonnes) - near) * (level - low);
     const { wind, slope } = field;
-    const blown2 = still + (wind < 0 ? read2(BEHIND[flaps], still) * -wind / 10 : -read2(AHEAD[flaps], still) * wind / 30);
-    return blown2 + (slope < 0 ? read2(DOWN, blown2) * -slope / 2 : -read2(UP, blown2) * slope / 2);
+    const blown3 = still + (wind < 0 ? read2(BEHIND[flaps], still) * -wind / 10 : -read2(AHEAD[flaps], still) * wind / 30);
+    return blown3 + (slope < 0 ? read2(DOWN, blown3) * -slope / 2 : -read2(UP, blown3) * slope / 2);
   }
   var planned = (metres2, wet, rule) => metres2 * 100 / rule * (wet ? 1.15 : 1);
   var TROUBLES = [
@@ -3536,11 +3588,11 @@
       if (given !== void 0) return given;
       const inside = (value2) => Math.min(Math.max(value2, least), most);
       const here = parked(now2), height = here ? now2("AIR_HEIGHT") : 0;
-      if (what === "weight") return inside(balance(now2).full.weight);
+      if (what === "weight") return Math.max(balance(now2).full.weight, least);
       if (what === "height") return inside(whole(height, 100));
       if (what === "celsius") return inside(here ? Math.round(now2("AIR_CELSIUS")) : 15);
       const ahead = now2("AIR_WIND") * Math.cos((now2("AIR_WIND_FROM") - now2("AIR_HEADING")) * Math.PI / 180);
-      return what === "wind" && here ? inside(whole(ahead, 1)) : 0;
+      return what === "wind" && here ? Math.min(whole(ahead, 1), most) : 0;
     }
     field(now2) {
       return {
@@ -3612,7 +3664,8 @@
     }
     leaving(weight, field) {
       const { v1, vr, v2, vsec } = speeds(weight), needs = takeOff(weight, field, this.packs);
-      const most = heaviest(field, this.packs), climb = climbs(field, this.packs), bad = [];
+      const most = heaviest(field, this.packs), climb = climbs(field, this.packs), bad = [...blown2(field)];
+      if (weight > MOST2.takeoff + 0.5) bad.push(`${said(weight - MOST2.takeoff)} over the take-off weight.`);
       if (needs > field.length) bad.push(`The runway is ${metres(needs - field.length)} too short.`);
       if (weight > climb + 0.5) bad.push(`${said(weight - climb)} too heavy to climb on one engine.`);
       return [
@@ -3630,7 +3683,8 @@
     }
     coming(weight, field) {
       var _a;
-      const trouble = TROUBLES[this.value("trouble", () => 0)], times = trouble.times[this.flaps], bad = [];
+      const trouble = TROUBLES[this.value("trouble", () => 0)], times = trouble.times[this.flaps];
+      const bad = [...blown2(field)];
       if (!times) {
         return [verdict([`With "${trouble.name.toLowerCase()}" the handbook lands with flaps 20.`], "")];
       }
@@ -3660,6 +3714,8 @@
       ];
     }
   };
+  var TAILWIND = 10;
+  var blown2 = ({ wind }) => wind < -TAILWIND ? [`${TAILWIND} kt behind is the most to take off or land with.`] : [];
   var ABOUT = h("p", {}, "For the simulator only. Take-off figures are estimates.");
   var CHART = h("p", {}, "For the simulator only. Both engines in full reverse, no ground spoilers.");
   var chip3 = (name, id, chosen = false) => h("div", {
@@ -3714,6 +3770,8 @@
       this.dirt = 0;
       /** The page Aircraft shows the calibration of the levers. */
       this.calibrating = false;
+      /** The reset of a livery has been tapped once, and waits for the second tap. */
+      this.asked = false;
       this.page = PAGES[0];
       this.choice = FIRST;
       this.called = {};
@@ -3722,6 +3780,10 @@
     }
     /** Takes a tap on what is called `name`. Gives what the simulator is to be told. */
     press(name, now2) {
+      const sure = this.asked;
+      this.asked = name === "forget" && !sure;
+      if (name === "state" || name === "state-failures" || name === "forget" && sure) return state(name, now2);
+      if (name === "forget") return [];
       const page = PAGES.find((one2) => "page-" + one2.id === name);
       if (page) [this.page, this.open] = [page, void 0];
       else if (name.startsWith("dirt")) {
@@ -3799,7 +3861,7 @@
         return [sheet(room2.wide > room2.high, now2, this.brief.step === "shut" ? void 0 : this.brief.view(now2))];
       }
       if (this.page.id === "ground") return [ground(room2, now2, this.called)];
-      if (!scheme) return [this.calibrating ? levers(now2) : aircraft(this.dirt, now2)];
+      if (!scheme) return [this.calibrating ? levers(now2) : aircraft(this.dirt, now2, this.asked)];
       return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
@@ -3863,7 +3925,9 @@
     ["L:" + RATE]: "do328.failures",
     ["L:" + OURS]: "do328.autopilot",
     ["L:" + BY_EVENT]: "do328.pitch",
-    ["L:" + PEDALS]: "do328.pedals"
+    ["L:" + PEDALS]: "do328.pedals",
+    ["L:" + STATE_OFF]: "do328.state",
+    ["L:" + STATE_FAILURES]: "do328.state-failures"
   }, KEPT_LEVERS);
   var now = (name) => {
     var _a, _b, _c, _d, _e;
@@ -3876,7 +3940,15 @@
   }
   function setKept() {
     setDirt(storedDirt());
-    for (const one2 of ["L:" + RATE, "L:" + OURS, "L:" + BY_EVENT, "L:" + PEDALS, ...Object.keys(KEPT_LEVERS)]) {
+    for (const one2 of [
+      "L:" + RATE,
+      "L:" + OURS,
+      "L:" + BY_EVENT,
+      "L:" + PEDALS,
+      "L:" + STATE_OFF,
+      "L:" + STATE_FAILURES,
+      ...Object.keys(KEPT_LEVERS)
+    ]) {
       void SimVar.SetSimVarValue(one2, "number", Number(GetStoredData(KEPT[one2])) || 0);
     }
   }

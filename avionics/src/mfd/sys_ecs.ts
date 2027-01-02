@@ -19,6 +19,10 @@ function degrees(heat: number, manual: boolean, y: number): Parts {
   return value(seen ? heat.toFixed(0) : "---", 354, y, 54, "\u00b0C");
 }
 
+/** A high pressure valve, drawn the other way round than the rest: green is shut, white open, and amber one that does
+ * not shut when it is to: AOM volume 2, PDF page 966. */
+const highPressure = (state: number, open: boolean): Colour => state > 1.5 ? "amber" : open ? "white" : "green";
+
 /** Which valves are open and what they feed. */
 interface Bleed {
   cross: boolean; taps: boolean[]; taken: boolean[]; high: boolean[]; open: boolean[]; packs: boolean[];
@@ -41,13 +45,15 @@ function found(now: Now): Bleed {
 }
 
 export function ecs(now: Now): Parts {
-  const { cross, taps, taken, high, open, packs } = told(now) ? found(now) : estimated(now), any = packs.some(Boolean);
+  const { cross, taps, taken, high, packs } = told(now) ? found(now) : estimated(now), any = packs.some(Boolean);
   const heat = told(now) ? [now.cockpitHeat, now.cabinHeat]
     : [now.cockpitKnob, now.cabinKnob].map(knob => inside(now, knob, any));
   const colour = (flows: boolean): Colour => flows ? "green" : "white";
+  const asked = pair(now, "packOff").map(off => !on(off));
   const failed = (valve: number, x: number, y: number): Parts => valve > 1.5 ? note("FAIL", x, y, "amber") : [];
   return [
-    note(on(now.high) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
+    // with the right bleed off the left pack is on high whatever is chosen: quick reference handbook, PDF page 227
+    note(on(now.high) || told(now) && !on(pair(now, "bleed")[1]) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
     box(236, 50, 236, 214, { width: 2 }), line([[236, 157], [472, 157]], { width: 2 }),
     words("COCKPIT", 354, 70), degrees(heat[0], on(now.cockpitManual), 98),
     words("CABIN", 354, 177), degrees(heat[1], on(now.cabinManual), 205),
@@ -64,10 +70,11 @@ export function ecs(now: Now): Parts {
         line([[x, 474], [x, 670]], { colour: colour(taken[i]) }),
         line([[x, 670], [x, 704]], { colour: colour(taken[i] && !high[i]) }),
         line([[x, 666], [x + way * 96, 666], [x + way * 96, 704]], { colour: colour(high[i]) }),
-        valve(x, 422, open[i], "up", open[i] ? "green" : "white", 24),
+        // what is asked of the valve, not what it does: AOM volume 2, PDF page 134
+        valve(x, 422, asked[i], "up", asked[i] ? "green" : "white", 24),
         words(i ? "RH PACK" : "LH PACK", x + way * 34, 422, { align: i ? "right" : "left" }),
         valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
-        valve(x + way * 50, 666, high[i], "level", high[i] ? "green" : "white", 20),
+        valve(x + way * 50, 666, high[i], "level", highPressure(pair(now, "highValve")[i], high[i]), 20),
         words("LP", x, 720), words("HP", x + way * 96, 720), words(i ? "RH" : "LH", x + way * 48, 746),
         failed(pair(now, "mainValve")[i], x - way * 54, 604), failed(pair(now, "highValve")[i], x + way * 108, 640),
         notes(x, 278, 124, [[on(pair(now, "packFan")[i]), "HX FAN FAIL", "amber"],

@@ -235,7 +235,7 @@ fn the_tillers_button_parts_the_pedals_from_the_wheel() {
     let flight = flight.given("STEER INPUT CONTROL", -0.5).run(1.0);
     assert!((angle(&flight) - 60.0).abs() < 1.0);
     let flight = flight.own("CONDITION_L", 100.0).run(1.0);
-    assert_eq!(angle(&flight), 0.0, "the tiller is dead above HIGH TAXI");
+    assert!((angle(&flight) - 10.0).abs() < 1.0, "the tiller is dead above HIGH TAXI, and the pedals are left");
     let flight = flight.own("TILLER_BUTTON", 0.0).run(1.0);
     assert!((angle(&flight) - 10.0).abs() < 1.0);
 }
@@ -269,4 +269,13 @@ fn a_simulator_that_knows_none_of_the_names_is_no_trouble() {
     flight.link = Link::new(&mut flight.sim);
     flight.link.steps(&mut flight.sim, 1, &flight.electrics, &flight.inputs.pulled, flight.faults);
     assert_eq!(flight.sim.set, 0);
+}
+
+/// AOM volume 2, PDF page 703: the button parts the pedals only with both condition levers at MIN.
+#[test]
+fn the_tillers_button_does_nothing_away_from_min() {
+    let angle = |flight: &Flight| flight.sim.given["NOSEWHEEL MAX STEERING ANGLE"];
+    let flight = Flight::new(true, &[]).own("CONDITION_L", 76.7).own("CONDITION_R", 76.7).run(20.0);
+    let flight = flight.own("TILLER_BUTTON", 1.0).run(1.0);
+    assert!(angle(&flight) > 50.0, "{}", angle(&flight));
 }

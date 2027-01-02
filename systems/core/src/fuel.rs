@@ -46,6 +46,7 @@ struct Broken {
     sensor: [bool; 2],
     low: [bool; 2],
     filter: [bool; 2],
+    lp_filter: [bool; 2],
     dirty: [bool; 2],
 }
 
@@ -130,6 +131,7 @@ impl Fuel {
             sensor: pair(Fault::Sensor1, Fault::Sensor2),
             low: pair(Fault::LowSensor1, Fault::LowSensor2),
             filter: pair(Fault::FuelFilter1, Fault::FuelFilter2),
+            lp_filter: pair(Fault::LpFilter1, Fault::LpFilter2),
         };
         self.turn_valves(inputs, supply, faults, seconds);
         let transfer = pair(Fault::Transfer1, Fault::Transfer2);

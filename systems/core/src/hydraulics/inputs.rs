@@ -45,6 +45,8 @@ pub struct Inputs {
     pub steering: bool,
     /// A condition lever stands above HIGH TAXI: the tiller is dead, the pedals still steer.
     pub above_taxi: bool,
+    /// Both stand at MIN or behind it: only then the tiller's button parts the pedals.
+    pub at_min: bool,
     /// The button on the tiller is held: the pedals do not steer.
     pub pedals_off: bool,
     /// The pedals steer as on the real aircraft, and do not work the tiller: the tablet's option.

@@ -1,5 +1,6 @@
 /** The pages PERF INIT and PERF DATA. What is on which of them: issue #41, sections 4 to 6, after Honeywell's manual of
  * the same family (PDF pages 5-9 to 5-31), whose layout is not in our sources: the lines are an estimate. */
+import { course } from "../kit/geo.ts";
 import { heading } from "../kit/numbers.ts";
 import type { Message } from "./fms_base.ts";
 import type { Brain } from "./fms_brain.ts";
@@ -53,7 +54,8 @@ function line(perf: Perf, names: (keyof Settings)[], set: (entry: string) => boo
 
 export function initPage(now: Now, { perf }: Brain, asked: number): Page {
   const sheet = Math.min(Math.max(asked, 1), 4), page = new Page("PERF INIT", sheet, 4), { set } = perf;
-  page.prompt(8, "LINE_L4", "PERF INDEX", { go: "perf" });
+  // the last page shares its foot with CONFIRM INIT: the long name would run into it on the 24 cells of a line
+  page.prompt(8, "LINE_L4", sheet < 4 ? "PERF INDEX" : "INDEX", { go: "perf" });
   if (sheet < 4) page.prompt(8, "LINE_R4", "NEXT PAGE", { go: "weights", sheet: sheet + 1 });
   /** Takes a value, or refuses. */
   const keep = <K extends keyof Settings>(name: K, value: Settings[K] | undefined): boolean => {
@@ -135,19 +137,27 @@ export function dataPage(now: Now, brain: Brain, chooser: Chooser, asked: number
   if (!perf.ready || perf.current) return page.put(4, 3, "PERF INIT REQUIRED", { colour: "amber" });
   const places = placesOf(now), last = perf.ahead(now, places)[places.length - 1], { set } = perf;
   const { fuel, gross } = perf.weights(now), spare = perf.flow(now) * RESERVE / 60;
+  // with an alternate the reserve is to be left there, as Honeywell's manual of the same family has it (PDF page 5-28)
+  const { alternateAt, legs } = brain.plan, goal = [...legs].reverse().find(leg => leg.at && leg.part !== "missed")?.at;
+  const miles = alternateAt && goal && course(goal, alternateAt).distance;
+  const away = last && miles !== undefined ? perf.diversion(now, miles, gross - last.fuel) : 0;
   if (sheet === 1) {
     page.label(2, "CRZ ALT", "DIST TO GO").put(3, 0, levelOf(set.level, set.transition), BLUE);
     page.right(3, `${milesOf(places[places.length - 1]?.far)}NM`, GREEN);
     page.label(4, "ETE", "FUEL REQ").put(5, 0, spanOf(last?.seconds), GREEN);
-    page.right(5, last ? kilos(last.fuel + spare) : "----", GREEN);
+    page.right(5, last ? kilos(last.fuel + away + spare) : "----", GREEN);
     const left = last && fuel - last.fuel;
     page.label(6, "RESERVE", "FUEL AT DEST").put(7, 0, kilos(spare), GREEN);
     return page.right(7, left === undefined ? "----" : left < 0 ? `-${kilos(-left)}` : kilos(left),
-      { colour: left !== undefined && left < spare ? "amber" : "green" });
+      { colour: left !== undefined && left < spare + away ? "amber" : "green" });
   }
   const air = !(now.ground > 0.5), cruise = perf.cruising(set.level!);
   page.label(2, "CRZ CAS/TAS", "CRZ FF").put(3, 0, `${Math.round(cruise.cas)}/${Math.round(cruise.true)}`, BLUE);
   page.right(3, kilos(perf.flow(now)), GREEN).label(4, "ETA", "WT AT DEST");
   page.put(5, 0, `${clockOf(air && last ? now.time + last.seconds : undefined)}Z`, GREEN);
-  return page.right(5, last ? kilos(gross - last.fuel) : "-----", GREEN);
+  page.right(5, last ? kilos(gross - last.fuel) : "-----", GREEN);
+  if (!last || miles === undefined) return page;
+  const left = fuel - last.fuel - away;
+  page.label(6, "ALTN DIST", "FUEL AT ALTN").put(7, 0, `${milesOf(miles)}NM`, GREEN);
+  return page.right(7, left < 0 ? `-${kilos(-left)}` : kilos(left), { colour: left < spare ? "amber" : "green" });
 }

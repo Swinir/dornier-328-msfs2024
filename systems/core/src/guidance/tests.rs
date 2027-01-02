@@ -382,3 +382,13 @@ fn go_around_a_trim_switch_and_the_stick_shaker_take_it_off() {
     let calm = shakes.with(|inputs| inputs.shaker = false).press(Button::Autopilot);
     assert_eq!(calm.engaged(), (Autopilot::On, true, Warning::None));
 }
+
+/// Quick reference handbook, PDF page 153: 225 kt and Mach 0.49 while the fuel system asks for less.
+#[test]
+fn the_guidance_holds_to_the_lower_speeds_that_the_fuel_system_asks_for() {
+    let fastest = crate::guidance::limits::fastest;
+    assert_eq!(fastest(230.0, 0.4, false, false), 270.0);
+    assert_eq!(fastest(230.0, 0.4, false, true), 225.0);
+    assert!((fastest(220.0, 0.55, false, true) - 196.0).abs() < 0.1);
+    assert_eq!(fastest(180.0, 0.3, true, true), 200.0);
+}

@@ -1,5 +1,6 @@
-/** Choices about the aircraft itself: clean or dirty, and control columns out of the way of the screens. The app only
- * sets L:DO328_DIRT and L:DO328_YOKE_HIDDEN_L and _R; the 3D model shows them. */
+/** Choices about the aircraft itself: clean or dirty, control columns out of the way of the screens, the pedals, and
+ * whether the cockpit is kept for the next flight. The app only sets variables: the 3D model shows L:DO328_DIRT and
+ * L:DO328_YOKE_HIDDEN_L and _R, and a screen of the cockpit keeps the state (avionics/src/kit/state.ts). */
 import { size } from "../kit/draw.ts";
 import type { Now } from "../kit/scheme.ts";
 import { h, type Node } from "../kit/tree.ts";
@@ -10,6 +11,10 @@ export const DIRT = "DO328_DIRT";
 export type Dirt = 0 | 1;
 /** Without "L:". 1: the rudder pedals steer as on the real aircraft, and do not work the tiller. */
 export const PEDALS = "DO328_PEDALS_REAL";
+/** Without "L:". 1: nothing is kept for the next flight. */
+export const STATE_OFF = "DO328_STATE_OFF";
+/** Without "L:". 1: a part that has failed stays failed in the next flight. */
+export const STATE_FAILURES = "DO328_STATE_FAILURES";
 
 const CHOICES = [{ dirt: 0, name: "Clean", about: "Washed not long ago" },
   { dirt: 1, name: "Dirty", about: "Soot, oil and dust from daily work" }] as const;
@@ -47,7 +52,29 @@ export function column(name: string, now: Now): readonly Order[] {
 export const pedals = (now: Now): readonly Order[] =>
   [{ variable: "L:" + PEDALS, unit: "number", value: now("PEDALS_REAL") > 0.5 ? 0 : 1 }];
 
-export const aircraft = (chosen: Dirt, now: Now): Node => h("div", { class: "choices" },
+/** What a tap tells the simulator of the state that is kept: `state` switches it, `state-failures` the failed parts,
+ * `forget` drops this livery's. */
+export function state(name: "state" | "state-failures" | "forget", now: Now): readonly Order[] {
+  if (name === "forget") return [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }];
+  const [variable, short] = name === "state" ? [STATE_OFF, "STATE_OFF"] : [STATE_FAILURES, "STATE_FAILURES"];
+  return [{ variable: "L:" + variable, unit: "number", value: now(short) > 0.5 ? 0 : 1 }];
+}
+
+function kept(now: Now, asked: boolean): Node {
+  const on = !(now("STATE_OFF") > 0.5), broken = now("STATE_FAILURES") > 0.5, forgotten = now("STATE_FORGET") > 0.5;
+  return h("div", { class: "pair" },
+    h("div", { class: "choice" + (on ? " chosen" : ""), role: "button", "aria-pressed": String(on), "data-press": "state" },
+      h("div", { class: "line" }, h("h2", {}, "Keep switches and breakers"), h("span", { class: "tick" },
+        on ? "On" : "Off"))),
+    h("div", { class: "choice" + (broken ? " chosen" : ""), role: "button", "aria-pressed": String(broken),
+      "data-press": "state-failures" },
+    h("div", { class: "line" }, h("h2", {}, "Keep failed parts"), h("span", { class: "tick" }, broken ? "On" : "Off"))),
+    h("div", { class: "choice", role: "button", "data-press": "forget" },
+      h("div", { class: "line" }, h("h2", {}, "Reset this livery"), h("span", { class: "tick" },
+        forgotten ? "Done: the next flight starts as new" : asked ? "Tap again to reset" : "Reset"))));
+}
+
+export const aircraft = (chosen: Dirt, now: Now, asked = false): Node => h("div", { class: "choices" },
   h("p", {}, "How the outside of the aircraft looks. The tablet keeps your choice for the next flights."),
   h("div", { class: "pair" }, CHOICES.map(({ dirt, name, about }) =>
     h("div", { class: "choice" + (dirt === chosen ? " chosen" : ""), role: "button",
@@ -67,4 +94,6 @@ export const aircraft = (chosen: Dirt, now: Now): Node => h("div", { class: "cho
   h("div", { class: "line" }, h("h2", {}, "Rudder pedals work the tiller"),
     h("span", { class: "tick" }, now("PEDALS_REAL") > 0.5 ? "Off: 10 degrees" : "On: 60 degrees"))),
   h("div", { class: "choice", role: "button", "data-press": "lever-open" },
-    h("div", { class: "line" }, h("h2", {}, "Hardware power levers"), h("span", { class: "tick" }, "Calibrate")))));
+    h("div", { class: "line" }, h("h2", {}, "Hardware power levers"), h("span", { class: "tick" }, "Calibrate")))),
+  h("p", { class: "columns" }, "A flight that starts cold on the ground has the cockpit as this livery left it."),
+  kept(now, asked));

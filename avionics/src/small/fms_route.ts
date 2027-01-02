@@ -154,7 +154,8 @@ export function setLanding(plan: Plan, end: Leg, { landing, arrival, approach, .
 
 /** The way on to the alternate: the old destination becomes a place on it. Procedures there are not flown. */
 export function divert(plan: Plan, airport: Leg): Plan {
-  const { arrival: _, approach: __, landing: ___, alternate: ____, ...kept } = plan;
+  const { arrival: _, approach: __, landing: ___, alternate: ____, alternateAt: _____,
+    ...kept } = plan;
   const start = plan.legs.map((leg, i) => ({ leg, i })).filter(({ leg }) => leg.part !== "missed" && !leg.gap);
   const legs = start.map(({ leg }): Leg => order(leg) > 2 ? { ...leg, part: "enroute" } : leg);
   const active = start.findIndex(({ i }) => i >= plan.active);

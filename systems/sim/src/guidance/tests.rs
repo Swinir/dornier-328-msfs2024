@@ -29,6 +29,7 @@ impl Flight {
             ("AUTOPILOT ALTITUDE LOCK VAR:2", 12_000.0),
             ("AUTOPILOT ALTITUDE SLOT INDEX", 1.0),
             ("AUTOPILOT AIRSPEED HOLD VAR", 180.0),
+            ("GPS DRIVES NAV1", 0.0),
         ]);
         for (name, value) in [
             ("NAV HAS NAV", 1.0),
@@ -289,6 +290,16 @@ fn the_radio_is_the_one_on_the_pfd_of_the_coupled_side() {
     assert_eq!((right.0.own("FGC_COUPLED"), right.press("AP_NAV").words()[1]), (1.0, "LOC"));
 }
 
+/// 2 in `COUPLED` is both sides: the PFD's couple arrow points both ways and both CPL lamps are lit.
+#[test]
+fn a_dual_approach_is_told_as_both_sides_coupled() {
+    let flight = Flight::ours().set("SOURCE_SG", 1.0).press("AP_APP").run(20.0);
+    assert_eq!((flight.words()[0], flight.words()[2], flight.0.own("FGC_COUPLED")), ("LOC", "GS", 2.0));
+    // one symbol generator now draws both PFDs
+    let flight = flight.set("SOURCE_SG", 2.0).run(1.0);
+    assert_eq!(flight.0.own("FGC_COUPLED"), 0.0);
+}
+
 /// The unit's three variables: `avionics/src/small/fms_send.ts`. The heading is 90 and the line runs that way, half a
 /// mile to the left of the aircraft.
 #[test]
@@ -382,4 +393,29 @@ fn a_restart_of_the_computer_takes_a_test() {
     let flight = flight.set("BREAKER_A14", 0.0).run(2.0);
     assert_eq!((flight.0.own("FGC_FAIL"), flight.0.own("FGC_NOTE_TEST")), (0.0, 1.0));
     assert_eq!(flight.press("AP_ENGAGE").engaged()[0], 0.0);
+}
+
+/// The previewed localizer takes over from the FMS (AOM volume 2, PDF page 166): the captain's source is the
+/// simulator's switch, the first officer's is in the screens.
+#[test]
+fn a_captured_preview_becomes_the_pfd_s_source() {
+    let toggled = |flight: &Flight| flight.0.sim.events.iter().filter(|(name, _)| name == TOGGLE).count();
+    const TOGGLE: &str = "TOGGLE_GPS_DRIVES_NAV1";
+    for (side, source, preview, toggles) in
+        [(1.0, "NAV_SOURCE_L", "NAV_PREVIEW_L", 1), (2.0, "NAV_SOURCE_R", "NAV_PREVIEW_R", 0)]
+    {
+        let mut flight = Flight::ours().give("GPS DRIVES NAV1", 1.0).give("NAV CDI:1", 127.0).give("NAV CDI:2", 127.0);
+        if side > 1.0 {
+            flight = flight.press("CPL");
+        }
+        flight = flight.set(source, 3.0).set(preview, 1.0).set("FMS_STEER", 1.0).set("FMS_STEER_TRK", 90.0);
+        let flight = flight.press("AP_ENGAGE").press("AP_NAV").run(5.0).press("AP_APP").run(5.0);
+        assert_eq!(flight.words()[..2], ["LNAV", "LOC"]);
+        assert_eq!((flight.0.own("FGC_NAV_TAKEOVER"), toggled(&flight)), (0.0, 0));
+        let flight = flight.give("NAV CDI:1", 0.0).give("NAV CDI:2", 0.0).run(5.0);
+        assert_eq!(flight.words()[0], "LOC");
+        assert_eq!((flight.0.own("FGC_NAV_TAKEOVER"), toggled(&flight)), (side, toggles));
+        let flight = flight.set(source, side).set(preview, 0.0).run(3.0);
+        assert_eq!((flight.words()[0], flight.0.own("FGC_NAV_TAKEOVER"), toggled(&flight)), ("LOC", 0.0, toggles));
+    }
 }

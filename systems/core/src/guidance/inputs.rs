@@ -128,6 +128,8 @@ pub struct Inputs {
     pub on_ground: bool,
     /// The gear is down, or on its way.
     pub gear: bool,
+    /// The fuel system asks for lower highest speeds.
+    pub slow: bool,
     /// Knots indicated.
     pub airspeed: f64,
     /// Knots of true airspeed.
@@ -146,6 +148,10 @@ pub struct Inputs {
     pub speed_knob: f64,
     /// The radio of each side.
     pub radios: [Radio; 2],
+    /// The SG knob of the reversionary panel is off NORM: one symbol generator draws both PFDs.
+    pub one_generator: bool,
+    /// The radio that the PFD of each side previews beside the FMS, PDF page 526.
+    pub previews: [Option<Radio>; 2],
     /// Feet of the radio altimeter. None: too high for it, or it does not work.
     pub radio_altitude: Option<f64>,
     /// Which units tell all this.

@@ -18,7 +18,7 @@ All pictures are from the simulator.
 
 ## Where it stands
 
-**An early test version, 0.4.0.** The aim is study level, and this is not there yet. The version is meant for a flight
+**An early test version, 0.5.0.** The aim is study level, and this is not there yet. The version is meant for a flight
 from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
 
 It was flown that way in the simulator, with version 0.2.0: Oberpfaffenhofen to Friedrichshafen, with the sim's
@@ -43,6 +43,8 @@ What is in it:
   rudder pedals work the nose wheel's tiller.
 - **Two autopilots:** the sim's, which flies unless you choose otherwise, and the Dornier's own, on the tablet's page
   Autopilot.
+- **State saving:** a flight that starts cold on the ground finds the switches and breakers as this livery left them.
+  Failed parts are kept only when you switch that on.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
 
 What does not work yet:
@@ -51,7 +53,7 @@ What does not work yet:
   entered on its unit, and the maps draw it. There is no vertical path. Direct to a place of the plan is on the page of `DIR`.
   The sim's autopilot does not follow a route that was entered there; the Dornier's own does.
 - **With the sim's autopilot,** which is the one that flies at first, `VNAV`, go-around and `TCS` do nothing.
-- **The Dornier's own autopilot** is new and has had only a few test flights. There is no `VNAV` and no dual approach.
+- **The Dornier's own autopilot** is new and has had only a few test flights. There is no `VNAV`.
   Seen in the tests: below 400 ft on an ILS it sank about 30 ft under the glideslope in a strong wind, and `ALT` pushed
   in a fast climb goes 200 to 400 ft past and comes back.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.

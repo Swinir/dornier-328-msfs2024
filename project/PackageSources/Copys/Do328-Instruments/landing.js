@@ -64,11 +64,13 @@
     // the button RUD LIMIT: 1 is UN, pressed out
     rudderFed: ["ESS:B12 BUS_1:B05", "supply"],
     // breakers RUDDER LIMIT and STBY RUD LIMIT
+    rudderTest: own("TEST_TAB_LOCK_ACTR"),
+    // the button TEST TAB LOCK has the bolt in
     // failures: the bolt stays where it is, or it stops halfway
     rudderStuck: own("FAIL_RUDDER_LIMIT_STUCK"),
     rudderBroken: own("FAIL_RUDDER_LIMIT")
   };
-  var LIMITING = { rudderFree: 0, rudderFed: 1, rudderStuck: 0, rudderBroken: 0 };
+  var LIMITING = { rudderFree: 0, rudderFed: 1, rudderTest: 0, rudderStuck: 0, rudderBroken: 0 };
   var Limiter = class {
     constructor() {
       /** The page's line as the last step found it. */
@@ -76,9 +78,11 @@
     }
     /** Its line on the FLIGHT CONTROL page, `ias` in knots. The manual shows one line only; that the button's word goes
      * before the others, and that the button pulls a stuck bolt too, are estimates. */
-    step(now, ias) {
+    step(now, airspeed) {
       var _a, _b;
-      const { rudderFree, rudderFed, rudderStuck, rudderBroken } = now, fast = ias > BOLT.in, slow = ias < BOLT.out;
+      const { rudderFree, rudderFed, rudderStuck, rudderBroken } = now;
+      const ias = now.rudderTest > 0.5 ? BOLT.in + 1 : airspeed;
+      const fast = ias > BOLT.in, slow = ias < BOLT.out;
       const moves = rudderFed > 0.5 && !failed(rudderStuck) && !failed(rudderBroken);
       if (rudderFree > 0.5) this.bolted = false;
       else if (moves) this.bolted = fast || !slow && ((_a = this.bolted) != null ? _a : ias > (BOLT.in + BOLT.out) / 2);
@@ -221,7 +225,10 @@
     trimSlow: own2("TRIM_SLOW"),
     pusherOff: own2("STICK_PUSHER"),
     pusherDisarmed: own2("PUSHER_DISARMED"),
-    pusherFail: own2("FAIL_PUSHER")
+    pusherFail: own2("FAIL_PUSHER"),
+    resetFail: own2("PUSH_RESET_FAIL"),
+    pusherIce: own2("FAIL_PUSHER_ICE"),
+    vanesApart: own2("FAIL_AOA_DIFF")
   }, units("vane", "shaker"));
   var CONTROLLED = __spreadValues({
     aileronsParted: 0,
@@ -233,7 +240,10 @@
     trimSlow: 0,
     pusherOff: 0,
     pusherDisarmed: 0,
-    pusherFail: 0
+    pusherFail: 0,
+    resetFail: 0,
+    pusherIce: 0,
+    vanesApart: 0
   }, working("vane", "shaker"));
   var nth = (i) => i ? 2 : 1;
   var disarmed = (now) => on(now.pusherOff) || on(now.pusherDisarmed);
@@ -251,7 +261,23 @@
       when: (plane, _one, _other, i) => !works(plane, "shaker", nth(i))
     },
     // switched off it is told by PUSH DISARM: estimate
-    { words: "PUSHER FAIL", held: "123", page: 329, when: (plane) => failed(plane.pusherFail) && !disarmed(plane) }
+    { words: "PUSHER FAIL", held: "123", page: 329, when: (plane) => failed(plane.pusherFail) && !disarmed(plane) },
+    // both horns' heaters on, quick reference handbook, PDF page 124
+    {
+      words: "PUSHER NO ICE",
+      held: "1",
+      page: 329,
+      when: (plane, one, other) => failed(plane.pusherIce) && on(one.horns) && on(other.horns) && !disarmed(plane)
+    },
+    { words: "PUSH RESET FAIL", held: "123", page: 329, when: (plane) => on(plane.resetFail) },
+    // both vanes must give a signal
+    {
+      words: "AOA MISCOMPARE",
+      held: "2",
+      page: 327,
+      wait: 15,
+      when: (plane) => failed(plane.vanesApart) && works(plane, "vane", 1) && works(plane, "vane", 2)
+    }
   ];
   var CONTROLS_ADVISORIES = [
     { words: "PUSH DISARM", held: "123", page: 329, when: disarmed },
@@ -411,8 +437,8 @@
     /** Whether the ? called `name` is lit. */
     lit(name, there2, seconds) {
       var _a;
-      const gone2 = there2 ? ((_a = this.since.get(name)) != null ? _a : 0) + seconds : 0, shown4 = gone2 - WAIT;
-      this.since.set(name, gone2);
+      const gone3 = there2 ? ((_a = this.since.get(name)) != null ? _a : 0) + seconds : 0, shown4 = gone3 - WAIT;
+      this.since.set(name, gone3);
       return shown4 > 0 && (shown4 > BLINKS || shown4 % BEAT < LIT);
     }
   };
@@ -506,6 +532,10 @@
     cabinHeat: 22,
     cockpitHeat: 21,
     oxygen: 100
+  });
+  var cabinColours = (altitude, rate) => ({
+    heights: altitude < -1500 || altitude >= 9500 ? "red" : "white",
+    rates: Math.abs(rate) < 1e3 ? "white" : Math.abs(rate) < 2500 ? "amber" : "red"
   });
 
   // src/kit/supply.ts
@@ -936,8 +966,8 @@
     }
     /** At each picture; `now` in seconds. */
     async update(now, read4, send) {
-      const gone2 = now - this.asked;
-      if (gone2 >= 0 && gone2 < (this.busy ? GIVEN_UP : OFTEN)) return;
+      const gone3 = now - this.asked;
+      if (gone3 >= 0 && gone3 < (this.busy ? GIVEN_UP : OFTEN)) return;
       [this.asked, this.busy] = [now, true];
       try {
         const found2 = await (await this.made()).call("GET_AIR_TRAFFIC");
@@ -1255,6 +1285,7 @@
     jetStays: (n) => result("JETPMP_#_STAYS", n),
     transfer: (n) => result("TRANSFER_#", n),
     filter: (n) => result("FILTER_#", n),
+    lpFilter: (n) => result("LP_FILTER_#", n),
     dirty: (n) => result("CONTAMIN_#", n),
     tankHeat: (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
     feedHeat: (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
@@ -1469,9 +1500,9 @@
     /** The seconds that it has held; 0 when it does not. */
     time(name, holds, seconds) {
       var _a;
-      const gone2 = holds ? ((_a = this.times.get(name)) != null ? _a : 0) + seconds : 0;
-      this.times.set(name, gone2);
-      return gone2;
+      const gone3 = holds ? ((_a = this.times.get(name)) != null ? _a : 0) + seconds : 0;
+      this.times.set(name, gone3);
+      return gone3;
     }
   };
 
@@ -2240,7 +2271,7 @@
       // behind a cold heater no news: estimate
       when: either((one) => running3(one) && beyond2(one.feedHeat, FEED_HEAT))
     },
-    { words: "FUEL FILT BYPASS", held: "23", page: 373, when: either((one) => on(one.filter)) },
+    { words: "FUEL FILT BYPASS", held: "23", page: 373, when: either((one) => on(one.filter) || on(one.lpFilter)) },
     { words: "FUEL CONN VLV OPEN", held: "23", page: 373, when: (plane) => on(plane.connected) },
     // electrics
     {
@@ -2483,7 +2514,15 @@
     }
   };
   var NOTHING2 = {
-    cabin: { altitude: "-----", climbs: true, rate: "----", heat: "--", colour: "amber" },
+    cabin: {
+      altitude: "-----",
+      climbs: true,
+      rate: "----",
+      heat: "--",
+      colour: "amber",
+      heights: "amber",
+      rates: "amber"
+    },
     trims: { band: false, colour: "white", doubt: false },
     flaps: { angles: [], colours: ["amber", "amber"] }
   };
@@ -2498,13 +2537,13 @@
     const angles = [plane.flapLeft, plane.flapRight].map((it) => clamp(it, 0, 32));
     const colours = angles.map((it) => takeoff2 && Math.abs(it - takeoffFlaps) > 0.5 ? "amber" : "cyan");
     return {
-      cabin: {
+      cabin: __spreadValues({
         altitude: String(clamp(nearest(cabin3.altitude, 50), -1e3, 25e3) || 0),
         climbs: rate >= 0,
         rate: String(Math.abs(rate)),
         heat: heat3.toFixed(0),
         colour: "white"
-      },
+      }, cabinColours(cabin3.altitude, cabin3.rate)),
       trims: {
         aileron: told4(plane.aileronSignal, clamp(plane.aileronTrim / 100, -1, 1)),
         rudder: told4(plane.rudderSignal, clamp(plane.rudderTrim / 100, -1, 1)),
@@ -2528,7 +2567,7 @@
   var LEFT = 440;
   var RIGHT = 722;
   var FOOT = 770;
-  function cabin(pen, { altitude, climbs, rate, heat: heat3, colour: colour2 }) {
+  function cabin(pen, { altitude, climbs, rate, heat: heat3, colour: colour2, heights: heights2, rates: rates2 }) {
     const box3 = { colour: "cyan", width: 2.5 }, right3 = { size: 17, align: "right", colour: colour2 };
     pen.text("CABIN", 452, 441, { size: 17, align: "left" });
     pen.box(462, 456, 44, 26, box3);
@@ -2536,9 +2575,9 @@
     pen.text("\xB0C", 511, 469, { size: 17, align: "left" });
     pen.box(570, 428, 92, 27, box3);
     pen.box(570, 455, 92, 27, box3);
-    pen.text(altitude, 654, 441.5, right3);
-    if (colour2 === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
-    pen.text(rate, 654, 468.5, right3);
+    pen.text(altitude, 654, 441.5, __spreadProps(__spreadValues({}, right3), { colour: heights2 }));
+    if (colour2 === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left", colour: rates2 });
+    pen.text(rate, 654, 468.5, __spreadProps(__spreadValues({}, right3), { colour: rates2 }));
     pen.text("FT", 670, 441.5, { size: 17, align: "left" });
     pen.text("FPM", 670, 468.5, { size: 17, align: "left" });
   }
@@ -2979,6 +3018,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     jetStays: 0,
     transfer: 0,
     filter: 0,
+    lpFilter: 0,
     tankHeat: -10,
     feedHeat: 30,
     feed: 20,
@@ -3356,7 +3396,12 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.nav = this.own;
       this.preview = false;
     }
-    update(vl, fms4) {
+    /** `takes`: the guidance has captured what is previewed, which is the source from now on: PDF page 166. */
+    update(vl, fms4, takes = false) {
+      if (takes && this.preview) {
+        this.nav = this.own;
+        this.preview = false;
+      }
       if (this.fms.pressed(fms4)) {
         this.nav = "FMS";
         this.preview = false;
@@ -3396,7 +3441,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       this.push = new Press();
       this.format = new Press();
       this.keys = [new Press(), new Press()];
-      this.told = {};
+      this.told = { PREVIEW: 0 };
       this.side = side2;
     }
     update(now, seconds) {
@@ -3427,16 +3472,17 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     }
     /** The minimum descent altitude, for the altitude knob's steps of 10 ft, and the decision height, for the ground
      * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. For the flight guidance the
-     * navigation source: 1, 2, or 3 for the FMS. Told when new. */
+     * navigation source: 1, 2, or 3 for the FMS, and whether the radio is previewed beside it. Told when new. */
     orders() {
       var _a, _b;
       const now = {
         MDA: (_a = this.set.MDA) != null ? _a : 0,
         DH: this.minimum === "DH" ? (_b = this.set.DH) != null ? _b : 0 : 0,
-        NAV: this.nav === "FMS" ? 3 : this.nav
+        NAV: this.nav === "FMS" ? 3 : this.nav,
+        PREVIEW: this.preview ? 1 : 0
       };
-      const names2 = { MDA: "MDA_SET", DH: "DH_SET", NAV: "NAV_SOURCE" };
-      return ["MDA", "DH", "NAV"].filter((one) => now[one] !== this.told[one]).map((one) => {
+      const names2 = { MDA: "MDA_SET", DH: "DH_SET", NAV: "NAV_SOURCE", PREVIEW: "NAV_PREVIEW" };
+      return ["MDA", "DH", "NAV", "PREVIEW"].filter((one) => now[one] !== this.told[one]).map((one) => {
         this.told[one] = now[one];
         return [`L:DO328_${names2[one]}_${this.side === 2 ? "R" : "L"}`, "number", now[one]];
       });
@@ -3452,7 +3498,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     /** The captain's V/L and FMS keys switch the simulator's own GPS DRIVES NAV1 and tell nothing else: so there is no
      * cross-side radio for him, and his preview comes by itself with a localizer. */
     chooseSource(now) {
-      this.right.update(now.vlKey, now.fmsKey);
+      this.right.update(now.vlKey, now.fmsKey, now.takeover === 2);
       if (!works(now, "control", 2)) this.right.rest();
       const left5 = now.gps > 0.5 && works(now, "control", 1) ? "FMS" : 1, right3 = this.right.nav;
       this.nav = this.side === 2 ? right3 : left5;
@@ -4027,7 +4073,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     gps: ["GPS DRIVES NAV1", "bool"]
   };
   var RADIOS = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, both3("has", "NAV HAS NAV", "bool")), both3("loc", "NAV HAS LOCALIZER", "bool")), both3("slope", "NAV HAS GLIDE SLOPE", "bool")), both3("cdi", "NAV CDI", "number")), both3("gsi", "NAV GSI", "number")), both3("obs", "NAV OBS", "degrees")), both3("to", "NAV TOFROM", "enum")), both3("hasDme", "NAV HAS DME", "bool")), both3("dme", "NAV DME", "nautical miles")), both3("ident", "NAV IDENT", "string")), both3("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both3("radial", "NAV RADIAL", "degrees")), both3("adf", "ADF RADIAL MAG", "degrees")), both3("adfSignal", "ADF SIGNAL", "number"));
-  var ENGINES2 = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, engine3("tq", "TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent")), both3("np", "PROP MAX RPM PERCENT", "percent")), engine3("itt", "ITT", "TURB ENG ITT", "celsius")), engine3("nh", "NH", "TURB ENG N1", "percent")), engine3("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius")), engine3("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi")), engine3("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool")), both3("burning", "GENERAL ENG COMBUSTION", "bool")), both3("blade", "PROP BETA", "degrees")), twice2("flow", (n) => burn(n, "pounds per hour"))), both3("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), twice2("valve", shutOff)), twice2("valveFail", (n) => result("SOV_#_FAIL", n))), twice2("feed", inlet)), twice2("fuel", (n) => quantity(n, "kilograms"))), twice2("fuelShown", (n) => result("QTY_#_SHOWN", n))), twice2("inner", (n) => tank("inner", n, "kilograms"))), twice2("outer", (n) => tank("outer", n, "kilograms"))), twice2("feeder", (n) => tank("feeder", n, "kilograms"))), twice2("fuelInexact", (n) => result("QTY_#_ACCUR", n))), twice2("fuelLow", (n) => result("LEVEL_LOW_#", n))), twice2("filter", (n) => result("FILTER_#", n))), twice2("pump", electric)), twice2("pumpFail", (n) => result("ELPMP_#_FAIL", n))), twice2("pumpAcross", (n) => result("ELPMP_#_XFEED", n))), twice2("jetFail", (n) => result("JETPMP_#_FAIL", n))), twice2("jetAcross", (n) => result("JETPMP_#_XFEED", n))), twice2("tankHeat", (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), twice2("feedHeat", (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), {
+  var ENGINES2 = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, engine3("tq", "TORQUE", "TURB ENG MAX TORQUE PERCENT", "percent")), both3("np", "PROP MAX RPM PERCENT", "percent")), engine3("itt", "ITT", "TURB ENG ITT", "celsius")), engine3("nh", "NH", "TURB ENG N1", "percent")), engine3("oilHeat", "OIL_HEAT", "GENERAL ENG OIL TEMPERATURE", "celsius")), engine3("oilPress", "OIL_PRESS", "GENERAL ENG OIL PRESSURE", "psi")), engine3("igniting", "IGNITING", "TURB ENG IS IGNITING", "bool")), both3("burning", "GENERAL ENG COMBUSTION", "bool")), both3("blade", "PROP BETA", "degrees")), twice2("flow", (n) => burn(n, "pounds per hour"))), both3("used", "GENERAL ENG FUEL USED SINCE START", "kilograms")), twice2("valve", shutOff)), twice2("valveFail", (n) => result("SOV_#_FAIL", n))), twice2("feed", inlet)), twice2("fuel", (n) => quantity(n, "kilograms"))), twice2("fuelShown", (n) => result("QTY_#_SHOWN", n))), twice2("inner", (n) => tank("inner", n, "kilograms"))), twice2("outer", (n) => tank("outer", n, "kilograms"))), twice2("feeder", (n) => tank("feeder", n, "kilograms"))), twice2("fuelInexact", (n) => result("QTY_#_ACCUR", n))), twice2("fuelLow", (n) => result("LEVEL_LOW_#", n))), twice2("filter", (n) => result("FILTER_#", n))), twice2("lpFilter", (n) => result("LP_FILTER_#", n))), twice2("pump", electric)), twice2("pumpFail", (n) => result("ELPMP_#_FAIL", n))), twice2("pumpAcross", (n) => result("ELPMP_#_XFEED", n))), twice2("jetFail", (n) => result("JETPMP_#_FAIL", n))), twice2("jetAcross", (n) => result("JETPMP_#_XFEED", n))), twice2("tankHeat", (n) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), twice2("feedHeat", (n) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]))), {
     crossOpen: ["L:DO328_FUEL_XFEED_FLOW_LEVEL", "number"],
     crossFail: ["L:DO328_FUEL_XFEED_FAIL", "number"],
     chosen: ["L:DO328_FUEL_PRESEL_KG", "number"]
@@ -4041,6 +4087,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     apuHeat: ["L:DO328_APU_EGT", "number"],
     apuFlow: ["L:DO328_APU_FLOW", "number"],
     apuFail: ["L:DO328_APU_FAIL", "number"],
+    apuTrip: ["L:DO328_APU_TRIP", "number"],
     apuAmps: ["L:DO328_GEN_APU_AMPS", "number"],
     apuOnline: ["L:DO328_GEN_APU_ONLINE", "number"],
     apuGenFail: ["L:DO328_ELEC_GEN_APU_FAIL", "number"],
@@ -4061,12 +4108,13 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   }), sides("usedFrom", "FUEL_USED_FROM")), sides("counted", "FUEL_COUNTED")), {
     calculated: ["L:DO328_FUEL_CALCULATED", "number"]
   });
-  var POWER = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"])), sides("genHot", "GEN", ["_LH_OVHT", "_RH_OVHT"])), sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"])), sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"])), sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"])), sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"])), sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"])), {
+  var POWER = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, sides("genFail", "ELEC_GEN", ["_LH_FAIL", "_RH_FAIL"])), sides("genHot", "GEN", ["_LH_OVHT", "_RH_OVHT"])), sides("amps", "GEN", ["_LH_AMPS", "_RH_AMPS"])), sides("battery", "BAT", ["_1_CLOSED", "_2_CLOSED"])), sides("batFail", "ELEC_BAT", ["_1_FAIL", "_2_FAIL"])), sides("main", "DC_MAIN", ["_1_VOLTS", "_2_VOLTS"])), sides("bus", "DC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("extra", "DC_NON_ESS", ["_1_VOLTS", "_2_VOLTS"])), {
     essential: ["L:DO328_DC_ESS_VOLTS", "number"],
     hydraulicBus: ["L:DO328_DC_HYD_SUB_VOLTS", "number"],
     external: ["L:DO328_ELEC_EXT_DC_ON", "number"],
+    externalAc: ["L:DO328_ELEC_EXT_AC_ON", "number"],
     dcTie: ["L:DO328_ELEC_DC_TIE_LEVEL", "number"]
-  }), sides("alternator", "ALT", ["_LH_ONLINE", "_RH_ONLINE"])), {
+  }), sides("alternator", "ALT", ["_LH_ONLINE", "_RH_ONLINE"])), sides("altFail", "ELEC_ALT", ["_LH_FAIL", "_RH_FAIL"])), {
     acTie: ["L:DO328_ELEC_AC_TIE_LEVEL", "number"]
   }), sides("phase", "AC_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("inverter", "INV", ["_1_ONLINE", "_2_ONLINE"])), sides("high", "INV_BUS", ["_1_VOLTS", "_2_VOLTS"])), sides("low", "INV_BUS", ["_1_LOW_VOLTS", "_2_LOW_VOLTS"])), {
     truSwitch: ["L:DO328_ELEC_TRU", "number"],
@@ -4159,6 +4207,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
       bearing2: [`L:DO328_BRG_2_${place2}`, "number"],
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
+      takeover: ["L:DO328_FGC_NAV_TAKEOVER", "number"],
       selHeading: guided(`HDG_BUG_${place2}`, "AUTOPILOT HEADING LOCK DIR", "degrees"),
       // ours, sent by the DISPLAY menu for the primary flight display
       cross: ["L:DO328_FD_CROSS", "number"],
@@ -5676,7 +5725,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     ident1: "XAM",
     ident2: "ZUL"
   }), twice3("frequency", 113.4, 116.05)), twice3("radial", 104, 236)), twice3("adf", 20)), twice3("adfSignal", 0.6, 0));
-  var ENGINES3 = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("tq", 82.2, 82.5)), twice3("np", 80.7)), twice3("itt", 641, 640)), twice3("nh", 95.1, 95.4)), twice3("oilHeat", 80)), twice3("oilPress", 60, 61)), twice3("igniting", 0)), twice3("burning", 1)), twice3("blade", 38)), twice3("flow", 770, 775)), twice3("used", 279, 280)), twice3("valve", 1)), twice3("feed", 20)), twice3("fuel", 880, 905)), twice3("fuelShown", 0)), twice3("inner", 162, 187)), twice3("outer", 633)), twice3("feeder", 85)), twice3("fuelInexact", 0)), twice3("fuelLow", 0)), twice3("filter", 0)), twice3("valveFail", 0)), twice3("pump", 0)), twice3("pumpFail", 0)), twice3("pumpAcross", 0)), twice3("jetFail", 0)), twice3("jetAcross", 0)), twice3("tankHeat", -10)), twice3("feedHeat", 30)), {
+  var ENGINES3 = __spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("tq", 82.2, 82.5)), twice3("np", 80.7)), twice3("itt", 641, 640)), twice3("nh", 95.1, 95.4)), twice3("oilHeat", 80)), twice3("oilPress", 60, 61)), twice3("igniting", 0)), twice3("burning", 1)), twice3("blade", 38)), twice3("flow", 770, 775)), twice3("used", 279, 280)), twice3("valve", 1)), twice3("feed", 20)), twice3("fuel", 880, 905)), twice3("fuelShown", 0)), twice3("inner", 162, 187)), twice3("outer", 633)), twice3("feeder", 85)), twice3("fuelInexact", 0)), twice3("fuelLow", 0)), twice3("filter", 0)), twice3("lpFilter", 0)), twice3("valveFail", 0)), twice3("pump", 0)), twice3("pumpFail", 0)), twice3("pumpAcross", 0)), twice3("jetFail", 0)), twice3("jetAcross", 0)), twice3("tankHeat", -10)), twice3("feedHeat", 30)), {
     crossOpen: 0,
     crossFail: 0,
     chosen: 0
@@ -5688,6 +5737,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     apuHeat: 0,
     apuFlow: 0,
     apuFail: 0,
+    apuTrip: 0,
     apuAmps: 0,
     apuOnline: 0,
     apuGenFail: 0,
@@ -5706,12 +5756,13 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
   }), twice3("usedFrom", 0)), twice3("counted", 0)), {
     calculated: 0
   });
-  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("genFail", 0)), twice3("genHot", 0)), twice3("amps", 200, 190)), twice3("battery", 1)), twice3("batFail", 0)), twice3("main", 28.3)), twice3("bus", 28.2)), twice3("extra", 28.2)), {
+  var POWER2 = __spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, twice3("genFail", 0)), twice3("genHot", 0)), twice3("amps", 200, 190)), twice3("battery", 1)), twice3("batFail", 0)), twice3("main", 28.3)), twice3("bus", 28.2)), twice3("extra", 28.2)), {
     essential: 28.2,
     hydraulicBus: 28.1,
     external: 0,
+    externalAc: 0,
     dcTie: 0
-  }), twice3("alternator", 1)), {
+  }), twice3("alternator", 1)), twice3("altFail", 0)), {
     acTie: 0
   }), twice3("phase", 115)), twice3("inverter", 1)), twice3("high", 115)), twice3("low", 26)), {
     truSwitch: 1,
@@ -5776,6 +5827,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     alert: 0,
     bearing1: 0,
     bearing2: 0,
+    takeover: 0,
     vlKey: 0,
     fmsKey: 0,
     cross: 0,
@@ -6092,6 +6144,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       tip(place2(share2), y + 4, 0, colour2, 13)
     ];
   };
+  var TRIPS = { 1: "OVERSPEED", 2: "OVERSPEED EGT", 3: "OIL PRESS LOW" };
   function apu(now) {
     const state = clamp(Math.round(now.apuState), 0, 3), least = state === STARTS ? HOT2.start : HOT2.run;
     const heat3 = band(now.apuHeat, [[least, "white"]], "red"), speed = band(now.apuSpeed, [[FAST, "white"]], "red");
@@ -6100,7 +6153,11 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     return [
       words("APU", 365, 52),
       note(ready ? "READY" : STATES2[state], 365, 84, "cyan", 90),
-      notes(365, 116, 110, [[on2(now.redApu), "APU FIRE", "red"], [on2(now.apuFail), "APU FAIL", "amber"]]),
+      notes(365, 116, 110, [
+        [on2(now.redApu), "APU FIRE", "red"],
+        [on2(now.apuFail), "APU FAIL", "amber"],
+        [now.apuTrip in TRIPS, TRIPS[now.apuTrip], "amber"]
+      ]),
       words("SPEED", X2, 160),
       value2(now.apuSpeed.toFixed(0), X2, 190, 76, "%", speed),
       scale(230, now.apuSpeed / 120, 0.9, speed),
@@ -6113,7 +6170,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       valve(X2, 580, now.apu === 1, "up", stuck ? "amber" : on2(now.apu) ? "green" : "white", 25),
       stuck && note("FAIL", X2 + 74, 580, "amber"),
       words("FUEL", X2, 710),
-      line([[365, 150], [365, 758]], { width: 2 }),
+      line([[365, 190], [365, 758]], { width: 2 }),
       box(490, 160, 100, 44, { colour: "cyan", width: 2 }),
       words("DC BUS", 540, 182),
       line([[540, 204], [540, 330]], { colour: feeds ? "green" : "white" }),
@@ -6154,9 +6211,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const { altitude: high2, pressure: press, rate } = cabinOf(now), manual = on2(now.pressureManual);
     const oxygen = told2(now) ? now.oxygen : FULL, set = !manual && on2(now.elevationSet);
     const flows = told2(now) ? on2(now.oxygenFlows) : on2(now.masks) || high2 > MASKS;
-    const heights2 = band(high2, [[-1500, "red"], [HIGHEST, "white"]], "red");
-    const presses = band(press, [[-0.2, "red"], [6.9, "white"], [7.4, "amber"]], "red");
-    const rates2 = band(Math.abs(rate), [[1e3, "white"], [2500, "amber"]], "red");
+    const { heights: heights2, rates: rates2 } = cabinColours(high2, rate);
+    const presses = band(press, [[-0.5, "red"], [-0.2, "amber"], [6.9, "white"], [7.4, "amber"]], "red");
     const fall = Math.abs(rate) < 25 ? 0 : Math.round(rate / 50) * 50;
     return [
       words("CABIN\nALTITUDE", 124, 46),
@@ -6261,6 +6317,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     const seen2 = !manual && heat3 >= SHOWN2[0] && heat3 <= SHOWN2[1];
     return value2(seen2 ? heat3.toFixed(0) : "---", 354, y, 54, "\xB0C");
   }
+  var highPressure = (state, open4) => state > 1.5 ? "amber" : open4 ? "white" : "green";
   function estimated(now) {
     const runs2 = pair2(now, "burning"), taps = pair2(now, "bleed").map(on2), cross = on2(now.crossBleed), open4 = pair2(now, "packOff").map((off) => !on2(off));
     const taken = taps.map((tap, i) => tap && on2(runs2[i]));
@@ -6286,12 +6343,14 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     };
   }
   function ecs(now) {
-    const { cross, taps, taken, high: high2, open: open4, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
+    const { cross, taps, taken, high: high2, packs } = told2(now) ? found(now) : estimated(now), any = packs.some(Boolean);
     const heat3 = told2(now) ? [now.cockpitHeat, now.cabinHeat] : [now.cockpitKnob, now.cabinKnob].map((knob) => inside2(now, knob, any));
     const colour2 = (flows) => flows ? "green" : "white";
+    const asked = pair2(now, "packOff").map((off) => !on2(off));
     const failed3 = (valve2, x, y) => valve2 > 1.5 ? note("FAIL", x, y, "amber") : [];
     return [
-      note(on2(now.high) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
+      // with the right bleed off the left pack is on high whatever is chosen: quick reference handbook, PDF page 227
+      note(on2(now.high) || told2(now) && !on2(pair2(now, "bleed")[1]) ? "HIGH" : "ECONOMY", 104, 88, "cyan", 130),
       box(236, 50, 236, 214, { width: 2 }),
       line([[236, 157], [472, 157]], { width: 2 }),
       words("COCKPIT", 354, 70),
@@ -6315,10 +6374,11 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
           line([[x, 474], [x, 670]], { colour: colour2(taken[i]) }),
           line([[x, 670], [x, 704]], { colour: colour2(taken[i] && !high2[i]) }),
           line([[x, 666], [x + way2 * 96, 666], [x + way2 * 96, 704]], { colour: colour2(high2[i]) }),
-          valve(x, 422, open4[i], "up", open4[i] ? "green" : "white", 24),
+          // what is asked of the valve, not what it does: AOM volume 2, PDF page 134
+          valve(x, 422, asked[i], "up", asked[i] ? "green" : "white", 24),
           words(i ? "RH PACK" : "LH PACK", x + way2 * 34, 422, { align: i ? "right" : "left" }),
           valve(x, 604, taps[i], "up", taps[i] ? "green" : "white", 24),
-          valve(x + way2 * 50, 666, high2[i], "level", high2[i] ? "green" : "white", 20),
+          valve(x + way2 * 50, 666, high2[i], "level", highPressure(pair2(now, "highValve")[i], high2[i]), 20),
           words("LP", x, 720),
           words("HP", x + way2 * 96, 720),
           words(i ? "RH" : "LH", x + way2 * 48, 746),
@@ -6396,7 +6456,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
     ];
   }
   function alternating(now) {
-    const [alternators, phases, inverters] = [pair2(now, "alternator"), pair2(now, "phase"), pair2(now, "inverter")];
+    const [failed3, phases, inverters] = [pair2(now, "altFail"), pair2(now, "phase"), pair2(now, "inverter")];
     const [highs, lows] = [pair2(now, "high"), pair2(now, "low")], tru = on2(now.tru), y = 446;
     const wire = [line([[130, 544], [394, 544]]), line([[554, 544], [424, 544]])];
     return [
@@ -6409,7 +6469,7 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
           bus2(x, 397, 76, healthy),
           line([[x, 405], [x, 526]]),
           [0, 1, 2].map((phase) => volts(phases[i], i ? 500 : 178, 374 + phase * 26, AC)),
-          notes(x, 470, 0, [[phases[i] < AC[0], "AC VOLT FAIL", "amber"], [!on2(alternators[i]), "FAIL", "amber"]])
+          notes(x, 470, 0, [[phases[i] < AC[0], "AC VOLT FAIL", "amber"], [on2(failed3[i]), "FAIL", "amber"]])
         ];
       }),
       line([[88, y], [596, y]]),
@@ -6417,6 +6477,8 @@ ${traffic.text}`, RIGHT2, 420, __spreadProps(__spreadValues({}, right), { size: 
       wire,
       words("ALT LH", 88, 544),
       words("ALT RH", 596, 544),
+      // alternating ground power, only to be seen on the ground: AOM volume 2, PDF page 244
+      on2(now.ground) && [words("EXT", 342, 478), note(on2(now.externalAc) ? "ON" : "OFF", 342, 502, "cyan", 46)],
       // the transformer rectifier feeds the essential direct current bus
       shape([[388, 528], [430, 528], [430, 560], [388, 560]], { fill: "black", colour: tru ? "green" : "white" }),
       words("TRU", 409, 544),
@@ -6885,10 +6947,14 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
     const sides3 = (group, text2, key, least) => pair2(now, key).reduce((all2, value3, i) => all2.concat(amber2(group, `${"LR"[i]} ${text2}`, value3 > least)), []);
     return [
       ...sides3("FUEL", "TRANSFER LOW", "transfer", 0.5),
+      ...sides3("FUEL", "LP FILTER", "lpFilter", 0.5),
       ...amber2("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter2.told.text === "RUDDER LIMIT FAIL"),
       ...amber2("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
       ...amber2("ELECTR", "TRU FAIL", truFails(now)),
-      ...amber2("CPCS", "AUTO CTRL MAINT", on2(now.cpcsFail) || on2(now.cpcsDiffers)),
+      // a controller that does not work sends nothing on its data bus, and the pages go by the backup instruments
+      ...amber2("CPCS", "BACKUP INSTRUMENTS", on2(now.cpcsFail)),
+      // blue: AOM volume 2, PDF pages 121 and 128
+      ...on2(now.cpcsFail) || on2(now.cpcsDiffers) ? [{ group: "CPCS", text: "AUTO CTRL MAINT", colour: "cyan" }] : [],
       ...amber2("OXYGEN", "QTY ACCURACY", on2(now.oxygenBlind)),
       ...sides3("ICE PROTECT", "SWDW TEMP", "sidePane", 1.5),
       ...sides3("ICE PROTECT", "FWDW TEMP", "frontPane", 1.5),
@@ -6912,6 +6978,7 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       return fresh && !open4 ? 1 : void 0;
     }
   };
+  var BURNT2 = 400;
   function maintenance(now, chosen2) {
     const [outerLeft, innerLeft, innerRight, outerRight] = chosen2.hottest, found2 = lines(now, chosen2);
     const group = (title2, x, y) => [
@@ -6930,7 +6997,13 @@ ${parked ? "ON" : "OFF"}`, 418, 74, 110, 52),
       words("MAX BRAKE TEMPERATURES", 44, 634, left3),
       [["L INB", innerLeft], ["L OUT", outerLeft], ["R INB", innerRight], ["R OUT", outerRight]].map(([name, degrees2], i) => [
         words(name, 44, 662 + i * 27, left3),
-        words(`${Math.max(0, Math.round(degrees2))} \xB0C`, 210, 662 + i * 27, { align: "right" })
+        // AOM volume 2, PDF page 715
+        words(
+          `${Math.max(0, Math.round(degrees2))} \xB0C`,
+          210,
+          662 + i * 27,
+          { align: "right", colour: degrees2 >= BURNT2 ? "amber" : "white" }
+        )
       ])
     ];
   }
@@ -7040,7 +7113,7 @@ LBL`, x, y, left3),
       this.side = side2;
     }
     update(now) {
-      this.right.update(now.vlKey, now.fmsKey);
+      this.right.update(now.vlKey, now.fmsKey, now.takeover === 2);
       [now.bearing1, now.bearing2].forEach((key, i) => {
         if (this.keys[i].pressed(key)) this.bearings[i] = BEARINGS2[(BEARINGS2.indexOf(this.bearings[i]) + 1) % 4];
       });
@@ -8110,6 +8183,8 @@ LBL`, x, y, left3),
     marker: 0,
     feeder1: 187,
     feeder2: 187,
+    hornLeft: 0,
+    hornRight: 0,
     lowFail1: 0,
     lowFail2: 0,
     failSpeed: 0,
@@ -8227,6 +8302,7 @@ LBL`, x, y, left3),
     bearing2: 0,
     vlKey: 0,
     fmsKey: 0,
+    takeover: 0,
     test1: 0,
     test2: 0,
     groundWarning: 0,
@@ -8760,6 +8836,8 @@ LBL`, x, y, left3),
     marker: ["MARKER BEACON STATE", "enum"],
     feeder1: tank("feeder", 1, "pounds"),
     feeder2: tank("feeder", 2, "pounds"),
+    hornLeft: ["L:DO328_ICE_HORNS_LH", "number"],
+    hornRight: ["L:DO328_ICE_HORNS_RH", "number"],
     lowFail1: result("LOW_#_FAIL", 1),
     lowFail2: result("LOW_#_FAIL", 2),
     failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"],
@@ -8808,6 +8886,7 @@ LBL`, x, y, left3),
       // see self_test.ts
       vlKey: ["L:DO328_V_L_R", "number"],
       fmsKey: ["L:DO328_FMS_R", "number"],
+      takeover: ["L:DO328_FGC_NAV_TAKEOVER", "number"],
       pushes: ["L:DO328_PUSHER", "number"],
       warningsApart: ["L:DO328_FWC_APART", "number"],
       // from the EICAS screen
@@ -8826,6 +8905,7 @@ LBL`, x, y, left3),
   var MMO = 0.59;
   var VLG = 200;
   var LESS = { vmo: 225, mmo: 0.49, feeder: 170 };
+  var HORNS = 10;
   var CLIMBED2 = 400;
   var LONG4 = 20;
   var TAKEOFF = ratingNumber("T/O");
@@ -8851,6 +8931,12 @@ LBL`, x, y, left3),
     return Math.min(vmo, byMach, gear > 0.5 ? VLG : vmo);
   }
   var starved = (now) => now.lowFail1 > 0.5 && now.feeder1 < LESS.feeder || now.lowFail2 > 0.5 && now.feeder2 < LESS.feeder;
+  function pulled(now) {
+    if (now.failSpeed > 0.5 || now.failPitot > 0.5) return [];
+    const most = Math.floor(highest(now.ias, now.mach, 0, starved(now)));
+    if (now.selSpeed <= most) return [];
+    return [[now.guided > 0.5 ? "L:DO328_IAS_SELECT" : "K:AP_SPD_VAR_SET", "number", most]];
+  }
   function shaker(ias, alpha, stall, flaps3) {
     const none = -2.7 - 0.3 * clamp(flaps3, 0, 40);
     return stall > none ? clamp(MARGIN * ias * Math.sqrt(clamp((alpha - none) / (stall - none), 0, 1.5)), 0, 300) : 0;
@@ -8874,7 +8960,8 @@ LBL`, x, y, left3),
       this.last = ias;
       const lost = !ground5 && Number.isNaN(now.mach);
       this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
-      const guess = ground5 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
+      const sooner = now.hornLeft > 0.5 || now.hornRight > 0.5 ? HORNS : 0;
+      const guess = ground5 || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps) + sooner;
       this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
       const limit2 = highest(ias, now.mach, now.gear, starved(now)), low = this.low;
       const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;
@@ -8992,7 +9079,7 @@ LBL`, x, y, left3),
           rose: rose2,
           test: test2,
           speed: __spreadProps(__spreadValues({}, speed), { trend: (_a = test2.trend) != null ? _a : speed.trend }),
-          send: panel.orders(),
+          send: [...panel.orders(), ...pulled(units3.now)],
           radar: radar2,
           under: units3.drawn ? radar2.under : void 0,
           ball: ball2,
@@ -9992,6 +10079,14 @@ LBL`, x, y, left3),
   // src/small/fms_steer.ts
   var TURN4 = 11.26 * Math.tan(23 * Math.PI / 180) * 6076;
 
+  // src/kit/shelf.ts
+  var simShelf = (key) => ({
+    read: () => typeof GetStoredData === "function" ? GetStoredData(key) || null : null,
+    write: (words3) => {
+      if (typeof SetStoredData === "function") SetStoredData(key, words3);
+    }
+  });
+
   // src/small/fms_paper.ts
   var icao = (type, ident, airport = "") => ({ type, region: type === "A" ? "" : "LS", airport, ident });
   var spot = (type, ident, lat, lon, more = {}) => __spreadValues({ icaoStruct: icao(type, ident), lat, lon }, more);
@@ -10720,8 +10815,33 @@ LBL`, x, y, left3),
       this.held = {};
       this.outer = new Turn(1);
       this.inner = new Turn(1);
+      /** The words on the shelf as last written, so that they are written once for each change. */
+      this.saved = "";
       this.side = side2;
       for (const key of KEYS5) this.keys[key] = new Press();
+    }
+    /** The memories as words. */
+    kept() {
+      return JSON.stringify({ com: this.stored.com, nav: this.stored.nav, code: this.code, adf: this.adf });
+    }
+    /** Takes the memories from the words; what cannot be read stays empty. */
+    restore(words3) {
+      let all2 = {};
+      try {
+        all2 = Object(JSON.parse(words3 != null ? words3 : "{}"));
+      } catch (e) {
+      }
+      const number4 = (value3, low, high2) => typeof value3 === "number" && value3 >= low && value3 <= high2 ? value3 : void 0;
+      for (const [kind, low, high2] of [["com", 118, 137], ["nav", 108, 118]]) {
+        const list2 = Array.isArray(all2[kind]) ? all2[kind] : [];
+        list2.slice(0, SLOTS2).forEach((one, i) => {
+          const mhz = number4(one, low, high2);
+          if (mhz !== void 0) this.stored[kind][i] = mhz;
+        });
+      }
+      this.code = number4(all2.code, 0, 7777);
+      this.adf = number4(all2.adf, 100, 1750);
+      this.saved = this.kept();
     }
     /** What the hands did since the last picture. The page key counts before the line keys. `long` are the keys that have
      * just been held for two seconds. */
@@ -11079,7 +11199,12 @@ LBL`, x, y, left3),
   }
 
   // src/small/rmu.ts
-  function rmu(side2) {
+  function rmu(side2, shelf = simShelf(`DO328_RMU_MEMORY_${side2 === 2 ? 2 : 1}`)) {
+    const fresh = (of3) => {
+      const memory = new Memory(of3);
+      memory.restore(shelf.read());
+      return memory;
+    };
     return display({
       width: 504,
       height: 688,
@@ -11087,13 +11212,15 @@ LBL`, x, y, left3),
       sources: sourcesOf(side2),
       samples: SAMPLES4,
       power: [side2 === 2 ? "BUS_2:REAR_U1 ESS:A24" : "BUS_1:A07 ESS:A23", "supply"],
-      start: () => new Memory(side2 === 2 ? 2 : 1),
+      start: () => fresh(side2 === 2 ? 2 : 1),
       step(now, memory, seconds) {
         if (failed(now.broken)) {
-          Object.assign(memory, new Memory(memory.side));
+          Object.assign(memory, fresh(memory.side));
           return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0, send: [] });
         }
         const send = hands(now, memory, seconds);
+        const words3 = memory.kept();
+        if (words3 !== memory.saved) shelf.write(memory.saved = words3);
         return __spreadProps(__spreadValues({}, pictureOf(now, memory)), { light: 0.15 + 0.85 * memory.light / 100, send });
       },
       draw: drawRmu
@@ -11251,6 +11378,711 @@ LBL`, x, y, left3),
       if (this.socket.readyState !== 1 || words3 === this.sent) return;
       this.socket.send(words3);
       this.sent = words3;
+    }
+  };
+
+  // src/kit/saved.ts
+  var SAVED = [
+    "AILERON_TRIM_RESET_GUARD",
+    "AIR_AVIONIC_FAN",
+    "AIR_BLEED_APU",
+    "AIR_CABIN",
+    "AIR_COCKPIT",
+    "AIR_EFIS_FAN",
+    "AIR_FLOW_MODE",
+    "AIR_PACK_LH",
+    "AIR_PACK_RH",
+    "AIR_RECIRC",
+    "AIR_TEMP_CABIN",
+    "AIR_TEMP_COCKPIT",
+    "AIR_XBLEED",
+    "ANNUNCIATOR_BRIGHTNESS",
+    "ANTI_SKID",
+    "APU_MASTER",
+    "ARM_REST_L_LEFT",
+    "ARM_REST_L_RIGHT",
+    "ARM_REST_R_LEFT",
+    "ARM_REST_R_RIGHT",
+    "BREAKER_A01",
+    "BREAKER_A02",
+    "BREAKER_A03",
+    "BREAKER_A04",
+    "BREAKER_A05",
+    "BREAKER_A06",
+    "BREAKER_A07",
+    "BREAKER_A08",
+    "BREAKER_A09",
+    "BREAKER_A10",
+    "BREAKER_A11",
+    "BREAKER_A12",
+    "BREAKER_A13",
+    "BREAKER_A14",
+    "BREAKER_A15",
+    "BREAKER_A16",
+    "BREAKER_A17",
+    "BREAKER_A18",
+    "BREAKER_A19",
+    "BREAKER_A20",
+    "BREAKER_A21",
+    "BREAKER_A22",
+    "BREAKER_A23",
+    "BREAKER_A24",
+    "BREAKER_A25",
+    "BREAKER_A27",
+    "BREAKER_A28",
+    "BREAKER_B01",
+    "BREAKER_B02",
+    "BREAKER_B03",
+    "BREAKER_B04",
+    "BREAKER_B05",
+    "BREAKER_B06",
+    "BREAKER_B07",
+    "BREAKER_B09",
+    "BREAKER_B10",
+    "BREAKER_B11",
+    "BREAKER_B12",
+    "BREAKER_B14",
+    "BREAKER_B18",
+    "BREAKER_B19",
+    "BREAKER_B20",
+    "BREAKER_B21",
+    "BREAKER_B22",
+    "BREAKER_B23",
+    "BREAKER_B25",
+    "BREAKER_B26",
+    "BREAKER_B27",
+    "BREAKER_B28",
+    "BREAKER_C01",
+    "BREAKER_C02",
+    "BREAKER_C03",
+    "BREAKER_C04",
+    "BREAKER_C05",
+    "BREAKER_C06",
+    "BREAKER_C07",
+    "BREAKER_C08",
+    "BREAKER_C09",
+    "BREAKER_C10",
+    "BREAKER_C11",
+    "BREAKER_C13",
+    "BREAKER_C14",
+    "BREAKER_C15",
+    "BREAKER_C16",
+    "BREAKER_C17",
+    "BREAKER_C18",
+    "BREAKER_C19",
+    "BREAKER_C20",
+    "BREAKER_C21",
+    "BREAKER_C22",
+    "BREAKER_C23",
+    "BREAKER_C24",
+    "BREAKER_C25",
+    "BREAKER_C26",
+    "BREAKER_C27",
+    "BREAKER_C28",
+    "BREAKER_D01",
+    "BREAKER_D02",
+    "BREAKER_D03",
+    "BREAKER_D05",
+    "BREAKER_D06",
+    "BREAKER_D07",
+    "BREAKER_D08",
+    "BREAKER_D09",
+    "BREAKER_D10",
+    "BREAKER_D11",
+    "BREAKER_D12",
+    "BREAKER_D13",
+    "BREAKER_D14",
+    "BREAKER_D15",
+    "BREAKER_D16",
+    "BREAKER_D17",
+    "BREAKER_D18",
+    "BREAKER_D19",
+    "BREAKER_D20",
+    "BREAKER_D21",
+    "BREAKER_D22",
+    "BREAKER_D23",
+    "BREAKER_D24",
+    "BREAKER_D25",
+    "BREAKER_D26",
+    "BREAKER_D27",
+    "BREAKER_D28",
+    "BREAKER_E01",
+    "BREAKER_E02",
+    "BREAKER_E03",
+    "BREAKER_E04",
+    "BREAKER_E05",
+    "BREAKER_E06",
+    "BREAKER_E07",
+    "BREAKER_E08",
+    "BREAKER_E09",
+    "BREAKER_E10",
+    "BREAKER_E11",
+    "BREAKER_E12",
+    "BREAKER_E13",
+    "BREAKER_E14",
+    "BREAKER_E15",
+    "BREAKER_E16",
+    "BREAKER_E17",
+    "BREAKER_E18",
+    "BREAKER_E19",
+    "BREAKER_E20",
+    "BREAKER_E21",
+    "BREAKER_E22",
+    "BREAKER_E23",
+    "BREAKER_E24",
+    "BREAKER_E25",
+    "BREAKER_E27",
+    "BREAKER_E28",
+    "BREAKER_REAR_S1",
+    "BREAKER_REAR_S2",
+    "BREAKER_REAR_S5",
+    "BREAKER_REAR_S7",
+    "BREAKER_REAR_T1",
+    "BREAKER_REAR_T2",
+    "BREAKER_REAR_T5",
+    "BREAKER_REAR_T6",
+    "BREAKER_REAR_U1",
+    "BREAKER_REAR_U2",
+    "BREAKER_REAR_U3",
+    "BREAKER_REAR_U5",
+    "BREAKER_REAR_V1",
+    "BREAKER_REAR_V2",
+    "BREAKER_REAR_V3",
+    "BREAKER_REAR_V4",
+    "BREAKER_REAR_V5",
+    "BREAKER_REAR_V7",
+    "BREAKER_REAR_V8",
+    "BREAKER_REAR_W1",
+    "BREAKER_REAR_W3",
+    "BREAKER_REAR_W5",
+    "BREAKER_REAR_W6",
+    "BREAKER_REAR_W7",
+    "BREAKER_REAR_W8",
+    "BREAKER_REAR_X1",
+    "BREAKER_REAR_X2",
+    "BREAKER_REAR_X3",
+    "BREAKER_REAR_X4",
+    "BREAKER_REAR_X5",
+    "BREAKER_REAR_X6",
+    "BREAKER_REAR_Y1",
+    "BREAKER_REAR_Y2",
+    "BREAKER_REAR_Y3",
+    "BREAKER_REAR_Y4",
+    "BREAKER_REAR_Y5",
+    "BREAKER_REAR_Y6",
+    "BREAKER_REAR_Z1",
+    "BREAKER_REAR_Z2",
+    "BREAKER_REAR_Z4",
+    "BREAKER_REAR_Z6",
+    "BREAKER_REAR_Z8",
+    "BREAKER_WALL_L_F1",
+    "BREAKER_WALL_L_F2",
+    "BREAKER_WALL_L_F5",
+    "BREAKER_WALL_L_F6",
+    "BREAKER_WALL_L_F7",
+    "BREAKER_WALL_L_G6",
+    "BREAKER_WALL_L_G9",
+    "BREAKER_WALL_L_I1",
+    "BREAKER_WALL_L_I2",
+    "BREAKER_WALL_L_K1",
+    "BREAKER_WALL_L_K2",
+    "BREAKER_WALL_L_K3",
+    "BREAKER_WALL_L_K4",
+    "BREAKER_WALL_L_K5",
+    "BREAKER_WALL_L_K6",
+    "BREAKER_WALL_L_K7",
+    "BREAKER_WALL_L_K8",
+    "BREAKER_WALL_L_K9",
+    "BREAKER_WALL_L_L1",
+    "BREAKER_WALL_L_L2",
+    "BREAKER_WALL_L_L3",
+    "BREAKER_WALL_L_L5",
+    "BREAKER_WALL_R_M7",
+    "BREAKER_WALL_R_M9",
+    "BREAKER_WALL_R_N1",
+    "BREAKER_WALL_R_N2",
+    "BREAKER_WALL_R_N3",
+    "BREAKER_WALL_R_N5",
+    "BREAKER_WALL_R_N8",
+    "BREAKER_WALL_R_N9",
+    "BREAKER_WALL_R_O2",
+    "BREAKER_WALL_R_O4",
+    "BREAKER_WALL_R_P1",
+    "BREAKER_WALL_R_P2",
+    "BREAKER_WALL_R_P3",
+    "BREAKER_WALL_R_P5",
+    "BREAKER_WALL_R_Q1",
+    "BREAKER_WALL_R_Q3",
+    "BREAKER_WALL_R_Q4",
+    "BREAKER_WALL_R_Q5",
+    "BREAKER_WALL_R_Q6",
+    "BREAKER_WALL_R_Q7",
+    "BREAKER_WALL_R_Q9",
+    "BREAKER_WALL_R_R1",
+    "BREAKER_WALL_R_R2",
+    "BREAKER_WALL_R_R3",
+    "BREAKER_WALL_R_R4",
+    "BREAKER_WALL_R_R5",
+    "BREAKER_WALL_R_R6",
+    "BREAKER_WALL_R_R7",
+    "BREAKER_WALL_R_R8",
+    "BREAKER_WALL_R_R9",
+    "COLD_CROSS",
+    "COM1_HOT",
+    "DIM_EFIS1",
+    "DIM_EFIS1_INNER",
+    "DIM_EFIS2",
+    "DIM_EFIS2_INNER",
+    "DIM_EICAS",
+    "DIM_STBY",
+    "ECU_LH",
+    "ECU_RH",
+    "ELEC_AC_TIE",
+    "ELEC_ALT_LH",
+    "ELEC_ALT_RH",
+    "ELEC_DC_TIE",
+    "ELEC_GEN_APU",
+    "ELEC_INV_1",
+    "ELEC_INV_2",
+    "ELEC_NON_ESS_1",
+    "ELEC_NON_ESS_2",
+    "ELEC_TRU",
+    "ELEC_TRU_GUARD",
+    "ELEVATOR_TRIM_RESET_GUARD",
+    "EMERGENCY_LIGHTS",
+    "ENGINE_TRIM_LH",
+    "ENGINE_TRIM_RH",
+    "FEATHER_AUTO",
+    "FEATHER_LH_GUARD",
+    "FEATHER_RH_GUARD",
+    "FIRE_APU_GUARD",
+    "FIRE_LH_GUARD",
+    "FIRE_RH_GUARD",
+    "FLAPS_OVERRIDE",
+    "FMS1_BRT",
+    "FUEL_ELPMP_AUTO_LH",
+    "FUEL_ELPMP_AUTO_RH",
+    "FUEL_ELPMP_LH",
+    "FUEL_ELPMP_RH",
+    "FUEL_JETPMP_LH",
+    "FUEL_JETPMP_RH",
+    "FUEL_XFEED",
+    "GEAR_LOCK_RELEASE",
+    "GS_CNCL_L",
+    "GS_CNCL_R",
+    "HEADPHONE_L",
+    "HEADPHONE_R",
+    "HYD_MAIN",
+    "HYD_STBY_PUMP",
+    "HYD_VALVE",
+    "HYD_VALVE_GUARD",
+    "ICE_BLEED_LH",
+    "ICE_BLEED_RH",
+    "ICE_HORNS_LH",
+    "ICE_HORNS_RH",
+    "ID_VOICE_L",
+    "ID_VOICE_R",
+    "MARKER_L",
+    "MARKER_MUTE_L",
+    "MARKER_MUTE_R",
+    "MARKER_R",
+    "MIC_MASK_L",
+    "MIC_MASK_R",
+    "NWS",
+    "OXY_DROP_OUT",
+    "OXY_DROP_OUT_GUARD",
+    "OXY_PAX_SUPPLY",
+    "OXY_PAX_SUPPLY_GUARD",
+    "PRESS_AUTO_MAN",
+    "PRESS_CAB_DUMP_GUARD",
+    "PROP_OVERSPEED_TEST_GUARD",
+    "RUDDER_LIMIT",
+    "SIDETONE_L",
+    "SIDETONE_R",
+    "SIGN_NO_SMOKING",
+    "SIGN_SEAT_BELT",
+    "SOURCE_ADC",
+    "SOURCE_ATT_HDG",
+    "SOURCE_DAU",
+    "SOURCE_MFD1",
+    "SOURCE_MFD2",
+    "SOURCE_SG",
+    "SPEAKER_L",
+    "SPEAKER_R",
+    "STICK_PUSHER",
+    "TEST_COVER_L",
+    "TEST_COVER_R",
+    "VOL_ADF1_L",
+    "VOL_ADF1_R",
+    "VOL_ADF2_L",
+    "VOL_ADF2_R",
+    "VOL_AUX_L",
+    "VOL_AUX_R",
+    "VOL_DME_L",
+    "VOL_DME_R",
+    "VOL_HF_L",
+    "VOL_HF_R",
+    "VOL_INT_L",
+    "VOL_INT_R",
+    "VOL_MLS_L",
+    "VOL_MLS_R",
+    "VOL_NAV1_L",
+    "VOL_NAV1_R",
+    "VOL_NAV2_L",
+    "VOL_NAV2_R",
+    "VOL_VHF1_L",
+    "VOL_VHF1_R",
+    "VOL_VHF2_L",
+    "VOL_VHF2_R",
+    "WIPER_LH",
+    "WIPER_RH"
+  ];
+  var SWITCHED = [
+    { variable: "A:LIGHT NAV", event: "NAV_LIGHTS_SET" },
+    { variable: "A:LIGHT BEACON", event: "BEACON_LIGHTS_SET" },
+    { variable: "A:LIGHT STROBE", event: "STROBES_SET" },
+    { variable: "A:LIGHT TAXI", event: "TAXI_LIGHTS_SET" },
+    { variable: "A:LIGHT WING", event: "WING_LIGHTS_SET" },
+    { variable: "A:LIGHT LOGO", event: "LOGO_LIGHTS_SET" },
+    { variable: "A:ELECTRICAL MASTER BATTERY:1", event: "TOGGLE_MASTER_BATTERY", index: 1 },
+    { variable: "A:ELECTRICAL MASTER BATTERY:2", event: "TOGGLE_MASTER_BATTERY", index: 2 },
+    { variable: "A:ELECTRICAL GENERATOR SWITCH:1" },
+    { variable: "A:ELECTRICAL GENERATOR SWITCH:2" }
+  ];
+  var FAULTS2 = [
+    "GEN_LH",
+    "GEN_RH",
+    "GCU_LH",
+    "GCU_RH",
+    "GEN_HOT_LH",
+    "GEN_HOT_RH",
+    "BAT_1",
+    "BAT_2",
+    "BAT_HOT_1",
+    "BAT_HOT_2",
+    "ALT_LH",
+    "ALT_RH",
+    "INV_1",
+    "INV_2",
+    "TRU",
+    "SHORT_MAIN_1",
+    "SHORT_MAIN_2",
+    "SHORT_BUS_1",
+    "SHORT_BUS_2",
+    "SHORT_ESS",
+    "ESS_FEED",
+    "DC_TIE",
+    "HYD_MAIN_PUMP",
+    "HYD_STBY_PUMP",
+    "HYD_REGULATOR",
+    "HYD_SENSOR",
+    "HYD_LEAK",
+    "HYD_AUX_LEAK",
+    "HYD_PRIO_VALVE",
+    "HYD_PRIO_CLOSES",
+    "PROXI_A",
+    "PROXI_B",
+    "PROXI_C",
+    "PROXI_LOCK",
+    "PROXI_WOW",
+    "PROXI_BYPASS",
+    "PSEU",
+    "WOW_1",
+    "WOW_2",
+    "GEAR_VALVE",
+    "GEAR_UPLOCK",
+    "FLAP_JAM",
+    "FLAP_CTRL",
+    "ANTI_SKID",
+    "NWS",
+    "NWS_BYPASS",
+    "NWS_PWR_UP",
+    "BRAKE_PROBE_1",
+    "BRAKE_PROBE_2",
+    "BRAKE_PROBE_3",
+    "BRAKE_PROBE_4",
+    "PARK_BRAKE_LEAK",
+    "ENG_FLAMEOUT_LH",
+    "ENG_FLAMEOUT_RH",
+    "ENG_HOT_START_LH",
+    "ENG_HOT_START_RH",
+    "ENG_HUNG_START_LH",
+    "ENG_HUNG_START_RH",
+    "ECU_LH",
+    "ECU_RH",
+    "ENG_OIL_LH",
+    "ENG_OIL_RH",
+    "PROP_FEATHER_LH",
+    "PROP_FEATHER_RH",
+    "PROP_LEVER_LH",
+    "PROP_LEVER_RH",
+    "PROP_FEATHERS_LH",
+    "PROP_FEATHERS_RH",
+    "ENG_SURGE_LH",
+    "ENG_SURGE_RH",
+    "PROP_OIL_LH",
+    "PROP_OIL_RH",
+    "PROP_OVERSPEED_LH",
+    "PROP_OVERSPEED_RH",
+    "PROP_LOW_PITCH_LH",
+    "PROP_LOW_PITCH_RH",
+    "JETPMP_LH",
+    "JETPMP_RH",
+    "ELPMP_LH",
+    "ELPMP_RH",
+    "ELPMP_AUTO_LH",
+    "ELPMP_AUTO_RH",
+    "FUEL_TRANSFER_LH",
+    "FUEL_TRANSFER_RH",
+    "FUEL_QTY_LH",
+    "FUEL_QTY_RH",
+    "FUEL_SENSOR_LH",
+    "FUEL_SENSOR_RH",
+    "FUEL_LOW_LH",
+    "FUEL_LOW_RH",
+    "FUEL_SOV_LH",
+    "FUEL_SOV_RH",
+    "FUEL_XFEED",
+    "ELPMP_ON_LH",
+    "ELPMP_ON_RH",
+    "JETPMP_ON_LH",
+    "JETPMP_ON_RH",
+    "FUEL_LEAK_WING_LH",
+    "FUEL_LEAK_WING_RH",
+    "FUEL_LEAK_ENG_LH",
+    "FUEL_LEAK_ENG_RH",
+    "FUEL_CONTAMIN_LH",
+    "FUEL_CONTAMIN_RH",
+    "FUEL_FILTER_LH",
+    "FUEL_FILTER_RH",
+    "FUEL_LP_FILTER_LH",
+    "FUEL_LP_FILTER_RH",
+    "BLEED_HP_LH",
+    "BLEED_HP_RH",
+    "BLEED_SOV_LH",
+    "BLEED_SOV_RH",
+    "BLEED_REG_LH",
+    "BLEED_REG_RH",
+    "BLEED_LEAK_LH",
+    "BLEED_LEAK_RH",
+    "BLEED_CROSS",
+    "PACK_LH",
+    "PACK_RH",
+    "FAN_EFIS",
+    "FAN_AVIONIC",
+    "CPCS_AUTO",
+    "OUTFLOW_REAR",
+    "OUTFLOW_FRONT",
+    "HULL",
+    "BOOT_WING",
+    "BOOT_INTAKE_LH",
+    "BOOT_INTAKE_RH",
+    "HEAT_PROP_LH",
+    "HEAT_PROP_RH",
+    "HEAT_HORN_LH",
+    "HEAT_HORN_RH",
+    "HEAT_WINDSHIELD_LH",
+    "HEAT_WINDSHIELD_RH",
+    "HEAT_PITOT_LH",
+    "HEAT_PITOT_RH",
+    "HEAT_PITOT_STBY",
+    "ICE_DETECTOR",
+    "OXYGEN_LEAK",
+    "MASK_SWITCH",
+    "GPWS",
+    "TCAS",
+    "FGC",
+    "FGC_DATA",
+    "AP_SERVO_AIL",
+    "AP_SERVO_ELEV",
+    "YD_SERVO",
+    "RUDDER_LIMIT",
+    "RUDDER_LIMIT_STUCK",
+    "DOOR_SWITCH",
+    "APU_OIL",
+    "APU_OVERSPEED",
+    "APU_HOT_START",
+    "APU_NO_LIGHT",
+    "APU_FIRE",
+    "FIRE_ENG_LH",
+    "FIRE_ENG_RH",
+    "FIRE_SHORT_LH",
+    "FIRE_SHORT_RH",
+    "FIRE_SHORT_APU",
+    "FIRE_OPEN_LH",
+    "FIRE_OPEN_RH",
+    "FIRE_OPEN_APU",
+    "BOTTLE_LH_1",
+    "BOTTLE_LH_2",
+    "BOTTLE_RH_1",
+    "BOTTLE_RH_2",
+    "BOTTLE_APU",
+    "FUEL_SOV_APU",
+    "GEN_APU",
+    "GEN_APU_HOT",
+    "BLEED_SOV_APU",
+    "BLEED_LEAK_APU",
+    "SMOKE_LAV",
+    "SMOKE_CARGO",
+    "FIRE_LAV",
+    "FIRE_CARGO",
+    "SMOKE_LAV_DET",
+    "SMOKE_CARGO_DET",
+    "ADC_1",
+    "ADC_2",
+    "PITOT_LH",
+    "PITOT_RH",
+    "PITOT_STBY",
+    "STATIC_LH",
+    "STATIC_RH",
+    "STATIC_STBY",
+    "ADC_WRONG_1",
+    "ADC_WRONG_2",
+    "AHRS_1",
+    "AHRS_2",
+    "AHRS_WRONG_1",
+    "AHRS_WRONG_2",
+    "RAD_ALT_1",
+    "RAD_ALT_2",
+    "RAD_ALT_WRONG_1",
+    "RAD_ALT_WRONG_2",
+    "NAV_WRONG_1",
+    "NAV_WRONG_2",
+    "DAU_1A",
+    "DAU_1B",
+    "DAU_2A",
+    "DAU_2B",
+    "DAU_DIFF_ENG_LH",
+    "DAU_DIFF_ENG_RH",
+    "DAU_DIFF_FUEL_LH",
+    "DAU_DIFF_FUEL_RH",
+    "DAU_DIFF_TRIM",
+    "DAU_DIFF_AIR",
+    "TAT_PROBE_1",
+    "TAT_PROBE_2",
+    "WXR",
+    "IAC_1",
+    "IAC_2",
+    "SG_1",
+    "SG_2",
+    "FWC_1",
+    "FWC_2",
+    "FWC_DIFF",
+    "DISP_CTRL_1",
+    "DISP_CTRL_2",
+    "REV_CTRL",
+    "JAM_AILERON",
+    "JAM_ELEVATOR",
+    "JAM_RUDDER",
+    "TRIM_AILERON",
+    "TRIM_ELEVATOR",
+    "TRIM_RUDDER",
+    "TRIM_ELEV_ASYM",
+    "TRIM_SPEED",
+    "SPOILER_RUN_LH",
+    "SPOILER_RUN_RH",
+    "SPOILER_JAM_LH",
+    "SPOILER_JAM_RH",
+    "AOA_LH",
+    "AOA_RH",
+    "SHAKER_LH",
+    "SHAKER_RH",
+    "PUSHER",
+    "PUSHER_RESET",
+    "PUSHER_ICE",
+    "AOA_DIFF",
+    "COM_1",
+    "COM_2",
+    "NAV_1",
+    "NAV_2",
+    "ADF_1",
+    "ADF_2",
+    "DME_1",
+    "DME_2",
+    "ATC_1",
+    "ATC_2",
+    "RMU_1",
+    "RMU_2",
+    "AUDIO_1",
+    "AUDIO_2"
+  ];
+
+  // src/kit/state.ts
+  var SETTLE = 8;
+  var VERSION = 1;
+  var gone2 = (value3) => value3 === 1 || value3 === 2;
+  var KEPT = [
+    ...SAVED.map((name) => ["L:DO328_" + name, "number"]),
+    ...SWITCHED.map((one) => [one.variable, "bool"])
+  ];
+  var Keeper = class {
+    constructor(sim, shelf = simShelf) {
+      this.restored = false;
+      this.saved = "";
+      this.sim = sim;
+      this.shelf = shelf;
+    }
+    number(name, unit2 = "number") {
+      return Number(this.sim.read(name, unit2)) || 0;
+    }
+    /** Whether the player wants failed parts to stay failed. */
+    failures() {
+      return this.number("L:DO328_STATE_FAILURES") > 0.5;
+    }
+    /** Once a second is often enough. */
+    step() {
+      var _a;
+      const time = this.number("E:SIMULATION TIME", "seconds");
+      (_a = this.began) != null ? _a : this.began = time;
+      const forget = this.number("L:DO328_STATE_FORGET") > 0.5, off = this.number("L:DO328_STATE_OFF") > 0.5;
+      if (!forget && (off || time - this.began < SETTLE)) return;
+      const shelf = this.shelf("DO328_STATE:" + (String(this.sim.read("A:LIVERY NAME", "string") || "") || "default"));
+      if (forget) {
+        if (this.saved !== "forgotten") shelf.write("");
+        this.saved = "forgotten";
+        return;
+      }
+      if (!this.restored) {
+        this.restored = true;
+        const cold = this.number("SIM ON GROUND", "bool") > 0.5 && [1, 2].every((n) => this.number("GENERAL ENG COMBUSTION:" + n, "bool") < 0.5);
+        if (cold) {
+          this.restore(shelf.read());
+          return;
+        }
+      }
+      const values = {};
+      for (const [name, unit2] of KEPT) values[name] = this.number(name, unit2);
+      if (this.failures()) for (const name of FAULTS2) {
+        const value3 = this.number("L:DO328_FAIL_" + name);
+        if (gone2(value3)) values["L:DO328_FAIL_" + name] = value3;
+      }
+      const words3 = JSON.stringify({ version: VERSION, values });
+      if (words3 !== this.saved) shelf.write(this.saved = words3);
+    }
+    /** Puts back what the words hold; what cannot be read stays as it is. */
+    restore(words3) {
+      let all2 = {};
+      try {
+        const record = Object(JSON.parse(words3 || "{}"));
+        if (record.version === VERSION) all2 = Object(record.values);
+      } catch (e) {
+      }
+      const differs = (name, unit2) => {
+        const value3 = all2[name];
+        return typeof value3 === "number" && Number.isFinite(value3) && value3 !== this.number(name, unit2) ? value3 : void 0;
+      };
+      for (const name of SAVED) {
+        const value3 = differs("L:DO328_" + name, "number");
+        if (value3 !== void 0) this.sim.write("L:DO328_" + name, value3);
+      }
+      if (this.failures()) for (const name of FAULTS2) {
+        const value3 = all2["L:DO328_FAIL_" + name];
+        if (gone2(value3)) this.sim.write("L:DO328_FAIL_" + name, value3);
+      }
+      for (const { variable, event, index } of SWITCHED) {
+        const value3 = differs(variable, "bool");
+        if (value3 !== void 0) this.sim.write(event ? "K:" + event : variable, event ? index != null ? index : value3 : value3);
+      }
     }
   };
 
@@ -11787,6 +12619,7 @@ LBL`, x, y, left3),
   var SELDOM = 0.5;
   var seldom = ([name, unit2]) => unit2 === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
   var feels = (name, index) => name === "mfd" && index === 1;
+  var keeps = (name) => name === "volts";
   var LONGEST3 = 1;
   function clean(value3, unit2) {
     if (unit2 === "string") return typeof value3 === "string" ? value3 : "";
@@ -11839,6 +12672,7 @@ LBL`, x, y, left3),
         // what is read seldom, and when it was
         this.keptAt = 0;
         this.hears = false;
+        this.keeperAt = 0;
         this.feeler = new Feeler(TRAFFIC2);
         this.blank = "";
       }
@@ -11846,7 +12680,7 @@ LBL`, x, y, left3),
         return "DO328_" + name.toUpperCase();
       }
       Update() {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f;
         super.Update();
         const canvas = this.querySelector("canvas:not(.radar)"), now = Date.now() / 1e3;
         if (feels(name, Number((_a = this.urlConfig) == null ? void 0 : _a.index) || 1)) {
@@ -11856,22 +12690,30 @@ LBL`, x, y, left3),
           }
           void this.feeler.update(now, (...one) => figure2(...one), (...one) => void SimVar.SetSimVarValue(...one));
         }
+        if (keeps(name) && now - this.keeperAt >= 1) {
+          this.keeperAt = now;
+          (_b = this.keeper) != null ? _b : this.keeper = new Keeper({
+            read: (variable, unit2) => clean(SimVar.GetSimVarValue(variable, unit2), unit2),
+            write: (variable, value3) => void SimVar.SetSimVarValue(variable, "number", value3)
+          });
+          this.keeper.step();
+        }
         if (!canvas) return;
-        const own11 = (_c = this.own) != null ? _c : this.own = all2[name](Number((_b = this.urlConfig) == null ? void 0 : _b.index) || 1), gone2 = now - this.last;
-        if (gone2 >= 0 && gone2 < 1 / own11.rate) return;
+        const own11 = (_d = this.own) != null ? _d : this.own = all2[name](Number((_c = this.urlConfig) == null ? void 0 : _c.index) || 1), gone3 = now - this.last;
+        if (gone3 >= 0 && gone3 < 1 / own11.rate) return;
         this.last = now;
         const shown4 = this.choose(own11);
-        const seconds = gone2 > 0 && gone2 < LONGEST3 ? gone2 : 0;
+        const seconds = gone3 > 0 && gone3 < LONGEST3 ? gone3 : 0;
         if (own11.power && !ask(own11.power)) {
           this.memory = void 0;
           if (own11.dark) this.order(own11.dark(this.values(own11, seconds), seconds));
           this.radar(canvas, shown4, void 0, seconds);
           paint2(canvas, shown4, void 0, 0);
           show(canvas);
-          (_d = this.mirror) == null ? void 0 : _d.show(this.blank, now);
+          (_e = this.mirror) == null ? void 0 : _e.show(this.blank, now);
           return;
         }
-        (_e = this.memory) != null ? _e : this.memory = shown4.start();
+        (_f = this.memory) != null ? _f : this.memory = shown4.start();
         const picture2 = shown4.step(this.values(shown4, seconds), this.memory, seconds);
         const { send = [] } = picture2 != null ? picture2 : {};
         if (shown4 === own11 || shown4.power && !ask(shown4.power)) this.order(send);

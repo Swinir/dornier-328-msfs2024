@@ -10,6 +10,7 @@ import { planned } from "./planned.ts";
 import { failed } from "./limiter.ts";
 import { Mirror } from "./mirror.ts";
 import { type Fix, read, Route } from "./route.ts";
+import { Keeper } from "./state.ts";
 import { fed, GUIDES, running } from "./supply.ts";
 import { Ground } from "./terrain/ground.ts";
 import { TerrainScope } from "./terrain/scope.ts";
@@ -90,6 +91,8 @@ const SELDOM = 0.5;
 const seldom = ([name, unit]: Source): boolean => unit === "supply" || /^L:DO328_(FAIL_|TCAS_\d)/.test(name);
 /** One page tells our systems of the traffic and hears the take-off key, also while its screen is dark. */
 const feels = (name: string, index: number): boolean => name === "mfd" && index === 1;
+/** One page keeps the cockpit for the next flight (state.ts), also while its screen is dark. */
+const keeps = (name: string): boolean => name === "volts";
 /** More seconds than this between two pictures were a pause or a load, and do not count. */
 const LONGEST = 1;
 
@@ -164,6 +167,8 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
     private kept: Record<string, unknown> = {};             // what is read seldom, and when it was
     private keptAt = 0;
     private hears = false;
+    private keeper?: Keeper;
+    private keeperAt = 0;
     private readonly feeler = new Feeler(TRAFFIC);
     private scope?: Scope;
     private mirror?: Mirror;
@@ -183,6 +188,12 @@ export function register(name: string, all: Readonly<Record<string, (side: numbe
           void hearToga();
         }
         void this.feeler.update(now, (...one) => figure(...one), (...one) => void SimVar.SetSimVarValue(...one));
+      }
+      if (keeps(name) && now - this.keeperAt >= 1) {
+        this.keeperAt = now;
+        this.keeper ??= new Keeper({ read: (variable, unit) => clean(SimVar.GetSimVarValue(variable, unit), unit),
+          write: (variable, value) => void SimVar.SetSimVarValue(variable, "number", value) });
+        this.keeper.step();
       }
       if (!canvas) return;
       const own = this.own ??= all[name](Number(this.urlConfig?.index) || 1), gone = now - this.last;

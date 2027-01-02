@@ -23,6 +23,7 @@ export const GROUPS: readonly Group[] = [
     sides("Quantity gauge dead", "FUEL_QTY"), sides("Quantity sensor broken", "FUEL_SENSOR"),
     sides("Low level sensors dead", "FUEL_LOW"), sides("Shut-off valve stuck", "FUEL_SOV"),
     sides("Water in the fuel", "FUEL_CONTAMIN"), sides("Fuel filter blocked", "FUEL_FILTER"),
+    sides("LP fuel filter blocked", "FUEL_LP_FILTER"),
     one("Crossfeed valve stuck", "FUEL_XFEED"),
     sides("Leak in the wing", "FUEL_LEAK_WING"), sides("Leak at the engine", "FUEL_LEAK_ENG")] },
   { id: "hydraulics", name: "Hydraulics", rows: [
@@ -90,7 +91,9 @@ export const GROUPS: readonly Group[] = [
       ["Rudder", "TRIM_RUDDER"]] },
     { name: "Elevator trim", parts: [["Right tab stuck", "TRIM_ELEV_ASYM"], ["Speed stays", "TRIM_SPEED"]] },
     sides("Roll spoiler runs out", "SPOILER_RUN"), sides("Roll spoiler stuck", "SPOILER_JAM"),
-    sides("Angle of attack vane dead", "AOA"), sides("Stick shaker dead", "SHAKER"), one("Stick pusher dead", "PUSHER"),
+    sides("Angle of attack vane dead", "AOA"), one("Angle of attack vanes disagree", "AOA_DIFF"),
+    sides("Stick shaker dead", "SHAKER"), one("Stick pusher dead", "PUSHER"),
+    one("Stick pusher does not reset", "PUSHER_RESET"), one("Stick pusher keeps clean angle", "PUSHER_ICE"),
     one("Ground proximity dead", "GPWS"), one("Traffic warning dead", "TCAS")] },
   { id: "radios", name: "Radios", rows: [
     numbers("COM dead", "COM"), numbers("NAV dead", "NAV"), numbers("ADF dead", "ADF"), numbers("DME dead", "DME"),

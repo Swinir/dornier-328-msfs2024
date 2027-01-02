@@ -62,6 +62,17 @@ test("a parted control, a trim and the stall warning have their lines", () => {
   assert.deepEqual(lines({ pusherFail: 4, shakerFail1: 3, vaneFail1: 5 }), [], "a plan is no failure yet");
 });
 
+// PDF pages 327 and 329
+test("a pusher that keeps its clean angle or stays forward, and vanes that disagree, have their lines", () => {
+  const ice = "SHAKER-PUSHER ICE cyan";
+  assert.deepEqual(lines({ pusherIce: 1, horns1: 1, horns2: 1 }), ["PUSHER NO ICE amber", ice]);
+  assert.deepEqual(lines({ pusherIce: 1, horns1: 1 }), [ice], "both horns' heaters are on first");
+  assert.deepEqual(lines({ resetFail: 1 }), ["PUSH RESET FAIL amber"]);
+  assert.deepEqual(lines({ vanesApart: 1 }, 14), []);
+  assert.deepEqual(lines({ vanesApart: 1 }, 18), ["AOA MISCOMPARE amber"]);
+  assert.deepEqual(lines({ vanesApart: 1, vaneFail1: 1 }, 18), ["L AOA FAIL amber", "R SHAKER ONSIDE cyan"]);
+});
+
 test("a vane that is lost leaves the other side's shaker with its own one alone", () => {
   assert.deepEqual(lines({ vaneFail1: 1 }), ["L AOA FAIL amber", "R SHAKER ONSIDE cyan"]);
   assert.deepEqual(lines({ vaneFed2: 0 }), ["L SHAKER ONSIDE cyan", "R AOA FAIL amber"]);

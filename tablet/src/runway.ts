@@ -5,6 +5,7 @@
  * fitted to the distance at the greatest weight (data/do328-110.json) and to the airport table on PDF page 315, whose
  * limits it gives back within 2.5 %. Speeds between the few known ones are estimates. */
 import { takeOffTorque } from "../../avionics/src/kit/torque.ts";
+import { type Flaps, vref } from "../../avionics/src/kit/vref.ts";
 
 const POUNDS = 2.20462;
 /** Pounds: the greatest weights for take-off and landing by structure, and the least in flight. */
@@ -20,23 +21,19 @@ function read(line: Line, at: number, held = false): number {
   return low + (high - low) * (at - a) / (b - a);
 }
 
-export type Flaps = 20 | 32;
+export type { Flaps };
 export interface Field {
   /** Metres of runway, feet of pressure height, Celsius, knots of wind from ahead, percent upwards. */
   readonly length: number; readonly height: number; readonly celsius: number; readonly wind: number;
   readonly slope: number; readonly wet: boolean;
 }
 
-/** VREF of flaps 32: 101 kt at 11,000 kg and 109 at 13,200 (data sheet). That it does not get lower is an estimate from
- * the bend in the landing chart. Flaps 20: estimate, so much faster; no source gives both. */
-const SLOWEST = 101, FLAPS_20 = 8;
 /** VFLO is VREF of flaps 20 plus this: AOM volume 1, PDF page 299. */
 const FLAPLESS = 25;
 /** VMCA is 105 kt, and V2 must be a tenth over it. */
 const SAFE = 116;
 
-export const reference = (pounds: number, flaps: Flaps): number =>
-  Math.round(Math.max(SLOWEST, 109 + (pounds / POUNDS - 13200) * 8 / 2200) + (flaps === 20 ? FLAPS_20 : 0));
+export const reference = (pounds: number, flaps: Flaps): number => vref(pounds / POUNDS, flaps);
 export const flapless = (pounds: number): number => reference(pounds, 20) + FLAPLESS;
 /** V2 is 119 kt at 11,710 kg and 133 at the greatest weight, V1 and VR as far below as in the flight test of 1995.
  * VSEC is 122 kt light and 137 heavy; at which weights is an estimate. */

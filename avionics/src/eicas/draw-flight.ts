@@ -4,7 +4,7 @@ import { DETENTS, type Flight, PITCH } from "./flight.ts";
 
 const LEFT = 440, RIGHT = 722, FOOT = 770;
 
-function cabin(pen: Pen, { altitude, climbs, rate, heat, colour }: Flight["cabin"]): void {
+function cabin(pen: Pen, { altitude, climbs, rate, heat, colour, heights, rates }: Flight["cabin"]): void {
   const box = { colour: "cyan", width: 2.5 } as const, right = { size: 17, align: "right", colour } as const;
   pen.text("CABIN", 452, 441, { size: 17, align: "left" });
   pen.box(462, 456, 44, 26, box);
@@ -12,9 +12,9 @@ function cabin(pen: Pen, { altitude, climbs, rate, heat, colour }: Flight["cabin
   pen.text("\u00b0C", 511, 469, { size: 17, align: "left" });
   pen.box(570, 428, 92, 27, box);
   pen.box(570, 455, 92, 27, box);
-  pen.text(altitude, 654, 441.5, right);
-  if (colour === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left" });
-  pen.text(rate, 654, 468.5, right);
+  pen.text(altitude, 654, 441.5, { ...right, colour: heights });
+  if (colour === "white") pen.text(climbs ? "\u2191" : "\u2193", 576, 468.5, { size: 17, align: "left", colour: rates });
+  pen.text(rate, 654, 468.5, { ...right, colour: rates });
   pen.text("FT", 670, 441.5, { size: 17, align: "left" });
   pen.text("FPM", 670, 468.5, { size: 17, align: "left" });
 }

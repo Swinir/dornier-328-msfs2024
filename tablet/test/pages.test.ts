@@ -251,3 +251,37 @@ test("ground: while the aircraft moves nothing comes or opens, but a door can be
 test("ground: the page works without the module of the systems", () => {
   assert.ok(!words(view("shut", ["page-ground"], "never")).includes("The aircraft's systems do not run"));
 });
+
+test("state saving: on until switched off, and a livery is reset by a second tap only", () => {
+  const off = (name: string) => name === "STATE_OFF" ? 1 : 0;
+  const forgotten = (name: string) => name === "STATE_FORGET" ? 1 : 0;
+  const shown = (frame: Frame, now: (name: string) => number, name: string) =>
+    words(pressable(frame.view(1400, 900, now, "live"), name)).join(" ");
+  const frame = new Frame(), none = () => 0;
+  frame.press("page-aircraft", none);
+  assert.match(shown(frame, none, "state"), /On$/);
+  assert.match(shown(frame, off, "state"), /Off$/);
+  assert.deepEqual([frame.press("state", none), frame.press("state", off)], [
+    [{ variable: "L:DO328_STATE_OFF", unit: "number", value: 1 }],
+    [{ variable: "L:DO328_STATE_OFF", unit: "number", value: 0 }]]);
+  assert.deepEqual(frame.press("forget", none), [], "the first tap only asks");
+  assert.match(shown(frame, none, "forget"), /Tap again/);
+  frame.press("dirt0", none);
+  assert.doesNotMatch(shown(frame, none, "forget"), /Tap again/);
+  frame.press("forget", none);
+  assert.deepEqual(frame.press("forget", none), [{ variable: "L:DO328_STATE_FORGET", unit: "number", value: 1 }]);
+  assert.match(shown(frame, forgotten, "forget"), /next flight starts as new/);
+});
+
+test("failures are kept for the next flight only when the player switches it on", () => {
+  const on = (name: string) => name === "STATE_FAILURES" ? 1 : 0, none = () => 0;
+  const frame = new Frame();
+  frame.press("page-aircraft", none);
+  const shown = (now: (name: string) => number) =>
+    words(pressable(frame.view(1400, 900, now, "live"), "state-failures")).join(" ");
+  assert.match(shown(none), /Off$/);
+  assert.match(shown(on), /On$/);
+  assert.deepEqual([frame.press("state-failures", none), frame.press("state-failures", on)], [
+    [{ variable: "L:DO328_STATE_FAILURES", unit: "number", value: 1 }],
+    [{ variable: "L:DO328_STATE_FAILURES", unit: "number", value: 0 }]]);
+});

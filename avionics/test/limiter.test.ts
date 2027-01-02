@@ -34,6 +34,11 @@ test("a failure that is only planned changes nothing yet", () => {
   }
 });
 
+test("the button TEST TAB LOCK puts the bolt in at any speed, and it says so", () => {
+  assert.equal(line([0], [0, { rudderTest: 1 }]), "cyan RUDDER LIMITED");
+  assert.equal(line([0], [0, { rudderTest: 1 }], [0]), "cyan RUDDER NOT LIMITED");
+});
+
 test("the button frees it, whatever has failed, and a limiter that stopped halfway has its own word", () => {
   assert.equal(line([170], [170, { rudderBroken: 1 }]), "amber RUDDER LIMIT FAIL");
   for (const fault of [{}, LOST, STUCK, { rudderBroken: 1 }]) {

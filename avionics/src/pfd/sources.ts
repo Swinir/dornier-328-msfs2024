@@ -62,6 +62,7 @@ const FLIGHT = {
   flaps: ["TRAILING EDGE FLAPS LEFT ANGLE", "degrees"],
   marker: ["MARKER BEACON STATE", "enum"],
   feeder1: tank("feeder", 1, "pounds"), feeder2: tank("feeder", 2, "pounds"),
+  hornLeft: ["L:DO328_ICE_HORNS_LH", "number"], hornRight: ["L:DO328_ICE_HORNS_RH", "number"],
   lowFail1: result("LOW_#_FAIL", 1), lowFail2: result("LOW_#_FAIL", 2),
   failSpeed: ["PARTIAL PANEL AIRSPEED", "enum"], failPitot: ["PARTIAL PANEL PITOT", "enum"],
   failAltitude: ["PARTIAL PANEL ALTIMETER", "enum"], failVertical: ["PARTIAL PANEL VERTICAL VELOCITY", "enum"],
@@ -103,6 +104,7 @@ export function sources(side: number) {
     bearing2: [`L:DO328_BRG_2_${place}`, "number"],
     test1: ["L:DO328_TEST_MFD1", "number"], test2: ["L:DO328_TEST_MFD2", "number"],        // see self_test.ts
     vlKey: ["L:DO328_V_L_R", "number"], fmsKey: ["L:DO328_FMS_R", "number"],
+    takeover: ["L:DO328_FGC_NAV_TAKEOVER", "number"],
     pushes: ["L:DO328_PUSHER", "number"], warningsApart: ["L:DO328_FWC_APART", "number"],     // from the EICAS screen
     groundWarning: ["L:DO328_GPWS_WARNING", "number"], belowGlide: ["L:DO328_GPWS_BELOW_GLIDE", "number"],
     trafficState: ["L:DO328_TCAS_STATE", "number"], redLow: ["L:DO328_TCAS_RED_LOW", "number"],

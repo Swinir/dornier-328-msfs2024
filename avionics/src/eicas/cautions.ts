@@ -87,7 +87,7 @@ export const CAUTIONS: readonly Message[] = [
   { words: "FUEL TANK TEMP", held: "23", page: 374, when: either(one => beyond(one.tankHeat, TANK_HEAT)) },
   { words: "FUEL FEED TEMP", held: "23", page: 373,                        // behind a cold heater no news: estimate
     when: either(one => running(one) && beyond(one.feedHeat, FEED_HEAT)) },
-  { words: "FUEL FILT BYPASS", held: "23", page: 373, when: either(one => on(one.filter)) },
+  { words: "FUEL FILT BYPASS", held: "23", page: 373, when: either(one => on(one.filter) || on(one.lpFilter)) },
   { words: "FUEL CONN VLV OPEN", held: "23", page: 373, when: plane => on(plane.connected) },
   // electrics
   { words: "# DC GEN FAIL", each: "LR", held: "123", page: 240,

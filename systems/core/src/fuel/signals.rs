@@ -51,8 +51,10 @@ pub struct Signals {
     pub dirty: [bool; 2],
     /// The test before the start found too little flow from tank to tank.
     pub transfer: [bool; 2],
-    /// The engine's fuel filter is blocked and passed by.
+    /// The engine's high pressure fuel filter is blocked and passed by.
     pub filter: [bool; 2],
+    /// Its low pressure filter is blocked: handbook, PDF page 154.
+    pub lp_filter: [bool; 2],
     /// The refuelling panel is on, or its valve to the pumps' pipe is not closed.
     pub panel_open: bool,
 }
@@ -86,6 +88,7 @@ impl Fuel {
             dirty: self.broken.dirty,
             transfer: self.weak,
             filter: self.broken.filter,
+            lp_filter: self.broken.lp_filter,
             panel_open: inputs.panel.master || self.refuel.connect.passes(),
         }
     }

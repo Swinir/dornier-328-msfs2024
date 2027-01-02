@@ -369,6 +369,11 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | roll to 60 deg time | 5 s | secondary | `flight-1995` | At Mach 0.60. |
 | emergency descent | No air brakes and no need for the gear: the propellers at flight idle give the drag. | secondary | `flight-1995` |  |
 | noise | 76.9 EPNdB | secondary | `jetav` | For the 328-120; the source does not say at which measuring point. One source only. |
+| one engine level | {'ft': [5000, 10000, 15000, 20000], 'kg': [12000, 12000, 10500, 11500], 'torque': [84.6, 84.6, 83.0, 71.1], 'kt': [216, 226, 240, 225]} kt | manufacturer | `aom-1` | Level on one engine, clean, ISA, NP 100 %, max continuous torque in %, air conditioning high: true airspeed, PDF pages 355 to 362. The manual's tables are for the 328-120 with the PW119C; on a standard day they hold for the PW119B too (issue #10). |
+| one engine ceiling | {'kg': [11000, 12000, 13000, 14000], 'ft': [22100, 19460, 16900, 14390], 'kt': [122.1, 127.2, 132.5, 137.7]} ft | manufacturer | `aom-1` | Ceiling on one engine, ISA, and the speed of the best climb: PDF pages 332 and 333. The manual's tables are for the 328-120 with the PW119C; on a standard day they hold for the PW119B too (issue #10). |
+| one engine ceiling climb left | 1.524 m/s (300 ft/min) | estimate | estimate: The manual does not say which rate of climb is left at its ceiling on one engine. Taken as 300 ft/min, with 100 to 500 allowed: a drift down that levels off there. |  |
+| takeoff climb limit example | {'ft': 2205, 'degC': 42, 'torque': 80.5, 'lb': 30721} lb | manufacturer | `aom-1` | The most take-off weight that the climb on one engine allows at a field at 2,205 ft and 42 degrees C, flaps 12, no wind, at 80.5 % torque: PDF page 315. |
+| takeoff climb gradient one engine | 2.4 percent | manufacturer | `aom-1` | What that weight still climbs on one engine, gear up, flaps 12, at V2: the rule 14 CFR 25.121 that the manual's limit follows, not a figure printed in it. |
 
 ## Gear
 
@@ -472,6 +477,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | roll spoiler aileron threshold | 4 deg | manufacturer | `aom-2` | A roll spoiler opens once its aileron is more than this up. PDF page 353. |
 | roll spoiler max | 68 deg | manufacturer | `aom-2` | Reached at full aileron, with hydraulic power. Only one side works at a time. PDF page 353. |
 | tabs | Ailerons and rudder have servo tabs. | secondary | `jetav` | Described for the 328-120. |
+| rudder tab helps below | 155 kt | manufacturer | `aom-2` | Below this the rudder's spring tab helps the pilot. PDF page 355. |
 | rudder limiter speed | 160 kt | manufacturer | `aom-2` | Above this the rudder's spring tab is locked: the pilot moves the rudder without help and gets less of it. No stop comes in. Below 155 kt the tab helps. PDF page 355. |
 | trim | Pitch trim with a double rocker switch on the control wheel; electric rudder trim with two coaxial knobs on the centre console. | secondary | `flight-1995` |  |
 | stall protection | A stick shaker with a bell-like sound, then a stick pusher. The autopilot disconnects at the shaker. | secondary | `flight-1995` |  |
@@ -623,6 +629,12 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | trips | {'nm': [150, 300, 600, 1000], 'ft': [17000, 25000, 25000, 31000], 'lb': [900, 1430, 2500, 3630], 'min': [34, 65, 125, 207]} lb | manufacturer | `aom-1` | Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption. |
 | landing distance flaps 32 | {'kg': [10000, 12000, 13000, 13600], 'sea level': [610, 655, 690, 715], '4000 ft': [645, 710, 755, 780]} m | manufacturer | `aom-1` | From 50 ft, no wind, level, not factored: curves on PDF pages 368 and 369, read to 10 m. |
 
+## Aero
+
+| What | Value | Confidence | Source | Notes |
+|---|---|---|---|---|
+| avl derivatives | {'name': ['CLa', 'Cma', 'CLq', 'Cmq', 'CYb', 'Clb', 'Cnb', 'Clp', 'Cnp', 'Clr', 'Cnr', 'CLd_elevator', 'Cmd_elevator', 'Cld_aileron', 'Cnd_aileron', 'Cnd_rudder', 'e', 'Xnp'], 'with_fuselage': [5.9774, -2.7085, 12.1096, -57.467, -0.63, -0.1009, 0.1332, -0.5749, -0.0141, 0.1927, -0.3035, 0.010403, -0.058757, -0.003537, 6.5e-05, 0.003825, 0.9812, 10.8102], 'without_fuselage': [5.7834, -4.3979, 15.2224, -60.6102, -0.6239, -0.0687, 0.2916, -0.5773, -0.0154, 0.1762, -0.3159, 0.010458, -0.058953, -0.003527, 5.6e-05, 0.003849, 0.9696, 11.4362]} per rad | estimate | estimate: Worked out by tools/run_avl.py with AVL 3.52 (vortex lattice) at a lift coefficient of 0.5: no viscosity, no stall, no propeller wash, and the fuselage only roughly, so both runs are given. Stability axes, about 25 % MAC; per rad, those of a control per degree; e is the span efficiency, Xnp the neutral point in m behind the datum. |  |
+
 ## Operators
 
 Of the turboprop, past and present. A year is one in which a source shows the operator flying it.
@@ -673,6 +685,7 @@ Links only: nothing is copied from them.
 
 ## Sources
 
+- `avl`: [AVL 3.52 by M. Drela and H. Youngren, run on our own description of the aircraft](https://web.mit.edu/drela/Public/web/avl/)
 - `training-24`: Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996
 - `training-73`: Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995
 - `pwc-training`: Pratt & Whitney Canada, small PW100 series training manual, August 2006

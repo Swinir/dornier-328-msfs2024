@@ -20,18 +20,22 @@ export function heat(now: Now, chosen: Choices): void {
 
 type Group = "FUEL" | "FLIGHT CONTROLS" | "ELECTR" | "CPCS" | "OXYGEN" | "ICE PROTECT" | "ENGINE" | "HYDRAULICS";
 interface Told { readonly group: Group; readonly text: string; readonly colour: Colour }
-/** The lines that hold now. Those of filters and chips have no cause in our systems. Which are green the
+/** The lines that hold now. Those of oil filters and chips have no cause in our systems. Which are green the
  * manual does not say: estimate, those without an amber message. */
 export function lines(now: Now, { limiter }: Choices): readonly Told[] {
   const amber = (group: Group, text: string, there: boolean): Told[] => there ? [{ group, text, colour: "amber" }] : [];
   const sides = (group: Group, text: string, key: Pair, least: number): Told[] =>
     pair(now, key).reduce<Told[]>((all, value, i) => all.concat(amber(group, `${"LR"[i]} ${text}`, value > least)), []);
   return [
-    ...sides("FUEL", "TRANSFER LOW", "transfer", 0.5),
+    ...sides("FUEL", "TRANSFER LOW", "transfer", 0.5), ...sides("FUEL", "LP FILTER", "lpFilter", 0.5),
     ...amber("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter.told.text === "RUDDER LIMIT FAIL"),
     ...amber("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
     ...amber("ELECTR", "TRU FAIL", truFails(now)),
-    ...amber("CPCS", "AUTO CTRL MAINT", on(now.cpcsFail) || on(now.cpcsDiffers)),
+    // a controller that does not work sends nothing on its data bus, and the pages go by the backup instruments
+    ...amber("CPCS", "BACKUP INSTRUMENTS", on(now.cpcsFail)),
+    // blue: AOM volume 2, PDF pages 121 and 128
+    ...on(now.cpcsFail) || on(now.cpcsDiffers)
+      ? [{ group: "CPCS", text: "AUTO CTRL MAINT", colour: "cyan" } as const] : [],
     ...amber("OXYGEN", "QTY ACCURACY", on(now.oxygenBlind)),
     ...sides("ICE PROTECT", "SWDW TEMP", "sidePane", 1.5), ...sides("ICE PROTECT", "FWDW TEMP", "frontPane", 1.5),
     ...now.hydProxi > 0.5 || on(now.switchUnit) ? [{ group: "HYDRAULICS", text: "PROXI MAINT", colour: "green" } as const] : [],
@@ -56,6 +60,9 @@ export class News {
   private open = false;
 }
 
+/** Degrees of a brake from which its highest temperature is amber. */
+const BURNT = 400;
+
 /** The headings stay, a message is there only while it holds. */
 export function maintenance(now: Now, chosen: Choices): Parts {
   const [outerLeft, innerLeft, innerRight, outerRight] = chosen.hottest, found = lines(now, chosen);
@@ -68,7 +75,9 @@ export function maintenance(now: Now, chosen: Choices): Parts {
     group("HYDRAULICS", 44, 540), words("MAX BRAKE TEMPERATURES", 44, 634, left),
     ([["L INB", innerLeft], ["L OUT", outerLeft], ["R INB", innerRight], ["R OUT", outerRight]] as const)
       .map(([name, degrees], i) => [words(name, 44, 662 + i * 27, left),
-        words(`${Math.max(0, Math.round(degrees))} \u00b0C`, 210, 662 + i * 27, { align: "right" })]),
+        // AOM volume 2, PDF page 715
+        words(`${Math.max(0, Math.round(degrees))} \u00b0C`, 210, 662 + i * 27,
+          { align: "right", colour: degrees >= BURNT ? "amber" : "white" })]),
   ];
 }
 

@@ -195,14 +195,15 @@ class KnobsTest(unittest.TestCase):
         click("IAS_SELECT", -1, sim)
         self.assertEqual((sim.get("DO328_IAS_SELECT"), sim.events), (0, []))
 
-    def test_the_pitch_wheel_counts_its_clicks_up_being_nose_up(self):
+    def test_scrolling_up_on_the_pitch_wheel_lowers_the_nose(self):
+        """NOSE DN is at the wheel's top (issue 137). The variable still counts up for nose up."""
         sim = Sim(**{"AUTOPILOT VERTICAL HOLD VAR": 500})
         click("PITCH_WHEEL", 1, sim)
-        self.assertEqual((sim.get("DO328_PITCH_WHEEL"), sim.events), (1, [("AP_VS_VAR_SET_ENGLISH", 600)]))
+        self.assertEqual((sim.get("DO328_PITCH_WHEEL"), sim.events), (-1, [("AP_VS_VAR_SET_ENGLISH", 400)]))
         sim = Sim(**{RUNS: 1})
         click("PITCH_WHEEL", -1, sim)
         click("PITCH_WHEEL", -1, sim)
-        self.assertEqual((sim.get("DO328_PITCH_WHEEL"), sim.events), (-2, []))
+        self.assertEqual((sim.get("DO328_PITCH_WHEEL"), sim.events), (2, []))
 
     def test_a_knob_of_our_own_starts_where_the_sim_s_selector_stands(self):
         knobs = [one for one in TABLE["controls"]

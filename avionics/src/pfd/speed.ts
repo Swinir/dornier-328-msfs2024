@@ -1,5 +1,6 @@
 /** The speed tape: AOM volume 2, PDF pages 529 to 531. Heights are pixels above the reading line. */
 import type { Colour } from "../kit/colours.ts";
+import type { Orders } from "../kit/display.ts";
 import { clamp, follow, marks } from "../kit/numbers.ts";
 import { Setting, wheels } from "./flash.ts";
 import { SPEED, TAPE } from "./layout.ts";
@@ -11,6 +12,8 @@ const VMO = 270, MMO = 0.59, VLG = 200;
 /** The same with FUEL LOW FAIL and FEED TANK LOW, less than so many pounds, on one side: quick reference handbook, PDF
  * page 153, and AOM volume 1, PDF page 73. */
 const LESS = { vmo: 225, mmo: 0.49, feeder: 170 } as const;
+/** Knots by which the shaker comes sooner with the elevator horns heated: systems.stall_warning_shift_horn_heat. */
+const HORNS = 10;
 /** Take-off ends 400 ft over the ground or 20 seconds after lift-off: PDF page 690. */
 const CLIMBED = 400, LONG = 20;
 const TAKEOFF = ratingNumber("T/O"), CLIMB = ratingNumber("CLB"), LANDING = ratingNumber("LDG");
@@ -31,6 +34,16 @@ export function highest(ias: number, mach: number, gear: number, less = false): 
 /** Whether a side's feeder tank is low while its low level sensor has failed. */
 const starved = (now: Now): boolean => now.lowFail1 > 0.5 && now.feeder1 < LESS.feeder
   || now.lowFail2 > 0.5 && now.feeder2 < LESS.feeder;
+
+/** A selected speed over VMO is moved down to it, and stays there when VMO rises again: AOM volume 2, PDF page 505.
+ * The gear's limit is not VMO. Our knob is written for our guidance, and else the simulator's selector, which is what
+ * its autopilot flies. */
+export function pulled(now: Now): Orders {
+  if (now.failSpeed > 0.5 || now.failPitot > 0.5) return [];          // without airspeed there is no VMO to go by
+  const most = Math.floor(highest(now.ias, now.mach, 0, starved(now)));
+  if (now.selSpeed <= most) return [];
+  return [[now.guided > 0.5 ? "L:DO328_IAS_SELECT" : "K:AP_SPD_VAR_SET", "number", most]];
+}
 
 /** The speed at which the stick shaker would come in this load: lift is a straight line of the angle of attack, and it
  * grows with the square of the speed. Estimate: no lift at -2.7 degrees (the lift table of flight_model.cfg) and 0.3
@@ -60,7 +73,8 @@ export class Speed {
     const lost = !ground && Number.isNaN(now.mach);
     this.machShown = now.mach > 0.35 || this.machShown && now.mach >= 0.3;
     // the shaker is off on the ground and below 50 knots, PDF page 364
-    const guess = ground || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps);
+    const sooner = now.hornLeft > 0.5 || now.hornRight > 0.5 ? HORNS : 0;          // PDF page 363
+    const guess = ground || ias < 50 ? 0 : shaker(ias, now.alpha, now.stall, now.flaps) + sooner;
     this.low = this.low && guess ? follow(this.low, guess, seconds, 1) : guess;
     const limit = highest(ias, now.mach, now.gear, starved(now)), low = this.low;
     const trend = Math.abs(this.rate) > 0.1 ? this.rate * 10 : 0;            // where the speed is in 10 seconds

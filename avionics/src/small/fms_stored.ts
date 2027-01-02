@@ -3,15 +3,13 @@
  * limits and none of the pilot's own places. The real unit can also write one without flying it: that is missing. */
 import type { Icao } from "../kit/facilities.ts";
 import { course } from "../kit/geo.ts";
+import { paperShelf, type Shelf } from "../kit/shelf.ts";
 import { EMPTY, type Leg, type Plan, Refused } from "./fms_base.ts";
 import type { Brain } from "./fms_brain.ts";
 import { Page } from "./fms_page.ts";
 import type { LineKey } from "./fms_sources.ts";
 
-/** Where the words are kept. */
-export interface Shelf { read(): string | null; write(words: string): void }
-/** Forgets them with the page, for tests and pictures. */
-export const paperShelf = (words: string | null = null): Shelf => ({ read: () => words, write: more => { words = more; } });
+export { paperShelf, type Shelf };
 
 /** AOM volume 2, PDF page 916. */
 const MOST = 255;

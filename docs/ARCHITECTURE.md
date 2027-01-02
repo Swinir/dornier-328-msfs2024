@@ -29,6 +29,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/pack_release.py` | Packs the built package into the zip of a release. See [Packing a release](#packing-a-release). |
 | `tools/make_sounds.py` | Writes the alarm sounds, WAV files of the preset's `sound/` folder. See [The sounds](#the-sounds). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
+| `tools/avl_model.py`, `tools/run_avl.py` | The aircraft as input for AVL, and what AVL says of it. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
 | `tools/package_ground.py` | Where doors, fuel hose and ground power cable are, from the 3D model: the simulator's vehicles drive there. |
 | `tools/package_cameras.py` | The aircraft's cameras: where each one stands and what it looks at. Writes `cameras.cfg`. |
@@ -150,6 +151,8 @@ limits. `tests/tanks_test.py` compares the tanks with the data sheet and does th
 Besides the wheels, the nose and the tail, `flight_model.cfg` has scrape points at the propeller tips, the wing tips
 and the belly between the main wheels, so that a leg that is up or a wing dipped too far ends on something.
 `tests/scrape_points_test.py` tips the aircraft about its wheels and holds the order of touching to the handbook.
+`tests/gear_test.py` holds the wheels themselves to the data sheet: how far apart they are, the tyres, the attitude
+the legs stand at and the propellers' clearance.
 
 ### Building it
 
@@ -241,14 +244,14 @@ What the sim's own systems cannot show is simulated in `systems/`, in Rust:
 | `systems/core/src/ground_proximity.rs` and `systems/core/src/ground_proximity/` | The ground proximity warning: its curves as data with the one function that looks at them (`curves.rs`), what it remembers of the flight, such as a take-off or a go-around (`flight.rs`), its voices, their lengths and the self test (`voice.rs`), and in the file above how often something is said, the buttons and the calls of the approach. |
 | `systems/core/src/smoke.rs` | Smoke and fire in the lavatory and the baggage compartment, their detectors, and the air that clears them. |
 | `systems/core/src/controls.rs` | The flight controls that fail: a jam with its disconnect unit, the two speeds and the two tabs of the elevator's trim. |
-| `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries (in the model: `tools/blender/cabin/emergency.py` and the lamps outside in `tools/blender/body/ports.py`); the button TRIM TEST. |
+| `systems/core/src/cabin_lights.rs`, `systems/core/src/trim_test.rs` | The signs at AUTO, the ceiling lamp at TIMER and the emergency lights with their batteries (in the model: `tools/blender/cabin/emergency.py` and the lamps outside in `tools/blender/body/ports.py`); the buttons TRIM TEST and TEST TAB LOCK. |
 | `systems/core/src/power.rs` | Asks for a system whether a breaker's place or an alternator's bus has power. |
 | `systems/core/src/radios.rs` | Which radios and audio panels work, by bus, breaker, failure and the button COM 1 HOT. |
 | `systems/core/src/audio.rs` | The two audio panels: their keys, and what is heard of the radios in the player's seat. |
 | `systems/core/src/calls.rs` | The buttons EMG, CABIN and GND: calls from and to the cockpit, and the chimes in the cabin. |
 | `systems/core/src/faults.rs` | What can fail, by name. |
 | `systems/core/examples/scene.rs` | Prints the volts and amperes of a scene: `cargo run --example scene` in `systems/`. |
-| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios, `audio.rs` sets their loudness by the audio panels, `calls.rs` has the call buttons. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the trim test. |
+| `systems/sim/` | The module that the sim loads: `lib.rs` has the three functions that the sim calls, `vars.rs` the link to its variables, declared from the SDK's documentation. `reads.rs` and `writes.rs` say which variable is what, `tablet.rs` has what only the tablet shows, `places.rs` where the switches stand (and whether the autopilot is on) when a flight begins at the gate, on the runway or in the air, `resets.rs` which button clears which failure, `apu.rs` that of the auxiliary power unit, `fire.rs` that of the fire panel, `smoke.rs` that of the smoke detectors, `failures.rs` the failures that come at a planned moment or by chance, `supplies.rs` which bus and breaker feeds the panels' lights, `lines.rs` which feeds the lights that shine on something, `radios.rs` which feeds the radios, `audio.rs` sets their loudness by the audio panels, `calls.rs` has the call buttons. `engines.rs` and `engines/` are the engines' link, `fuel.rs` and `fuel/` the fuel system's, `air.rs` and `air/` that of air, ice protection and oxygen, `hydraulics.rs` and `hydraulics/` that of the hydraulics, `warnings.rs` and `warnings/` that of the crew warnings, with `warnings/ground.rs` for the ground proximity warning, `cabin.rs` that of signs and cabin lights, `trims.rs` that of the two tests of the flight controls. |
 | `systems/sim.mjs`, `systems/module.test.mjs` | A made-up sim, and the tests that run the built module in it. |
 | `systems/scenes.mjs`, `systems/scenes.test.mjs` | The tablet's made-up flights, and the check that the module writes all that the tablet asks for. |
 | `systems/built.txt` | The sums of the sources and of the module built from them. |
@@ -369,6 +372,7 @@ They run after the other systems and read their red words. `systems/sim/src/warn
 | `L:DO328_GPWS_FLAPS_OVERRIDE` | The lamp in the button FLAPS OVRR: it is pressed in and has power. |
 | `L:DO328_GS_CNCL_L`, `_R` | The two GS CNCL buttons and their lamps. A push turns one over; the module sees the difference, and gives both the state that the computer holds. |
 | `L:DO328_SHAKER_LH`, `_RH`, `L:DO328_PUSHER` | The stall warning's test on the ground; the pusher from 0 to 1. |
+| `L:DO328_PUSH_RESET_FAIL` | The pusher has not come back 3 s after it was let go (failure `PUSHER_RESET`). `PUSHER_ICE` and `AOA_DIFF` give `PUSHER NO ICE` and `AOA MISCOMPARE`; the second takes the pusher too. |
 
 The ground proximity warning reads the decision heights of the primary flight displays, `L:DO328_DH_SET_L` and `_R` (0
 for none), and the key GPWS of the TEST menu, `L:DO328_TEST_MFD1` or `2` at 5.
@@ -453,7 +457,7 @@ their code.
 | `TCS_L`, `TCS_R` | 1 while the button on that wheel is held. |
 | `TRIM_L`, `TRIM_R` | The pitch trim switch on that wheel: 0 nose up, 1 neutral, 2 nose down. It moves the sim's trim one step, unless breaker B9 is out. |
 | `PITCH_WHEEL` | Clicks of the wheel, counted up for nose up. |
-| `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`, as they tell the ground proximity warning the decision height in `DH_SET_L` and `DH_SET_R`. |
+| `HDG_BUG_L`, `HDG_BUG_R`, `IAS_SELECT`, `ALT_SELECT` | What the knobs hold. The altitude steps 100 ft, or 10 ft up to 1,000 ft above a set minimum descent altitude, which the PFDs tell in `MDA_SET_L` and `MDA_SET_R`, as they tell the ground proximity warning the decision height in `DH_SET_L` and `DH_SET_R`. A selected speed over VMO (MMO counted in knots) is moved down to it by the PFDs, and stays there: `pulled` in `avionics/src/pfd/speed.ts`. |
 
 While `L:DO328_FGC_RUNS` is 0, which is as long as the sim's own autopilot is chosen, the buttons also send the sim's events and
 the knobs step and set the sim's own selectors, so the sim's autopilot flies the aircraft. A button of a mode also
@@ -469,7 +473,7 @@ autopilot, which is what a new user gets; 1 our flight guidance, which is new: i
 
 | File | What it does |
 |---|---|
-| `systems/sim/src/guidance/reads.rs` | The buttons, the flight and the radios, with the signs turned round: the sim has nose down and left bank positive, the core the opposite. Each PFD tells in `NAV_SOURCE_L` and `_R` which radio it shows (1, 2, or 3 for the FMS), and the guidance flies to the one on the coupled side. |
+| `systems/sim/src/guidance/reads.rs` | The buttons, the flight and the radios, with the signs turned round: the sim has nose down and left bank positive, the core the opposite. Each PFD tells in `NAV_SOURCE_L` and `_R` which radio it shows (1, 2, or 3 for the FMS), and the guidance flies to the one on the coupled side; in `NAV_PREVIEW_L` and `_R` whether it previews its radio beside the FMS. On a dual approach (both PFDs show the same localizer frequency, the SG knob on NORM, localizer and glideslope tracked) it flies the mean of both, and `FGC_COUPLED` is 2. |
 | `systems/sim/src/guidance/knobs.rs` | Our knobs and the sim's own selectors follow each other, so the player's hardware can turn them. The altitude's is the sim's slot 1. |
 | `systems/sim/src/guidance/servo.rs` | The muscles, behind four functions so that servos of our own can take their place: the sim's autopilot in plain pitch hold and bank hold. `AUTOPILOT BANK HOLD REF` goes out in every picture. The pitch goes out as `AUTOPILOT PITCH HOLD REF`, which the SDK does not call settable, or by the event `AP_PITCH_REF_SET`: the tablet changes that (`L:DO328_AP_BY_EVENT`). The variable worked in the sim. The sim's autopilot catches the selected altitude of the slot it tracks and holds it against every order, so it tracks slot 2, parked far from the aircraft. |
 | `systems/sim/src/guidance/results.rs` | `L:DO328_FGC_...` for the screens and the lamps. |
@@ -479,6 +483,11 @@ counts as a press of the cockpit's: on is the button `AP`, off the disconnect bu
 that comes on meanwhile is taken off again. The go-around buttons, both trim switches of the elevator and the stick
 shaker take the autopilot off (AOM volume 2, PDF pages 158 and 171). What it holds with the elevator for long goes into
 the trim as with the sim's own, `trims.rs`.
+
+**Preview and transition.** With the FMS shown and a radio previewed beside it, `APP` and `BC` arm that radio, while
+`LNAV` or `HDG` goes on being flown (AOM volume 2, PDF page 166). At the capture the radio becomes the PFD's source:
+`L:DO328_FGC_NAV_TAKEOVER` says of which side, 1 left, which the module does by the sim's `GPS DRIVES NAV1`, and 2
+right, which the screens do.
 
 **Take-off and go-around.** `T/O` comes on the ground with the take-off data of the EICAS menu, once V1, VR and V2 are
 set (PDF pages 539 and 540), `GA` with the button on either power lever (page 171): wings level and 8 degrees nose up,
@@ -541,7 +550,9 @@ The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there 
 `PROXI_LEV_FAIL`, `PROXI_LOCK_FAIL`, `PROXI_WOW_FAIL`, `PROXI_BYPASS_FAIL`, `PROXI_SYS_FAIL`, `WOW_1_INOP`,
 `WOW_2_INOP`, `WOW_WRONG`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read them through
 `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The model's roll
-spoilers read theirs too, but do not act on the flight yet: that belongs to the flight model.
+spoilers read theirs too. What the spoilers do to the flight is not theirs: the sim moves its own with the ailerons
+(`spoilerons_available` in `flight_model.cfg`), so those work with the hydraulics off. In the sim they were not seen to
+move on 2027-01-02: `SPOILERS LEFT POSITION` stayed 0 at full aileron, flaps in or out.
 
 Whether the aircraft stands is not the same for all. `systems/core/src/hydraulics/weight.rs` says what it is told by the
 two systems of switches at the wheels and the proximity switch unit. `FAIL_WOW_1` and `_2` leave a system at what it tells
@@ -585,8 +596,8 @@ place too; the FLIGHT CONTROL page reads each one, percent of the way up, in `L:
 (`SPOILER_RUN_LH`, `SPOILER_JAM_LH`, `_RH`) moves the ailerons' place by an estimated part of its roll.
 
 The cockpit's trim switches move the sim's trims themselves. `trims.rs` puts one back whose normal motor has failed,
-unless its standby switches have taken over. It halves or doubles a movement of the elevator's trim for `TRIM_SPEED`, and
-halves it for `TRIM_ELEV_ASYM`, whose tabs are `L:DO328_TRIM_TAB_LH` and `_RH`. The messages read `L:DO328_TRIM_ASYM`,
+unless its standby switches have taken over. It halves a movement of the elevator's trim above 200 knots, where its
+slow motor runs; `TRIM_SPEED` keeps the motor that ran when it came. It halves a movement again for `TRIM_ELEV_ASYM`, whose tabs are `L:DO328_TRIM_TAB_LH` and `_RH`. The messages read `L:DO328_TRIM_ASYM`,
 `TRIM_FAST`, `TRIM_SLOW` and `PUSHER_DISARMED`.
 
 ### The engines and propellers
@@ -888,8 +899,10 @@ where only the cruise altitude has to be typed, times and fuel come from the tab
 operating manual (`avionics/test/fms_perf.test.ts` flies that table: fuel within 1 percent, time within 3). Before it,
 and in the mode `CURRENT GS/FF`, they come from the speed and the fuel flow of the moment. `SPD CMD` on the first page of
 the plan shows what the unit asks for in each part of the flight, or `SPD INTV` with a speed that was typed over it.
-Nothing flies these speeds yet (issue 16). The approach speeds with flaps, step climbs, the way to the alternate and the
-real unit's learned table are missing.
+Nothing flies these speeds yet (issue 16). With an alternate, the fuel from the destination to it is reckoned as a trip
+from the ground at the cruise height in still air (an estimate on the side of more), `FUEL REQ` counts it, and page 2 of
+`PERF DATA` shows what is left there. On the approach with the flaps at 20 or 32, `SPD CMD` is the VREF of that setting (`avionics/src/kit/vref.ts`, shared with
+the tablet). Step climbs and the real unit's learned table are missing.
 
 **Stored plans** are kept by the simulator's own store for scripts, whose calls come with `/JS/dataStorage.js`; the page
 of the unit loads it. A closed plan can be saved on the ground under a name of 6 to 10 letters, without procedures and
@@ -920,9 +933,11 @@ gap, of the alternate and of the choice of procedures are estimates, marked in t
 a route typed in with departure and arrival, drawn on both maps. Airways, holds, the offset, stored plans and the
 performance pages have not been tried there yet.
 
-**The rudder limiter** is not in the sim. `kit/limiter.ts` works out from airspeed, power and failures what the screens
-say of it; the rudder itself moves as far with it as without. Three failures are read by the screens alone, as those of
-the avionics are:
+**The rudder limiter** is in two halves that do not know each other. The rudder's travel falls with speed past the
+locking of its spring tab (`rudder_elasticity_table` in `flight_model.cfg`, worked out in `tools/package_values.py`).
+`kit/limiter.ts` works out from airspeed, power and failures what the screens say of it; no failure changes how far the
+rudder moves. The button TEST TAB LOCK, held for 5 seconds, lights ACTR GO (`L:DO328_TEST_TAB_LOCK_ACTR`, from the
+systems module) and has the screens show RUDDER LIMITED until 5 seconds after it is let go. Three failures are read by the screens alone, as those of the avionics are:
 
 | Variable | Meaning |
 |---|---|
@@ -944,6 +959,20 @@ one of them watches on any page stands in `small/rmu_watch.ts`: the engine colou
 is dark, for then unit 2 shows the engines by itself. How each shows the traffic is for the map of its own side:
 `L:DO328_TCAS_VIEW_1` and `_2` (0 normal, 1 above, 2 below), `L:DO328_TCAS_ABSOLUTE_1` and `_2` (1 for flight levels).
 No map reads them yet.
+
+The stored frequencies of each unit, its code and its ADF frequency are kept by the simulator's store for scripts
+(`avionics/src/kit/shelf.ts`, which the stored plans use too), under `DO328_RMU_MEMORY_1` and `_2`. The page loads
+`/JS/dataStorage.js` for it. That they outlive a flight is an estimate; not tried in the simulator.
+
+**The cockpit of each livery** is kept the same way, under `DO328_STATE:` and the livery's name. The page of the
+voltmeters holds a keeper (`avionics/src/kit/state.ts`), also while it is dark. It waits 8 seconds of the flight, and
+if the aircraft then stands with cold engines it puts back what `avionics/src/kit/saved.ts` lists: our own switches,
+knobs, guards and breakers, signs, volumes, screen dimmers, six exterior lights and the battery and generator switches. From then on it writes once a second when
+something has changed. With `L:DO328_STATE_FAILURES` at 1 the parts that have failed (`FAULTS` in that list, held to
+`systems/core/src/faults.rs` by a test) are kept too; wear is not modelled. `L:DO328_STATE_OFF` at 1 switches it off, `L:DO328_STATE_FORGET` at 1 drops the livery's record
+and writes no more in this flight; the tablet sets both. Switches that tell the simulator of themselves by code of
+their own (start selectors, cockpit and flood lights, landing lights, de-icing, feathering) are not kept yet. Not tried in the
+simulator.
 
 **The flight guidance on the screens and lamps:** the PFD's words, bars, bugs and targets, the bug and altitude of the
 MFD, and the lamps of the guidance panel (`lights` in `data/model-behaviours.json`) show what our guidance says, in the
@@ -1067,7 +1096,7 @@ second. **It is not the simulator:** it shares the simulator's inputs, not its p
 
 | Part | What it holds |
 |---|---|
-| `figures` | The figures. `target` is a name in the data sheet, where the value and its source are; without one there is nothing published to compare with. `tolerance` is in percent. Each figure is worked out at the weight, speed and propeller setting of the published one. |
+| `figures` | The figures. `target` is a name in the data sheet, where the value and its source are; without one there is nothing published to compare with, and `point` picks the value out of a table there. `tolerance` is in percent; with `at_least` the published figure is a limit, and more is right too. Each figure is worked out at the weight, speed and propeller setting of the published one. |
 | `known_off` | The figures that are known to be outside their tolerance, each with the issue it belongs to and the reason. `tests/performance_test.py` fails when a figure goes out that is not here, and when one that is here comes back in. A tolerance is not widened to get rid of an entry. |
 | `assumptions` | What neither the config files nor the SDK's pages give, each with how it was estimated. |
 | `sim` | What was read in the sim, to see how far the check can be trusted. If the two disagree, the sim is right, and the check is what must change. |
@@ -1079,8 +1108,25 @@ What the check knows and does not know:
 - **Propeller:** `engines.cfg` has no table of its efficiency, and the SDK does not give the formula that the sim uses
   without one. So it is the ideal propeller of momentum theory with assumed losses. With `prop_uselegacytables` the
   check stops and says that it cannot read those tables.
-- **Left out:** trim drag, the drag of a feathered propeller, the propellers' wash over the wing, wind, and the distance
-  to stop in a take-off that is broken off.
+- **One engine:** a feathered propeller and the rudder add one assumed amount of drag (`one_engine_drag`), worked out
+  from the manual's level speeds. So the level speeds on one engine test the shape of the drag, not that amount.
+- **Landing:** approach, flare and braking by textbook assumptions, from 50 ft to standing still.
+- **Left out:** trim drag, the drag of the propellers at ground idle, the propellers' wash over the wing, wind, and the
+  distance to stop in a take-off that is broken off.
+
+## Checking the aerodynamics with AVL
+
+`python tools/run_avl.py path/to/avl` writes the aircraft as the input of AVL (`tools/avl_model.py`), runs it and holds
+the result against known figures. AVL is Drela and Youngren's vortex lattice program (GPL); it is not in this repository
+and the CI does not have it. It builds from source with gfortran and X11's development files, and runs without a
+display.
+
+- **Shared inputs:** the surfaces are placed by the formulas of `tools/package_values.py` and take their angles and
+  sweeps from the template of `flight_model.cfg`.
+- **First an elliptical wing:** theory knows its answer, so a wrong build or a wrong reading shows there.
+- **Left out:** viscosity, the stall, the propellers' wash, flaps, gear and natural modes; the fuselage is a round body
+  that AVL only estimates, so `--no-body` runs without it.
+- The derivatives are in the data sheet (`aero.avl_derivatives`) as estimates. Nothing in the config uses them.
 
 ## Checks for the config files
 

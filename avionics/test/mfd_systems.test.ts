@@ -1,13 +1,14 @@
 /** The system pages: what they say for given switches and values. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import type { Page } from "../src/kit/pages.ts";
 import { choices } from "../src/mfd/choices.ts";
 import { left, quantity, split, used } from "../src/mfd/fuel.ts";
 import { mfd } from "../src/mfd/mfd.ts";
 import { HEALTHY_ONE, HEALTHY_PAIRS } from "../src/kit/air.ts";
 import { HEALTHY } from "../src/kit/hydraulics.ts";
-import { flat, type Part } from "../src/mfd/parts.ts";
+import { flat, type Part, valve } from "../src/mfd/parts.ts";
 import { SAMPLES } from "../src/mfd/samples.ts";
 import type { Now } from "../src/mfd/sources.ts";
 import { truFails } from "../src/mfd/sys_electr.ts";
@@ -271,10 +272,83 @@ test("SYS MAINT: the elevator's trim motor and the proximity switch unit", () =>
   assert.equal(seen("PROXI MAINT", "SYS MAINT", { switchUnit: 1 }), "green");
 });
 
+test("SYS MAINT: the pressure controller's fault in blue, its silent data bus in amber", () => {
+  assert.equal(seen("AUTO CTRL MAINT", "SYS MAINT", { cpcsDiffers: 1 }), "cyan");
+  assert.equal(seen("BACKUP INSTRUMENTS", "SYS MAINT", { cpcsDiffers: 1 }), undefined);
+  assert.equal(seen("BACKUP INSTRUMENTS", "SYS MAINT", { cpcsFail: 1 }), "amber");
+  assert.equal(seen("AUTO CTRL MAINT", "SYS MAINT", { cpcsFail: 1 }), "cyan");
+});
+
+test("SYS MAINT names the low pressure fuel filter that is blocked; the FUEL page has the other one alone", () => {
+  assert.equal(seen("L LP FILTER", "SYS MAINT", { lpFilter1: 1 }), "amber");
+  assert.equal(seen("R LP FILTER", "SYS MAINT", { lpFilter1: 1 }), undefined);
+  assert.equal(seen("HP FILTER", "FUEL", { lpFilter1: 1 }), undefined);
+});
+
 test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
   assert.equal(system(SAMPLES.map, choices("SENSOR DATA")), undefined);
   assert.ok(system(SAMPLES.ground, choices("SENSOR DATA")));
   assert.equal(system({ ...SAMPLES.ground, ...HEALTHY, weightWrong: 1 }, choices("SENSOR DATA")), undefined);
   assert.deepEqual([bits(5), bits(1e9), bits(-3)],
     ["0000 0000 0000 0101", "1111 1111 1111 1111", "0000 0000 0000 0000"]);
+});
+
+test("ELECTR: an alternator fails as its button says, and alternating ground power shows on the ground", () => {
+  // off for want of alternators that turn is no failure: on ground power, or switched off
+  assert.equal(seen("FAIL", "ELECTR", { alternator1: 0 }), undefined);
+  assert.equal(seen("FAIL", "ELECTR", { alternator1: 0, altFail1: 1 }), "amber");
+  const told = (more: Partial<Now>) => parts("ELECTR", more)
+    .filter(part => part.kind === "words" && part.y > 400 && (part.words === "ON" || part.words === "OFF"))
+    .map(part => part.kind === "words" && part.words);
+  assert.deepEqual([told({ ground: 1, externalAc: 1 }), told({ ground: 1 }), told({ ground: 0 })],
+    [["ON"], ["OFF"], []]);
+});
+
+test("APU: why its control shut it down", () => {
+  for (const [apuTrip, words] of [[1, "OVERSPEED"], [2, "OVERSPEED EGT"], [3, "OIL PRESS LOW"]] as const) {
+    assert.equal(seen(words, "APU", { apuTrip }), "amber");
+    assert.equal(seen(words, "APU"), undefined);
+  }
+});
+
+test("ECS: the left pack is on high with the right bleed off, and a valve shows what is asked of it", () => {
+  // quick reference handbook, PDF page 227
+  assert.equal(seen("HIGH", "ECS", { systems: 100, bleed2: 0 }), "cyan");
+  const shows = (more: Partial<Now>) => {
+    const all = parts("ECS", more);
+    return valve(102, 422, true, "up", "green", 24).every(wanted => all.some(it => isDeepStrictEqual(it, wanted)));
+  };
+  // AOM volume 2, PDF page 134: the selected position, not what the valve does
+  assert.equal(shows({ systems: 100, packOpen1: 0 }), true);
+  assert.equal(shows({ systems: 100, packOpen1: 0, packOff1: 1 }), false);
+});
+
+test("SYS MAINT: a brake from 400 degrees is amber; CPCS: pressure from outside down to -0.5 psi too", () => {
+  const brake = (degrees: number) => {
+    const chosen = { ...choices("SYS MAINT"), hottest: [degrees, 100, 100, 100] as never };
+    const found = flat(system(SAMPLES.map, chosen) ?? [])
+      .find(part => part.kind === "words" && part.words === `${degrees} \u00b0C`);
+    return found && found.kind === "words" && (found.how.colour ?? "white");
+  };
+  assert.deepEqual([brake(390), brake(450)], ["white", "amber"]);
+  assert.equal(seen("-0.30", "CPCS OXYGEN", { cabinPressure: -0.3 }), "amber");
+  assert.equal(seen("-0.60", "CPCS OXYGEN", { cabinPressure: -0.6 }), "red");
+});
+
+test("APU: the cause stands under the other messages, clear of the drawing and the menu", () => {
+  const all = parts("APU", { apuTrip: 3, apuFail: 1, redApu: 1 });
+  const [cause] = all.flatMap(part => part.kind === "words" && part.words === "OIL PRESS LOW" ? [part.y] : []);
+  const [middle] = all.flatMap(part => part.kind === "line" && part.places.every(([x]) => x === 365)
+    ? [Math.min(...part.places.map(([, y]) => y))] : []);
+  assert.ok(cause !== undefined && middle !== undefined && cause + 12 < middle, `cause ${cause}, line from ${middle}`);
+});
+
+test("ECS: a high pressure valve is white when open, green when shut, and amber when it does not shut", () => {
+  const shows = (state: number, open: boolean, colour: "white" | "green" | "amber") => {
+    const all = parts("ECS", { systems: 100, highValve1: state });
+    return valve(152, 666, open, "level", colour, 20).every(wanted => all.some(it => isDeepStrictEqual(it, wanted)));
+  };
+  assert.ok(shows(0, false, "green"));
+  assert.ok(shows(1, true, "white"));
+  assert.ok(shows(2, true, "amber"));
 });

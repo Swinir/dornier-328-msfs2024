@@ -163,7 +163,7 @@ OLD_KEYS = """
     yaw_moment_aoa_table yaw_moment_slip_angle_aoa_table yaw_moment_yaw_rate_aoa_table
     yaw_moment_delta_rudder_aoa_table yaw_moment_slip_angle_mach_table yaw_moment_delta_rudder_mach_table
     yaw_moment_delta_aileron_mach_table yaw_moment_yaw_rate_mach_table yaw_moment_roll_rate_mach_table
-    aileron_load_factor_effectiveness_table lift_coef_air_spoilers
+    aileron_load_factor_effectiveness_table
 """
 
 

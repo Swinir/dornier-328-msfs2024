@@ -13,6 +13,7 @@ KG = 1 / 0.45359237  # lb in a kg
 SLUG_FT2 = 1 / 1.3558179483  # slug ft2 in a kg m2
 KT = 1852 / 3600  # m/s in a knot
 RHO, G = 1.225, 9.80665  # sea level air density in kg/m3, gravity in m/s2
+PSF = 47.880259  # Pa in a pound per square foot
 
 ORIGIN = 0.25  # of the MAC: where the model's origin is along the fuselage, at the height of its centre line
 WALL = 0.12  # m, fuselage wall on each side of the cabin
@@ -114,6 +115,23 @@ def lift_table(g):
     return ", ".join("%.3f:%.3f" % point for point in points)
 
 
+TAB_SHARE = 0.7  # of the rudder's travel that is left once the spring tab is locked
+RUDDER = ("full travel while the spring tab helps; %d %% when it locks, a guess; faster than that the travel falls with "
+          "the dynamic pressure, as it does for a pilot who pushes no harder" % (TAB_SHARE * 100))
+
+
+def rudder_travel(g):
+    """Dynamic pressure in psf : the share of the rudder's travel that the pilot gets."""
+    def pressure(knots):
+        return RHO / 2 * (knots * KT) ** 2 / PSF
+
+    helps, locked, most = (g(name) for name in
+                           ("controls.rudder_tab_helps_below", "controls.rudder_limiter_speed", "limits.vmo"))
+    points = [(0, 1), (pressure(helps), 1)]
+    points += [(pressure(knots), TAB_SHARE * (locked / knots) ** 2) for knots in (locked, 200, most)]
+    return ", ".join("%.1f:%.2f" % point for point in points)
+
+
 def torque_table(g):
     """Gas generator speed in % : part of the full torque, through ground idle and 100 %."""
     idle = (g("engine.nh_ground_idle"), g("engine.torque_ground_idle") / 100)
@@ -191,6 +209,10 @@ VALUES = {
     "rated_n2": (lambda g: g("propeller.rpm_100_percent") * g("engine.gearbox_ratio"), None),
     "min_gov_rpm": (lambda g: g("propeller.np_min_governing") / 100 * g("propeller.rpm_100_percent"), None),
     "torque_table": (torque_table, None),
+    "spoiler_start": (lambda g: math.radians(g("controls.roll_spoiler_aileron_threshold")), None),
+    "spoiler_gain": (lambda g: g("controls.roll_spoiler_max") / g("controls.aileron_up"), "full spoiler at full "
+                     "aileron, taking the gain to multiply the aileron's angle"),
+    "rudder_travel": (rudder_travel, RUDDER),
     "full_fuel_flow": (lambda g: g("engine.sfc_takeoff") * g("engine.takeoff_power") / 0.45359237,
                        "the data sheet's consumption is a straight line through a table for the PW119C"),
     "generator_kva": (lambda g: g("systems.dc_voltage") * g("systems.dc_generator_current") / 1000, None),

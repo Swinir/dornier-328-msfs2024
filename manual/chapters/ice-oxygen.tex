@@ -23,7 +23,7 @@ Each \texttt{PROP} de-ice knob has \texttt{BELOW -10}$^\circ$C, \texttt{OFF} and
 \subsection{Horns, windshield and probes}
 
 \begin{itemize}
-\item \texttt{HORNS LH} warms the left elevator horn and the rudder horn, \texttt{HORNS RH} the right elevator horn. \texttt{SHAKER-PUSHER ICE} shows while either is on. The stall warning in flight does not change.
+\item \texttt{HORNS LH} warms the left elevator horn and the rudder horn, \texttt{HORNS RH} the right elevator horn. \texttt{SHAKER-PUSHER ICE} shows while either is on. With either on, the red stall band of the speed tape begins 10 knots sooner.
 \item \texttt{WSHLD LH} and \texttt{WSHLD RH} (\texttt{OFF} lit when out) each warm the front pane on that side and the side window on the other. On the ground in very hot weather, above 35$^\circ$C, the heat may show a failure after about 2 minutes until switched off.
 \item \texttt{PROBES LH} and \texttt{RH} heat the pitot probes and angle of attack vanes; \texttt{PROBES STBY} heats the standby pitot and the air temperature probe. A pitot probe left cold can ice up and give wrong airspeed.
 \end{itemize}
@@ -41,7 +41,7 @@ The checklist starts with all ice protection off except the de-ice bleed. It has
 \subsection{Messages and failures}
 
 \begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
-\texttt{AIRFOIL DEICE FAIL} & A boot group did not fill, or the boot timer has failed. \\
+\texttt{AIRFOIL DEICE FAIL} & A boot group did not fill, or the boot timer has failed. After a single turn it stays until you make another choice. \\
 \hline
 \texttt{DEICE PRSS LOW} & Weak de-ice air on that side. \\
 \hline

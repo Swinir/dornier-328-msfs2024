@@ -1,5 +1,5 @@
-/** What a radio management unit remembers between two pictures. All of it is lost when its power goes: the real unit
- * keeps its stored frequencies. */
+/** What a radio management unit remembers between two pictures. Its stored frequencies, code and ADF frequency are
+ * kept from one flight to the next, as the real unit's memories are; that they outlive a flight is an estimate. */
 import { Press, Turn } from "../kit/display.ts";
 import { type Key, KEYS, type Now, type Two } from "./rmu_sources.ts";
 import { Watch } from "./rmu_watch.ts";
@@ -52,6 +52,32 @@ export class Memory {
   private readonly outer = new Turn(1);
   private readonly inner = new Turn(1);
   readonly side: Two;
+
+  /** The words on the shelf as last written, so that they are written once for each change. */
+  saved = "";
+
+  /** The memories as words. */
+  kept(): string {
+    return JSON.stringify({ com: this.stored.com, nav: this.stored.nav, code: this.code, adf: this.adf });
+  }
+
+  /** Takes the memories from the words; what cannot be read stays empty. */
+  restore(words: string | null): void {
+    let all: Partial<Record<"com" | "nav" | "code" | "adf", unknown>> = {};
+    try { all = Object(JSON.parse(words ?? "{}")); } catch { /* an empty memory */ }
+    const number = (value: unknown, low: number, high: number): number | undefined =>
+      typeof value === "number" && value >= low && value <= high ? value : undefined;
+    for (const [kind, low, high] of [["com", 118, 137], ["nav", 108, 118]] as const) {
+      const list = Array.isArray(all[kind]) ? all[kind] as unknown[] : [];
+      list.slice(0, SLOTS).forEach((one, i) => {
+        const mhz = number(one, low, high);
+        if (mhz !== undefined) this.stored[kind][i] = mhz;
+      });
+    }
+    this.code = number(all.code, 0, 7777);
+    this.adf = number(all.adf, 100, 1750);
+    this.saved = this.kept();
+  }
 
   constructor(side: Two) {
     this.side = side;

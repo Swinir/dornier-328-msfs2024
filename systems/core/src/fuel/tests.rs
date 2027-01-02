@@ -285,6 +285,9 @@ fn the_heater_keeps_the_engine_s_fuel_warm() {
 #[test]
 fn a_filter_bypass_is_told() {
     assert_eq!(Scene::cruise().fail(Fault::FuelFilter2).told().filter, [false, true]);
+    // handbook, PDF page 154: each engine has a low pressure filter besides, which is told apart
+    let low = Scene::cruise().fail(Fault::LpFilter1).told();
+    assert_eq!((low.lp_filter, low.filter), ([true, false], [false, false]));
 }
 
 /// Lets the change of the tanks come back in, as the simulator does.
@@ -376,7 +379,7 @@ fn it_appears_in_flight_with_open_valves() {
 
 #[test]
 fn every_failure_is_felt() {
-    let (first, last) = (Fault::JetPump1 as usize, Fault::FuelFilter2 as usize);
+    let (first, last) = (Fault::JetPump1 as usize, Fault::LpFilter2 as usize);
     for &fault in &Fault::ALL[first..=last] {
         let all = |scene: Scene| {
             let flying = (scene.told(), scene.now.leaks);

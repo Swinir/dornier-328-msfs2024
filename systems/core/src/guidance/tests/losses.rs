@@ -211,3 +211,23 @@ fn a_computer_that_tells_nothing_flies_on() {
     assert!(scene.now.mute && scene.now.alive);
     assert_eq!((scene.engaged().0, scene.now.words()[0]), (Autopilot::On, "HDG"));
 }
+
+#[test]
+fn a_dual_approach_takes_both_receivers() {
+    let dual = |scene: &Scene| scene.now.modes.dual(&scene.inputs);
+    assert!(dual(&approach()));
+    let apart = approach().with(|inputs| (inputs.radios[0].deviation, inputs.radios[1].deviation) = (30.0, -10.0));
+    assert_eq!(apart.now.modes.flown(&apart.inputs, lateral::Mode::Ils).deviation, 10.0);
+    let lost: [fn(&mut Inputs); 5] = [
+        |inputs| inputs.radios[1].frequency = 109.5,
+        |inputs| inputs.radios[1].received = false,
+        |inputs| inputs.radios[1].glide = None,
+        |inputs| inputs.radios[1].source = Source::Fms,
+        |inputs| inputs.one_generator = true,
+    ];
+    for change in lost {
+        assert!(!dual(&approach().with(change)));
+    }
+    // the localizer alone is no approach
+    assert!(!dual(&tuned(Scene::on()).press(Button::Navigation).run(10.0)));
+}
