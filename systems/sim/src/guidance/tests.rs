@@ -7,7 +7,8 @@ use crate::tests::Scene;
 struct Flight(Scene);
 
 impl Flight {
-    fn begin(ours: f64) -> Flight {
+    /// A flight whose simulator already says `before` when the module wakes.
+    fn begun_with(before: &[(&str, f64)]) -> Flight {
         let mut scene = Scene::cruise().give(&[
             ("PLANE PITCH DEGREES", -2.0),
             ("PLANE BANK DEGREES", 0.0),
@@ -46,11 +47,12 @@ impl Flight {
         ] {
             scene.sim.given.extend((1..=2).map(|n| (format!("{name}:{n}"), value)));
         }
-        Flight(scene.set(&[("AP_OURS", ours)]).start()).run(5.0)
+        scene.sim.given.extend(before.iter().map(|&(name, value)| (name.to_string(), value)));
+        Flight(scene.start()).run(5.0)
     }
 
     fn ours() -> Flight {
-        Flight::begin(1.0)
+        Flight::begun_with(&[])
     }
 
     /// The simulator does in the next picture what an event asked for.
@@ -127,18 +129,8 @@ impl Flight {
 }
 
 #[test]
-fn until_it_is_chosen_the_simulator_s_autopilot_is_left_alone() {
-    let flight = Flight::begin(0.0).give("AUTOPILOT MASTER", 1.0).press("AP_ENGAGE").press("AP_HDG").run(5.0);
-    assert_eq!(flight.engaged(), [0.0, 0.0, 0.0, 1.0, 0.0]);
-    assert_eq!((flight.0.own("FGC_RUNS"), flight.0.own("FGC_STANDBY")), (0.0, 0.0));
-    assert_eq!(flight.given("AUTOPILOT BANK HOLD REF"), 0.0);
-    assert!(!flight.0.sim.events.iter().any(|(name, _)| name.contains("AP_") || name.contains("AUTOPILOT")));
-}
-
-#[test]
-fn each_choice_takes_the_autopilot_off_and_keeps_what_the_knobs_held() {
-    let flight = Flight::begin(0.0).give("AUTOPILOT MASTER", 1.0).give("AUTOPILOT HEADING LOCK", 1.0);
-    let flight = flight.set("AP_OURS", 1.0).run(3.0);
+fn ours_flies_from_the_start_whatever_the_simulator_s_autopilot_did() {
+    let flight = Flight::begun_with(&[("AUTOPILOT MASTER", 1.0), ("AUTOPILOT HEADING LOCK", 1.0)]);
     assert_eq!((flight.0.own("FGC_RUNS"), flight.engaged()), (1.0, [0.0; 5]), "nobody is blamed for it");
     assert_eq!(flight.given("AUTOPILOT HEADING LOCK"), 0.0);
     let knobs = ["HDG_BUG_L", "HDG_BUG_R", "ALT_SELECT", "IAS_SELECT"].map(|name| flight.0.own(name));
@@ -146,9 +138,13 @@ fn each_choice_takes_the_autopilot_off_and_keeps_what_the_knobs_held() {
     assert_eq!(flight.sent("AP_MAX_BANK_SET"), [0], "a localizer may ask for 35 degrees");
     let flight = flight.press("AP_ENGAGE").press("AP_HDG").run(1.0);
     assert_eq!((flight.0.own("FGC_AP"), flight.lamps()), (1.0, vec!["HDG"]));
-    let flight = flight.set("AP_OURS", 0.0).run(3.0);
-    assert_eq!((flight.0.own("FGC_RUNS"), flight.engaged(), flight.lamps()), (0.0, [0.0; 5], vec![]));
-    assert_eq!(flight.sent("AP_MAX_BANK_SET"), [0, 1]);
+}
+
+#[test]
+fn the_simulator_s_autopilot_that_comes_on_by_itself_on_the_ground_is_put_off_and_ours_stays_off() {
+    // the simulator does that some time after it has loaded a flight
+    let flight = Flight::ours().give("SIM ON GROUND", 1.0).give("AUTOPILOT MASTER", 1.0).run(3.0);
+    assert_eq!((flight.0.own("FGC_AP"), flight.given("AUTOPILOT MASTER")), (0.0, 0.0));
 }
 
 #[test]
@@ -352,7 +348,6 @@ fn while_ours_flies_the_simulator_tracks_an_altitude_far_away() {
     assert_eq!((slots(&flight), flight.0.own("ALT_SELECT")), ([2.0, 9600.0, 31_000.0], 9600.0));
     let high = flight.give("INDICATED ALTITUDE:1", 20_000.0).run(1.0);
     assert_eq!(slots(&high), [2.0, 9600.0, 0.0], "high up it is parked below");
-    assert_eq!(slots(&high.set("AP_OURS", 0.0).run(1.0))[0], 1.0, "the simulator's own autopilot tracks the knob");
 }
 
 #[test]

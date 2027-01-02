@@ -110,12 +110,6 @@ impl Results {
         }
     }
 
-    /// Nothing is flown by us.
-    pub fn clear(&mut self, vars: &mut impl Vars) {
-        (self.roll, self.pitch) = (Word::default(), Word::default());
-        self.each.iter().for_each(|&own| vars.set_own(own, 0.0));
-    }
-
     /// Tells all of it.
     pub fn send(&mut self, vars: &mut impl Vars, now: &Guidance, inputs: &Inputs, power: Power, seconds: f64) {
         let is = |state: bool| f64::from(u8::from(state));

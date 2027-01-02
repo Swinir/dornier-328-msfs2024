@@ -41,8 +41,8 @@ What is in it:
   (by hand or from your SimBrief plan), a calculator for take-off and landing, more than 230 failures to choose (now,
   at a moment of the flight or by chance), how dirty the aircraft looks, which autopilot flies, and whether the
   rudder pedals work the nose wheel's tiller.
-- **Two autopilots:** the sim's, which flies unless you choose otherwise, and the Dornier's own, on the tablet's page
-  Autopilot.
+- **Autopilot:** the Dornier's own flight guidance, with the modes and limits of the real one. The tablet's page
+  Autopilot shows what it asks for.
 - **State saving:** a flight that starts cold on the ground finds the switches and breakers as this livery left them.
   Failed parts are kept only when you switch that on.
 - **Checklists:** the normal ones, from the flight deck preparation to the securing.
@@ -51,9 +51,8 @@ What does not work yet:
 
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
   entered on its unit, and the maps draw it. There is no vertical path. Direct to a place of the plan is on the page of `DIR`.
-  The sim's autopilot does not follow a route that was entered there; the Dornier's own does.
-- **With the sim's autopilot,** which is the one that flies at first, `VNAV`, go-around and `TCS` do nothing.
-- **The Dornier's own autopilot** is new and has had only a few test flights. There is no `VNAV`.
+  The autopilot follows a route that was entered there, in `NAV`.
+- **The autopilot** is new and has had only a few test flights. There is no `VNAV`.
   Seen in the tests: below 400 ft on an ILS it sank about 30 ft under the glideslope in a strong wind, and `ALT` pushed
   in a fast climb goes 200 to 400 ft past and comes back.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
