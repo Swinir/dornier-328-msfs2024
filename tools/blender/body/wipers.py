@@ -1,29 +1,18 @@
 """The two windscreen wipers, parked along the lower edge of the front panes (photos 005, 009, 015).
 
-Pivot, joint and tip were measured through the solved cameras of those photos. How far they sweep is an estimate: up to
-beside the middle post."""
+Where they lie and how far they sweep is in flats.py, where the tests can measure it against the skin."""
 from mathutils import Vector
 
 from blender import kit
 from blender.body import flats, surface
 from blender.body.shapes import Pieces, frame
 
-PIVOT, JOINT, TIP = (0.490, -1.400, 0.015), (0.555, -1.565, 0.080), (0.815, -1.935, 0.088)
-SWEEP = 62.0  # degrees
-
 
 def _wiper(side, into):
     letter = "L" if side < 0 else "R"
-    foot, _ = surface.onto((side * PIVOT[0], *PIVOT[1:]))
-    corners = [Vector((side * x, y, z)) for x, y, z in flats.FRONT_PANE]
-    out = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalized()
-    out = out if out.y > 0 else -out
+    foot, _ = surface.onto((side * flats.PIVOT[0], *flats.PIVOT[1:]))
+    out, joint, tip = (Vector((side * x, y, z)) for x, y, z in flats.parked_wiper())
     head = foot + out * 0.030
-
-    def level(place):
-        near = Vector((side * place[0], *place[1:]))
-        return near + out * (head - near).dot(out)  # in the plane the wiper turns in
-    joint, tip = level(JOINT), level(TIP)
     base = Pieces()
     base.turned([(0.021, -0.012), (0.021, 0.003), (0.014, 0.007), (0.009, 0.010), (0.009, 0.026), (0.0, 0.026)], foot,
                 out, "BLACK", 16)
@@ -41,7 +30,7 @@ def _wiper(side, into):
               frame(tip - joint, out).col[0] * 0.003, "RUBBER")
     thing = arm.made("BODY_WIPER_" + letter, into, at=head, bevel=0.0008)
     thing["detail"] = 1
-    turn = -SWEEP * side  # from the outer corner over the glass to the middle post
+    turn = -flats.SWEEP * side  # from the outer corner over the glass to the middle post
     kit.moves(thing, "WIPER_" + letter, [(0, {}), (50, {"turn": (tuple(out), turn / 2)}),
                                          (100, {"turn": (tuple(out), turn)})])
 
