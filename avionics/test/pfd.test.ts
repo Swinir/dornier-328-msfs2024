@@ -280,6 +280,18 @@ test("the flight guidance is told which radio, or the FMS, each screen shows", (
   assert.deepEqual(right.step({ ...keys, vlKey: 1 }, memory, 0.1).send, [["L:DO328_NAV_SOURCE_R", "number", 1]]);
 });
 
+// PDF page 166: the guidance has captured what was previewed
+test("a captured preview becomes the source, and the guidance is told what is previewed", () => {
+  const right = pfd(2), memory = right.start(), keys = { ...right.samples.cruise, vlKey: 0, fmsKey: 0 };
+  const step = (more: Change) => right.step({ ...keys, ...more }, memory, 0.1).send;
+  step({});
+  assert.deepEqual(step({ fmsKey: 1 }), [["L:DO328_NAV_SOURCE_R", "number", 3]]);
+  assert.deepEqual(step({ fmsKey: 1, vlKey: 1 }), [["L:DO328_NAV_PREVIEW_R", "number", 1]]);
+  assert.deepEqual(step({ fmsKey: 1, vlKey: 1, takeover: 1 }), []);          // the captain's side
+  assert.deepEqual(step({ fmsKey: 1, vlKey: 1, takeover: 2 }),
+    [["L:DO328_NAV_SOURCE_R", "number", 2], ["L:DO328_NAV_PREVIEW_R", "number", 0]]);
+});
+
 test("the stick pusher has its word, also in a steep attitude", () => {
   assert.ok(!shows(SHOWN[0], "cruise").includes("PUSHER"));
   assert.ok(shows(SHOWN[0], "cruise", { pushes: 1, pitch: -40 }).includes("PUSHER"));

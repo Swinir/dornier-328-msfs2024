@@ -15,7 +15,7 @@ const RUNNING: Side = {
   feeder: 187, fuelShown: 0, fuelFail: 0, dirty: 0,
   fuelInexact: 0, fuelLow: 0, lowFail: 0, valveFail: 0, pumpFail: 0, pumpAcross: 0, jetFail: 0, jetAcross: 0,
   pumpStays: 0, jetStays: 0,
-  transfer: 0, filter: 0, tankHeat: -10, feedHeat: 30, feed: 20, blade: 35,
+  transfer: 0, filter: 0, lpFilter: 0, tankHeat: -10, feedHeat: 30, feed: 20, blade: 35,
   sync: 1, igniting: 0, burning: 1, valve: 1, power: 78, pitot: 1, generatorFail: 0, generatorHot: 0,
   intake: 0, bleed: 1, pump: 0, condition: 76.7, alternatorFail: 0, alternatorOff: 0,
   batteryFail: 0, inverter: 1, busVolts: 28, extraVolts: 28, phaseVolts: 115, inverterVolts: 115,

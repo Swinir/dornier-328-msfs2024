@@ -150,6 +150,8 @@ pub struct Inputs {
     pub radios: [Radio; 2],
     /// The SG knob of the reversionary panel is off NORM: one symbol generator draws both PFDs.
     pub one_generator: bool,
+    /// The radio that the PFD of each side previews beside the FMS, PDF page 526.
+    pub previews: [Option<Radio>; 2],
     /// Feet of the radio altimeter. None: too high for it, or it does not work.
     pub radio_altitude: Option<f64>,
     /// Which units tell all this.

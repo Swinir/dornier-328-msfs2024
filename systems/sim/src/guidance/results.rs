@@ -8,7 +8,7 @@ use do328_core::power::Power;
 
 use crate::vars::{Own, Vars};
 
-const NAMES: [&str; 47] = [
+const NAMES: [&str; 48] = [
     "AP",
     "AP_WARNING",
     "YD",
@@ -56,6 +56,8 @@ const NAMES: [&str; 47] = [
     "NOTE_ADC_DATA",
     "NOTE_NAV_SOURCE",
     "NOTE_TEST",
+    // the side whose PFD is to show, instead of the FMS, the radio that was captured: 1 left, 2 right
+    "NAV_TAKEOVER",
 ];
 /// The modes and the bars, which the screens hear over the avionics bus.
 const SCREENS: [&str; 6] = ["LATERAL", "LATERAL_ARMED", "VERTICAL", "VERTICAL_ARMED", "BARS", "LIMITING"];
@@ -178,6 +180,7 @@ impl Results {
             is(now.alive && inputs.sensors.no_air.contains(&true)),
             is(notes.source),
             is(matches!(now.computer, Computer::Tests(_))),
+            if modes.takes_over() { 1.0 + is(modes.right) } else { 0.0 },
         ];
         // what comes over the avionics bus; the lamps and the autopilot's own state have their own wires
         let silent = |name: &str| now.mute && (name.starts_with("NOTE_") || SCREENS.contains(&name));

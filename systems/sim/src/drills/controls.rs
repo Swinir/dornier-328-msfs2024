@@ -74,7 +74,8 @@ fn the_standby_trim_moves_what_the_normal_one_cannot() {
     for (name, fault, lamp) in
         [(TRIM, "TRIM_ELEVATOR", "ELEVATOR_TRIM_RESET"), ("AILERON TRIM PCT", "TRIM_AILERON", "AILERON_TRIM_RESET")]
     {
-        let flight = Flight::cruise().breaks(fault);
+        // below 200 kt, where the elevator's trim has its fast motor
+        let flight = Flight::cruise().set("AIRSPEED INDICATED", 160.0).breaks(fault);
         let before = stands(&flight, name);
         let flight = near(flight.set(name, before + 1.0), name, before);
         let flight = near(flight.set(lamp, 1.0).set(name, before + 1.0), name, before + 1.0);
@@ -91,7 +92,7 @@ fn the_rudder_has_no_standby_trim() {
 /// Page 126: the last input is taken back with the standby trim.
 #[test]
 fn a_tab_that_stays_behind_is_met_again() {
-    let flight = Flight::cruise().breaks("TRIM_ELEV_ASYM").dark(&["TRIM_ASYM"]);
+    let flight = Flight::cruise().set("AIRSPEED INDICATED", 160.0).breaks("TRIM_ELEV_ASYM").dark(&["TRIM_ASYM"]);
     let flight = near(flight.set(TRIM, 7.8).lit(&["TRIM_ASYM"]), TRIM, 6.4).above("TRIM_TAB_LH", 7.7);
     let flight = flight.set("ELEVATOR_TRIM_RESET", 1.0).set(TRIM, 4.4).dark(&["TRIM_ASYM"]);
     near(flight, TRIM, 5.4);
@@ -101,7 +102,7 @@ fn a_tab_that_stays_behind_is_met_again() {
 #[test]
 fn a_trim_that_stays_fast_or_slow() {
     let slow = Flight::cruise().set("AIRSPEED INDICATED", 160.0).breaks("TRIM_SPEED").dark(&["TRIM_FAST", "TRIM_SLOW"]);
-    near(slow.set("AIRSPEED INDICATED", 230.0).lit(&["TRIM_FAST"]).set(TRIM, 6.0), TRIM, 7.0);
+    near(slow.set("AIRSPEED INDICATED", 230.0).lit(&["TRIM_FAST"]).set(TRIM, 6.0), TRIM, 6.0);
     let fast = Flight::cruise().breaks("TRIM_SPEED").dark(&["TRIM_FAST", "TRIM_SLOW"]);
     near(fast.set("AIRSPEED INDICATED", 160.0).lit(&["TRIM_SLOW"]).set(TRIM, 6.0), TRIM, 5.5);
 }
@@ -116,6 +117,10 @@ fn the_stall_warning_loses_its_parts_one_by_one() {
     both("SHAKER_LH").dark(&["SHAKER_LH"]).lit(&["SHAKER_RH", "PUSHER"]);
     both("PUSHER").lit(&["SHAKER_LH", "SHAKER_RH"]).dark(&["PUSHER"]);
     both("AOA_RH").lit(&["SHAKER_LH"]).dark(&["SHAKER_RH", "PUSHER"]);
+    // pages 329 and 327 of the operating manual: one stays forward, and vanes that disagree take the pusher
+    let stuck = both("PUSHER_RESET").lit(&["PUSHER"]).set("TEST_STALL_LH", 0.0).wait(4.0);
+    stuck.lit(&["PUSHER", "PUSH_RESET_FAIL"]);
+    both("AOA_DIFF").lit(&["SHAKER_LH", "SHAKER_RH"]).dark(&["PUSHER"]);
     let flight = Flight::cruise().breaks("PUSHER").set("STICK_PUSHER", 1.0).lit(&["PUSHER_DISARMED"]);
     let flight = flight.set("STICK_PUSHER", 0.0).lit(&["PUSHER_DISARMED"]);
     flight.set("SIM ON GROUND", 1.0).dark(&["PUSHER_DISARMED"]);

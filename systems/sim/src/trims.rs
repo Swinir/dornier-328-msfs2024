@@ -1,4 +1,4 @@
-//! The button TRIM TEST, which runs a trim back that was just operated. Each trim is one of the simulator's, with the
+//! The button TEST TAB LOCK, whose light the screens' rudder limiter reads. The button TRIM TEST, which runs a trim back that was just operated. Each trim is one of the simulator's, with the
 //! breaker of its motor: AOM volume 2, PDF pages 292 and 323. Also the trim of the elevator for the autopilot, and the
 //! trims that fail: quick reference handbook, PDF pages 115 to 129.
 //!
@@ -9,7 +9,7 @@ use do328_core::controls::Pitch;
 use do328_core::electrics::{Electrics, breakers::Pulled};
 use do328_core::faults::{Fault, Faults};
 use do328_core::power::Power;
-use do328_core::trim_test::Trim;
+use do328_core::trim_test::{TabLock, Trim};
 
 use crate::vars::{Given, Own, Vars};
 
@@ -46,6 +46,9 @@ pub struct Trims {
     /// The degrees of both tabs, and the messages: PITCH TRIM ASYM, TRIM SPEED FAST and SLOW.
     told: [Own; 5],
     button: Own,
+    tab_lock: TabLock,
+    /// The button TEST TAB LOCK, the button RUD LIMIT and the light ACTR GO.
+    lock: [Own; 3],
     ground: Option<Given>,
 }
 
@@ -65,6 +68,9 @@ impl Trims {
             told: ["TRIM_TAB_LH", "TRIM_TAB_RH", "TRIM_ASYM", "TRIM_FAST", "TRIM_SLOW"]
                 .map(|name| vars.own(&format!("DO328_{name}"))),
             button: vars.own("DO328_TEST_TRIM"),
+            tab_lock: TabLock::default(),
+            lock: ["TEST_TAB_LOCK", "RUDDER_LIMIT", "TEST_TAB_LOCK_ACTR"]
+                .map(|name| vars.own(&format!("DO328_{name}"))),
             ground: vars.given("SIM ON GROUND", "bool", None),
         }
     }
@@ -97,14 +103,26 @@ impl Trims {
                 vars.set_given(given, low + place * (high - low));
             }
             let follows = n == PITCH && works && pull.abs() > ENOUGH;
-            let follows = follows.then(|| (place + (pull * FOLLOWS).clamp(-MOTOR, MOTOR) * seconds).clamp(0.0, 1.0));
+            let motor = MOTOR * self.pitch.speed();
+            let follows = follows.then(|| (place + (pull * FOLLOWS).clamp(-motor, motor) * seconds).clamp(0.0, 1.0));
             if let Some(to) = trim.step(place, held && works, seconds).or(follows) {
                 vars.set_given(given, low + to * (high - low));
                 place = to;
             }
             self.last[n] = Some(place);
         }
+        self.lock_test(vars, due, power, faults);
         self.tell(vars, faults);
+    }
+
+    /// The standby motor cannot drive to the lock, and RUD LIMIT pressed out has it hold the tab free: PDF page 355.
+    fn lock_test(&mut self, vars: &mut impl Vars, due: u32, power: Power, faults: Faults) {
+        let [held, free, light] = self.lock;
+        let held = vars.own_value(held) > 0.5;
+        let moves = power.fed("B12") && vars.own_value(free) < 0.5;
+        let moves = moves && !faults.has(Fault::LimiterDead) && !faults.has(Fault::LimiterStuck);
+        let lit = self.tab_lock.step(held, moves, due);
+        vars.set_own(light, f64::from(u8::from(lit)));
     }
 
     /// The elevator's two tabs and its speed.
@@ -159,10 +177,33 @@ mod tests {
         assert_eq!(scene.sim.given[name], 6.0);
     }
 
+    /// The flight after the button TEST TAB LOCK was held for some seconds.
+    fn lock_tested(changes: &[(&str, f64)], seconds: f64) -> Scene {
+        Scene::cruise().start().run(5.0).set(changes).set(&[("TEST_TAB_LOCK", 1.0)]).run(seconds)
+    }
+
+    #[test]
+    fn the_tab_lock_goes_in_after_five_seconds_of_its_test_and_out_five_seconds_later() {
+        let lit = |scene: &Scene| scene.own("TEST_TAB_LOCK_ACTR");
+        assert_eq!([lit(&lock_tested(&[], 4.9)), lit(&lock_tested(&[], 5.1))], [0.0, 1.0]);
+        let scene = lock_tested(&[], 6.0).set(&[("TEST_TAB_LOCK", 0.0)]).run(4.9);
+        assert_eq!(lit(&scene), 1.0);
+        assert_eq!(lit(&scene.run(0.2)), 0.0);
+    }
+
+    #[test]
+    fn the_tab_lock_needs_its_normal_motor_and_the_button_in() {
+        for change in ["BREAKER_B12", "FAIL_RUDDER_LIMIT", "FAIL_RUDDER_LIMIT_STUCK", "RUDDER_LIMIT"] {
+            assert_eq!(lock_tested(&[(change, 1.0)], 7.0).own("TEST_TAB_LOCK_ACTR"), 0.0, "{change}");
+        }
+        assert_eq!(lock_tested(&[("BREAKER_B05", 1.0)], 7.0).own("TEST_TAB_LOCK_ACTR"), 1.0);
+    }
+
     /// Where the elevator's trim stands a second after 6 degrees.
     fn flown(given: &[(&str, f64)], own: &[(&str, f64)]) -> f64 {
         let name = "ELEVATOR TRIM POSITION";
-        let air = [("AUTOPILOT MASTER", 1.0), ("SIM ON GROUND", 0.0), ("ELEVATOR POSITION", 0.1), (name, 6.0)];
+        let mut air = vec![("AUTOPILOT MASTER", 1.0), ("SIM ON GROUND", 0.0), ("ELEVATOR POSITION", 0.1), (name, 6.0)];
+        air.push(("AIRSPEED INDICATED", 160.0));
         let scene = Scene::cruise().give(&air).start().run(0.1).give(&[(name, 6.0)]).give(given).set(own).run(1.0);
         scene.sim.given[name]
     }
@@ -172,6 +213,20 @@ mod tests {
         assert!((flown(&[], &[]) - 6.3).abs() < 0.05, "0.1 x 0.15 of 20 degrees: {}", flown(&[], &[]));
         assert!(flown(&[("ELEVATOR POSITION", -0.1)], &[]) < 5.75);
         assert!(flown(&[("ELEVATOR POSITION", 1.0)], &[]) < 6.7, "no faster than its motor");
+    }
+
+    #[test]
+    fn above_200_kt_the_elevator_s_trim_has_its_slow_motor() {
+        let moved = |airspeed| {
+            let air = [("AUTOPILOT MASTER", 0.0), ("AIRSPEED INDICATED", airspeed)];
+            let scene = Scene::cruise().give(&air).start().run(0.1);
+            scene.give(&[("ELEVATOR TRIM POSITION", 6.0)]).run(0.1).sim.given["ELEVATOR TRIM POSITION"]
+        };
+        assert!((moved(160.0) - 6.0).abs() < 1e-6 && (moved(230.0) - 5.5).abs() < 1e-6, "{}", moved(230.0));
+        // and what it does for the autopilot is no faster than that
+        let fast = flown(&[("ELEVATOR POSITION", 1.0), ("AIRSPEED INDICATED", 160.0)], &[]);
+        let slow = flown(&[("ELEVATOR POSITION", 1.0), ("AIRSPEED INDICATED", 230.0)], &[]);
+        assert!(slow - 6.0 < (fast - 6.0) * 0.75, "{slow} {fast}");
     }
 
     #[test]

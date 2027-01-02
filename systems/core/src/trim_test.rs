@@ -1,4 +1,5 @@
-//! The button TRIM TEST: a trim that was just operated runs back while it is held. AOM volume 2, PDF page 323.
+//! The test buttons of the flight controls. TRIM TEST: a trim that was just operated runs back while it is held.
+//! TEST TAB LOCK: the rudder limiter's actuator goes to the lock while it is held. AOM volume 2, PDF pages 323 and 355.
 
 /// Steps in which a trim must have moved to be the one that is tested: 10 seconds, an estimate.
 const RECENT: u32 = 200;
@@ -6,6 +7,27 @@ const RECENT: u32 = 200;
 const SPEED: f64 = 1.0 / 30.0;
 /// Less than this part of the way is no movement.
 const NOISE: f64 = 1e-4;
+
+/// Steps the tab lock's actuator takes each way: 5 seconds, PDF page 355. Page 323 says 6.
+const TRAVEL: u32 = 100;
+
+/// The test of the rudder's tab lock.
+#[derive(Debug, Default, Clone)]
+pub struct TabLock {
+    way: u32,
+    locked: bool,
+}
+
+impl TabLock {
+    /// `held` is the button, `moves` whether the normal motor can run. Gives whether the light ACTR GO is on.
+    pub fn step(&mut self, held: bool, moves: bool, due: u32) -> bool {
+        if moves {
+            self.way = if held { (self.way + due).min(TRAVEL) } else { self.way.saturating_sub(due) };
+            self.locked = self.way == TRAVEL || self.way > 0 && self.locked;
+        }
+        self.locked
+    }
+}
 
 /// One trim.
 #[derive(Debug, Default, Clone)]

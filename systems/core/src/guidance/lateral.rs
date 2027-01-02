@@ -91,20 +91,23 @@ impl Lateral {
 
     /// The button of a mode: takes it off when it is on. HDG while a radio mode waits takes that one off.
     pub fn toggle(&mut self, mode: Mode) {
-        if mode == Mode::Heading && self.armed.take().is_some() {
+        if mode == Mode::Heading && self.mode != Mode::Lnav && self.armed.take().is_some() {
             return;
         }
         self.choose(if self.mode == mode { Mode::Basic } else { mode });
     }
 
-    /// The button of a radio mode: arms it with HDG flown, or takes it off. True: it was armed now.
+    /// The button of a radio mode: arms it with HDG flown, or takes it off. True: it was armed now. LNAV goes on being
+    /// flown until what was previewed beside it is captured: PDF page 166.
     pub fn arm(&mut self, mode: Mode) -> bool {
         if self.armed == Some(mode) {
             self.armed = None;
         } else if self.mode == mode {
             self.choose(Mode::Basic);
         } else {
-            self.choose(Mode::Heading);
+            if self.mode != Mode::Lnav {
+                self.choose(Mode::Heading);
+            }
             self.armed = Some(mode);
             return true;
         }

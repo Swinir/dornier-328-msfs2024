@@ -40,7 +40,7 @@ const ENGINES = {
   ...twice("blade", 38), ...twice("flow", 770, 775), ...twice("used", 279, 280), ...twice("valve", 1),
   ...twice("feed", 20), ...twice("fuel", 880, 905), ...twice("fuelShown", 0), ...twice("inner", 162, 187),
   ...twice("outer", 633), ...twice("feeder", 85), ...twice("fuelInexact", 0), ...twice("fuelLow", 0),
-  ...twice("filter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
+  ...twice("filter", 0), ...twice("lpFilter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
   ...twice("pumpAcross", 0), ...twice("jetFail", 0), ...twice("jetAcross", 0), ...twice("tankHeat", -10),
   ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0, apuState: 0,
   apuSpeed: 0, apuHeat: 0, apuFlow: 0, apuFail: 0, apuTrip: 0, apuAmps: 0, apuOnline: 0, apuGenFail: 0, apuGenHot: 0, apuAir: 0,
@@ -68,7 +68,7 @@ const SYSTEMS = {
   ...twice("exit", 0), doorSwitch: 0, trimMotor: 0,
 };
 const PRESSED = {
-  key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, vlKey: 0,
+  key0: 0, key1: 0, key2: 0, key3: 0, key4: 0, key5: 0, knob: 0, alert: 0, bearing1: 0, bearing2: 0, takeover: 0, vlKey: 0,
   fmsKey: 0, cross: 0, directorOff: 0, ...NO_REDS, call: 0, second1: 0, second2: 0, second3: 0, uninhibited: 0,
   ...ALONE, trafficState: 2, trueAltitude: 21300, pressureAltitude: 21000, trafficView: 0, trafficLevels: 0,
 };

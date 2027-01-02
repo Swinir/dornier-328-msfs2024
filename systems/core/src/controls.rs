@@ -81,9 +81,9 @@ impl Axis {
     }
 }
 
-/// Knots at which the elevator's trim changes from its fast to its slow motor: AOM volume 2, PDF page 330.
+/// Knots at which the elevator's trim changes from its fast to its slow motor: AOM volume 2, PDF pages 330 and 343.
 const CHANGES: f64 = 200.0;
-/// How much faster the fast motor is: estimate.
+/// How much faster the fast motor is: estimate. The simulator's trim has one speed, taken to be the fast one.
 const FASTER: f64 = 2.0;
 /// Degrees between both tabs that the crew is told of: PDF page 329.
 const APART: f64 = 2.0;
@@ -93,6 +93,8 @@ const APART: f64 = 2.0;
 pub struct Pitch {
     /// The motor stayed fast, or slow, as the change of speed failed.
     fast: Option<bool>,
+    /// The slow motor runs.
+    slow: bool,
     /// The degrees at which the right tab is stuck.
     stuck: Option<f64>,
     /// It runs too fast above 200 kt, or too slowly under them.
@@ -102,16 +104,22 @@ pub struct Pitch {
 impl Pitch {
     /// Looks at the failures. `middle` is the simulator's one tab in degrees: that between both.
     pub fn step(&mut self, middle: f64, airspeed: f64, stays: bool, apart: bool) {
-        self.fast = stays.then(|| self.fast.unwrap_or(airspeed < CHANGES));
+        let fast = airspeed < CHANGES;
+        self.fast = stays.then(|| self.fast.unwrap_or(fast));
+        self.slow = !self.fast.unwrap_or(fast);
         self.stuck = apart.then(|| self.stuck.unwrap_or(middle));
         self.wrong = [self.fast == Some(true) && airspeed > CHANGES, self.fast == Some(false) && airspeed < CHANGES];
     }
 
-    /// How much of a movement of the trim is left, beside one without a failure: the simulator's trim has one speed, and
-    /// one tab that moves does half of what both do.
+    /// The speed of the motor that runs, of the fast one's.
+    pub fn speed(&self) -> f64 {
+        if self.slow { 1.0 / FASTER } else { 1.0 }
+    }
+
+    /// How much of a movement of the simulator's trim is left: the slow motor does less, and one tab that moves does
+    /// half of what both do.
     pub fn share(&self) -> f64 {
-        let speed = if self.wrong[0] { FASTER } else { 1.0 } / if self.wrong[1] { FASTER } else { 1.0 };
-        if self.stuck.is_some() { speed / 2.0 } else { speed }
+        if self.stuck.is_some() { self.speed() / 2.0 } else { self.speed() }
     }
 
     /// Degrees of the left and the right tab.
@@ -214,14 +222,23 @@ mod tests {
     }
 
     #[test]
+    fn the_trim_runs_fast_below_200_kt_and_slowly_above() {
+        let mut pitch = Pitch::default();
+        for (airspeed, share) in [(150.0, 1.0), (199.0, 1.0), (201.0, 0.5), (150.0, 1.0)] {
+            pitch.step(5.0, airspeed, false, false);
+            assert_eq!(pitch.share(), share, "{airspeed}");
+        }
+    }
+
+    #[test]
     fn a_trim_speed_that_stays_is_wrong_on_one_side_of_200_kt() {
-        for (begins, wrong_at, share, wrong) in [(160.0, 230.0, 2.0, [true, false]), (230.0, 160.0, 0.5, [false, true])]
+        for (begins, wrong_at, share, wrong) in [(160.0, 230.0, 1.0, [true, false]), (230.0, 160.0, 0.5, [false, true])]
         {
             let mut pitch = Pitch::default();
             pitch.step(5.0, begins, false, false);
-            assert_eq!((pitch.wrong, pitch.share()), ([false; 2], 1.0));
+            assert_eq!((pitch.wrong, pitch.share()), ([false; 2], share));
             pitch.step(5.0, begins, true, false);
-            assert_eq!((pitch.wrong, pitch.share()), ([false; 2], 1.0));
+            assert_eq!((pitch.wrong, pitch.share()), ([false; 2], share));
             pitch.step(5.0, wrong_at, true, false);
             assert_eq!((pitch.wrong, pitch.share()), (wrong, share));
         }
@@ -231,7 +248,7 @@ mod tests {
     fn a_tab_that_is_stuck_leaves_the_other_one_and_half_the_trim() {
         let mut pitch = Pitch::default();
         pitch.step(5.0, 210.0, false, true);
-        assert_eq!((pitch.tabs(5.0), pitch.share(), pitch.asymmetric(5.9)), ([5.0; 2], 0.5, false));
+        assert_eq!((pitch.tabs(5.0), pitch.share(), pitch.asymmetric(5.9)), ([5.0; 2], 0.25, false), "slow motor");
         pitch.step(6.2, 210.0, false, true);
         assert!(pitch.asymmetric(6.2) && (pitch.tabs(6.2)[0] - 7.4).abs() < 1e-9 && pitch.tabs(6.2)[1] == 5.0);
     }

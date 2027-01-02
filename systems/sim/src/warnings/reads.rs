@@ -173,6 +173,7 @@ impl Reads {
                 shakers: [true; 2],
                 button: !lit(self.pusher_off),
                 pusher: power.fed("N8") && power.fed("N9"),
+                sticks: false,
                 column: value(outside.column),
             },
         }

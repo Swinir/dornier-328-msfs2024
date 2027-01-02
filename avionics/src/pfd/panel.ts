@@ -36,7 +36,12 @@ export class Source {
     this.preview = false;
   }
 
-  update(vl: number, fms: number): void {
+  /** `takes`: the guidance has captured what is previewed, which is the source from now on: PDF page 166. */
+  update(vl: number, fms: number, takes = false): void {
+    if (takes && this.preview) {
+      this.nav = this.own;
+      this.preview = false;
+    }
     if (this.fms.pressed(fms)) {
       this.nav = "FMS";
       this.preview = false;
@@ -77,7 +82,7 @@ export class Panel {
   private readonly format = new Press();
   private readonly keys = [new Press(), new Press()] as const;
   private course: number | undefined;
-  private readonly told: Partial<Record<"MDA" | "DH" | "NAV", number>> = {};
+  private readonly told: Partial<Record<"MDA" | "DH" | "NAV" | "PREVIEW", number>> = { PREVIEW: 0 };
 
   constructor(side: number) {
     this.side = side;
@@ -113,12 +118,12 @@ export class Panel {
 
   /** The minimum descent altitude, for the altitude knob's steps of 10 ft, and the decision height, for the ground
    * proximity warning's "minimum", which has none while the ring is on MDA. 0 is none. For the flight guidance the
-   * navigation source: 1, 2, or 3 for the FMS. Told when new. */
+   * navigation source: 1, 2, or 3 for the FMS, and whether the radio is previewed beside it. Told when new. */
   orders(): Orders {
     const now = { MDA: this.set.MDA ?? 0, DH: this.minimum === "DH" ? this.set.DH ?? 0 : 0,
-      NAV: this.nav === "FMS" ? 3 : this.nav };
-    const names = { MDA: "MDA_SET", DH: "DH_SET", NAV: "NAV_SOURCE" } as const;
-    return (["MDA", "DH", "NAV"] as const).filter(one => now[one] !== this.told[one]).map(one => {
+      NAV: this.nav === "FMS" ? 3 : this.nav, PREVIEW: this.preview ? 1 : 0 };
+    const names = { MDA: "MDA_SET", DH: "DH_SET", NAV: "NAV_SOURCE", PREVIEW: "NAV_PREVIEW" } as const;
+    return (["MDA", "DH", "NAV", "PREVIEW"] as const).filter(one => now[one] !== this.told[one]).map(one => {
       this.told[one] = now[one];
       return [`L:DO328_${names[one]}_${this.side === 2 ? "R" : "L"}`, "number", now[one]] as const;
     });
@@ -135,7 +140,7 @@ export class Panel {
   /** The captain's V/L and FMS keys switch the simulator's own GPS DRIVES NAV1 and tell nothing else: so there is no
    * cross-side radio for him, and his preview comes by itself with a localizer. */
   private chooseSource(now: Now): void {
-    this.right.update(now.vlKey, now.fmsKey);
+    this.right.update(now.vlKey, now.fmsKey, now.takeover === 2);
     if (!works(now, "control", 2)) this.right.rest();
     const left: Nav = now.gps > 0.5 && works(now, "control", 1) ? "FMS" : 1, right = this.right.nav;
     this.nav = this.side === 2 ? right : left;

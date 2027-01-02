@@ -20,14 +20,14 @@ export function heat(now: Now, chosen: Choices): void {
 
 type Group = "FUEL" | "FLIGHT CONTROLS" | "ELECTR" | "CPCS" | "OXYGEN" | "ICE PROTECT" | "ENGINE" | "HYDRAULICS";
 interface Told { readonly group: Group; readonly text: string; readonly colour: Colour }
-/** The lines that hold now. Those of filters and chips have no cause in our systems. Which are green the
+/** The lines that hold now. Those of oil filters and chips have no cause in our systems. Which are green the
  * manual does not say: estimate, those without an amber message. */
 export function lines(now: Now, { limiter }: Choices): readonly Told[] {
   const amber = (group: Group, text: string, there: boolean): Told[] => there ? [{ group, text, colour: "amber" }] : [];
   const sides = (group: Group, text: string, key: Pair, least: number): Told[] =>
     pair(now, key).reduce<Told[]>((all, value, i) => all.concat(amber(group, `${"LR"[i]} ${text}`, value > least)), []);
   return [
-    ...sides("FUEL", "TRANSFER LOW", "transfer", 0.5),
+    ...sides("FUEL", "TRANSFER LOW", "transfer", 0.5), ...sides("FUEL", "LP FILTER", "lpFilter", 0.5),
     ...amber("FLIGHT CONTROLS", "RUDDER LIMIT FAIL", limiter.told.text === "RUDDER LIMIT FAIL"),
     ...amber("FLIGHT CONTROLS", "ELEV TRIM MOTOR FAIL", failed(now.trimMotor)),
     ...amber("ELECTR", "TRU FAIL", truFails(now)),

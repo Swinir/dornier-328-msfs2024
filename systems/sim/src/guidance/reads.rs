@@ -62,6 +62,8 @@ pub struct Reads {
     selected: Own,
     /// What each PFD shows: 1 and 2 a radio, 3 the FMS, 0 nothing told yet.
     sources: [Own; 2],
+    /// Whether the PFD of each side previews its radio beside the FMS.
+    previews: [Own; 2],
     flight: [Option<Given>; FLIGHT.len()],
     altitudes: [Option<Given>; 2],
     radios: [[Option<Given>; NAV.len()]; 2],
@@ -104,6 +106,7 @@ impl Reads {
             bugs: ["HDG_BUG_L", "HDG_BUG_R"].map(&mut own),
             selected: own("ALT_SELECT"),
             sources: ["NAV_SOURCE_L", "NAV_SOURCE_R"].map(&mut own),
+            previews: ["NAV_PREVIEW_L", "NAV_PREVIEW_R"].map(&mut own),
             reversion: ["SOURCE_ATT_HDG", "SOURCE_ADC"].map(&mut own),
             generator: own("SOURCE_SG"),
             open: ["AIL_DISCONNECT", "ELEV_DISCONNECT"].map(&mut own),
@@ -173,6 +176,7 @@ impl Reads {
             radios: [0, 1].map(|side| self.radio(vars, side, faults)),
             // a reversionary panel that has failed leaves both on their own
             one_generator: !faults.has(Fault::Reversion) && vars.own_value(self.generator).round() != 1.0,
+            previews: [0, 1].map(|side| self.preview(vars, side, faults)),
             radio_altitude: (!sensors.no_height && height < RADIO).then_some(height),
             sensors,
             acknowledged: self.acknowledged,
@@ -193,6 +197,17 @@ impl Reads {
             }
             _ => side,
         };
+        self.tuned(vars, which, faults)
+    }
+
+    /// The radio of its own that the PFD of a side previews beside the FMS.
+    fn preview(&self, vars: &impl Vars, side: usize, faults: Faults) -> Option<Radio> {
+        let shown = vars.own_value(self.sources[side]).round() as u8 == 3;
+        (shown && vars.own_value(self.previews[side]) > 0.5).then(|| self.tuned(vars, side, faults))
+    }
+
+    /// What a radio receives.
+    fn tuned(&self, vars: &impl Vars, which: usize, faults: Faults) -> Radio {
         let [has, localizes, slopes, flag, needle, glide, course, to_from, measures, miles, frequency] =
             self.radios[which].map(|given| given.map_or(0.0, |given| vars.given_value(given)));
         let received = has > 0.5 && !faults.has([Fault::Nav1, Fault::Nav2][which]);

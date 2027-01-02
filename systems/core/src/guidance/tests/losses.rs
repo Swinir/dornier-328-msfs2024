@@ -217,7 +217,7 @@ fn a_dual_approach_takes_both_receivers() {
     let dual = |scene: &Scene| scene.now.modes.dual(&scene.inputs);
     assert!(dual(&approach()));
     let apart = approach().with(|inputs| (inputs.radios[0].deviation, inputs.radios[1].deviation) = (30.0, -10.0));
-    assert_eq!(apart.now.modes.flown(&apart.inputs).deviation, 10.0);
+    assert_eq!(apart.now.modes.flown(&apart.inputs, lateral::Mode::Ils).deviation, 10.0);
     let lost: [fn(&mut Inputs); 5] = [
         |inputs| inputs.radios[1].frequency = 109.5,
         |inputs| inputs.radios[1].received = false,
