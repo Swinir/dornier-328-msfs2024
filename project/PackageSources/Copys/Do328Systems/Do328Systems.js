@@ -1581,6 +1581,7 @@
       sides("Shut-off valve stuck", "FUEL_SOV"),
       sides("Water in the fuel", "FUEL_CONTAMIN"),
       sides("Fuel filter blocked", "FUEL_FILTER"),
+      sides("LP fuel filter blocked", "FUEL_LP_FILTER"),
       one("Crossfeed valve stuck", "FUEL_XFEED"),
       sides("Leak in the wing", "FUEL_LEAK_WING"),
       sides("Leak at the engine", "FUEL_LEAK_ENG")
@@ -1695,8 +1696,11 @@
       sides("Roll spoiler runs out", "SPOILER_RUN"),
       sides("Roll spoiler stuck", "SPOILER_JAM"),
       sides("Angle of attack vane dead", "AOA"),
+      one("Angle of attack vanes disagree", "AOA_DIFF"),
       sides("Stick shaker dead", "SHAKER"),
       one("Stick pusher dead", "PUSHER"),
+      one("Stick pusher does not reset", "PUSHER_RESET"),
+      one("Stick pusher keeps clean angle", "PUSHER_ICE"),
       one("Ground proximity dead", "GPWS"),
       one("Traffic warning dead", "TCAS")
     ] },
@@ -2955,12 +2959,13 @@
         read: (now2) => ({
           power: now2(burn) > BURNS ? "live" : now2(`FUEL_PRSS_${name}`) > PUSH2 ? "ready" : "dead",
           values: [now2(burn) > BURNS ? hourly(now2(burn)) : "Off"],
-          fault: on(now2(`FUEL_FLOW_${name}_BAR`)) && on(now2("FUEL_PRSS_LOW_" + name)) ? "Low pressure" : on(now2("FUEL_FILTER_" + name)) ? "Filter blocked" : void 0
+          fault: on(now2(`FUEL_FLOW_${name}_BAR`)) && on(now2("FUEL_PRSS_LOW_" + name)) ? "Low pressure" : on(now2("FUEL_FILTER_" + name)) || on(now2("FUEL_LP_FILTER_" + name)) ? "Filter blocked" : void 0
         }),
         rows: [
           ["Burns", (now2) => hourly(now2(burn))],
           ["Pressure at the inlet", (now2) => fine(now2("FUEL_PRSS_" + name))],
-          ["Filter", (now2) => on(now2("FUEL_FILTER_" + name)) ? "Blocked, passed by" : "Clear"]
+          ["HP filter", (now2) => on(now2("FUEL_FILTER_" + name)) ? "Blocked, passed by" : "Clear"],
+          ["LP filter", (now2) => on(now2("FUEL_LP_FILTER_" + name)) ? "Blocked" : "Clear"]
         ]
       }
     ];
