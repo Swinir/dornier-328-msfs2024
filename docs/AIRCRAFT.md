@@ -403,7 +403,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | standby extension | Free fall, released with a telescopic lever under a cover at the rear of the centre pedestal. | secondary | `flight-1995` |  |
 | antiskid min speed | 30 kt | secondary | `flight-1995` | Anti-skid works above this. |
 | brake overheat warning | 135 degC | manufacturer | `aom-2` | The EICAS warns above this. PDF pages 713 and 714. |
-| parking brake | The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled. | secondary | `bfu-dctob` |  |
+| parking brake | The emergency and parking brake lever, on the right of the centre console, brakes all four main wheels together without anti-skid, as hard as it is pulled. | secondary | `bfu-dctob` | AOM volume 2, PDF page 723. Pulled hard on a rolling aircraft it locks the wheels; how hard that is, and the two stops on the way to MAX, are ours. |
 
 ## Autopilot
 

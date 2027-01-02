@@ -108,7 +108,7 @@ impl Reads {
     pub fn inputs(&mut self, vars: &impl Vars, pressing: bool, seconds: f64) -> Inputs {
         let value = |given: Option<Given>| given.map_or(0.0, |given| vars.given_value(given));
         let own = |own: Own| vars.own_value(own);
-        let lever = own(self.switches.brake).round();
+        let lever = own(self.switches.brake);
         // the simulator's own handle, by a key, stands for the cover and for a pilot who pumps
         let by_key = value(self.outside.emergency) > 0.5;
         if by_key {
@@ -129,7 +129,7 @@ impl Reads {
             lever_down: value(self.outside.lever) > 0.5,
             flaps: value(self.outside.flaps).clamp(0.0, 3.0).round() as usize,
             pedals: if pressing { [0.0; 2] } else { self.outside.pedals.map(value) },
-            brake: if value(self.outside.parked) > 0.5 { 2 } else { lever.clamp(0.0, 2.0) as u8 },
+            brake: if value(self.outside.parked) > 0.5 { 2.0 } else { lever.clamp(0.0, 2.0) },
             skid: own(self.switches.skid_off) < 0.5,
             steering: own(self.switches.steering_off) < 0.5,
             above_taxi: self.switches.condition.iter().any(|&lever| own(lever) > HIGH_TAXI),

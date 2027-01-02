@@ -742,5 +742,19 @@ class ControlsTest(unittest.TestCase):
             self.assertIn(words, found)
 
 
+class Brake(unittest.TestCase):
+    def test_its_lever_can_be_pulled_part_of_the_way(self):
+        # it brakes as far as it is pulled (AOM volume 2, PDF page 723). The module, the checklists and a saved state
+        # know 0 as off, 1 as MAX and 2 as PARK
+        data = pathlib.Path(__file__).resolve().parent.parent / "data"
+        read = lambda name: json.loads((data / name).read_text(encoding="utf-8"))
+        lever = next(c for c in read("cockpit-controls.json")["controls"] if c["clip"] == "CTL_BRAKE")
+        values = read("cockpit-controls.json")["sim"]["BRAKE"].get("values", range(len(lever["positions"])))
+        self.assertEqual({label: value for (label, _), value in zip(lever["positions"], values)},
+                         {"OFF": 0, "LIGHT": 0.33, "MEDIUM": 0.66, "MAX": 1, "PARK": 2})
+        places = [percent for _, percent in lever["positions"]]
+        self.assertEqual(places, sorted(places))
+
+
 if __name__ == "__main__":
     unittest.main()
