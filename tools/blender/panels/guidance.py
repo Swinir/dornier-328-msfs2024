@@ -92,7 +92,8 @@ def middle(front):
     for rib in ribs:
         solid = solid + rib
     made = front.thing("PANELS_PITCH_WHEEL", solid, 0.0206, 0.0565, -0.0105)
-    kit.moves(made, "CTL_PITCH_WHEEL", [[25 * i, {"turn": ((1, 0, 0), 90 * i)}] for i in range(5)])
-    write_down("CTL_PITCH_WHEEL", made, "knob", "NOSE DN / NOSE UP", {"one full turn towards NOSE UP": 100})
+    # the clip runs with the mouse, and up on the mouse is nose down: the face then rolls up, towards NOSE DN
+    kit.moves(made, "CTL_PITCH_WHEEL", [[25 * i, {"turn": ((1, 0, 0), -90 * i)}] for i in range(5)])
+    write_down("CTL_PITCH_WHEEL", made, "knob", "NOSE DN / NOSE UP", {"one full turn towards NOSE DN": 100})
     front.text("NOSE\nDN", 0.0206, 0.0795, 0.0020)
     front.text("NOSE\nUP", 0.0206, 0.0325, 0.0020)
