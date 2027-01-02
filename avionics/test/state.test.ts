@@ -14,6 +14,7 @@ function world(values: Record<string, number | string> = {}, shelves = new Map<s
   const sent: [string, number][] = [];
   const keeper = new Keeper({
     read: name => now[name] ?? 0,
+    flying: () => now.flying !== 0,
     write: (name, value) => {
       sent.push([name, value]);
       const switched = SWITCHED.find(one => "K:" + one.event === name && (one.index ?? value) === value);
@@ -68,6 +69,18 @@ test("a cold start has the cockpit as this livery left it", () => {
   assert.equal(next.now["A:ELECTRICAL MASTER BATTERY:2"], 1);
   assert.deepEqual(next.sent.filter(([name]) => name === "K:TOGGLE_MASTER_BATTERY"), [["K:TOGGLE_MASTER_BATTERY", 2]],
     "battery 1 was off already");
+});
+
+test("the screens before the flight count for nothing: there a parked aircraft is not yet on the ground", () => {
+  const first = world();
+  first.fly(SETTLE + 1);
+  first.now["L:DO328_FUEL_XFEED"] = 2;
+  first.fly(2);
+  const next = world({ "SIM ON GROUND": 0, flying: 0 }, first.shelves);
+  next.fly(60);                                             // loading, then "Ready to fly"
+  Object.assign(next.now, { "SIM ON GROUND": 1, flying: 1 });
+  next.fly(SETTLE + 3);
+  assert.equal(next.now["L:DO328_FUEL_XFEED"], 2);
 });
 
 test("each livery has its own, and a flight that starts with engines running is left alone", () => {
