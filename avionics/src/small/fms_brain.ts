@@ -304,10 +304,12 @@ export class Brain {
   /** Miles to the end of the climb and to the start of the descent, which goes down to the landing elevation of the
    * pressure panel at the angle of PERF INIT. `now` as the pages have it. */
   ends(now: Now): { top?: number; start?: number } {
-    const { altitude, climb, speed, wanted } = now, start = this.perf.descent(now, milesOn(now),
-      leg => ["arrival", "approach"].includes(this.plan.legs[leg]?.part));
+    const { altitude, climb, speed, wanted } = now, start = this.perf.descent(now, milesOn(now), this.arrives);
     return { start, ...(climb > 200 && wanted > altitude + 100 && { top: (wanted - altitude) / climb / 60 * speed }) };
   }
+
+  /** Whether a leg is one of the arrival or the approach. */
+  private arrives = (leg: number): boolean => ["arrival", "approach"].includes(this.plan.legs[leg]?.part);
 
   /** The same for the maps: 0 for none. */
   private marks(now: Now, seconds: number): readonly [number, number] {
@@ -338,8 +340,9 @@ export class Brain {
       this.found = this.steered(now);
     }
     this.perf.follow(now, this.found?.rest);
+    const seen = this.found && this.flying ? this.seen(now) : undefined;
     return this.sender.orders(this.found, this.leads, messages, this.offset.miles, this.marks(now, seconds),
-      this.holds.on);
+      this.holds.on, seen && this.perf.profile(seen, milesOn(seen), this.arrives));
   }
 
   private steered(now: Now): Steer | undefined {

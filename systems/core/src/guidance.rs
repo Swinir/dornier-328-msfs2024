@@ -29,7 +29,7 @@ pub mod words;
 use computer::Computer;
 pub use engage::{Autopilot, Warning};
 use engage::{Engage, Servos};
-pub use inputs::{Button, Inputs, Radio, Source};
+pub use inputs::{Button, Inputs, Profile, Radio, Source};
 pub use modes::Modes;
 use panel::Panel;
 pub use sensors::Sensors;
@@ -135,7 +135,7 @@ impl Guidance {
         if !self.alive || !self.engage.on && self.modes.standby() {
             return [""; 2];
         }
-        [self.modes.roll_word(), self.modes.vertical.mode.word()]
+        [self.modes.roll_word(), self.modes.vertical.word()]
     }
 
     /// The word of the mode in roll that is armed. A VOR approach has its star only once it is flown (PDF page 162).
@@ -150,6 +150,7 @@ impl Guidance {
     pub fn armed(&self) -> &'static str {
         match (self.modes.vertical.armed, self.modes.glide.as_ref().is_some_and(|glide| !glide.flown)) {
             (true, true) => "AL-GS",
+            (true, false) if self.modes.vertical.vnav => "VASEL",
             (true, false) => vertical::Mode::Capture.word(),
             (false, true) => vertical::Mode::Glide.word(),
             (false, false) => "",

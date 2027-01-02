@@ -1,7 +1,7 @@
 //! What the guidance is told. The simulator has nose down and left bank positive; the core has it the other way round.
 use do328_core::faults::{Fault, Faults};
 use do328_core::guidance::sensors::WRONG;
-use do328_core::guidance::{Button, Inputs, Radio, Sensors, Source};
+use do328_core::guidance::{Button, Inputs, Profile, Radio, Sensors, Source};
 use do328_core::power::Power;
 
 use crate::vars::{Given, Own, Vars};
@@ -78,6 +78,8 @@ pub struct Reads {
     open: [Own; 2],
     /// The FMS: whether it steers, the course of the line, and the miles right of it (`kit/flown.ts`).
     route: [Own; 3],
+    /// Its vertical profile for VNAV: whether it has one, and the values of `Profile` in their order.
+    vnav: [Own; 6],
     /// A MASTER button.
     master: Own,
     acknowledged: bool,
@@ -112,6 +114,7 @@ impl Reads {
             open: ["AIL_DISCONNECT", "ELEV_DISCONNECT"].map(&mut own),
             master: own("MASTER_PRESSED"),
             route: ["FMS_STEER", "FMS_STEER_TRK", "FMS_STEER_XTK"].map(&mut own),
+            vnav: ["", "_CLIMB", "_FALL", "_PATH", "_SINK", "_SPEED"].map(|end| own(&format!("FMS_VNAV{end}"))),
             flight: FLIGHT.map(|(name, unit)| vars.given(name, unit, None)),
             altitudes: [1, 2].map(|n| vars.given("INDICATED ALTITUDE", "feet", Some(n))),
             radios: [1, 2].map(|n| NAV.map(|(name, unit)| vars.given(name, unit, Some(n)))),
@@ -183,7 +186,14 @@ impl Reads {
             efforts: self.surfaces.map(value),
             trim: (value(self.trim) - TRIM.0) / (TRIM.1 - TRIM.0),
             jammed: [0, 1].map(|i| faults.has(jams[i]) && !on(self.open[i])),
+            vnav: self.profile(vars),
         }
+    }
+
+    /// What the FMS asks of VNAV, if it has a profile.
+    fn profile(&self, vars: &impl Vars) -> Option<Profile> {
+        let [has, climb, fall, path, sink, speed] = self.vnav.map(|own| vars.own_value(own));
+        (has > 0.5).then_some(Profile { climb, fall, path, sink, speed })
     }
 
     /// What the PFD of a side shows of the radio that is chosen there.

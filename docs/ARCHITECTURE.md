@@ -513,7 +513,14 @@ is within a mile or the turn onto it is due (PDF page 162). The unit tells the l
 early. Round a holding pattern, and without two places in the plan, it tells no line: after 2 s `FGC LAT MODE OFF`.
 Estimates: the mile, the gains and the 27 degrees of bank at most.
 
-Not built yet: `VNAV`, the hand-over from the FMS to the ILS (PDF page 166), the dual approach and the categories of the
+**VNAV.** The unit tells a vertical profile once `PERF INIT` is confirmed (`avionics/src/small/fms_perf.ts`):
+`L:DO328_FMS_VNAV` and `_CLIMB`, `_FALL`, `_PATH`, `_SINK`, `_SPEED`. The button flies it as `VFLCH`, `VASEL`, `VALT`
+and `VPTH`, never past the altitude selector (PDF pages 167 and 170). It climbs at the FMS's speed, `FLCH` in `VNAV`
+keeps the speed of the moment, and the path of the descent goes to the destination at the angle of `PERF INIT` and under
+the limits of the arrival and the approach. The button again, another mode in pitch or 2 s without a profile ends it.
+Estimates: 100 ft to be on the path, and 5 ft a minute more sink for each foot above it, 1,000 at most.
+
+Not built yet: the armed `VNAV` words and the magenta targets of `VNAV` on the PFD, the hand-over from the FMS to the ILS (PDF page 166), the dual approach and the categories of the
 ILS. Issue 16 has the list.
 
 ### The hydraulics
