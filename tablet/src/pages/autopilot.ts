@@ -35,7 +35,7 @@ export function autopilot(now: Now): Node {
   const asks = (value: number, more: string, less: string) => flies ? angle(value, more, less) : "\u2013";
   return h("div", { class: "choices" },
     h("p", {}, "The Dornier's own flight guidance, with the modes and limits of the real one. NAV flies the route of "
-      + "the flight management unit, not yet its heights."),
+      + "the flight management unit, VNAV its heights."),
     h("div", { class: "follows" },
       h("div", { class: "sum head" }, h("span", { class: "grow" }, "Autopilot: " + state),
         h("span", { class: "most" }, "Asked for"), h("span", { class: "most" }, "Flown")),

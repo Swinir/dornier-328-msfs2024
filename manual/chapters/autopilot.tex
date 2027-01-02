@@ -1,28 +1,7 @@
 \section{Autopilot and flight director}
-The aircraft has two autopilots, and you choose which one flies. Both are worked from the guidance panel and from the
-buttons on the control wheels and power levers, and both show on the primary flight display (PFD).
-
-\subsection{Choosing the autopilot}
-Open the page \textbf{Autopilot} of the tablet app and tap \textbf{The simulator's} or \textbf{The Dornier's}. The
-simulator's autopilot is chosen until you change it. A change takes the autopilot off, and the tablet keeps your choice
-for the next flights.
-
-\textbf{The Dornier's} has the modes, limits and messages that the rest of this chapter describes. It is the newer of
-the two. It is also the one that follows a route entered or changed on the flight management unit.
-
-\textbf{The simulator's} works differently in these points:
-\begin{itemize}
-\item \texttt{VNAV}, \texttt{TCS} and \texttt{GA} do nothing for it.
-\item With the FMS as source, \texttt{NAV} follows the simulator's own route. It does not follow a route that you enter
-  or change on the flight management unit.
-\item It does not change sides: \texttt{CPL} moves the arrow on the PFD and its own lamps only.
-\item The simulator has one heading bug. It follows whichever \texttt{HDG} knob was turned last.
-\item A mode button also switches the flight director on. \texttt{STBY} takes the modes off.
-\item \texttt{BANK} changes the bank limit of the simulator's autopilot. The \texttt{BANK} and \texttt{STBY} lamps
-  stay dark.
-\item Each click of the pitch wheel moves its vertical speed target by 100 ft a minute.
-\item Its modes, captures and messages are the simulator's, not those described below.
-\end{itemize}
+The aircraft has the Dornier's own autopilot and flight director, with the modes, limits and messages that this chapter
+describes. It is worked from the guidance panel and from the buttons on the control wheels and power levers, and it
+shows on the primary flight display (PFD). The tablet app's page \textbf{Autopilot} shows what it asks for.
 
 \subsection{The controls}
 \begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
@@ -48,7 +27,7 @@ the two. It is also the one that follows a route entered or changed on the fligh
 \hline
 \texttt{ALT} button & Holds the altitude at which you push it. \\
 \hline
-\texttt{VNAV} & Not available: it does nothing. \\
+\texttt{VNAV} & Climbs, levels and descends on the profile of the FMS. See below. \\
 \hline
 \texttt{CPL} & Changes the side that is flown, captain or first officer. \\
 \hline
@@ -216,6 +195,23 @@ use. \\
 A lost heading or air data source drops the mode that needs it after 2 seconds, a lost radio beam after 30 seconds, and
 a lost route in \texttt{LNAV} after 2 seconds. The reversion knobs \texttt{ATT/HDG} and \texttt{ADC} can bring the working unit to the flown side.
 
+\subsection{VNAV}
+\texttt{VNAV} flies the heights of the flight plan. It needs \texttt{PERF INIT} confirmed on the flight management unit,
+with a cruise altitude. The altitude selector has the last word: \texttt{VNAV} never goes past it.
+\begin{enumerate}
+\item Set the selector to the cruise altitude and push \texttt{VNAV}. The PFD shows \texttt{VFLCH}, \texttt{VASEL} and
+then \texttt{VALT}.
+\item Before the top of descent, set the selector to the altitude you may descend to. A white \texttt{VNAV} says that the
+path will be taken. With the selector left at the cruise altitude, the aircraft stays level.
+\item \texttt{VTA} flashes for the minute before the path, and the magenta pointer beside the ball shows where the path
+is. At the path the PFD shows \texttt{VPTH}.
+\item Pull the power back. With cruise power left on, the speed protection holds the speed at about 265 kt and the
+aircraft stays above the path.
+\end{enumerate}
+The path goes to the destination at the angle set in \texttt{PERF INIT}, under the limits of the arrival and the
+approach, and ends at the landing elevation set on the pressurisation panel. In \texttt{VNAV} the PFD shows the FMS's
+altitude and speed in magenta. Push \texttt{VNAV} again, or choose another mode in pitch, to leave it.
+
 \subsection{Dual approach}
 With both NAV radios on the same ILS, both flight displays showing it and the \texttt{SG} knob at \texttt{NORM}, the
 autopilot flies the mean of the two receivers once \texttt{LOC} and \texttt{GS} are captured. The couple arrow then
@@ -233,4 +229,4 @@ points both ways and both \texttt{CPL} lamps are lit.
 \end{itemize}
 
 \subsection{What is missing}
-There is no \texttt{VNAV}, no ILS category 2, no autothrottle and no automatic landing.
+There is no ILS category 2, no autothrottle and no automatic landing. The FMS pages do not yet show \texttt{VNAV}.

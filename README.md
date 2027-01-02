@@ -18,13 +18,13 @@ All pictures are from the simulator.
 
 ## Where it stands
 
-**An early test version, 0.5.0.** The aim is study level, and this is not there yet. The version is meant for a flight
-from one airport to another by hand, by the autopilot, and by VOR and ILS, without the flight management system.
+**An early test version, 0.6.0.** The aim is study level, and this is not there yet. The version is meant for a flight
+from one airport to another by hand, by the autopilot, by VOR and ILS, and along a route of the flight management unit.
 
-It was flown that way in the simulator, with version 0.2.0: Oberpfaffenhofen to Friedrichshafen, with the sim's
-autopilot in `HDG`, `FLCH`, `ALT`, `VS` and `APP`, an ILS, a landing by hand and a full stop. The Dornier's own
-autopilot, new in 0.3.0, had its first test flights: take-off and go-around modes, `HDG`, `FLCH`, `VS`, the capture of
-an altitude, an ILS and the route of the flight management unit.
+A whole flight was flown in the simulator with version 0.2.0: Oberpfaffenhofen to Friedrichshafen, an ILS, a landing by
+hand and a full stop, with the sim's autopilot, which is gone since 0.6.0. The Dornier's own autopilot has had test
+flights of its modes: take-off and go-around, `HDG`, `FLCH`, `VS`, `VNAV`, the capture of an altitude, an ILS and the
+route of the flight management unit.
 
 What is in it:
 
@@ -39,7 +39,7 @@ What is in it:
   control, the APU, crew, ground proximity and traffic warnings, worked out part by part in Rust. Parts can fail.
 - **Tablet app:** the state of the electrics, fuel, hydraulics, air and engines, the ground services, a load sheet
   (by hand or from your SimBrief plan), a calculator for take-off and landing, more than 230 failures to choose (now,
-  at a moment of the flight or by chance), how dirty the aircraft looks, which autopilot flies, and whether the
+  at a moment of the flight or by chance), how dirty the aircraft looks, what the autopilot asks for, and whether the
   rudder pedals work the nose wheel's tiller.
 - **Autopilot:** the Dornier's own flight guidance, with the modes and limits of the real one. The tablet's page
   Autopilot shows what it asks for.
@@ -52,11 +52,10 @@ What does not work yet:
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
   entered on its unit, and the maps draw it. Its vertical path is flown by `VNAV`. Direct to a place of the plan is on
   the page of `DIR`. The autopilot follows a route that was entered there, in `NAV`.
-- **The autopilot** is new and has had only a few test flights. `VNAV` has had one: it needs `PERF INIT` confirmed,
-  the altitude selector has the last word, and with power left on in the descent it stays above the path. The PFD now
-  shows that with the pointer of the path beside the ball; that and the other marks of `VNAV` are not tried in the sim.
-  Seen in the tests: below 400 ft on an ILS it sank about 30 ft under the glideslope in a strong wind, and `ALT` pushed
-  in a fast climb goes 200 to 400 ft past and comes back.
+- **The autopilot** is new and has had only a few test flights. `VNAV` needs `PERF INIT` confirmed, the altitude
+  selector has the last word, and with cruise power left on in the descent it stays above the path. The FMS pages do
+  not show `VNAV` yet. Seen in the tests: below 400 ft on an ILS it sank about 30 ft under the glideslope in a strong
+  wind, and `ALT` pushed in a fast climb goes 200 to 400 ft past and comes back.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
 - **The voices** of the traffic warning (TCAS) and the ground proximity warning are not recorded yet. Both draw and
   decide. In the sim the traffic showed up on the display and an approach gave no false warning; no real warning has
@@ -86,7 +85,7 @@ To remove it, delete that folder. The sim's own King Air 350i has to be installe
 
 ## A first flight
 
-Follow the checklists in the sim's tablet. Without the flight management system, and with either autopilot:
+Follow the checklists in the sim's tablet. Without the flight management system:
 
 1. Tune the VOR or the ILS on the radio unit, and set the course on the display's panel.
 2. Take off with flaps 12, and rotate at about 110 kt.

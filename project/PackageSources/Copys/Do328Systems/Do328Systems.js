@@ -779,7 +779,7 @@
     return h(
       "div",
       { class: "choices" },
-      h("p", {}, "The Dornier's own flight guidance, with the modes and limits of the real one. NAV flies the route of the flight management unit, not yet its heights."),
+      h("p", {}, "The Dornier's own flight guidance, with the modes and limits of the real one. NAV flies the route of the flight management unit, VNAV its heights."),
       h(
         "div",
         { class: "follows" },

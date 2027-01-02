@@ -1,7 +1,7 @@
 \section{Flight management unit}
 The flight management unit (FMS) in the pedestal holds the flight plan. The maps draw it, the PFD can navigate by it,
-and the Dornier's autopilot can follow it sideways. It has no vertical guidance: heights and speeds in the plan are
-figures for you to fly. Its navigation data are the simulator's.
+and the autopilot can follow it: sideways in \texttt{LNAV}, and in height and speed in \texttt{VNAV}.
+Its navigation data are the simulator's.
 
 \subsection{Keys}
 The unit has a screen with four line keys on each side, the page keys \texttt{PERF}, \texttt{NAV}, \texttt{FPL},
@@ -162,7 +162,7 @@ With an alternate entered, \texttt{FUEL REQ} counts the way on to it as well, an
 \texttt{FUEL AT ALTN}, the fuel left there. The reserve is then to be left at the alternate.
 
 Page 1 of the flight plan shows \texttt{SPD CMD}, the speed the unit asks for in this part of the flight. Type over it
-for your own speed (\texttt{SPD INTV}); \texttt{DEL} removes it. Nothing flies these speeds: set the power yourself.
+for your own speed (\texttt{SPD INTV}); \texttt{DEL} removes it. There is no autothrottle: set the power yourself.
 On the approach with the flaps at 20 or 32 it asks for the VREF of that setting by the aircraft's weight. The unit has no
 step climbs.
 
@@ -186,10 +186,9 @@ The multi-function displays draw the route, its holding patterns and, in flight,
 plan, and place a cursor; \texttt{XFER} puts the cursor's position into the scratch pad, ready to enter.
 
 To navigate by the plan, press the \texttt{FMS} source key: the PFD then shows the course and distance of the unit's
-leg. With the Dornier's autopilot, push \texttt{NAV} for \texttt{LNAV}. It flies the heading bug until the leg is close
-enough to turn onto, so set an intercept heading first. With the simulator's autopilot, \texttt{NAV} follows the
-simulator's route only, not one that you enter or change here. Neither autopilot flies heights from the plan, and there
-is no automatic change to the ILS.
+leg. Push \texttt{NAV} for \texttt{LNAV}. The autopilot flies the heading bug until the leg is close enough to turn onto,
+so set an intercept heading first. The autopilot chapter says how \texttt{VNAV} flies the heights of the plan. There is no
+automatic change to the ILS.
 
 \subsection{Messages}
 \begin{longtable}{>{\raggedright}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
