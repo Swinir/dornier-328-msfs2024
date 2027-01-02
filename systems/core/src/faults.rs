@@ -229,6 +229,10 @@ faults! {
     FuelFilter1 = "FUEL_FILTER_LH",
     /// The right one's.
     FuelFilter2 = "FUEL_FILTER_RH",
+    /// The left engine's low pressure fuel filter is blocked.
+    LpFilter1 = "FUEL_LP_FILTER_LH",
+    /// The right one's.
+    LpFilter2 = "FUEL_LP_FILTER_RH",
     /// The left engine's high pressure bleed valve stays open.
     BleedHigh1 = "BLEED_HP_LH",
     /// The right one's.

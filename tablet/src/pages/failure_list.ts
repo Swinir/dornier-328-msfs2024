@@ -23,6 +23,7 @@ export const GROUPS: readonly Group[] = [
     sides("Quantity gauge dead", "FUEL_QTY"), sides("Quantity sensor broken", "FUEL_SENSOR"),
     sides("Low level sensors dead", "FUEL_LOW"), sides("Shut-off valve stuck", "FUEL_SOV"),
     sides("Water in the fuel", "FUEL_CONTAMIN"), sides("Fuel filter blocked", "FUEL_FILTER"),
+    sides("LP fuel filter blocked", "FUEL_LP_FILTER"),
     one("Crossfeed valve stuck", "FUEL_XFEED"),
     sides("Leak in the wing", "FUEL_LEAK_WING"), sides("Leak at the engine", "FUEL_LEAK_ENG")] },
   { id: "hydraulics", name: "Hydraulics", rows: [

@@ -31,6 +31,7 @@ pub fn results(now: &Fuel, inputs: &Inputs) -> Vec<(String, f64)> {
         dirty,
         transfer,
         filter,
+        lp_filter,
         panel_open,
     } = now.signals(inputs);
     let mut all = Vec::new();
@@ -68,6 +69,7 @@ pub fn results(now: &Fuel, inputs: &Inputs) -> Vec<(String, f64)> {
             (format!("LOW_{side}_FAIL"), is(low_fail[i])),
             (format!("TRANSFER_{side}"), is(transfer[i])),
             (format!("FILTER_{side}"), is(filter[i])),
+            (format!("LP_FILTER_{side}"), is(lp_filter[i])),
             (format!("TANK_{side}_TEMP"), now.tank_heat[i]),
             (format!("FEED_{side}_TEMP"), now.feed_heat[i]),
             (format!("REFUEL_{side}_OPEN"), is(now.refuel.valves[i].passes())),

@@ -560,3 +560,12 @@ test("the cabin box takes the colours of the pressure page", () => {
   assert.deepEqual(colours(9600, -1500), ["red", "amber"]);
   assert.deepEqual(colours(8000, 3000), ["white", "red"]);
 });
+
+// handbook, PDF page 154
+test("a blocked fuel filter of either kind is the same caution", () => {
+  for (const changed of [{ filter1: 1 }, { lpFilter2: 1 }]) {
+    const { run, answer } = start("cruise", changed);
+    run(3);
+    assert.ok(answer().window.rows.some(row => row.text === "FUEL FILT BYPASS"), JSON.stringify(changed));
+  }
+});

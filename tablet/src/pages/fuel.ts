@@ -76,9 +76,10 @@ function line(side: Side): readonly Part[] {
       read: (now): Reading => ({ power: now(burn) > BURNS ? "live" : now(`FUEL_PRSS_${name}`) > PUSH ? "ready" : "dead",
         values: [now(burn) > BURNS ? hourly(now(burn)) : "Off"],
         fault: on(now(`FUEL_FLOW_${name}_BAR`)) && on(now("FUEL_PRSS_LOW_" + name)) ? "Low pressure"
-          : on(now("FUEL_FILTER_" + name)) ? "Filter blocked" : undefined }),
+          : on(now("FUEL_FILTER_" + name)) || on(now("FUEL_LP_FILTER_" + name)) ? "Filter blocked" : undefined }),
       rows: [["Burns", now => hourly(now(burn))], ["Pressure at the inlet", now => fine(now("FUEL_PRSS_" + name))],
-        ["Filter", now => on(now("FUEL_FILTER_" + name)) ? "Blocked, passed by" : "Clear"]] },
+        ["HP filter", now => on(now("FUEL_FILTER_" + name)) ? "Blocked, passed by" : "Clear"],
+        ["LP filter", now => on(now("FUEL_LP_FILTER_" + name)) ? "Blocked" : "Clear"]] },
   ];
 }
 

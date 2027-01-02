@@ -86,6 +86,7 @@ const ENGINES = {
   ...twice("inner", n => tank("inner", n, "kilograms")), ...twice("outer", n => tank("outer", n, "kilograms")),
   ...twice("feeder", n => tank("feeder", n, "kilograms")), ...twice("fuelInexact", n => result("QTY_#_ACCUR", n)),
   ...twice("fuelLow", n => result("LEVEL_LOW_#", n)), ...twice("filter", n => result("FILTER_#", n)),
+  ...twice("lpFilter", n => result("LP_FILTER_#", n)),
   ...twice("pump", electric), ...twice("pumpFail", n => result("ELPMP_#_FAIL", n)),
   ...twice("pumpAcross", n => result("ELPMP_#_XFEED", n)), ...twice("jetFail", n => result("JETPMP_#_FAIL", n)),
   ...twice("jetAcross", n => result("JETPMP_#_XFEED", n)),

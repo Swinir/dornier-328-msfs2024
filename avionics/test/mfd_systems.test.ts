@@ -272,6 +272,12 @@ test("SYS MAINT: the elevator's trim motor and the proximity switch unit", () =>
   assert.equal(seen("PROXI MAINT", "SYS MAINT", { switchUnit: 1 }), "green");
 });
 
+test("SYS MAINT names the low pressure fuel filter that is blocked; the FUEL page has the other one alone", () => {
+  assert.equal(seen("L LP FILTER", "SYS MAINT", { lpFilter1: 1 }), "amber");
+  assert.equal(seen("R LP FILTER", "SYS MAINT", { lpFilter1: 1 }), undefined);
+  assert.equal(seen("HP FILTER", "FUEL", { lpFilter1: 1 }), undefined);
+});
+
 test("SENSOR DATA is for the ground, and its words have sixteen bits", () => {
   assert.equal(system(SAMPLES.map, choices("SENSOR DATA")), undefined);
   assert.ok(system(SAMPLES.ground, choices("SENSOR DATA")));

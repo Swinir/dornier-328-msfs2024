@@ -42,6 +42,7 @@ export const EACH = {
   jetFail: (n: Two) => result("JETPMP_#_FAIL", n), jetAcross: (n: Two) => result("JETPMP_#_XFEED", n),
   pumpStays: (n: Two) => result("ELPMP_#_STAYS", n), jetStays: (n: Two) => result("JETPMP_#_STAYS", n),
   transfer: (n: Two) => result("TRANSFER_#", n), filter: (n: Two) => result("FILTER_#", n),
+  lpFilter: (n: Two) => result("LP_FILTER_#", n),
   dirty: (n: Two) => result("CONTAMIN_#", n),
   tankHeat: (n: Two) => result("TANK_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),
   feedHeat: (n: Two) => result("FEED_#_TEMP", n, ["AMBIENT TEMPERATURE", "celsius"]),

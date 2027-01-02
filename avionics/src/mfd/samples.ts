@@ -40,7 +40,7 @@ const ENGINES = {
   ...twice("blade", 38), ...twice("flow", 770, 775), ...twice("used", 279, 280), ...twice("valve", 1),
   ...twice("feed", 20), ...twice("fuel", 880, 905), ...twice("fuelShown", 0), ...twice("inner", 162, 187),
   ...twice("outer", 633), ...twice("feeder", 85), ...twice("fuelInexact", 0), ...twice("fuelLow", 0),
-  ...twice("filter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
+  ...twice("filter", 0), ...twice("lpFilter", 0), ...twice("valveFail", 0), ...twice("pump", 0), ...twice("pumpFail", 0),
   ...twice("pumpAcross", 0), ...twice("jetFail", 0), ...twice("jetAcross", 0), ...twice("tankHeat", -10),
   ...twice("feedHeat", 30), crossOpen: 0, crossFail: 0, chosen: 0, ...twice("jetOff", 0), crossFeed: 1, apu: 0, apuState: 0,
   apuSpeed: 0, apuHeat: 0, apuFlow: 0, apuFail: 0, apuTrip: 0, apuAmps: 0, apuOnline: 0, apuGenFail: 0, apuGenHot: 0, apuAir: 0,
