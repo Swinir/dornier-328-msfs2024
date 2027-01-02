@@ -628,6 +628,12 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | trips | {'nm': [150, 300, 600, 1000], 'ft': [17000, 25000, 25000, 31000], 'lb': [900, 1430, 2500, 3630], 'min': [34, 65, 125, 207]} lb | manufacturer | `aom-1` | Trip fuel and time after a take-off at 28,000 lb, both engines, standard day: PDF pages 326 to 330. The 150 nm trip's height is our assumption. |
 | landing distance flaps 32 | {'kg': [10000, 12000, 13000, 13600], 'sea level': [610, 655, 690, 715], '4000 ft': [645, 710, 755, 780]} m | manufacturer | `aom-1` | From 50 ft, no wind, level, not factored: curves on PDF pages 368 and 369, read to 10 m. |
 
+## Aero
+
+| What | Value | Confidence | Source | Notes |
+|---|---|---|---|---|
+| avl derivatives | {'name': ['CLa', 'Cma', 'CLq', 'Cmq', 'CYb', 'Clb', 'Cnb', 'Clp', 'Cnp', 'Clr', 'Cnr', 'CLd_elevator', 'Cmd_elevator', 'Cld_aileron', 'Cnd_aileron', 'Cnd_rudder', 'e', 'Xnp'], 'with_fuselage': [5.9774, -2.7085, 12.1096, -57.467, -0.63, -0.1009, 0.1332, -0.5749, -0.0141, 0.1927, -0.3035, 0.010403, -0.058757, -0.003537, 6.5e-05, 0.003825, 0.9812, 10.8102], 'without_fuselage': [5.7834, -4.3979, 15.2224, -60.6102, -0.6239, -0.0687, 0.2916, -0.5773, -0.0154, 0.1762, -0.3159, 0.010458, -0.058953, -0.003527, 5.6e-05, 0.003849, 0.9696, 11.4362]} per rad | estimate | estimate: Worked out by tools/run_avl.py with AVL 3.52 (vortex lattice) at a lift coefficient of 0.5: no viscosity, no stall, no propeller wash, and the fuselage only roughly, so both runs are given. Stability axes, about 25 % MAC; per rad, those of a control per degree; e is the span efficiency, Xnp the neutral point in m behind the datum. |  |
+
 ## Operators
 
 Of the turboprop, past and present. A year is one in which a source shows the operator flying it.
@@ -678,6 +684,7 @@ Links only: nothing is copied from them.
 
 ## Sources
 
+- `avl`: [AVL 3.52 by M. Drela and H. Youngren, run on our own description of the aircraft](https://web.mit.edu/drela/Public/web/avl/)
 - `training-24`: Dornier 328-100 Mod 10 training manual, ATA chapter 24, electrical power, January 1996
 - `training-73`: Dornier 328-100 Mod 10 training manual, ATA chapter 73, engine fuel and control, August 1995
 - `pwc-training`: Pratt & Whitney Canada, small PW100 series training manual, August 2006

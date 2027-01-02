@@ -29,6 +29,7 @@ This describes the files as they are now. When a pull request adds or moves file
 | `tools/pack_release.py` | Packs the built package into the zip of a release. See [Packing a release](#packing-a-release). |
 | `tools/make_sounds.py` | Writes the alarm sounds, WAV files of the preset's `sound/` folder. See [The sounds](#the-sounds). |
 | `tools/package_values.py` | The numbers of the config files that are worked out, and the guesses behind them. |
+| `tools/avl_model.py`, `tools/run_avl.py` | The aircraft as input for AVL, and what AVL says of it. |
 | `tools/package_lights.py` | Where the lights of `systems.cfg` stand, from the 3D model. |
 | `tools/package_ground.py` | Where doors, fuel hose and ground power cable are, from the 3D model: the simulator's vehicles drive there. |
 | `tools/package_cameras.py` | The aircraft's cameras: where each one stands and what it looks at. Writes `cameras.cfg`. |
@@ -1102,6 +1103,20 @@ What the check knows and does not know:
 - **Landing:** approach, flare and braking by textbook assumptions, from 50 ft to standing still.
 - **Left out:** trim drag, the drag of the propellers at ground idle, the propellers' wash over the wing, wind, and the
   distance to stop in a take-off that is broken off.
+
+## Checking the aerodynamics with AVL
+
+`python tools/run_avl.py path/to/avl` writes the aircraft as the input of AVL (`tools/avl_model.py`), runs it and holds
+the result against known figures. AVL is Drela and Youngren's vortex lattice program (GPL); it is not in this repository
+and the CI does not have it. It builds from source with gfortran and X11's development files, and runs without a
+display.
+
+- **Shared inputs:** the surfaces are placed by the formulas of `tools/package_values.py` and take their angles and
+  sweeps from the template of `flight_model.cfg`.
+- **First an elliptical wing:** theory knows its answer, so a wrong build or a wrong reading shows there.
+- **Left out:** viscosity, the stall, the propellers' wash, flaps, gear and natural modes; the fuselage is a round body
+  that AVL only estimates, so `--no-body` runs without it.
+- The derivatives are in the data sheet (`aero.avl_derivatives`) as estimates. Nothing in the config uses them.
 
 ## Checks for the config files
 
