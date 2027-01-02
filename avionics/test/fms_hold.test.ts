@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { beyond, course } from "../src/kit/geo.ts";
 import { packHold, racetrack, unpackHold } from "../src/kit/holds.ts";
-import { ASIDE, COURSE, placeName, START, STEER, TOP } from "../src/kit/flown.ts";
+import { ASIDE, COURSE, placeName, START, STEER, TOP, VNAV } from "../src/kit/flown.ts";
 import { between } from "../src/kit/numbers.ts";
 import { GROUND, world } from "./fms_world.ts";
 
@@ -159,4 +159,21 @@ test("the maps get the ends of the climb and of the descent", async () => {
   unit.now({ climb: 0, wanted: 9000 });
   await unit.step({}, 1);
   assert.equal(unit.sent(TOP), 0);
+});
+
+test("the flight guidance gets the vertical profile once PERF INIT is confirmed", async () => {
+  const unit = world({ ...GROUND, altitude: 5000, landing: 1000, climb: 0, wanted: 5000 });
+  await unit.step();
+  await unit.type(ROUTE);
+  const { at } = unit.brain.plan.legs[0];
+  unit.now({ ...at, ground: 0, speed: 240 });
+  await unit.step({}, 1);
+  assert.equal(unit.sent(VNAV.on), 0, "not without PERF INIT");
+  Object.assign(unit.brain.perf, { ready: true });
+  unit.brain.perf.set.level = 25000;
+  await unit.step({}, 1);
+  assert.deepEqual([unit.sent(VNAV.on), unit.sent(VNAV.climb), unit.sent(VNAV.fall)], [1, 25000, 1000]);
+  assert.equal(unit.sent(VNAV.sink), 1270, "240 kt down three degrees");
+  assert.ok(unit.sent(VNAV.path)! > 1000 && unit.sent(VNAV.path)! % 10 === 0, String(unit.sent(VNAV.path)));
+  assert.ok(unit.sent(VNAV.speed)! > 100);
 });

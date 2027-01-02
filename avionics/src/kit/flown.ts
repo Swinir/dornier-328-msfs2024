@@ -16,6 +16,12 @@ export const CURSOR = { count: "L:DO328_FMS_CURSOR", lat: "L:DO328_FMS_CURSOR_LA
 /** For our flight guidance, whoever follows the legs (systems/sim/src/guidance/reads.rs): 1 while there is a line to
  * fly, its magnetic course, and the miles to the right of it. */
 export const STEER = "L:DO328_FMS_STEER", COURSE = "L:DO328_FMS_STEER_TRK", ASIDE = "L:DO328_FMS_STEER_XTK";
+/** For VNAV of our flight guidance (the same file): 1 while there is a profile, then feet to climb to, feet that the
+ * descent goes down to, feet of its path where we are, feet a minute that the path asks for, and knots. */
+export const VNAV = {
+  on: "L:DO328_FMS_VNAV", climb: "L:DO328_FMS_VNAV_CLIMB", fall: "L:DO328_FMS_VNAV_FALL",
+  path: "L:DO328_FMS_VNAV_PATH", sink: "L:DO328_FMS_VNAV_SINK", speed: "L:DO328_FMS_VNAV_SPEED",
+} as const;
 /** As many places as the map shows, from the one behind us on: AOM volume 2, PDF page 490. */
 export const PLACES = 16;
 export const LIMITS: readonly (Limit | undefined)[] = [undefined, "at", "above", "below"];

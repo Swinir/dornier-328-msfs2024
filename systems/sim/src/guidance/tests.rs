@@ -313,6 +313,17 @@ fn nav_with_the_fms_as_source_flies_its_route() {
 }
 
 #[test]
+fn vnav_flies_the_profile_that_the_fms_tells() {
+    let flight = Flight::ours().set("ALT_SELECT", 30_000.0).press("AP_ENGAGE");
+    assert_eq!(flight.press("AP_VNAV").words()[2], "PIT", "without a profile nothing happens");
+    let told = Flight::ours().set("ALT_SELECT", 30_000.0).set("FMS_VNAV", 1.0).set("FMS_VNAV_CLIMB", 25_000.0);
+    let flight = told.set("FMS_VNAV_FALL", 1000.0).set("FMS_VNAV_PATH", 40_000.0).set("FMS_VNAV_SPEED", 220.0);
+    let flight = flight.press("AP_ENGAGE").press("AP_VNAV");
+    assert_eq!((flight.words()[2], flight.lamps()), ("VFLCH", vec!["VNAV"]));
+    assert_eq!(flight.set("FMS_VNAV", 0.0).run(3.0).words()[2], "PIT");
+}
+
+#[test]
 fn the_knobs_and_the_simulator_s_selectors_follow_each_other() {
     let flight = Flight::ours().set("HDG_BUG_L", 200.0).set("ALT_SELECT", 5000.0).run(1.0);
     assert_eq!(flight.given("AUTOPILOT HEADING LOCK DIR"), 200.0);

@@ -1,7 +1,9 @@
 /** What the unit tells the other screens: kit/flown.ts has the names. A variable is sent when its value changes. */
 import type { Orders } from "../kit/display.ts";
-import { ACTIVE, ASIDE, COUNT, COURSE, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName, START, STEER, TOP } from "../kit/flown.ts";
+import { ACTIVE, ASIDE, COUNT, COURSE, LEADS, LED, LIMITS, pack, PLACES, PLAN, placeName, START, STEER, TOP, VNAV }
+  from "../kit/flown.ts";
 import { packHold } from "../kit/holds.ts";
+import type { Profile } from "./fms_perf.ts";
 import type { Steer } from "./fms_steer.ts";
 
 const LAMP = "L:DO328_LAMP_FMS1_MSG", BESIDE = "L:DO328_LAMP_FMS1_OFFSET";
@@ -13,7 +15,7 @@ export class Sender {
 
   /** `leads`: the unit follows the legs itself. `messages`: the lamp MSG, AOM volume 2, PDF page 925. */
   orders(found: Steer | undefined, leads: boolean, messages: boolean, offset = 0, [top, start] = [0, 0] as readonly [number, number],
-    holds = false): Orders {
+    holds = false, profile?: Profile): Orders {
     const values: [string, number][] = [[LAMP, messages ? 1 : 0], [BESIDE, offset ? 1 : 0], [TOP, top], [START, start]];
     // round a holding pattern the pilot flies (fms_hold.ts): then there is no line to follow
     const steers = !!found && !holds;
@@ -21,6 +23,12 @@ export class Sender {
     if (steers) {
       values.push([COURSE, Math.round(found.track * 10) / 10],
         [ASIDE, Math.round((found.aside - offset) * 10000) / 10000]);
+    }
+    values.push([VNAV.on, profile ? 1 : 0]);
+    if (profile) {
+      const round = (value: number, one: number) => Math.round(value / one) * one;
+      values.push([VNAV.climb, round(profile.climb, 10)], [VNAV.fall, round(profile.fall, 10)],
+        [VNAV.path, round(profile.path, 10)], [VNAV.sink, round(profile.sink, 10)], [VNAV.speed, profile.speed]);
     }
     if (!found) values.push([PLAN, 0], [LEADS, 0]);
     else this.plan(found, leads, values);

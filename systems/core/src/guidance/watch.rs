@@ -46,6 +46,8 @@ pub struct Missing {
     pub beam: f64,
     /// The glideslope that is flown.
     pub glide: f64,
+    /// The FMS profile that VNAV flies.
+    pub profile: f64,
 }
 
 /// Counts the seconds of something, from 0 each time that it begins.

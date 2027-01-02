@@ -197,3 +197,23 @@ test("on the approach with flaps for landing the unit asks for their VREF", () =
   perf.phase = "climb";
   assert.equal(at(3, 13200), undefined, "only on the approach");
 });
+
+test("the vertical profile: what to climb to, and the path of the descent", () => {
+  const perf = ready(20000), ends = (leg: number) => leg >= 2, slope = perf.slope;
+  const places: Place[] = [{ ident: "A" }, { ident: "B", far: 20, leg: 1, height: 10000, limit: "at" },
+    { ident: "C", far: 80, leg: 2, height: 6000, limit: "at" }, { ident: "D", far: 100, leg: 3 }];
+  const now: Now = { ...AIR, altitude: 5000, speed: 240, landing: 1000 };
+  const first = perf.profile(now, places, ends)!;
+  assert.equal(first.climb, 10000, "the limit of the departure");
+  assert.equal(first.fall, 6000, "the first limit of the arrival");
+  near(first.path, 6000 + slope * 80, 0.001, "the lower of the two paths");
+  near(first.sink, 240 / 60 * slope, 0.01);
+  assert.ok(first.speed > 0);
+  // behind the departure's limit the climb goes on to the cruise; without limits the path ends at the destination
+  const later: Place[] = [{ ident: "B" }, { ident: "D", far: 30, leg: 3 }];
+  const last = perf.profile(now, later, ends)!;
+  assert.deepEqual([last.climb, last.fall], [20000, 1000]);
+  near(last.path, 1000 + slope * 30, 0.001);
+  assert.equal(new Perf().profile(now, places, ends), undefined, "nothing before PERF INIT is confirmed");
+  assert.equal(perf.profile({ ...now, ground: 1 }, places, ends), undefined, "nothing on the ground");
+});

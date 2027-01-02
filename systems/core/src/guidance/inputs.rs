@@ -103,6 +103,21 @@ pub struct Radio {
     pub aside: f64,
 }
 
+/// What the FMS asks of VNAV, in feet, feet a minute and knots (`avionics/src/small/fms_perf.ts`).
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct Profile {
+    /// To climb to.
+    pub climb: f64,
+    /// That the descent goes down to.
+    pub fall: f64,
+    /// Where the path of the descent is over the place where we are.
+    pub path: f64,
+    /// The sink that keeps to the path at the speed over the ground.
+    pub sink: f64,
+    /// Knots to fly, 0 for none.
+    pub speed: f64,
+}
+
 /// Switches, and what the guidance feels of the aircraft.
 #[derive(Debug, Default, Clone)]
 pub struct Inputs {
@@ -164,4 +179,6 @@ pub struct Inputs {
     pub trim: f64,
     /// Aileron and elevator are jammed, and their disconnect unit has not opened.
     pub jammed: [bool; 2],
+    /// What the FMS asks of VNAV. None: it has no profile.
+    pub vnav: Option<Profile>,
 }

@@ -131,7 +131,7 @@ impl Modes {
 
     /// A chosen mode has no sensor: CPL DATA INVALID.
     pub fn invalid(&self) -> bool {
-        let Missing { heading, air, beam, glide } = self.missing;
+        let Missing { heading, air, beam, glide, profile: _ } = self.missing;
         heading > 0.0 && self.lateral.mode != lateral::Mode::Basic
             || air > 0.0 && self.vertical.mode.measures()
             || beam > 0.0
@@ -150,9 +150,14 @@ impl Modes {
         count(&mut missing.heading, inputs.sensors.attitude_lost(side), seconds);
         count(&mut missing.air, inputs.sensors.air_lost(side), seconds);
         count(&mut missing.beam, listens && !radio.received, seconds);
+        count(&mut missing.profile, self.vertical.vnav && inputs.vnav.is_none(), seconds);
         count(&mut missing.glide, slides && radio.glide.is_none(), seconds);
-        let Missing { heading, air, beam, glide } = self.missing;
+        let Missing { heading, air, beam, glide, profile } = self.missing;
         self.vertical.blind = air > 0.0;
+        if profile >= WAITS {
+            self.vertical.choose(vertical::Mode::Pitch, inputs);
+            self.notes.vertical = true;
+        }
         if heading >= WAITS {
             self.notes.heading_hold |= self.lateral.lose();
         }
@@ -287,9 +292,10 @@ impl Modes {
         match button {
             Button::Heading => self.lateral.toggle(lateral::Mode::Heading),
             Button::Navigation | Button::Approach | Button::BackCourse => self.radio(button, inputs),
-            Button::LevelChange => self.vertical.toggle(vertical::Mode::LevelChange, inputs),
-            Button::VerticalSpeed => self.vertical.toggle(vertical::Mode::Speed, inputs),
-            Button::Altitude => self.vertical.toggle(vertical::Mode::Altitude, inputs),
+            Button::LevelChange => self.vertical.press_level_change(inputs),
+            Button::VerticalSpeed => self.vertical.press(vertical::Mode::Speed, inputs),
+            Button::Altitude => self.vertical.press(vertical::Mode::Altitude, inputs),
+            Button::VerticalNavigation => self.vertical.press_vnav(inputs),
             Button::Bank => self.low_bank = !self.low_bank,
             Button::Standby => self.drop(inputs),
             Button::Couple => {
@@ -299,7 +305,7 @@ impl Modes {
             // a runway's take-off is not a missed approach: our own rule
             Button::GoAround if inputs.on_ground && self.vertical.mode == vertical::Mode::TakeOff => {}
             Button::GoAround => self.launch(vertical::Mode::GoAround, inputs),
-            // VNAV is still to come; the rest is not about modes
+            // the rest is not about modes
             _ => {}
         }
     }

@@ -123,7 +123,8 @@ impl Results {
             is(now.alive
                 && (wanted.contains(&lateral.mode) || lateral.armed.is_some_and(|armed| wanted.contains(&armed))))
         };
-        let pitches = |wanted: Pitch| is(now.alive && vertical.mode == wanted);
+        // in VNAV its lamp alone is lit
+        let pitches = |wanted: Pitch| is(now.alive && !vertical.vnav && vertical.mode == wanted);
         let values = [
             f64::from(now.autopilot(inputs) as u8),
             f64::from(now.engage.warning as u8),
@@ -155,7 +156,7 @@ impl Results {
             pitches(Pitch::LevelChange),
             pitches(Pitch::Speed),
             pitches(Pitch::Altitude),
-            0.0,
+            is(now.alive && vertical.vnav),
             is(vertical.limiting),
             is(vertical.mismanaged),
             is(now.alive && SERVOS.iter().any(|place| !power.fed(place))),

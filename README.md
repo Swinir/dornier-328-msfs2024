@@ -50,9 +50,10 @@ What is in it:
 What does not work yet:
 
 - **The flight management system** is half there. A route with airways, departure, arrival, approach and holds can be
-  entered on its unit, and the maps draw it. There is no vertical path. Direct to a place of the plan is on the page of `DIR`.
-  The autopilot follows a route that was entered there, in `NAV`.
-- **The autopilot** is new and has had only a few test flights. There is no `VNAV`.
+  entered on its unit, and the maps draw it. Its vertical path is flown by `VNAV`. Direct to a place of the plan is on
+  the page of `DIR`. The autopilot follows a route that was entered there, in `NAV`.
+- **The autopilot** is new and has had only a few test flights. `VNAV` has had one: it needs `PERF INIT` confirmed,
+  the altitude selector has the last word, and with power left on in the descent it stays above the path.
   Seen in the tests: below 400 ft on an ILS it sank about 30 ft under the glideslope in a strong wind, and `ALT` pushed
   in a fast climb goes 200 to 400 ft past and comes back.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.
