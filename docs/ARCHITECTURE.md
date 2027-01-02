@@ -520,8 +520,20 @@ keeps the speed of the moment, and the path of the descent goes to the destinati
 the limits of the arrival and the approach. The button again, another mode in pitch or 2 s without a profile ends it.
 Estimates: 100 ft to be on the path, and 5 ft a minute more sink for each foot above it, 1,000 at most.
 
-Not built yet: the armed `VNAV` words and the magenta targets of `VNAV` on the PFD, the hand-over from the FMS to the ILS (PDF page 166), the dual approach and the categories of the
-ILS. Issue 16 has the list.
+On the PFD (`avionics/src/pfd/vnav.ts`; PDF pages 516, 519, 530, 535 and 927):
+
+- **Armed, in white:** `VNAV` while the path will be taken once it is reached, which needs the selector below us;
+  `AL-VN` when the selected altitude is armed too.
+- **The pointer:** magenta, inside the scale at the right of the ball, below the middle when we are above the path. It
+  is there with the FMS as the PFD's source or with `VNAV` on, from 1,000 ft under the path, and goes without a profile.
+- **`VTA`:** flashes above that scale, with `VNAV` on, for the 60 s before the path comes down to us.
+- **The targets:** while a `VNAV` mode flies, the FMS's altitude in magenta at the upper left of the altitude tape,
+  boxed near it, with a hollow bug, whatever the selector holds it at; and a hollow bug for the FMS's speed.
+
+Estimates: the second dot is 500 ft, and the 1,000 ft from which the pointer shows.
+
+Not built yet: what the FMS pages show of `VNAV`, `VTA` before a climb that the FMS starts again, the hand-over from the
+FMS to the ILS (PDF page 166), the dual approach and the categories of the ILS. Issues 16 and 152 have the lists.
 
 ### The hydraulics
 

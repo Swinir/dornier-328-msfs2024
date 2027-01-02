@@ -17,7 +17,7 @@ const IDLE: Now = {
   selVertical: 0, couple: 0, cross: 1, directorOff: 0,
   guided: 0, autopilot: 0, warning: 0, flownLateral: 0, lateralArmed: 0, flownVertical: 0, verticalArmed: 0,
   lateralAge: 99, verticalAge: 99, bars: 0, wantedPitch: 0, wantedBank: 0, lowBank: 0, limiting: 0, categoryTwo: 0,
-  directorFail: 0,
+  directorFail: 0, vnavOn: 0, vnavClimb: 0, vnavFall: 0, vnavPath: 0, vnavSink: 0, vnavSpeed: 0,
   v1: 0, vr: 0, v2: 0, vfsc: 0, vsec: 0, vcl: 0, vc: 0, vlr: 0, ve: 0, vref: 0, vflo: 0, rating: 0, flapsWanted: 0,
   gps: 0, wpId: "", wpDistance: 0, wpBearing: 0, wpTrack: 0, wpTime: 0, gpsCdi: 0, gpsGsi: 0, gpsApproach: 0, adfTwo: 0,
   altitude1: 0, altitude2: 0, baro1: 1013.25, baro2: 1013.25, has1: 0, has2: 0, loc1: 0, loc2: 0, slope1: 0, slope2: 0,

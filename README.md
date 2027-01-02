@@ -53,7 +53,8 @@ What does not work yet:
   entered on its unit, and the maps draw it. Its vertical path is flown by `VNAV`. Direct to a place of the plan is on
   the page of `DIR`. The autopilot follows a route that was entered there, in `NAV`.
 - **The autopilot** is new and has had only a few test flights. `VNAV` has had one: it needs `PERF INIT` confirmed,
-  the altitude selector has the last word, and with power left on in the descent it stays above the path.
+  the altitude selector has the last word, and with power left on in the descent it stays above the path. The PFD now
+  shows that with the pointer of the path beside the ball; that and the other marks of `VNAV` are not tried in the sim.
   Seen in the tests: below 400 ft on an ILS it sank about 30 ft under the glideslope in a strong wind, and `ALT` pushed
   in a fast climb goes 200 to 400 ft past and comes back.
 - **The alarms and the clicks** make no sound. The engines sound like the sim's King Air 350i.

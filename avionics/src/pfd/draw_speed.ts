@@ -26,6 +26,12 @@ export function drawBug(pen: Pen, x: number, up: number, way: 1 | -1, colour: Co
   pen.shape([[x, y], [x + 17 * way, y + a], [x + 17 * way, y + b]], { fill: colour, colour, width: 1.5 });
 }
 
+/** The targets of the FMS in VNAV: a hollow magenta arrowhead, PDF pages 530 and 535. */
+export function drawTarget(pen: Pen, x: number, up: number, way: 1 | -1): void {
+  const y = Y - up, a = up >= half ? 0 : -10, b = up <= -half ? 0 : 10;
+  pen.shape([[x, y], [x + 17 * way, y + a], [x + 17 * way, y + b]], { colour: "magenta", width: 2 });
+}
+
 /** The speeds of the reference data: a tick, and the name at the right of it. */
 function bugs(pen: Pen, tape: SpeedTape): void {
   const { bugColour: colour } = tape;
@@ -53,7 +59,8 @@ function inside(pen: Pen, tape: SpeedTape): void {
   }
 }
 
-export function drawSpeed(pen: Pen, tape: SpeedTape): void {
+/** `fms`: the speed that VNAV asks for, in pixels above the reading line. */
+export function drawSpeed(pen: Pen, tape: SpeedTape, fms?: number): void {
   pen.box(L, top, R - L, HIGH, { fill: "tape", bare: true });
   if (!tape.fail) pen.window(L, top, R - L + 2, HIGH, () => inside(pen, tape));
   pen.line([[L, top], [R, top], [R, bottom], [L, bottom]], { width: 2.5 });
@@ -71,6 +78,7 @@ export function drawSpeed(pen: Pen, tape: SpeedTape): void {
     });
     if (Math.abs(tape.trend) > 3) pen.line([[R + 6, Y], [R + 6, Y - tape.trend]], { colour: "magenta", width: 5 });
     bugs(pen, tape);
+    if (fms !== undefined) drawTarget(pen, R + 3, fms, 1);
   }
   if (tape.chosen) {
     pen.text(tape.chosen.text, (L + R) / 2, 80, { colour: tape.chosen.colour, size: 20 });

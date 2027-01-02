@@ -146,14 +146,19 @@ impl Guidance {
         }
     }
 
-    /// The word of the mode in pitch that is armed: an altitude, a glideslope or both.
+    /// The word of the mode in pitch that is armed: an altitude, a glideslope, the path of VNAV, or the altitude with
+    /// one of the other two.
     pub fn armed(&self) -> &'static str {
-        match (self.modes.vertical.armed, self.modes.glide.as_ref().is_some_and(|glide| !glide.flown)) {
-            (true, true) => "AL-GS",
-            (true, false) if self.modes.vertical.vnav => "VASEL",
-            (true, false) => vertical::Mode::Capture.word(),
-            (false, true) => vertical::Mode::Glide.word(),
-            (false, false) => "",
+        let vertical = &self.modes.vertical;
+        let glide = self.modes.glide.as_ref().is_some_and(|glide| !glide.flown);
+        match (vertical.armed, glide, vertical.path_armed()) {
+            (true, true, _) => "AL-GS",
+            (false, true, _) => vertical::Mode::Glide.word(),
+            (true, false, true) => "AL-VN",
+            (true, false, false) if vertical.vnav => "VASEL",
+            (true, false, false) => vertical::Mode::Capture.word(),
+            (false, false, true) => "VNAV",
+            (false, false, false) => "",
         }
     }
 

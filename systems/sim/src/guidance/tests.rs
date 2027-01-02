@@ -313,6 +313,16 @@ fn nav_with_the_fms_as_source_flies_its_route() {
 }
 
 #[test]
+fn the_armed_path_of_vnav_is_captured_and_flashes() {
+    let told = Flight::ours().set("ALT_SELECT", 3000.0).set("FMS_VNAV", 1.0).set("FMS_VNAV_CLIMB", 9000.0);
+    let flight = told.set("FMS_VNAV_FALL", 1000.0).set("FMS_VNAV_PATH", 40_000.0).press("AP_ENGAGE").press("AP_VNAV");
+    assert_eq!(flight.words()[2..], ["VALT", "VNAV"]);
+    let flight = flight.run(10.0).set("FMS_VNAV_PATH", 9000.0);
+    assert_eq!(flight.words()[2..], ["VPTH", ""]);
+    assert!(flight.0.own("FGC_VERTICAL_AGE") < 1.0, "{}", flight.0.own("FGC_VERTICAL_AGE"));
+}
+
+#[test]
 fn vnav_flies_the_profile_that_the_fms_tells() {
     let flight = Flight::ours().set("ALT_SELECT", 30_000.0).press("AP_ENGAGE");
     assert_eq!(flight.press("AP_VNAV").words()[2], "PIT", "without a profile nothing happens");

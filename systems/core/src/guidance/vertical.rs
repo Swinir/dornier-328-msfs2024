@@ -102,16 +102,23 @@ pub struct Vertical {
     pub vnav: bool,
     /// In VFLCH a speed that the crew has given is kept instead of the FMS's: PDF page 167.
     own_speed: bool,
+    /// The selector and the FMS both want us lower than we are: the path is taken once it is reached.
+    lower: bool,
     before: Mode,
     left: Option<f64>,
     declined: bool,
     stuck: f64,
 }
 
-/// The path is reached, and the selector and the FMS both want us lower.
+/// The selector and the FMS both want us lower.
+fn lower(profile: &Profile, inputs: &Inputs) -> bool {
+    let below = |altitude: f64| altitude < inputs.altitude - ON_PATH;
+    below(inputs.selected) && below(profile.fall)
+}
+
+/// They do, and the path is reached.
 fn descends(profile: &Profile, inputs: &Inputs) -> bool {
-    let lower = |altitude: f64| altitude < inputs.altitude - ON_PATH;
-    inputs.altitude > profile.path - ON_PATH && lower(inputs.selected) && lower(profile.fall)
+    inputs.altitude > profile.path - ON_PATH && lower(profile, inputs)
 }
 
 impl Vertical {
@@ -123,6 +130,11 @@ impl Vertical {
             Mode::Altitude if self.vnav => "VALT",
             mode => mode.word(),
         }
+    }
+
+    /// VPTH waits for the path: VNAV in white. PDF page 516.
+    pub fn path_armed(&self) -> bool {
+        self.lower && matches!(self.mode, Mode::Altitude | Mode::LevelChange)
     }
 
     /// VNAV pressed: on, from where the aircraft is on the profile, or off. Without a profile nothing happens.
@@ -215,10 +227,12 @@ impl Vertical {
     /// Degrees of pitch to fly. `slope` is the feet a minute that the glideslope asks for.
     pub fn step(&mut self, inputs: &Inputs, news: &News, feel: &Feel, slope: Option<f64>, seconds: f64) -> f64 {
         let mut inputs = inputs.clone();
+        self.lower = false;
         if let Some(profile) = inputs.vnav
             && self.vnav
         {
             self.follow_profile(&profile, &inputs);
+            self.lower = lower(&profile, &inputs);
             // what captures an altitude sees that of VNAV as the selected one
             inputs.selected = self.goal(&profile, &inputs);
             if self.mode == Mode::LevelChange && !self.own_speed && profile.speed > 0.0 {
