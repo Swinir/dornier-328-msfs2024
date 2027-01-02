@@ -718,7 +718,8 @@ failed and its feeder tank is low, `L:DO328_FUEL_VMO_LOW` is 1: the overspeed cl
 Mach 0.49. The panel under the wing is not in the 3D model yet; its
 switches are the variables `L:DO328_REFUEL_MASTER`, `L:DO328_REFUEL_TRUCK` (a truck is coupled), `L:DO328_REFUEL_VALVE_LH`
 and `_RH` (1 refuel, 2 defuel) and `L:DO328_REFUEL_TRANSFER` (1 to the left wing, 2 to the right one). The amount is set
-with the cockpit's REFUEL QTY switch.
+with the cockpit's REFUEL QTY switch. The tablet's page Fuel sets `MASTER` and `TRANSFER` on a parked aircraft
+(`tablet/src/pages/refuel.ts`).
 
 The engines' shut-off valves follow the condition levers, `L:DO328_CONDITION_L` and `_R`, open from 10 percent, until the
 engine control gives the order itself (`wanted` in `parts.rs`), and the fire buttons. Results are `L:DO328_FUEL_...`,
