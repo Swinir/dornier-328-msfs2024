@@ -52,6 +52,8 @@ pub struct Brakes {
     pushed: [f64; 2],
     /// How far the lever has filled the cylinders.
     pub pulled: f64,
+    /// The wheels slide under the lever.
+    dragged: bool,
 }
 
 impl Default for Brakes {
@@ -69,6 +71,7 @@ impl Default for Brakes {
             withheld: false,
             pushed: [0.0; 2],
             pulled: 0.0,
+            dragged: false,
         }
     }
 }
@@ -108,7 +111,7 @@ impl Brakes {
             *pedal = if *locked { pedal.min(SLIDES) } else { *pedal };
         }
 
-        let wide = inputs.brake > 0 && self.park.psi() > EMPTY;
+        let wide = inputs.brake >= 1.0 && self.park.psi() > EMPTY;
         if sensing && line.psi() > self.park.psi() {
             let oil = self.park.draws(line.psi(), if wide { FILL[1] } else { FILL[0] }, seconds) * seconds;
             self.park.oil += line.take(oil);
@@ -117,15 +120,20 @@ impl Brakes {
         if faults.has(Fault::ParkLeak) {
             self.park.take(0.01 * seconds); // litres a second, estimate
         }
-        if inputs.brake == 0 {
-            levels.aux += self.pulled * LITRES.1;
-            self.pulled = 0.0;
-        } else if self.pulled < 1.0 {
-            self.pulled += self.park.take((1.0 - self.pulled) * LITRES.1) / LITRES.1;
+        let want = inputs.brake.clamp(0.0, 1.0);
+        if want < self.pulled {
+            levels.aux += (self.pulled - want) * LITRES.1;
+            self.pulled = want;
+        } else if self.pulled < want {
+            self.pulled += self.park.take((want - self.pulled) * LITRES.1) / LITRES.1;
         }
         self.heat.dead = [Fault::BrakeProbe1, Fault::BrakeProbe2, Fault::BrakeProbe3, Fault::BrakeProbe4]
             .map(|probe| faults.has(probe));
-        self.lever = self.pulled * (self.park.psi() / FULL[1]).min(1.0);
+        // no anti-skid on this system, PDF page 723: a hard pull locks the wheels as pedals without it do
+        let pressed = self.pulled * (self.park.psi() / FULL[1]).min(1.0);
+        self.dragged = inputs.on_ground && inputs.rolling > SLOW && pressed > if self.dragged { FREES } else { most };
+        self.lever = if self.dragged { pressed.min(SLIDES) } else { pressed };
+        self.locked = self.locked.map(|locked| locked || self.dragged);
     }
 
     /// The most that the pressure can brake now, 0 to 1.

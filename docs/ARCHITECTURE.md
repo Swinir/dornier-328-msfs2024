@@ -538,7 +538,7 @@ the flaps still move. It treats these variables of the sim so:
 |---|---|
 | `GEAR LEFT POSITION`, `CENTER`, `RIGHT` | a leg moves slower than the sim's, hangs, or falls after the emergency lowering |
 | `TRAILING EDGE FLAPS LEFT PERCENT`, `RIGHT` | the flaps stand still, move slowly, or are locked |
-| `BRAKE LEFT POSITION`, `RIGHT` | the accumulator cannot give what the pedals ask for, the BRAKE selector is at MAX, or a wheel slides because the anti-skid is off or has failed |
+| events `AXIS_LEFT_BRAKE_SET`, `AXIS_RIGHT_BRAKE_SET` | the accumulator cannot give what the pedals ask for, the emergency brake is pulled, or a wheel slides because the anti-skid is off or has failed. `BRAKE LEFT POSITION` and `RIGHT` are only read: a write to them was seen to brake in full, and 0 not to release. The emergency brake moves the axes in the first third of their travel only: from there on the sim's tyres are at their limit |
 | `NOSEWHEEL MAX STEERING ANGLE` | on the ground without steering: 0. The simulator takes the number as degrees, though the SDK says radians: written as "radians", which passes it as it is, and read as "degrees" |
 | event `PARKING_BRAKE_SET` | the parking brake's accumulator is empty: off, and on again once it is filled |
 
@@ -727,7 +727,8 @@ failed and its feeder tank is low, `L:DO328_FUEL_VMO_LOW` is 1: the overspeed cl
 Mach 0.49. The panel under the wing is not in the 3D model yet; its
 switches are the variables `L:DO328_REFUEL_MASTER`, `L:DO328_REFUEL_TRUCK` (a truck is coupled), `L:DO328_REFUEL_VALVE_LH`
 and `_RH` (1 refuel, 2 defuel) and `L:DO328_REFUEL_TRANSFER` (1 to the left wing, 2 to the right one). The amount is set
-with the cockpit's REFUEL QTY switch.
+with the cockpit's REFUEL QTY switch. The tablet's page Fuel sets `MASTER` and `TRANSFER` on a parked aircraft
+(`tablet/src/pages/refuel.ts`).
 
 The engines' shut-off valves follow the condition levers, `L:DO328_CONDITION_L` and `_R`, open from 10 percent, until the
 engine control gives the order itself (`wanted` in `parts.rs`), and the fire buttons. Results are `L:DO328_FUEL_...`,

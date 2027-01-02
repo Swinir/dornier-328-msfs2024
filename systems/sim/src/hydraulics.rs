@@ -165,19 +165,22 @@ impl Link {
 
     /// The simulator brakes by the pedals and by its parking brake. The lever at MAX brakes too, which it does not know.
     fn brakes(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
-        let max = inputs.brake == 1;
-        let (press, limits) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limits());
-        for (pedal, limit) in self.reads.outside.pedals.into_iter().zip(limits) {
+        let max = inputs.brake > 0.0 && inputs.brake <= 1.0;
+        let (press, limits) = (if max { axis_for(now.brakes.lever) } else { 0.0 }, now.brakes.limits());
+        // a pedal's place can only be read: a write to it brakes in full and 0 does not release it. Its axis moves it.
+        let sides = self.reads.outside.pedals.into_iter().zip(["AXIS_LEFT_BRAKE_SET", "AXIS_RIGHT_BRAKE_SET"]);
+        for ((pedal, axis), limit) in sides.zip(limits) {
             let Some(pedal) = pedal else { continue };
             let at = vars.given_value(pedal);
             let want = if max || self.pressing { press } else { at.min(limit) };
             if (at - want).abs() > 0.01 {
-                vars.set_given(pedal, want);
+                // -16383 released to 16383 full
+                vars.event(axis, &[(want.clamp(0.0, 1.0) * 32766.0).round() as i32 - 16383]);
             }
         }
         self.pressing = max;
         let asked = vars.own_value(self.reads.switches.brake) > 1.5;
-        if inputs.brake == 2 && now.brakes.lever < 0.3 && !self.let_go {
+        if inputs.brake >= 2.0 && now.brakes.lever < 0.3 && !self.let_go {
             self.let_go = true;
             vars.park(false);
         } else if self.let_go && (!asked || now.brakes.lever > 0.5) {
@@ -206,6 +209,12 @@ impl Link {
             vars.set_given(steer, want);
         }
     }
+}
+
+/// Where the brake axis stands, 0 to 1, for this share of the most that the wheels can brake. The simulator's brakes grow
+/// less than its axis at first, and from a third of its travel on the tyres are at their limit: measured at 84 kt.
+fn axis_for(share: f64) -> f64 {
+    0.33 * share.clamp(0.0, 1.0).powf(0.7)
 }
 
 #[cfg(test)]

@@ -112,7 +112,7 @@ impl Hydraulics {
         new.gear.at = gear;
         new.flaps.at = flaps;
         new.brakes.heat = Heat::cold(inputs.outside);
-        new.brakes.pulled = f64::from(inputs.brake.min(1));
+        new.brakes.pulled = inputs.brake.min(1.0);
         new
     }
 
