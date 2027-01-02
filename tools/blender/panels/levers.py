@@ -17,7 +17,8 @@ X = (1, 0, 0)
 POWER = {"MAX": -2.1, "NORM T/O": -1.1, "FI": 12.8, "GI": 19.4, "REV": 26.2}
 CONDITION = {"MAX": -2.0, "HIGH TAXI": 5.0, "MIN": 16.2, "FEA": 22.1, "FUEL OFF": 28.1}
 FLAPS = {"0": 18.4, "12": 24.3, "20": 29.5, "32": 35.5}
-BRAKE = {"OFF": -2.7, "MAX": 3.0, "PARK": 6.1}
+# the handle brakes as far as it is pulled: LIGHT and MEDIUM are our own stops on the way to MAX
+BRAKE = {"OFF": -2.7, "LIGHT": -0.8, "MEDIUM": 1.1, "MAX": 3.0, "PARK": 6.1}
 GUST = {"OFF": -2.8, "ON": 9.0}
 FLAP_LEFT, FLAP_RIGHT, FLAP_FRONT, FLAP_DEEP = 0.079, 0.147, 11.9, -0.038
 RAIL = 0.0075                                   # width of a cheek beside the flap lever

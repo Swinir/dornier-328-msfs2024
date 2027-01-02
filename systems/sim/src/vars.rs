@@ -299,7 +299,20 @@ impl Vars for Fake {
 
     fn set_given(&mut self, given: Given, value: f64) {
         self.set += 1;
-        self.given.insert(self.name(given.name).clone(), value);
+        let name = self.name(given.name).clone();
+        // a brake pedal's place takes no writing: the simulator (2024) was seen to brake in full on any figure above 0
+        // and to keep braking on 0
+        let value = match name.as_str() {
+            "BRAKE LEFT POSITION" | "BRAKE RIGHT POSITION" => {
+                if value > 0.0 {
+                    1.0
+                } else {
+                    self.given[&name]
+                }
+            }
+            _ => value,
+        };
+        self.given.insert(name, value);
     }
 
     fn park(&mut self, set: bool) {
@@ -308,6 +321,12 @@ impl Vars for Fake {
 
     fn event(&mut self, event: &str, values: &[i32]) {
         self.events.push((event.into(), values.into()));
+        // the brake axes, -16383 released to 16383 full, move the pedals' places
+        let side = ["LEFT", "RIGHT"].iter().find(|side| event == format!("AXIS_{side}_BRAKE_SET"));
+        if let Some((side, &value)) = side.zip(values.first()) {
+            let at = (f64::from(value + 16383) / 32766.0 * 1000.0).round() / 1000.0;
+            self.given.insert(format!("BRAKE {side} POSITION"), at);
+        }
     }
 
     fn stick(&self) -> [Option<f64>; 3] {
