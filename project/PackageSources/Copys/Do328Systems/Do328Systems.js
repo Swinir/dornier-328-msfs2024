@@ -649,7 +649,7 @@
       h(
         "div",
         { class: "choice" + (on3 ? " chosen" : ""), role: "button", "aria-pressed": String(on3), "data-press": "state" },
-        h("div", { class: "line" }, h("h2", {}, "Keep switches and breakers"), h(
+        h("div", { class: "line" }, h("h2", {}, "Keep switches and fuel"), h(
           "span",
           { class: "tick" },
           on3 ? "On" : "Off"
