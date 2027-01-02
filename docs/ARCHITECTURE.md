@@ -551,8 +551,10 @@ The levers stay the pilot's. Our variables begin with `L:DO328_HYD_`, and there 
 `WOW_2_INOP`, `WOW_WRONG`, `FLAP_CTRL_FAIL` and `FLAP_ASYM`. The screens read them through
 `avionics/src/kit/hydraulics.ts`; while `L:DO328_SYSTEMS_STEPS` is 0 they estimate from the switches. The model's roll
 spoilers read theirs too. What the spoilers do to the flight is not theirs: the sim moves its own with the ailerons
-(`spoilerons_available` in `flight_model.cfg`), so those work with the hydraulics off. In the sim they were not seen to
-move on 2027-01-02: `SPOILERS LEFT POSITION` stayed 0 at full aileron, flaps in or out.
+(`spoilerons_available` in `flight_model.cfg`), so those work with the hydraulics off. They need
+`min_flaps_for_spoilerons = 0` written out, for the aircraft has no leading-edge flap: without it they stayed in. The sim
+tells where they are as `SPOILERONS LEFT POSITION` and `SPOILERONS RIGHT POSITION`; with the line they went to 99.9
+percent at full aileron, on the side of the turn, flaps up, at 12 and at 32 (2027-01-02).
 
 Whether the aircraft stands is not the same for all. `systems/core/src/hydraulics/weight.rs` says what it is told by the
 two systems of switches at the wheels and the proximity switch unit. `FAIL_WOW_1` and `_2` leave a system at what it tells
