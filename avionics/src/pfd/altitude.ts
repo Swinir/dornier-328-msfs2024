@@ -10,7 +10,7 @@ import { stateOf } from "../kit/traffic.ts";
 
 /** The alert: boxed from this far before the chosen altitude, and a departure from it beyond the second figure.
  * Estimates: the manual gives no figures, these are the usual ones. */
-const NEAR = 1000, HELD = 250;
+export const NEAR = 1000, HELD = 250;
 /** The radio altitude at which the brown ground enters the tape at the bottom, PDF page 520. */
 const RISING = 550;
 

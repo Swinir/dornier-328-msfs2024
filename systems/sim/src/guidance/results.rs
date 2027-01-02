@@ -81,6 +81,9 @@ impl Word {
         if flown != self.flown {
             let waited = match self.armed {
                 "AL-GS" => flown == "ASEL" || flown == "GS",
+                // the armed path of VNAV, alone or with its altitude
+                "VNAV" => flown == "VPTH",
+                "AL-VN" => flown == "VASEL" || flown == "VPTH",
                 // a VOR approach waits without its star
                 "VOR" => flown == "VOR" || flown == "*VOR",
                 word => flown == word,

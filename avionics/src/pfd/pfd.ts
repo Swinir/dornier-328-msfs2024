@@ -23,6 +23,7 @@ import { SelfTest } from "./self_test.ts";
 import { Comparison, sensed, shown as seen } from "./sensed.ts";
 import { sources } from "./sources.ts";
 import { pulled, Speed } from "./speed.ts";
+import { Vnav } from "./vnav.ts";
 
 /** The name of a source is shown when both pilots have the same one, PDF page 520. */
 const named = (name: string, knob: number): string => knob === 1 ? "" : name + (knob || 1);
@@ -35,6 +36,7 @@ export function pfd(side: number) {
     start: () => ({
       panel: new Panel(side), guidance: new Guidance(), attitude: new Attitude(), speed: new Speed(),
       altitude: new Altitude(), compass: new Compass(), radar: new Weather(), test: new SelfTest(), comparison: new Comparison(),
+      vnav: new Vnav(),
     }),
     step(read, memory, seconds) {
       const { panel } = memory, units = sensed(read, side), other = sensed(read, 3 - side);
@@ -51,15 +53,16 @@ export function pfd(side: number) {
         { heading: test.screens ? "TEST" : named("HDG", attitude), screens: named("SG", screens) });
       const radar = memory.radar.update(now, seconds, panel.arc);
       const speed = memory.speed.update(now, seconds, declutter, mode.limiting, panel.heard);
+      const vnav = memory.vnav.update(now, seconds, units.air, primary.fms, declutter);
       const ball = memory.attitude.update(now, seconds, panel, mode, altitude.below, units.fed);
       const apart = memory.comparison.update(read, seen({ ...units, now }, primary),
         seen(other, guide(other.now, panel.cross)), declutter, seconds);
       return {
         drawn: units.drawn, apart, mode, altitude, rose, test, speed: { ...speed, trend: test.trend ?? speed.trend },
         send: [...panel.orders(), ...pulled(units.now)], radar, under: units.drawn ? radar.under : undefined,
-        ball,
+        ball, vnav,
         vertical: vertical(now, mode.vs && !declutter, mode.limiting),
-        deviations: declutter ? undefined : deviations(primary, preview, rose.nose, rose.name.colour),
+        deviations: declutter ? undefined : deviations(primary, preview, rose.nose, rose.name.colour, vnav),
         sources: { attitude: named("ATT", attitude), air: named("ADC", air) },
       };
     },
@@ -72,8 +75,8 @@ export function pfd(side: number) {
       if (!shown.ball.declutter) drawModes(pen, shown.mode, shown.ball.fail);
       drawAround(pen, shown.ball, shown.mode, shown.sources, shown.test.units);
       if (shown.deviations) drawDeviations(pen, shown.deviations);
-      drawSpeed(pen, shown.speed);
-      drawAltitude(pen, shown.altitude);
+      drawSpeed(pen, shown.speed, shown.vnav.speed);
+      drawAltitude(pen, shown.altitude, shown.vnav.altitude);
       drawVertical(pen, shown.vertical);
       drawCompass(pen, shown.rose, shown.test.units, shown.radar);
       drawApart(pen, shown.test.radio ? [...shown.apart, "RA"] : shown.apart);

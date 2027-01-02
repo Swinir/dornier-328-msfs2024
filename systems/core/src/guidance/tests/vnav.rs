@@ -61,6 +61,37 @@ fn at_the_top_of_the_descent_it_takes_the_path_once_the_selector_is_below() {
     assert_eq!((word(&scene), scene.now.modes.vertical.altitude), ("VASEL", 6000.0));
 }
 
+fn armed(scene: &Scene) -> &'static str {
+    scene.now.armed()
+}
+
+#[test]
+fn vnav_in_white_says_that_the_path_will_be_taken() {
+    // the selector still at the cruise: the path is not armed
+    let scene = at(20e3, 20e3, Some(PROFILE)).press(Button::VerticalNavigation);
+    assert_eq!((word(&scene), armed(&scene)), ("VALT", ""));
+    let scene = scene.with(|i| i.selected = 3000.0);
+    assert_eq!((word(&scene), armed(&scene)), ("VALT", "VNAV"));
+    let scene = scene.with(|i| i.vnav = Some(Profile { path: 20_050.0, ..PROFILE }));
+    assert_eq!((word(&scene), armed(&scene)), ("VPTH", ""));
+    // nothing below us in the FMS, or no VNAV: nothing is armed
+    let stays = Profile { fall: 20e3, ..PROFILE };
+    assert_eq!(armed(&at(20e3, 3000.0, Some(stays)).press(Button::VerticalNavigation)), "");
+    assert_eq!(armed(&at(20e3, 3000.0, Some(PROFILE))), "");
+    assert_eq!(armed(&climbing()), "");
+}
+
+#[test]
+fn down_to_the_selector_before_the_path_both_are_armed() {
+    let scene = at(20e3, 20e3, Some(PROFILE)).press(Button::VerticalNavigation);
+    let scene = scene.with(|i| i.selected = 12e3).press(Button::LevelChange);
+    let scene = scene.with(|i| i.climb = -1500.0).run(1.0);
+    assert_eq!((word(&scene), armed(&scene)), ("VFLCH", "AL-VN"));
+    // not yet sinking: the altitude is not armed
+    let scene = scene.with(|i| i.climb = 0.0).run(1.0);
+    assert_eq!((word(&scene), armed(&scene)), ("VFLCH", "VNAV"));
+}
+
 #[test]
 fn above_the_path_it_noses_further_down() {
     let pitch = |above: f64| {

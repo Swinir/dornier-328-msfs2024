@@ -4,8 +4,9 @@ import type { Pen, Places } from "../kit/pen.ts";
 import type { AltitudeTape, VerticalScale } from "./altitude.ts";
 import { rung } from "./altitude.ts";
 import { crossed } from "../kit/cross.ts";
-import { drawBug, drawWheel } from "./draw_speed.ts";
+import { drawBug, drawTarget, drawWheel } from "./draw_speed.ts";
 import { ALTITUDE, TAPE, VERTICAL } from "./layout.ts";
+import type { VnavMarks } from "./vnav.ts";
 
 const { left: L, right: R } = ALTITUDE, { top, bottom, middle: Y } = TAPE;
 const HIGH = bottom - top;
@@ -44,7 +45,7 @@ function figures(pen: Pen, tape: AltitudeTape): void {
   }
 }
 
-export function drawAltitude(pen: Pen, tape: AltitudeTape): void {
+export function drawAltitude(pen: Pen, tape: AltitudeTape, fms?: VnavMarks["altitude"]): void {
   pen.box(L, top, R - L, HIGH, { fill: "tape", bare: true });
   if (!tape.fail) pen.window(L - 2, top, R - L + 2, HIGH, () => inside(pen, tape));
   pen.line([[R, top], [L, top], [L, bottom], [R, bottom]], { width: 2.5 });
@@ -67,6 +68,13 @@ export function drawAltitude(pen: Pen, tape: AltitudeTape): void {
     if (chosen.boxed) pen.box(L + 4, 64, R - L - 2, 28, { colour: chosen.colour, width: 2 });
   }
   if (chosen?.up !== undefined) drawBug(pen, L - 3, chosen.up, -1, chosen.colour);
+  if (fms) {
+    // the target of VNAV, at the upper left corner of the scale: PDF page 535
+    const wide = fms.text.length * 11 + 8;
+    pen.text(fms.text, L - 8, top + 2, { colour: "magenta", size: 17, align: "right" });
+    if (fms.boxed) pen.box(L - 4 - wide, top - 11, wide, 26, { colour: "magenta", width: 2 });
+    drawTarget(pen, L - 3, fms.up, -1);
+  }
   pen.text(tape.baro, 650, 503, { colour: "cyan", size: 19 });
   pen.text(tape.metres, 650, 530, { size: 19 });
 }

@@ -3734,6 +3734,14 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
   var TOP2 = "L:DO328_FMS_TOC";
   var START = "L:DO328_FMS_TOD";
   var CURSOR = { count: "L:DO328_FMS_CURSOR", lat: "L:DO328_FMS_CURSOR_LAT", lon: "L:DO328_FMS_CURSOR_LON" };
+  var VNAV = {
+    on: "L:DO328_FMS_VNAV",
+    climb: "L:DO328_FMS_VNAV_CLIMB",
+    fall: "L:DO328_FMS_VNAV_FALL",
+    path: "L:DO328_FMS_VNAV_PATH",
+    sink: "L:DO328_FMS_VNAV_SINK",
+    speed: "L:DO328_FMS_VNAV_SPEED"
+  };
   var PLACES = 16;
   var LIMITS3 = [void 0, "at", "above", "below"];
   var placeName = (what, n) => `L:DO328_FMS_${what}_${n}`;
@@ -5085,6 +5093,7 @@ R${right3.padStart(6)}`, KEYS3[4], ROW, { size: 16.5, narrow: 0.8 });
     if (path !== void 0) {
       pen.at(BESIDE, Y + path * DOWN2, 0, () => pen.shape(PATH, { fill: "magenta", bare: true }));
     }
+    if (slope3.vta) pen.text("VTA", BESIDE, Y - DOWN2 * 2 - 36, { colour: "magenta", size: 17 });
     if (slope3.failed) pen.text("G\nS", BESIDE + 21, Y - DOWN2 * 2 + 4, { colour: "red", size: 17 });
   }
 
@@ -7447,17 +7456,19 @@ LBL`, x, y, left3),
   }
 
   // src/pfd/deviation.ts
-  function deviations(primary, preview, nose, colour2) {
+  function deviations(primary, preview, nose, colour2, vnav) {
+    var _a;
     const beam = primary.loc ? primary : (preview == null ? void 0 : preview.loc) ? preview : void 0;
     const tint = beam === primary ? colour2 : "grey";
     const back = beam !== void 0 && Math.abs(between(nose, beam.course)) > 92 ? -1 : 1;
-    const path = primary.fms && primary.slope !== void 0 ? primary : void 0;
+    const path = (_a = vnav == null ? void 0 : vnav.path) != null ? _a : primary.fms ? primary.slope : void 0;
     return {
       lateral: beam && { at: beam.ok ? beam.lateral * back : void 0, colour: tint },
-      slope: beam || path ? {
+      slope: beam || path !== void 0 ? {
         beam: beam == null ? void 0 : beam.slope,
         colour: tint,
-        path: path == null ? void 0 : path.slope,
+        path,
+        vta: !!(vnav == null ? void 0 : vnav.vta),
         failed: beam === primary && beam.slope === void 0 && back === 1
         // GS in red
       } : void 0
@@ -7486,6 +7497,10 @@ LBL`, x, y, left3),
   function drawBug(pen, x, up, way2, colour2) {
     const y = Y2 - up, a = up >= half ? 0 : -10, b = up <= -half ? 0 : 10;
     pen.shape([[x, y], [x + 17 * way2, y + a], [x + 17 * way2, y + b]], { fill: colour2, colour: colour2, width: 1.5 });
+  }
+  function drawTarget(pen, x, up, way2) {
+    const y = Y2 - up, a = up >= half ? 0 : -10, b = up <= -half ? 0 : 10;
+    pen.shape([[x, y], [x + 17 * way2, y + a], [x + 17 * way2, y + b]], { colour: "magenta", width: 2 });
   }
   function bugs(pen, tape2) {
     const { bugColour: colour2 } = tape2;
@@ -7518,7 +7533,7 @@ LBL`, x, y, left3),
       pen.line([[L, Y2 - tape2.reference], [R2, Y2 - tape2.reference]], { colour: tape2.referenceColour, width: 2.5 });
     }
   }
-  function drawSpeed(pen, tape2) {
+  function drawSpeed(pen, tape2, fms4) {
     pen.box(L, top2, R2 - L, HIGH5, { fill: "tape", bare: true });
     if (!tape2.fail) pen.window(L, top2, R2 - L + 2, HIGH5, () => inside3(pen, tape2));
     pen.line([[L, top2], [R2, top2], [R2, bottom], [L, bottom]], { width: 2.5 });
@@ -7535,6 +7550,7 @@ LBL`, x, y, left3),
       });
       if (Math.abs(tape2.trend) > 3) pen.line([[R2 + 6, Y2], [R2 + 6, Y2 - tape2.trend]], { colour: "magenta", width: 5 });
       bugs(pen, tape2);
+      if (fms4 !== void 0) drawTarget(pen, R2 + 3, fms4, 1);
     }
     if (tape2.chosen) {
       pen.text(tape2.chosen.text, (L + R2) / 2, 80, { colour: tape2.chosen.colour, size: 20 });
@@ -7585,7 +7601,7 @@ LBL`, x, y, left3),
       pen.text(figure3, 682, Y3 - (feet - tape2.last) * 1.15, { size: 17, narrow: 0.95 });
     }
   }
-  function drawAltitude(pen, tape2) {
+  function drawAltitude(pen, tape2, fms4) {
     pen.box(L2, top3, R3 - L2, HIGH6, { fill: "tape", bare: true });
     if (!tape2.fail) pen.window(L2 - 2, top3, R3 - L2 + 2, HIGH6, () => inside4(pen, tape2));
     pen.line([[R3, top3], [L2, top3], [L2, bottom2], [R3, bottom2]], { width: 2.5 });
@@ -7615,6 +7631,12 @@ LBL`, x, y, left3),
       if (chosen2.boxed) pen.box(L2 + 4, 64, R3 - L2 - 2, 28, { colour: chosen2.colour, width: 2 });
     }
     if ((chosen2 == null ? void 0 : chosen2.up) !== void 0) drawBug(pen, L2 - 3, chosen2.up, -1, chosen2.colour);
+    if (fms4) {
+      const wide = fms4.text.length * 11 + 8;
+      pen.text(fms4.text, L2 - 8, top3 + 2, { colour: "magenta", size: 17, align: "right" });
+      if (fms4.boxed) pen.box(L2 - 4 - wide, top3 - 11, wide, 26, { colour: "magenta", width: 2 });
+      drawTarget(pen, L2 - 3, fms4.up, -1);
+    }
     pen.text(tape2.baro, 650, 503, { colour: "cyan", size: 19 });
     pen.text(tape2.metres, 650, 530, { size: 19 });
   }
@@ -8234,6 +8256,12 @@ LBL`, x, y, left3),
     limiting: 0,
     categoryTwo: 0,
     directorFail: 0,
+    vnavOn: 0,
+    vnavClimb: 0,
+    vnavFall: 0,
+    vnavPath: 0,
+    vnavSink: 0,
+    vnavSpeed: 0,
     v1: 0,
     vr: 0,
     v2: 0,
@@ -8817,6 +8845,14 @@ LBL`, x, y, left3),
     categoryTwo: ["L:DO328_FGC_CAT2", "number"],
     directorFail: ["L:DO328_FGC_FD_FAIL", "number"]
   };
+  var PROFILE2 = {
+    vnavOn: [VNAV.on, "number"],
+    vnavClimb: [VNAV.climb, "number"],
+    vnavFall: [VNAV.fall, "number"],
+    vnavPath: [VNAV.path, "number"],
+    vnavSink: [VNAV.sink, "number"],
+    vnavSpeed: [VNAV.speed, "number"]
+  };
   var FLIGHT2 = {
     pitch: ["PLANE PITCH DEGREES", "degrees"],
     bank: ["PLANE BANK DEGREES", "degrees"],
@@ -8863,7 +8899,7 @@ LBL`, x, y, left3),
   };
   function sources3(side2) {
     const place2 = side2 === 2 ? "R" : "L";
-    return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), SPEEDS2), GPS), both4("altitude", "INDICATED ALTITUDE", "feet")), both4("baro", "KOHLSMAN SETTING MB", "millibars")), both4("has", "NAV HAS NAV", "bool")), both4("loc", "NAV HAS LOCALIZER", "bool")), both4("slope", "NAV HAS GLIDE SLOPE", "bool")), both4("flag", "NAV GS FLAG", "bool")), both4("cdi", "NAV CDI", "number")), both4("gsi", "NAV GSI", "number")), both4("obs", "NAV OBS", "degrees")), both4("radial", "NAV RADIAL", "degrees")), both4("to", "NAV TOFROM", "enum")), both4("hasDme", "NAV HAS DME", "bool")), both4("dme", "NAV DME", "nautical miles")), both4("ident", "NAV IDENT", "string")), both4("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both4("adf", "ADF RADIAL MAG", "degrees")), both4("adfSignal", "ADF SIGNAL", "number")), told3(side2)), {
+    return __spreadProps(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, FLIGHT2), GUIDANCE), OURS), PROFILE2), SPEEDS2), GPS), both4("altitude", "INDICATED ALTITUDE", "feet")), both4("baro", "KOHLSMAN SETTING MB", "millibars")), both4("has", "NAV HAS NAV", "bool")), both4("loc", "NAV HAS LOCALIZER", "bool")), both4("slope", "NAV HAS GLIDE SLOPE", "bool")), both4("flag", "NAV GS FLAG", "bool")), both4("cdi", "NAV CDI", "number")), both4("gsi", "NAV GSI", "number")), both4("obs", "NAV OBS", "degrees")), both4("radial", "NAV RADIAL", "degrees")), both4("to", "NAV TOFROM", "enum")), both4("hasDme", "NAV HAS DME", "bool")), both4("dme", "NAV DME", "nautical miles")), both4("ident", "NAV IDENT", "string")), both4("frequency", "NAV ACTIVE FREQUENCY", "MHz")), both4("adf", "ADF RADIAL MAG", "degrees")), both4("adfSignal", "ADF SIGNAL", "number")), told3(side2)), {
       lat: ["PLANE LATITUDE", "degrees"],
       lon: ["PLANE LONGITUDE", "degrees"],
       trueHeading: ["PLANE HEADING DEGREES TRUE", "degrees"],
@@ -9014,6 +9050,46 @@ LBL`, x, y, left3),
     return { text: now.v1 > top4 ? `V1=${Math.round(now.v1)}` : "", colour: speeds };
   }
 
+  // src/pfd/vnav.ts
+  var FLOWN2 = ["VFLCH", "VASEL", "VALT", "VPTH"];
+  var FULL3 = 500;
+  var COMING = 1e3;
+  var ON = 100;
+  var ALERT2 = 60;
+  var Vnav = class {
+    constructor() {
+      this.clock = 0;
+    }
+    // seconds of VTA, which flashes: PDF page 927
+    /** `unit` is the air data computer in use, `source` whether the FMS is this screen's source of navigation. */
+    update(now, seconds, unit2, source, declutter) {
+      const mode3 = now.guided > 0.5 ? word(VERTICAL2, now.flownVertical) : "", flies = FLOWN2.includes(mode3);
+      const profile2 = now.vnavOn > 0.5, measured3 = profile2 && !(now.failAltitude > 0.5);
+      const altitude = now[`altitude${unit2}`], under2 = now.vnavPath - altitude;
+      const closes = now.vnavSink + (now.failVertical > 0.5 ? 0 : now.vertical);
+      const alert = measured3 && flies && mode3 !== "VPTH" && now.vnavFall < altitude - ON && under2 > 0 && under2 <= closes / 60 * ALERT2;
+      this.clock = alert ? this.clock + seconds : 0;
+      const shows = measured3 && (source || flies) && (mode3 === "VPTH" || alert || under2 < COMING);
+      const marked = flies && profile2 && !declutter;
+      return {
+        path: shows ? dots(altitude - now.vnavPath, FULL3, 2) : void 0,
+        vta: alert && blink(this.clock),
+        altitude: marked && measured3 ? makesFor(now, mode3, altitude) : void 0,
+        speed: marked && now.vnavSpeed > 0 && !(now.failSpeed > 0.5 || now.failPitot > 0.5) ? clamp((now.vnavSpeed - clamp(now.ias, 30, 500)) * SPEED.knot, -TAPE.half, TAPE.half) : void 0
+      };
+    }
+  };
+  function makesFor(now, mode3, altitude) {
+    const { vnavClimb: climb2, vnavFall: fall, selAltitude: selected } = now;
+    const down3 = mode3 === "VPTH" || selected < altitude - ON || !(selected > altitude + ON) && Math.abs(altitude - fall) < Math.abs(altitude - climb2);
+    const feet = down3 ? fall : climb2, away2 = Math.abs(feet - altitude);
+    return {
+      text: String(Math.round(feet)),
+      up: clamp((feet - altitude) * ALTITUDE.foot, -TAPE.half, TAPE.half),
+      boxed: away2 <= NEAR3 && away2 > HELD
+    };
+  }
+
   // src/pfd/pfd.ts
   var named2 = (name, knob) => knob === 1 ? "" : name + (knob || 1);
   function pfd(side2) {
@@ -9034,7 +9110,8 @@ LBL`, x, y, left3),
         compass: new Compass(),
         radar: new Weather(),
         test: new SelfTest(),
-        comparison: new Comparison()
+        comparison: new Comparison(),
+        vnav: new Vnav()
       }),
       step(read4, memory, seconds) {
         var _a;
@@ -9063,6 +9140,7 @@ LBL`, x, y, left3),
         );
         const radar2 = memory.radar.update(now, seconds, panel.arc);
         const speed = memory.speed.update(now, seconds, declutter, mode3.limiting, panel.heard);
+        const vnav = memory.vnav.update(now, seconds, units3.air, primary.fms, declutter);
         const ball2 = memory.attitude.update(now, seconds, panel, mode3, altitude.below, units3.fed);
         const apart3 = memory.comparison.update(
           read4,
@@ -9083,8 +9161,9 @@ LBL`, x, y, left3),
           radar: radar2,
           under: units3.drawn ? radar2.under : void 0,
           ball: ball2,
+          vnav,
           vertical: vertical(now, mode3.vs && !declutter, mode3.limiting),
-          deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour),
+          deviations: declutter ? void 0 : deviations(primary, preview, rose2.nose, rose2.name.colour, vnav),
           sources: { attitude: named2("ATT", attitude2), air: named2("ADC", air2) }
         };
       },
@@ -9097,8 +9176,8 @@ LBL`, x, y, left3),
         if (!shown4.ball.declutter) drawModes(pen, shown4.mode, shown4.ball.fail);
         drawAround(pen, shown4.ball, shown4.mode, shown4.sources, shown4.test.units);
         if (shown4.deviations) drawDeviations(pen, shown4.deviations);
-        drawSpeed(pen, shown4.speed);
-        drawAltitude(pen, shown4.altitude);
+        drawSpeed(pen, shown4.speed, shown4.vnav.speed);
+        drawAltitude(pen, shown4.altitude, shown4.vnav.altitude);
         drawVertical(pen, shown4.vertical);
         drawCompass(pen, shown4.rose, shown4.test.units, shown4.radar);
         drawApart(pen, shown4.test.radio ? [...shown4.apart, "RA"] : shown4.apart);

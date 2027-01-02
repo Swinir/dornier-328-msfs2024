@@ -2,6 +2,7 @@
  * L:DO328_... are held by the model's knobs and keys, data/cockpit-controls.json. */
 import type { Values } from "../kit/display.ts";
 import { UNITS } from "./sensed.ts";
+import { VNAV } from "../kit/flown.ts";
 import { result, tank } from "../kit/fuel.ts";
 import { GUIDES, guided } from "../kit/supply.ts";
 import { told } from "../kit/weather.ts";
@@ -51,6 +52,12 @@ const OURS = {
   directorFail: ["L:DO328_FGC_FD_FAIL", "number"],
 } as const;
 
+/** The profile that our flight management unit tells for VNAV: kit/flown.ts. */
+const PROFILE = {
+  vnavOn: [VNAV.on, "number"], vnavClimb: [VNAV.climb, "number"], vnavFall: [VNAV.fall, "number"],
+  vnavPath: [VNAV.path, "number"], vnavSink: [VNAV.sink, "number"], vnavSpeed: [VNAV.speed, "number"],
+} as const;
+
 const FLIGHT = {
   pitch: ["PLANE PITCH DEGREES", "degrees"], bank: ["PLANE BANK DEGREES", "degrees"],
   slip: ["TURN COORDINATOR BALL", "position 128"], heading: ["PLANE HEADING DEGREES MAGNETIC", "degrees"],
@@ -81,7 +88,7 @@ const GPS = {
 export function sources(side: number) {
   const place = side === 2 ? "R" : "L";
   return {
-    ...FLIGHT, ...GUIDANCE, ...OURS, ...SPEEDS, ...GPS,
+    ...FLIGHT, ...GUIDANCE, ...OURS, ...PROFILE, ...SPEEDS, ...GPS,
     ...both("altitude", "INDICATED ALTITUDE", "feet"), ...both("baro", "KOHLSMAN SETTING MB", "millibars"),
     ...both("has", "NAV HAS NAV", "bool"), ...both("loc", "NAV HAS LOCALIZER", "bool"),
     ...both("slope", "NAV HAS GLIDE SLOPE", "bool"), ...both("flag", "NAV GS FLAG", "bool"),

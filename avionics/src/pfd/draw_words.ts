@@ -96,5 +96,6 @@ export function drawDeviations(pen: Pen, { lateral, slope }: Deviations): void {
   if (path !== undefined) {
     pen.at(BESIDE, Y + path * DOWN, 0, () => pen.shape(PATH, { fill: "magenta", bare: true }));
   }
+  if (slope.vta) pen.text("VTA", BESIDE, Y - DOWN * 2 - 36, { colour: "magenta", size: 17 });
   if (slope.failed) pen.text("G\nS", BESIDE + 21, Y - DOWN * 2 + 4, { colour: "red", size: 17 });
 }
