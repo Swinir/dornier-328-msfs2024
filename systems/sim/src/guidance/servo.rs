@@ -16,10 +16,9 @@ const TOGETHER: f64 = 1.0;
 const AGAIN: f64 = 0.5;
 /// The value of `AP_PITCH_REF_SET` for all of `max_pitch` in `systems.cfg`, which is [`limits::PITCH`].
 const WHOLE: f64 = 16384.0;
-/// What `AP_MAX_BANK_SET` takes for the entries of `max_bank` in `systems.cfg`, as seen in the simulator on 2027-01-01,
-/// whatever the SDK's page says: 0 gives 35 degrees, 1 gives 27, 2 gives 17. The simulator's own autopilot gets the 27
-/// of HDG, ours all that it may ask for.
-const BANKS: [i32; 2] = [1, 0];
+/// What `AP_MAX_BANK_SET` takes for the third entry of `max_bank` in `systems.cfg`, the 35 degrees that we may ask for,
+/// as seen in the simulator on 2027-01-01, whatever the SDK's page says: 0 gives it.
+const BANK: i32 = 0;
 /// The altitude slot that the simulator's autopilot tracks while it is our servo, and the one that it tracks by itself,
 /// which the cockpit's knob keeps. It catches the altitude of the slot that it tracks and holds it against every order
 /// (seen there too), so that of ours stands far from the aircraft.
@@ -134,19 +133,15 @@ impl Servo {
         }
     }
 
-    /// The simulator's autopilot becomes our servo (`ours`), or flies by itself again. It goes off either way.
-    pub fn change(&mut self, vars: &mut impl Vars, ours: bool) {
+    /// The simulator's autopilot becomes our servo. It goes off.
+    pub fn take(&mut self, vars: &mut impl Vars) {
         for switch in [&mut self.autopilot, &mut self.yaw_damper] {
             (switch.was, switch.asked) = (switch.on(vars), None);
             switch.put(vars, false);
         }
         self.leave(vars);
-        vars.event("AP_MAX_BANK_SET", &[BANKS[usize::from(ours)]]);
-        if ours {
-            self.park(vars);
-        } else {
-            vars.event("ALTITUDE_SLOT_INDEX_SET", &[SELECTED]);
-        }
+        vars.event("AP_MAX_BANK_SET", &[BANK]);
+        self.park(vars);
         (self.order, self.sent, self.tried, self.changed) = (None, None, 0.0, 0.0);
     }
 

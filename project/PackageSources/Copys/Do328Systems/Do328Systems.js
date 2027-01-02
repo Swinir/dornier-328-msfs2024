@@ -747,23 +747,17 @@
   );
 
   // src/pages/autopilot.ts
-  var OURS = "DO328_AP_OURS";
   var BY_EVENT = "DO328_AP_BY_EVENT";
   var FLOWN = {
     FLOWN_PITCH: ["PLANE PITCH DEGREES", "degrees"],
     FLOWN_BANK: ["PLANE BANK DEGREES", "degrees"]
   };
-  var CHOICES2 = [
-    { ours: 0, name: "The simulator's", about: "Flown in the simulator since version 0.1. It can follow the route." },
-    { ours: 1, name: "The Dornier's", about: "Modes and limits of the real one. New, and little flown yet. NAV flies the route of the flight management unit, not yet its heights." }
-  ];
   var WAYS = [[0, "As a variable"], [1, "By an event"]];
   var STATES = ["Off", "On", "Pilot steers"];
   function choose(name) {
     var _a;
-    const [, what, value2] = (_a = /^auto-(ours|way)-([01])$/.exec(name)) != null ? _a : [];
-    if (!what) return [];
-    return [{ variable: "L:" + (what === "ours" ? OURS : BY_EVENT), unit: "number", value: Number(value2) }];
+    const [, value2] = (_a = /^auto-way-([01])$/.exec(name)) != null ? _a : [];
+    return value2 === void 0 ? [] : [{ variable: "L:" + BY_EVENT, unit: "number", value: Number(value2) }];
   }
   function angle2(value2, more, less) {
     const size2 = Math.abs(value2).toFixed(1);
@@ -778,30 +772,14 @@
   );
   function autopilot(now2) {
     var _a;
-    const ours = now2("AP_OURS") > 0.5 ? 1 : 0, way2 = now2("AP_BY_EVENT") > 0.5 ? 1 : 0;
+    const way2 = now2("AP_BY_EVENT") > 0.5 ? 1 : 0;
     const state2 = (_a = STATES[Math.round(now2("FGC_AP"))]) != null ? _a : STATES[0], flies = state2 === STATES[1];
     const asks = (value2, more, less) => flies ? angle2(value2, more, less) : "\u2013";
     return h(
       "div",
       { class: "choices" },
-      h("p", {}, "Who flies while the autopilot is on. A change takes it off. The tablet keeps your choice."),
-      h("div", { class: "pair" }, CHOICES2.map((one2) => h(
-        "div",
-        {
-          class: "choice" + (one2.ours === ours ? " chosen" : ""),
-          role: "button",
-          "aria-pressed": String(one2.ours === ours),
-          "data-press": "auto-ours-" + one2.ours
-        },
-        h(
-          "div",
-          { class: "line first" },
-          h("h2", {}, one2.name),
-          one2.ours === ours && h("span", { class: "tick" }, "Chosen")
-        ),
-        h("p", {}, one2.about)
-      ))),
-      ours === 1 && h(
+      h("p", {}, "The Dornier's own flight guidance, with the modes and limits of the real one. NAV flies the route of the flight management unit, not yet its heights."),
+      h(
         "div",
         { class: "follows" },
         h(
@@ -3923,7 +3901,6 @@
   var KEPT = __spreadValues({
     ["L:" + DIRT]: "do328.dirt",
     ["L:" + RATE]: "do328.failures",
-    ["L:" + OURS]: "do328.autopilot",
     ["L:" + BY_EVENT]: "do328.pitch",
     ["L:" + PEDALS]: "do328.pedals",
     ["L:" + STATE_OFF]: "do328.state",
@@ -3942,7 +3919,6 @@
     setDirt(storedDirt());
     for (const one2 of [
       "L:" + RATE,
-      "L:" + OURS,
       "L:" + BY_EVENT,
       "L:" + PEDALS,
       "L:" + STATE_OFF,

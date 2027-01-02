@@ -118,9 +118,10 @@ fn a_flight_that_begins_in_the_air_is_left_alone() {
     for _ in 0..100 {
         running.update(&mut sim, 0.05);
     }
-    // only the switches of places.rs and the loudness of the radios
+    // only the switches of places.rs, the loudness of the radios and the bank limit of the guidance
     let known = |name: &str| {
-        name == "ENGINE_BLEED_AIR_SOURCE_SET" || crate::audio::ORDERS.iter().any(|(event, ..)| *event == name)
+        ["ENGINE_BLEED_AIR_SOURCE_SET", "AP_MAX_BANK_SET"].contains(&name)
+            || crate::audio::ORDERS.iter().any(|(event, ..)| *event == name)
     };
     assert!(sim.events.iter().all(|(name, _)| known(name)), "{:?}", sim.events);
     assert_eq!(sim.given["TURB ENG COMMANDED N1 OVERRIDE ACTIVE:1"], 0.0);
