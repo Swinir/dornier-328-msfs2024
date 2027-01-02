@@ -11,11 +11,12 @@ const { controls, sim } = JSON.parse(readFileSync(new URL("../../data/cockpit-co
 function world(values: Record<string, number | string> = {}, shelves = new Map<string, Shelf>()) {
   const now: Record<string, number | string> = { "SIM ON GROUND": 1, "A:LIVERY NAME": "White", ...values };
   const shelf = (key: string) => shelves.get(key) ?? shelves.set(key, paperShelf()).get(key)!;
-  const sent: [string, number][] = [];
+  const sent: [string, number][] = [], units: Record<string, string | undefined> = {};
   const keeper = new Keeper({
     read: name => now[name] ?? 0,
-    write: (name, value) => {
+    write: (name, value, unit) => {
       sent.push([name, value]);
+      units[name] = unit;
       const switched = SWITCHED.find(one => "K:" + one.event === name && (one.index ?? value) === value);
       if (switched) now[switched.variable] = switched.index ? 1 - Number(now[switched.variable] ?? 0) : value;
       else now[name] = value;
@@ -28,7 +29,7 @@ function world(values: Record<string, number | string> = {}, shelves = new Map<s
       keeper.step();
     }
   };
-  return { now, sent, shelves, fly };
+  return { now, sent, units, shelves, fly };
 }
 
 test("what is saved: every switch, knob, guard and breaker that stays where it is put", () => {
@@ -157,4 +158,16 @@ test("the generator switches are put back by their own variable", () => {
   const next = world({ "A:ELECTRICAL GENERATOR SWITCH:1": 1 }, first.shelves);
   next.fly(SETTLE + 3);
   assert.equal(next.now["A:ELECTRICAL GENERATOR SWITCH:1"], 0);
+});
+
+test("each tank has the fuel that the livery was left with, an empty one too", () => {
+  const tank = (n: number) => "A:FUELSYSTEM TANK QUANTITY:" + n;
+  const first = world(Object.fromEntries([1, 2, 3, 4, 5, 6].map(n => [tank(n), 100 + n])));
+  first.fly(SETTLE + 1);
+  first.now[tank(3)] = 0;
+  first.fly(2);
+  const next = world(Object.fromEntries([1, 2, 3, 4, 5, 6].map(n => [tank(n), 200])), first.shelves);
+  next.fly(SETTLE + 3);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => next.now[tank(n)]), [101, 102, 0, 104, 105, 106]);
+  assert.equal(next.units[tank(1)], "gallons");
 });

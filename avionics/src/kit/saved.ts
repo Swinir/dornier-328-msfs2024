@@ -76,6 +76,9 @@ export const SWITCHED: readonly { variable: string; event?: string; index?: numb
   { variable: "A:ELECTRICAL GENERATOR SWITCH:2" },
 ];
 
+/** The gallons of the six tanks, as the tablet's load sheet writes them. */
+export const TANKS: readonly string[] = [1, 2, 3, 4, 5, 6].map(n => "A:FUELSYSTEM TANK QUANTITY:" + n);
+
 /** Every part that can fail, as systems/core/src/faults.rs names them: L:DO328_FAIL_<NAME>. */
 export const FAULTS: readonly string[] = [
   "GEN_LH", "GEN_RH", "GCU_LH", "GCU_RH", "GEN_HOT_LH", "GEN_HOT_RH", "BAT_1", "BAT_2", "BAT_HOT_1", "BAT_HOT_2",

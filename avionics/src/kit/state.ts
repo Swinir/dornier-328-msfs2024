@@ -1,8 +1,8 @@
-/** The cockpit comes back as its livery was left. One screen of the cockpit holds a keeper: once the flight has
+/** The cockpit and the fuel come back as their livery was left. One screen of the cockpit holds a keeper: once the flight has
  * settled, and if it began cold on the ground, it puts the switches where they were, and from then on it keeps where
- * they are in the simulator's store. The tablet switches it off (L:DO328_STATE_OFF), has failed parts kept too
+ * they are, and the fuel in each tank, in the simulator's store. The tablet switches it off (L:DO328_STATE_OFF), has failed parts kept too
  * (L:DO328_STATE_FAILURES) and forgets a livery (L:DO328_STATE_FORGET). */
-import { FAULTS, SAVED, SWITCHED } from "./saved.ts";
+import { FAULTS, SAVED, SWITCHED, TANKS } from "./saved.ts";
 import { type Shelf, simShelf } from "./shelf.ts";
 
 /** Seconds of the flight before anything is restored: a flight that begins on the runway has its engines running only
@@ -12,11 +12,14 @@ const VERSION = 1;
 /** A `L:DO328_FAIL_<NAME>` of a part that has failed now: for good, or until a reset. From 3 it is a plan. */
 const gone = (value: unknown): value is number => value === 1 || value === 2;
 
-export interface Sim { read(name: string, unit: string): number | string; write(name: string, value: number): void }
+export interface Sim {
+  read(name: string, unit: string): number | string;
+  write(name: string, value: number, unit?: string): void;
+}
 
 /** Every variable that is kept, with its unit. */
 const KEPT: readonly (readonly [string, string])[] = [...SAVED.map(name => ["L:DO328_" + name, "number"] as const),
-  ...SWITCHED.map(one => [one.variable, "bool"] as const)];
+  ...SWITCHED.map(one => [one.variable, "bool"] as const), ...TANKS.map(name => [name, "gallons"] as const)];
 
 export class Keeper {
   private began: number | undefined;
@@ -89,6 +92,10 @@ export class Keeper {
     if (this.failures()) for (const name of FAULTS) {
       const value = all["L:DO328_FAIL_" + name];
       if (gone(value)) this.sim.write("L:DO328_FAIL_" + name, value);
+    }
+    for (const name of TANKS) {
+      const value = differs(name, "gallons");
+      if (value !== undefined) this.sim.write(name, value, "gallons");
     }
     for (const { variable, event, index } of SWITCHED) {
       const value = differs(variable, "bool");
