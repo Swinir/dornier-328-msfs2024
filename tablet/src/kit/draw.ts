@@ -123,7 +123,7 @@ export function picture(scheme: Scheme, sheet: Sheet, now: Now, blind: boolean, 
   const wires = scheme.wires.map(one => wire(one, scheme, sheet, power, now, blind, open));
   const order = [...wires].sort((one, other) => Number(one.live) - Number(other.live));       // live ones on top
   return h("svg", { class: "scheme", viewBox: `0 0 ${sheet.wide} ${sheet.high}`, width: sheet.wide,
-    height: sheet.high },
+    height: sheet.high, style: `width:${sheet.wide}px;height:${sheet.high}px` },
     order.map(one => one.lines), wires.map(one => one.contact),
     scheme.parts.map(one => part(one, box(scheme, sheet, one), now, blind, open === one.id)));
 }

@@ -9,6 +9,7 @@ import { aircraft, column, DIRT, type Dirt, pedals, state } from "./pages/aircra
 import { autopilot, choose } from "./pages/autopilot.ts";
 import { Brief, type Desk, NOBODY } from "./pages/brief.ts";
 import { type Choice, failures, FIRST, pick } from "./pages/failures.ts";
+import { refuelRow, ROW, transfer } from "./pages/refuel.ts";
 import { ground, order, type Order } from "./pages/ground.ts";
 import { levers, press as lever } from "./pages/levers.ts";
 import { load, sheet } from "./pages/load.ts";
@@ -71,6 +72,7 @@ export class Frame {
       this.choice = choice;
       return orders;
     } else if (name.startsWith("load-")) return load(name, now);
+    else if (name.startsWith("xfer-")) return transfer(name);
     else if (name.startsWith("brief-")) return this.brief.press(name, now);
     else if (name.startsWith("run-")) this.runway.press(name, now);
     else if (name.startsWith("do-")) {
@@ -111,7 +113,9 @@ export class Frame {
     }
     if (this.page.id === "ground") return [ground(room, now, this.called)];
     if (!scheme) return [this.calibrating ? levers(now) : aircraft(this.dirt, now, this.asked)];
-    return [picture(scheme, room, now, blind, this.open), this.told(scheme, now, blind)];
+    const row = this.page.id === "fuel" ? refuelRow(now) : undefined;
+    const high = room.high - (row ? ROW : 0);
+    return [picture(scheme, { wide: room.wide, high }, now, blind, this.open), row, this.told(scheme, now, blind)];
   }
 
   /** The details stand on the side away from what was tapped. */
