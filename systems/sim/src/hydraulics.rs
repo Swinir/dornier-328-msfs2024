@@ -167,12 +167,15 @@ impl Link {
     fn brakes(&mut self, vars: &mut impl Vars, now: &Hydraulics, inputs: &Inputs) {
         let max = inputs.brake > 0.0 && inputs.brake <= 1.0;
         let (press, limits) = (if max { now.brakes.lever } else { 0.0 }, now.brakes.limits());
-        for (pedal, limit) in self.reads.outside.pedals.into_iter().zip(limits) {
+        // a pedal's place can only be read: a write to it brakes in full and 0 does not release it. Its axis moves it.
+        let sides = self.reads.outside.pedals.into_iter().zip(["AXIS_LEFT_BRAKE_SET", "AXIS_RIGHT_BRAKE_SET"]);
+        for ((pedal, axis), limit) in sides.zip(limits) {
             let Some(pedal) = pedal else { continue };
             let at = vars.given_value(pedal);
             let want = if max || self.pressing { press } else { at.min(limit) };
             if (at - want).abs() > 0.01 {
-                vars.set_given(pedal, want);
+                // -16383 released to 16383 full
+                vars.event(axis, &[(want.clamp(0.0, 1.0) * 32766.0).round() as i32 - 16383]);
             }
         }
         self.pressing = max;
