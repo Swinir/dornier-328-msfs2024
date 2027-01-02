@@ -104,7 +104,7 @@ def _section(back):
     weights = np.hanning(2 * FILLET + 3)[1:-1]
     padded = np.concatenate((far[FILLET:0:-1], far, far[-2:-FILLET - 2:-1]))
     far = np.convolve(padded, weights / weights.sum(), "valid")
-    far += [flats.drawn_in(back, angle, _fitted) for angle in ANGLES] if 0.75 < back < 3.35 else 0.0
+    far += [flats.drawn_in(back, angle, _fitted) for angle in ANGLES] if flats.FRONT < back < flats.AFT else 0.0
     x, z = far * np.sin(ANGLES), s["widest at"] + far * np.cos(ANGLES)
     x[-1] = 0.0
     run = np.concatenate(([0.0], np.cumsum(np.hypot(np.diff(x), np.diff(z)))))

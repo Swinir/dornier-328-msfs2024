@@ -1366,3 +1366,8 @@ Wikimedia Commons. The photos are not in the repository; the file has the page o
 
 To add a photo, add its page, size and marks with a rough camera, then run the tool. `tests/airframe_test.py`
 checks that marks, outlines and sizes agree with the file. It cannot tell what no photo shows.
+
+The model's skin differs from these curves round the windscreen (`tools/blender/body/flats.py`). The four panes
+are flat between their corners, and round them the skin bends as little as it can between the panes and the
+curves. The same file says where the wipers are parked on the frame and how far they sweep.
+`tests/airframe_test.py` measures the smoothness, the panes and the blade against that skin.

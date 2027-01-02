@@ -145,7 +145,7 @@ def pane(name, side, grow=0.0, steps=5, longest=0.05):
     for right, high in fine(rounded(grown(plan, grow), PANE_CORNER + grow, steps), longest):
         share, rise = 0.5, 0.5
         for _ in range(12):  # the place on the stretched sheet that lies over this point of the plan
-            miss = middle + across * right + up * high - sheet.at(share, rise)
+            miss = middle + across * right + up * high - Vector(sheet.at(share, rise))
             share += miss.dot(across) / (plan[3][0] - plan[0][0])
             rise += miss.dot(up) / (plan[1][1] - plan[0][1])
         back, around = surface.sheet(sheet.at(share, rise))

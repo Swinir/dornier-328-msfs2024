@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import datasheet  # noqa: E402
 import fit_airframe  # noqa: E402
 from airframe import body, least, photo  # noqa: E402
+from blender.body import flats  # noqa: E402
 from mesh_test import against_their_faces, open_edges, volume  # noqa: E402
 from model import mesh  # noqa: E402
 
@@ -109,6 +110,52 @@ class Shape(unittest.TestCase):
         self.assertGreater(volume(whole), 0)
         low, high = whole.bounds()
         self.assertAlmostEqual(high[2] - low[2], BODY.length, places=6)
+
+
+class Windscreen(unittest.TestCase):
+    """The skin round the panes, which flats.py changes from the fitted shape (issue 161)."""
+
+    @staticmethod
+    def fitted(back, angle=None):
+        return BODY.curves["widest at"](back) if angle is None else BODY.radius(back, angle)
+
+    def skin(self, back, angle):
+        return self.fitted(back, angle) + flats.drawn_in(back, angle, self.fitted)
+
+    def test_the_nose_runs_smoothly_onto_the_front_panes(self):
+        # lines along the body from the nose into the front pane: how much the slope changes from one 5 cm to the next
+        for degrees in (0, 10, 20, 30):
+            far = [self.skin(0.6 + 0.05 * i, math.radians(degrees)) for i in range(29)]
+            slopes = [(b - a) / 0.05 for a, b in zip(far, far[1:])]
+            for i, (a, b) in enumerate(zip(slopes, slopes[1:])):
+                self.assertLess(abs(b - a), 0.1, "%d degrees, %.2f m behind the nose" % (degrees, 0.65 + 0.05 * i))
+
+    def test_the_panes_are_flat(self):
+        for flat in flats.FLATS:
+            for across in (0.1, 0.5, 0.9):
+                for up in (0.1, 0.5, 0.9):
+                    x, y, z = flat.at(across, up)
+                    height = z - self.fitted(-y)
+                    self.assertAlmostEqual(self.skin(-y, math.atan2(x, height)), math.hypot(x, height), delta=0.002)
+
+    def test_the_wiper_blade_lies_on_the_windscreen_all_through_its_sweep(self):
+        # the right wiper, turned from where it is parked up to beside the middle post (issue 162)
+        out, joint, tip = flats.parked_wiper()
+        for sweep in (0, flats.SWEEP / 4, flats.SWEEP / 2, flats.SWEEP * 3 / 4, flats.SWEEP):
+            turn = math.radians(-sweep)
+            for share in (0.0, 0.25, 0.5, 0.75, 1.0):
+                arm = [j + (t - j) * share - p for j, t, p in zip(joint, tip, flats.PIVOT)]
+                side, along = mesh.cross(out, arm), mesh.dot(out, arm)
+                x, y, z = (p + a * math.cos(turn) + s * math.sin(turn) + o * along * (1 - math.cos(turn))
+                           - o * 0.019 for p, a, s, o in zip(flats.PIVOT, arm, side, out))  # the rubber's edge
+                height = z - self.fitted(-y)
+                angle = math.atan2(x, height)
+                gap = math.hypot(x, height) - self.skin(-y, angle)
+                where = "swept %d degrees, %.2f along the blade" % (sweep, share)
+                self.assertLess(abs(gap), 0.008, where)
+                if sweep:  # off its rest on the frame, on the pane
+                    across, up, _ = flats.FLATS[0].ray(-y, self.fitted(-y), angle)
+                    self.assertTrue(0 <= across <= 1 and 0 <= up <= 1, where)
 
 
 class Fit(unittest.TestCase):
