@@ -5,6 +5,7 @@ frames and pipes is a guess after one picture into the bay. Walls are single she
 """
 import numpy as np
 
+from blender.body.surface import BODY
 from blender.gear import skin
 from blender.gear.openings import ARCH_HALF
 from blender.gear.plates import block
@@ -15,7 +16,7 @@ from blender.gear.solids import Part, vec
 X, Y, Z = np.eye(3)
 KEEL = 0.004                 # the inner wall, from the aircraft's middle plane
 ROOF = -1.075                # under the cabin floor
-TOP = -0.850                 # above the doors' hinges; higher up the fairing leans in to the wing
+TOP = -0.900                 # above the doors' hinges; higher up the fairing leans in to the wing
 SHOULDER = [(0.93, ROOF), (1.03, -0.93), (1.06, TOP)]        # up round the cabin to the doors' hinges
 
 
@@ -37,7 +38,18 @@ def main_well(tag, hole):
         block(part, at(x, sum(DOOR_ENDS) / 2, ROOF - 0.007), Y, X, 0.96, 0.026, 0.014)
     _main_brackets(part)
     _main_pipes(part.details("PIPES"))
+    _inside_skin(part)
     return part
+
+
+def _inside_skin(part):
+    """A well that shows through the skin fails the build: a change of the fairing's shape can leave it behind."""
+    for piece in (part, *part.small):
+        for across, forward, up in piece.points:
+            out = BODY.outside((abs(across), up, -forward))
+            if out > 0.01:
+                raise ValueError("%s sticks %.0f mm out of the skin, %.2f m behind the nose, %.2f m below the "
+                                 "windows" % (piece.name, out * 1000, -forward, -up))
 
 
 def _flat(corner, y):
@@ -93,8 +105,8 @@ def _main_brackets(part):
     part.use("PAINT_GREY")
     for end, away in zip(TRUNNION_ENDS, (1, -1)):
         middle = MAIN_PIVOT[1] + end + away * 0.025
-        block(part, at(TRUNNION[0] - 0.022, middle, TRUNNION[2] + 0.120), X, Z, 0.076, 0.340, 0.018, 0.004)
-        block(part, at(TRUNNION[0] - 0.110, middle, TRUNNION[2] + 0.270), X, Z, 0.270, 0.040, 0.030, 0.004)
+        block(part, at(TRUNNION[0] - 0.022, middle, TRUNNION[2] + 0.095), X, Z, 0.076, 0.290, 0.018, 0.004)
+        block(part, at(TRUNNION[0] - 0.110, middle, TRUNNION[2] + 0.220), X, Z, 0.270, 0.040, 0.030, 0.004)
     for pin, gap in ((STAY_TOP, 0.076), (JACK_TOP, 0.060), (ASSIST_TOP, 0.030)):
         for face in (-1, 1):
             block(part, at(pin[0], pin[1] + face * gap, (ROOF + pin[2]) / 2 - 0.012), X, Z, 0.075,

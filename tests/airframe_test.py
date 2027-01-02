@@ -27,6 +27,26 @@ def point(name):
     return body.point(DATA, name)
 
 
+def fairing_top(back):
+    """The height where the gear fairing leaves the round body: down the side, to where it stands 2 cm off it."""
+    s = BODY.section(back)
+    for step in range(1, 900):
+        turn = math.pi / 2 + step * math.pi / 1800
+        far = BODY.radius(back, turn, s)
+        if far - BODY.tube(s, turn) >= 0.02:
+            return s["widest at"] + far * math.cos(turn)
+    return None
+
+
+class GearFairing(unittest.TestCase):
+    def test_its_top_edge_is_as_low_as_in_the_photo(self):
+        # a side photo of the real aircraft, measured with a camera solved from 15 points of it (issue 140): metres
+        # below the middle of the cabin windows, which is the height 0, at metres behind the nose
+        seen = {6.9: 0.95, 7.4: 0.89, 7.9: 0.85, 8.4: 0.85, 9.7: 0.85, 10.7: 0.87, 11.7: 0.93, 12.25: 0.98}
+        for back, below in seen.items():
+            self.assertAlmostEqual(-fairing_top(back), below, delta=0.05, msg="%s m behind the nose" % back)
+
+
 class Cameras(unittest.TestCase):
     def test_every_point_shows_where_it_was_marked(self):
         for name, one in PHOTOS.items():

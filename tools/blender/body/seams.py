@@ -26,7 +26,7 @@ PANELS = {
     "FAIRING_A": ((-1, 1), ((7.500, -1.012), (7.805, -1.022), (7.905, -1.462), (7.595, -1.458)), 0.060, True),   # 005
     "FAIRING_B": ((-1, 1), ((7.980, -0.893), (8.435, -0.888), (8.550, -1.481), (8.088, -1.477)), 0.070, True),   # 005
     # Behind the wheel opening: top and rear edge 005; front and lower edge 090, where the doors are closed.
-    "FAIRING_C": ((-1, 1), ((9.562, -0.885), (10.230, -0.893), (10.335, -1.480), (9.600, -1.480)), 0.070, False),
+    "FAIRING_C": ((-1, 1), ((9.562, -0.940), (10.230, -0.948), (10.335, -1.480), (9.600, -1.480)), 0.070, False),
     "NOSE": ((-1, 1), ((1.450, -1.070), (1.690, -1.080), (1.810, -1.250), (1.550, -1.250)), 0.035, True),  # 005, 006
     # Under the right side: its front edge and lower corner are seen in 082 and 089, the rest is a guess. It may be the
     # ground air connection's door.
