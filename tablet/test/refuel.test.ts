@@ -34,3 +34,12 @@ test("it says which pump has to run: the one of the wing that gives", () => {
   assert.match(words(strip({ ...PARKED, REFUEL_TRANSFER: 1 })!), /Switch on the RH electric pump/);
   assert.match(words(strip({ ...PARKED, REFUEL_TRANSFER: 2 })!), /LH to RH/);
 });
+
+test("the picture gives the row its room: the sim's browser goes by the style, not by the height attribute", () => {
+  const frame = new Frame();
+  frame.press("page-fuel", at(PARKED));
+  const find = (node: Node): Node | undefined => node.tag === "svg" && node.attributes.class === "scheme" ? node
+    : node.children.map(one => typeof one === "string" ? undefined : find(one)).find(Boolean);
+  const svg = find(frame.view(1600, 1000, at(PARKED), "running"))!;
+  assert.match(String(svg.attributes.style), new RegExp(`height:${svg.attributes.height}px`));
+});

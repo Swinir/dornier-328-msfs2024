@@ -534,7 +534,8 @@
         class: "scheme",
         viewBox: `0 0 ${sheet2.wide} ${sheet2.high}`,
         width: sheet2.wide,
-        height: sheet2.high
+        height: sheet2.high,
+        style: `width:${sheet2.wide}px;height:${sheet2.high}px`
       },
       order3.map((one2) => one2.lines),
       wires7.map((one2) => one2.contact),
