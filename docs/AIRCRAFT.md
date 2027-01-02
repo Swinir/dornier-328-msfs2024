@@ -472,6 +472,7 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | roll spoiler aileron threshold | 4 deg | manufacturer | `aom-2` | A roll spoiler opens once its aileron is more than this up. PDF page 353. |
 | roll spoiler max | 68 deg | manufacturer | `aom-2` | Reached at full aileron, with hydraulic power. Only one side works at a time. PDF page 353. |
 | tabs | Ailerons and rudder have servo tabs. | secondary | `jetav` | Described for the 328-120. |
+| rudder tab helps below | 155 kt | manufacturer | `aom-2` | Below this the rudder's spring tab helps the pilot. PDF page 355. |
 | rudder limiter speed | 160 kt | manufacturer | `aom-2` | Above this the rudder's spring tab is locked: the pilot moves the rudder without help and gets less of it. No stop comes in. Below 155 kt the tab helps. PDF page 355. |
 | trim | Pitch trim with a double rocker switch on the control wheel; electric rudder trim with two coaxial knobs on the centre console. | secondary | `flight-1995` |  |
 | stall protection | A stick shaker with a bell-like sound, then a stick pusher. The autopilot disconnects at the shaker. | secondary | `flight-1995` |  |
