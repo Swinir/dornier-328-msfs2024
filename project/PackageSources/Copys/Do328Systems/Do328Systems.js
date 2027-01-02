@@ -534,7 +534,8 @@
         class: "scheme",
         viewBox: `0 0 ${sheet2.wide} ${sheet2.high}`,
         width: sheet2.wide,
-        height: sheet2.high
+        height: sheet2.high,
+        style: `width:${sheet2.wide}px;height:${sheet2.high}px`
       },
       order3.map((one2) => one2.lines),
       wires7.map((one2) => one2.contact),
@@ -1827,6 +1828,38 @@
     );
   }
 
+  // src/pages/refuel.ts
+  var WAYS2 = ["Off", "To LH", "To RH"];
+  var PUSH = 1;
+  var ROW = 76;
+  function transfer(name) {
+    const way2 = Number(name.slice("xfer-".length));
+    return [
+      { variable: "L:DO328_REFUEL_MASTER", unit: "number", value: way2 ? 1 : 0 },
+      { variable: "L:DO328_REFUEL_TRANSFER", unit: "number", value: way2 }
+    ];
+  }
+  function says(way2, now2) {
+    if (!way2) return "The left wing's pump fills the right one, and the right one's the left.";
+    const [from, to] = way2 === 1 ? ["RH", "LH"] : ["LH", "RH"];
+    return now2(`FUEL_ELPMP_${from}_PRSS`) > PUSH ? `${from} to ${to}, about half a kilogram a second.` : `Switch on the ${from} electric pump.`;
+  }
+  function refuelRow(now2) {
+    if (!parked(now2)) return void 0;
+    const way2 = Math.round(now2("REFUEL_TRANSFER"));
+    return h(
+      "div",
+      { class: "chips refuel" },
+      h("span", { class: "says" }, "Move fuel"),
+      WAYS2.map((words, i) => h("div", {
+        class: "chip" + (i === way2 ? " chosen" : ""),
+        role: "button",
+        "data-press": "xfer-" + i
+      }, words)),
+      h("span", { class: "hint" }, says(way2, now2))
+    );
+  }
+
   // src/pages/levers.ts
   var PLACES = [
     ["REV", 1, "Full reverse"],
@@ -1907,7 +1940,7 @@
   var both2 = (make3) => [...make3(0), ...make3(1)];
 
   // src/pages/air.ts
-  var PUSH = 1;
+  var PUSH2 = 1;
   var FLOWS = 5e-3;
   var KILOS = 0.45359237;
   var FAILED = 2;
@@ -1957,7 +1990,7 @@
         span: spanned(side, -0.43, 1.43),
         about: "The hot air on its way. A loop beside it feels a leak.",
         read: (now2) => ({
-          power: now2(bleed + "_PSI") > PUSH ? "live" : "dead",
+          power: now2(bleed + "_PSI") > PUSH2 ? "live" : "dead",
           values: [fine(now2(bleed + "_PSI")), degrees(now2(bleed + "_HEAT"))],
           fault: on(now2(bleed + "_LEAK")) ? "Leak" : void 0
         }),
@@ -2261,7 +2294,7 @@
     ["Charge of the pack", (now2) => percent(now2(`PACK_${key}_CHARGE`))]
   ];
   var FEEDS = ["Nothing", "Main bus 1", "Main bus 2", "TRU"];
-  var WAYS2 = ["Nothing", "Bus 1", "Essential bus"];
+  var WAYS3 = ["Nothing", "Bus 1", "Essential bus"];
   var parts = [
     generator(0),
     battery(1),
@@ -2331,7 +2364,7 @@
       about: "Controls of the hydraulics.",
       more: [["Fed by", (now2) => {
         var _a;
-        return (_a = WAYS2[now2("DC_HYD_SUB_FEED")]) != null ? _a : WAYS2[0];
+        return (_a = WAYS3[now2("DC_HYD_SUB_FEED")]) != null ? _a : WAYS3[0];
       }]]
     }),
     bus({
@@ -2851,12 +2884,12 @@
 
   // src/pages/fuel.ts
   var SOME = 0.5;
-  var PUSH2 = 1;
+  var PUSH3 = 1;
   var BURNS = 1;
   var TURNS2 = 50;
   var SHOWN = ["Gauged", "Counted down", "Nothing"];
   var SELECTOR2 = ["LH", "OFF", "RH"];
-  var pushes = (side) => (now2) => now2(`FUEL_JETPMP_${side}_PRSS`) > PUSH2 || now2(`FUEL_ELPMP_${side}_PRSS`) > PUSH2;
+  var pushes = (side) => (now2) => now2(`FUEL_JETPMP_${side}_PRSS`) > PUSH3 || now2(`FUEL_ELPMP_${side}_PRSS`) > PUSH3;
   function tanks(side) {
     const name = SIDES2[side], at = mirror(side), full = (kind) => `FUEL_TANK_${name}_${kind}_KG`;
     const tank = (id, kind, place, about, low) => ({
@@ -2900,7 +2933,7 @@
       kind: "unit",
       at: [at(place), 2],
       about,
-      read: (now2) => now2(variable + "_PRSS") > PUSH2 ? { power: "live", values: [fine(now2(variable + "_PRSS"))], fault: failed(now2) } : { power: "dead", values: [off(now2)], fault: failed(now2) },
+      read: (now2) => now2(variable + "_PRSS") > PUSH3 ? { power: "live", values: [fine(now2(variable + "_PRSS"))], fault: failed(now2) } : { power: "dead", values: [off(now2)], fault: failed(now2) },
       rows: [["Pressure", (now2) => fine(now2(variable + "_PRSS"))], ...rows]
     });
     return [
@@ -2927,7 +2960,7 @@
           ["AUTO", (now2) => on(now2("FUEL_ELPMP_AUTO_" + name)) ? "OFF" : "In"],
           ...plugs(side ? "C25" : "C14")
         ],
-        (now2) => !fed(now2) ? void 0 : on(now2(electric + "_RUNS")) && now2(electric + "_PRSS") <= PUSH2 || on(now2(electric + "_FAIL")) ? "No pressure" : on(now2(`FUEL_ELPMP_AUTO_${name}_FAIL`)) ? "AUTO failed" : void 0
+        (now2) => !fed(now2) ? void 0 : on(now2(electric + "_RUNS")) && now2(electric + "_PRSS") <= PUSH3 || on(now2(electric + "_FAIL")) ? "No pressure" : on(now2(`FUEL_ELPMP_AUTO_${name}_FAIL`)) ? "AUTO failed" : void 0
       )
     ];
   }
@@ -2942,7 +2975,7 @@
         span: spanned(side, -0.43, 1.43),
         about: "What both pumps push into. A heater keeps ice out of the fuel.",
         read: (now2) => ({
-          power: now2(pipe) > PUSH2 ? "live" : "dead",
+          power: now2(pipe) > PUSH3 ? "live" : "dead",
           values: [fine(now2(pipe)), degrees(now2(`FUEL_FEED_${name}_TEMP`))]
         }),
         rows: [
@@ -2957,7 +2990,7 @@
         at: [at(0.5), 4],
         about: "It needs 5 psi at its inlet. With less it lives for a moment on what stands in the line.",
         read: (now2) => ({
-          power: now2(burn) > BURNS ? "live" : now2(`FUEL_PRSS_${name}`) > PUSH2 ? "ready" : "dead",
+          power: now2(burn) > BURNS ? "live" : now2(`FUEL_PRSS_${name}`) > PUSH3 ? "ready" : "dead",
           values: [now2(burn) > BURNS ? hourly(now2(burn)) : "Off"],
           fault: on(now2(`FUEL_FLOW_${name}_BAR`)) && on(now2("FUEL_PRSS_LOW_" + name)) ? "Low pressure" : on(now2("FUEL_FILTER_" + name)) || on(now2("FUEL_LP_FILTER_" + name)) ? "Filter blocked" : void 0
         }),
@@ -3799,6 +3832,7 @@
         this.choice = choice2;
         return orders;
       } else if (name.startsWith("load-")) return load(name, now2);
+      else if (name.startsWith("xfer-")) return transfer(name);
       else if (name.startsWith("brief-")) return this.brief.press(name, now2);
       else if (name.startsWith("run-")) this.runway.press(name, now2);
       else if (name.startsWith("do-")) {
@@ -3862,7 +3896,9 @@
       }
       if (this.page.id === "ground") return [ground(room2, now2, this.called)];
       if (!scheme) return [this.calibrating ? levers(now2) : aircraft(this.dirt, now2, this.asked)];
-      return [picture(scheme, room2, now2, blind, this.open), this.told(scheme, now2, blind)];
+      const row5 = this.page.id === "fuel" ? refuelRow(now2) : void 0;
+      const high = room2.high - (row5 ? ROW : 0);
+      return [picture(scheme, { wide: room2.wide, high }, now2, blind, this.open), row5, this.told(scheme, now2, blind)];
     }
     /** The details stand on the side away from what was tapped. */
     told(scheme, now2, blind) {

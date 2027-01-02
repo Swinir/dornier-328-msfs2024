@@ -171,6 +171,9 @@
 /* What breaks: the choices above, the parts of one system below, in two halves on a lying tablet. */
 .do328 .failures { padding: 0 20px; }
 .do328 .chips { display: flex; align-items: center; height: 60px; }
+.do328 .chips .hint { margin-left: 10px; color: #b3bfd2; font-size: 20px; }
+.do328 .chips.refuel { padding: 6px 20px 0; }
+.do328 .chips.refuel .chip { white-space: nowrap; }
 .do328 .chips .says { flex-shrink: 0; width: 170px; color: #b3bfd2; }
 .do328 .chip { position: relative; box-sizing: border-box; height: 50px; margin-right: 10px; padding: 0 18px;
   line-height: 44px; font-size: 22px; color: #c5cfdf; background: #18243a; border: 3px solid #34456a; }
