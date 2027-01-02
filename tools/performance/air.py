@@ -25,6 +25,15 @@ def density(height):
     return pressure(height) / (R * temperature(height))
 
 
+def height_of_density(wanted):
+    """The height of the standard atmosphere that has this density: what a hot or cold day makes of a field."""
+    power = G / (R * LAPSE) - 1
+    above = density(TROPOPAUSE)
+    if wanted >= above:
+        return T0 * (1 - (wanted / RHO0) ** (1 / power)) / LAPSE
+    return TROPOPAUSE - R * temperature(TROPOPAUSE) / G * math.log(wanted / above)
+
+
 def sound(height):
     return math.sqrt(GAMMA * R * temperature(height))
 

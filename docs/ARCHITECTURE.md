@@ -1085,7 +1085,7 @@ second. **It is not the simulator:** it shares the simulator's inputs, not its p
 
 | Part | What it holds |
 |---|---|
-| `figures` | The figures. `target` is a name in the data sheet, where the value and its source are; without one there is nothing published to compare with. `tolerance` is in percent. Each figure is worked out at the weight, speed and propeller setting of the published one. |
+| `figures` | The figures. `target` is a name in the data sheet, where the value and its source are; without one there is nothing published to compare with, and `point` picks the value out of a table there. `tolerance` is in percent; with `at_least` the published figure is a limit, and more is right too. Each figure is worked out at the weight, speed and propeller setting of the published one. |
 | `known_off` | The figures that are known to be outside their tolerance, each with the issue it belongs to and the reason. `tests/performance_test.py` fails when a figure goes out that is not here, and when one that is here comes back in. A tolerance is not widened to get rid of an entry. |
 | `assumptions` | What neither the config files nor the SDK's pages give, each with how it was estimated. |
 | `sim` | What was read in the sim, to see how far the check can be trusted. If the two disagree, the sim is right, and the check is what must change. |
@@ -1097,8 +1097,11 @@ What the check knows and does not know:
 - **Propeller:** `engines.cfg` has no table of its efficiency, and the SDK does not give the formula that the sim uses
   without one. So it is the ideal propeller of momentum theory with assumed losses. With `prop_uselegacytables` the
   check stops and says that it cannot read those tables.
-- **Left out:** trim drag, the drag of a feathered propeller, the propellers' wash over the wing, wind, and the distance
-  to stop in a take-off that is broken off.
+- **One engine:** a feathered propeller and the rudder add one assumed amount of drag (`one_engine_drag`), worked out
+  from the manual's level speeds. So the level speeds on one engine test the shape of the drag, not that amount.
+- **Landing:** approach, flare and braking by textbook assumptions, from 50 ft to standing still.
+- **Left out:** trim drag, the drag of the propellers at ground idle, the propellers' wash over the wing, wind, and the
+  distance to stop in a take-off that is broken off.
 
 ## Checks for the config files
 

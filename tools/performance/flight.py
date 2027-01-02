@@ -10,6 +10,7 @@ from .aircraft import bisect
 
 G = air.G
 SCREEN = 35 * air.FT  # the height at which a take-off ends
+THRESHOLD = 50 * air.FT  # the height at which a landing begins
 STEP = 0.05  # s
 
 
@@ -22,9 +23,13 @@ def stall_speed(aircraft, mass, flaps=0, height=0):
     return math.sqrt(2 * mass * G / (air.density(height) * aircraft.area * aircraft.most_lift(flaps)))
 
 
-def drag(aircraft, mass, speed, height, flaps=0, gear=False):
+def drag(aircraft, mass, speed, height, flaps=0, gear=False, engines=None):
+    """engines: how many pull, all of them when it is not given. With one less, the drag of the feathered propeller and
+    of the rudder that holds the heading is added: an assumption, as no file has it."""
     lift = lift_needed(aircraft, mass, speed, height)
     share = aircraft.drag_at(lift, speed / air.sound(height), flaps, gear)
+    if engines is not None and engines < aircraft.count:
+        share += aircraft.assumed.get("one_engine_drag", 0)
     return share * air.density(height) / 2 * speed ** 2 * aircraft.area
 
 
@@ -39,10 +44,12 @@ def power_needed(aircraft, mass, speed, height, rpm):
     return bisect(lambda power: aircraft.thrust(power, speed, height, rpm) - pull, 0, 1e7)
 
 
-def level_speed(aircraft, mass, height, power, rpm):
-    """The fastest level true airspeed with this shaft power on each engine."""
+def level_speed(aircraft, mass, height, power, rpm, engines=None):
+    """The fastest level true airspeed with this shaft power on each engine that pulls."""
+    pulling = aircraft.count if engines is None else engines
+
     def short(speed):
-        return drag(aircraft, mass, speed, height) - aircraft.count * aircraft.thrust(power, speed, height, rpm)
+        return drag(aircraft, mass, speed, height, engines=engines) - pulling * aircraft.thrust(power, speed, height, rpm)
     return bisect(short, least_drag_speed(aircraft, mass, height), 1.1 * air.sound(height))
 
 
@@ -51,7 +58,7 @@ def climb_rate(aircraft, mass, height, speed, power, rpm, engines=None, flaps=0,
     climb that goes into speeding up is taken off."""
     engines = aircraft.count if engines is None else engines
     pull = engines * aircraft.thrust(power, speed, height, rpm)
-    rate = (pull - drag(aircraft, mass, speed, height, flaps, gear)) * speed / (mass * G)
+    rate = (pull - drag(aircraft, mass, speed, height, flaps, gear, engines)) * speed / (mass * G)
     if schedule:
         rate /= 1 + speed / G * (schedule(height + 10) - schedule(height - 10)) / 20
     return rate
@@ -107,3 +114,17 @@ def take_off(aircraft, mass, flaps, rpm, speeds, friction, rotates, fails=False)
         way, speed = way + speed * STEP, speed + rate * STEP
     rate = climb_rate(aircraft, mass, 0, safe, power, rpm, engines, flaps, True)
     return way + rotation * rotates + (SCREEN * safe / rate if rate > 0 else math.inf)
+
+
+def landing(aircraft, mass, flaps, speed, angle, load, delay, friction):
+    """Metres from 50 ft to standing still, at sea level. The approach comes down at `angle` (rad) and the flare is an
+    arc flown with `load` times the weight; after `delay` seconds the wheels brake with `friction`, the ground spoilers
+    out, so that no lift is left. The drag of propellers at ground idle is left out: no file gives it."""
+    radius = speed ** 2 / (G * (load - 1))
+    way = (THRESHOLD - radius * (1 - math.cos(angle))) / math.tan(angle) + radius * math.sin(angle) + speed * delay
+    step = speed / 200
+    for part in range(200):
+        middle = speed - (part + 0.5) * step
+        holds = air.density(0) / 2 * middle ** 2 * aircraft.area * aircraft.drag_at(0, middle / air.sound(0), flaps, True)
+        way += middle * step / (friction * G + holds / mass)
+    return way

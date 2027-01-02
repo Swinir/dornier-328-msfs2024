@@ -36,9 +36,20 @@ def published(figure, sheet):
     if not figure["target"]:
         return None
     entry = sheet["values"][figure["target"]]
+    value = entry["value"]
+    if "point" in figure:  # out of a table: the column, then for each axis the name of its list and the place in it
+        column, *places = figure["point"]
+        table, value = value, value[column]
+        for axis, at in places:
+            value = value[table[axis].index(at)]
     if entry["unit"] == figure["unit"]:
-        return entry["value"]
-    return entry["value"] * UNITS[entry["unit"], figure["unit"]]
+        return value
+    return value * UNITS[entry["unit"], figure["unit"]]
+
+
+def is_inside(off, figure):
+    """Within the tolerance, in percent. With at_least the real figure is a limit: more than it is right too."""
+    return (off >= -figure["tolerance"]) if figure.get("at_least") else abs(off) <= figure["tolerance"]
 
 
 def put(configs, change):
@@ -69,7 +80,7 @@ def compare(aircraft, targets, sheet):
         wanted = published(figure, sheet)
         ours = getattr(figures, figure["name"])(aircraft, get, aircraft.assumed)
         off = None if wanted is None else 100 * (ours / wanted - 1)
-        inside = None if off is None else abs(off) <= figure["tolerance"]
+        inside = None if off is None else is_inside(off, figure)
         rows.append({"figure": figure, "target": wanted, "ours": ours, "off": off, "inside": inside})
     return rows
 

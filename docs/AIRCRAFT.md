@@ -369,6 +369,11 @@ book or article quoting them), **estimate** (our own, with how it was made).
 | roll to 60 deg time | 5 s | secondary | `flight-1995` | At Mach 0.60. |
 | emergency descent | No air brakes and no need for the gear: the propellers at flight idle give the drag. | secondary | `flight-1995` |  |
 | noise | 76.9 EPNdB | secondary | `jetav` | For the 328-120; the source does not say at which measuring point. One source only. |
+| one engine level | {'ft': [5000, 10000, 15000, 20000], 'kg': [12000, 12000, 10500, 11500], 'torque': [84.6, 84.6, 83.0, 71.1], 'kt': [216, 226, 240, 225]} kt | manufacturer | `aom-1` | Level on one engine, clean, ISA, NP 100 %, max continuous torque in %, air conditioning high: true airspeed, PDF pages 355 to 362. The manual's tables are for the 328-120 with the PW119C; on a standard day they hold for the PW119B too (issue #10). |
+| one engine ceiling | {'kg': [11000, 12000, 13000, 14000], 'ft': [22100, 19460, 16900, 14390], 'kt': [122.1, 127.2, 132.5, 137.7]} ft | manufacturer | `aom-1` | Ceiling on one engine, ISA, and the speed of the best climb: PDF pages 332 and 333. The manual's tables are for the 328-120 with the PW119C; on a standard day they hold for the PW119B too (issue #10). |
+| one engine ceiling climb left | 1.524 m/s (300 ft/min) | estimate | estimate: The manual does not say which rate of climb is left at its ceiling on one engine. Taken as 300 ft/min, with 100 to 500 allowed: a drift down that levels off there. |  |
+| takeoff climb limit example | {'ft': 2205, 'degC': 42, 'torque': 80.5, 'lb': 30721} lb | manufacturer | `aom-1` | The most take-off weight that the climb on one engine allows at a field at 2,205 ft and 42 degrees C, flaps 12, no wind, at 80.5 % torque: PDF page 315. |
+| takeoff climb gradient one engine | 2.4 percent | manufacturer | `aom-1` | What that weight still climbs on one engine, gear up, flaps 12, at V2: the rule 14 CFR 25.121 that the manual's limit follows, not a figure printed in it. |
 
 ## Gear
 

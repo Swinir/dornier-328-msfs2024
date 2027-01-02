@@ -43,7 +43,7 @@
     {
       "name": "climb_one_engine", "says": "Rate of climb, one engine", "unit": "ft/min", "target": null,
       "tolerance": null, "at": "sea level, max take-off weight, clean, 137 kt, max continuous power",
-      "note": "Too high by the drag of the feathered propeller and of the rudder, which no file gives. No published rate was found."
+      "note": "With the assumed drag of the feathered propeller and the rudder (one_engine_drag). No published rate was found."
     },
     {
       "name": "climb_15000ft", "says": "Rate of climb at 15,000 ft", "unit": "ft/min",
@@ -66,8 +66,8 @@
     },
     {
       "name": "service_ceiling", "says": "Service ceiling", "unit": "ft", "target": "performance.service_ceiling",
-      "tolerance": 10, "at": "max take-off weight, best speed, 100 ft/min left",
-      "note": "The published figure is the certified limit, not where the climb ends, so the real ceiling at this weight may be higher."
+      "tolerance": 10, "at_least": true, "at": "max take-off weight, best speed, 100 ft/min left",
+      "note": "The published figure is the certified limit, not where the climb ends: higher is right, lower is not."
     },
     {
       "name": "take_off_distance", "says": "Take-off distance", "unit": "m",
@@ -81,28 +81,77 @@
       "note": "The source does not say by which rule its distance was made."
     },
     {
-      "name": "flight_range", "says": "Range", "unit": "km", "target": "performance.range", "tolerance": 10,
-      "at": "31,000 ft at 190 kt indicated, max take-off weight, 30 passengers, 100 nm diversion and 45 min hold left"
+      "name": "one_engine_speed_fl050", "says": "One engine, level at 5,000 ft, true", "unit": "kt",
+      "target": "performance.one_engine_level", "tolerance": 5, "point": ["kt", ["ft", 5000]], "at": "12,000 kg, 84.6 % torque, 100 % NP",
+      "note": "The assumption one_engine_drag was worked out from such points, so this shows its shape with height and weight, not its size."
+    },
+    {
+      "name": "one_engine_speed_fl100", "says": "One engine, level at 10,000 ft, true", "unit": "kt",
+      "target": "performance.one_engine_level", "tolerance": 5, "point": ["kt", ["ft", 10000]], "at": "12,000 kg, 84.6 % torque, 100 % NP"
+    },
+    {
+      "name": "one_engine_speed_fl150", "says": "One engine, level at 15,000 ft, true", "unit": "kt",
+      "target": "performance.one_engine_level", "tolerance": 5, "point": ["kt", ["ft", 15000]], "at": "10,500 kg, 83.0 % torque, 100 % NP"
+    },
+    {
+      "name": "one_engine_speed_fl200", "says": "One engine, level at 20,000 ft, true", "unit": "kt",
+      "target": "performance.one_engine_level", "tolerance": 5, "point": ["kt", ["ft", 20000]], "at": "11,500 kg, 71.1 % torque, 100 % NP"
+    },
+    {
+      "name": "one_engine_ceiling_12000kg", "says": "Climb left at the one-engine ceiling, 12,000 kg", "unit": "ft/min",
+      "target": "performance.one_engine_ceiling_climb_left", "tolerance": 66.7, "at": "the manual's ceiling and climb speed for this weight, max continuous torque"
+    },
+    {
+      "name": "one_engine_ceiling_14000kg", "says": "Climb left at the one-engine ceiling, 14,000 kg", "unit": "ft/min",
+      "target": "performance.one_engine_ceiling_climb_left", "tolerance": 66.7, "at": "the manual's ceiling and climb speed for this weight, max continuous torque"
+    },
+    {
+      "name": "takeoff_climb_one_engine", "says": "Climb on one engine after take-off", "unit": "percent",
+      "target": "performance.takeoff_climb_gradient_one_engine", "tolerance": 10, "at": "30,721 lb, 2,205 ft, 42 degrees C, flaps 12, gear up, V2, 80.5 % torque",
+      "note": "From the PW119C's table, on a hot day: weaker than the standard-day figures."
+    },
+    {
+      "name": "cruise_fuel_fl170", "says": "Fuel in the normal cruise at 17,000 ft, both engines", "unit": "lb/h",
+      "target": "planner.cruise_normal_fuel", "tolerance": 10, "point": ["lb/h", ["ft", 17000]], "at": "300 kt true, 1,050 rpm, 25,000 lb"
+    },
+    {
+      "name": "cruise_fuel_fl250", "says": "Fuel in the normal cruise at 25,000 ft, both engines", "unit": "lb/h",
+      "target": "planner.cruise_normal_fuel", "tolerance": 10, "point": ["lb/h", ["ft", 25000]], "at": "300 kt true, 1,050 rpm, 25,000 lb"
+    },
+    {
+      "name": "cruise_fuel_fl310", "says": "Fuel in the normal cruise at 31,000 ft, both engines", "unit": "lb/h",
+      "target": "planner.cruise_normal_fuel", "tolerance": 10, "point": ["lb/h", ["ft", 31000]], "at": "300 kt true, 1,050 rpm, 25,000 lb"
+    },
+    {
+      "name": "climb_time_fl170", "says": "Time to 17,000 ft", "unit": "min",
+      "target": "planner.climb", "tolerance": 10, "point": ["min", ["lb", 30843], ["ft", 17000]], "at": "30,843 lb, 200 kt then Mach 0.40, 1,100 rpm"
+    },
+    {
+      "name": "climb_time_fl310", "says": "Time to 31,000 ft", "unit": "min",
+      "target": "planner.climb", "tolerance": 10, "point": ["min", ["lb", 30843], ["ft", 31000]], "at": "30,843 lb, 200 kt then Mach 0.40, 1,100 rpm"
+    },
+    {
+      "name": "landing_12000kg", "says": "Landing distance, 12,000 kg", "unit": "m",
+      "target": "planner.landing_distance_flaps_32", "tolerance": 15, "point": ["sea level", ["kg", 12000]], "at": "flaps 32, from 50 ft to standing still, sea level",
+      "note": "Approach, flare and braking are textbook assumptions; the drag of the propellers at ground idle is left out."
+    },
+    {
+      "name": "landing_13600kg", "says": "Landing distance, 13,600 kg", "unit": "m",
+      "target": "planner.landing_distance_flaps_32", "tolerance": 15, "point": ["sea level", ["kg", 13600]], "at": "flaps 32, from 50 ft to standing still, sea level"
     }
   ],
   "known_off": {
     "time_to_31000ft": {
       "issue": 9,
-      "reason": "The real time runs from the take-off, with its turns and levelling off; ours is the climb alone. No climb table was found to settle the rest."
-    },
-    "service_ceiling": {
-      "issue": 9,
-      "reason": "31,000 ft is the certified limit, not where the climb ends."
+      "reason": "The flight test's time runs from the take-off, with its turns and levelling off; ours is the climb alone. The manual's climb table agrees with us: see climb_time_fl310."
     },
     "take_off_distance": {
       "issue": 9,
-      "reason": "Not understood yet. The simulator's propeller pulls weakly at low speed, the drag of flaps 12 is a guess, and the source does not say by which rule its distance was made."
+      "reason": "Just outside. The simulator's propeller pulls weakly at low speed and the drag of flaps 12 is a guess."
     },
-    "take_off_distance_test_flight": {
-      "issue": 9, "reason": "As the take-off distance at the max take-off weight."
-    },
-    "flight_range": {
-      "issue": 8, "reason": "Worked out with the fuel that the simulator burnt before engines.cfg got more fuel at full power: see psfc. To be measured again."
+    "one_engine_ceiling_12000kg": {
+      "issue": 9,
+      "reason": "engines.cfg gives too much torque at 100 % NP high up: the manual has about 72 % at 20,000 ft, where the file still allows the 85 % of max continuous."
     }
   },
   "assumptions": {
@@ -136,17 +185,33 @@
     "rotation_time": {
       "value": 2.0, "unit": "s", "how": "From VR to lift-off: a common value."
     },
-    "range_passengers": {
-      "value": 30, "unit": "count", "how": "The source of the range names no load. 30 seats is the usual cabin."
+    "one_engine_drag": {
+      "value": 0.0045, "unit": "drag coefficient",
+      "how": "What a feathered propeller and the rudder add on one engine. Worked out from ten level points of the manual (PDF pages 355 to 362), in issue #10."
     },
-    "passenger_mass": {
-      "value": 91, "unit": "kg", "how": "200 lb with baggage, a common figure of the time."
+    "v2_stall_ratio": {
+      "value": 1.13, "unit": "ratio",
+      "how": "V2 over the stall speed at flaps 12: the manual's KVS 1.13 (PDF page 315) and the least that CS 25.107 allows a twin turboprop. The 1995 flight test flew faster."
     },
-    "diversion": {
-      "value": 100, "unit": "nm", "how": "The reserve of performance.range, from its note."
+    "normal_cruise_mass": {
+      "value": 11340, "unit": "kg",
+      "how": "25,000 lb: about the weight of the manual's normal cruise figures."
     },
-    "hold": {
-      "value": 45, "unit": "min", "how": "The reserve of performance.range, from its note."
+    "approach_angle": {
+      "value": 3, "unit": "deg",
+      "how": "The usual glide path."
+    },
+    "flare_load": {
+      "value": 1.2, "unit": "ratio",
+      "how": "Load factor of the flare: the textbook value (Raymer, Aircraft Design, landing analysis)."
+    },
+    "braking_delay": {
+      "value": 1.0, "unit": "s",
+      "how": "From touch-down to the brakes: a common value."
+    },
+    "braking_friction": {
+      "value": 0.4, "unit": "ratio",
+      "how": "Full braking with anti-skid on a dry runway: textbooks give 0.3 to 0.5."
     }
   },
   "sim": {

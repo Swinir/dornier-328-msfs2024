@@ -1289,6 +1289,26 @@
       "value": 76.9, "unit": "EPNdB", "source": "jetav", "confidence": "secondary",
       "note": "For the 328-120; the source does not say at which measuring point. One source only."
     },
+    "performance.one_engine_level": {
+      "value": {"ft": [5000, 10000, 15000, 20000], "kg": [12000, 12000, 10500, 11500], "torque": [84.6, 84.6, 83.0, 71.1], "kt": [216, 226, 240, 225]}, "unit": "kt", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Level on one engine, clean, ISA, NP 100 %, max continuous torque in %, air conditioning high: true airspeed, PDF pages 355 to 362. The manual's tables are for the 328-120 with the PW119C; on a standard day they hold for the PW119B too (issue #10)."
+    },
+    "performance.one_engine_ceiling": {
+      "value": {"kg": [11000, 12000, 13000, 14000], "ft": [22100, 19460, 16900, 14390], "kt": [122.1, 127.2, 132.5, 137.7]}, "unit": "ft", "source": "aom-1", "confidence": "manufacturer",
+      "note": "Ceiling on one engine, ISA, and the speed of the best climb: PDF pages 332 and 333. The manual's tables are for the 328-120 with the PW119C; on a standard day they hold for the PW119B too (issue #10)."
+    },
+    "performance.one_engine_ceiling_climb_left": {
+      "value": 1.524, "unit": "m/s", "source": "aom-1", "confidence": "estimate",
+      "how": "The manual does not say which rate of climb is left at its ceiling on one engine. Taken as 300 ft/min, with 100 to 500 allowed: a drift down that levels off there."
+    },
+    "performance.takeoff_climb_limit_example": {
+      "value": {"ft": 2205, "degC": 42, "torque": 80.5, "lb": 30721}, "unit": "lb", "source": "aom-1", "confidence": "manufacturer",
+      "note": "The most take-off weight that the climb on one engine allows at a field at 2,205 ft and 42 degrees C, flaps 12, no wind, at 80.5 % torque: PDF page 315."
+    },
+    "performance.takeoff_climb_gradient_one_engine": {
+      "value": 2.4, "unit": "percent", "source": "aom-1", "confidence": "manufacturer",
+      "note": "What that weight still climbs on one engine, gear up, flaps 12, at V2: the rule 14 CFR 25.121 that the manual's limit follows, not a figure printed in it."
+    },
     "gear.type": {
       "value": "Retractable, nose wheel type, two wheels on each leg; the main legs fold into fairings on the fuselage sides.",
       "unit": "text", "source": "easa-tcds", "confidence": "type certificate"
